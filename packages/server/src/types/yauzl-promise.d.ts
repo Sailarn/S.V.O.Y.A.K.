@@ -13,6 +13,7 @@ declare module 'yauzl-promise' {
   }
 
   export function open(path: string): Promise<Zip>;
+  export type { Entry as ZipEntry };
 
   const yauzl: { open: typeof open };
   export default yauzl;

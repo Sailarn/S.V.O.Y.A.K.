@@ -9,6 +9,7 @@ import {
 } from '@svoyak/protocol';
 import { PackParseError } from '@svoyak/siq';
 import { importPack, PackTooLargeError } from './packs/import.ts';
+import { PackNotFound, readPack, serveMedia } from './packs/serve.ts';
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
@@ -16,6 +17,12 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
 }
 
 function fail(res: ServerResponse, status: number, message: string): void {
+  // A stream that failed halfway has already sent its headers. Reporting the error would
+  // throw, and an unhandled throw here would take the whole server down with it.
+  if (res.headersSent) {
+    res.destroy();
+    return;
+  }
   const body: ApiError = { error: message };
   sendJson(res, status, body);
 }
@@ -52,6 +59,34 @@ async function uploadPack(req: IncomingMessage, res: ServerResponse): Promise<vo
   }
 }
 
+/** `/api/packs/<id>` and `/api/packs/<id>/media/<entry inside the pack>`. */
+function packRoute(url: string): { packId: string; entry?: string } | null {
+  const match = /^\/api\/packs\/([0-9a-f]{64})(?:\/media\/(.+))?$/.exec(url.split('?')[0] ?? '');
+  if (!match) return null;
+  const [, packId, entry] = match;
+  return entry === undefined ? { packId: packId ?? '' } : { packId: packId ?? '', entry };
+}
+
+async function getPack(
+  route: { packId: string; entry?: string },
+  req: IncomingMessage,
+  res: ServerResponse,
+) {
+  try {
+    if (route.entry === undefined) {
+      sendJson(res, 200, await readPack(route.packId));
+      return;
+    }
+    await serveMedia(route.packId, route.entry, req.headers.range, res);
+  } catch (error) {
+    if (error instanceof PackNotFound) {
+      fail(res, 404, 'That pack is no longer on the server.');
+      return;
+    }
+    fail(res, 500, error instanceof Error ? error.message : 'The pack could not be read.');
+  }
+}
+
 export function handleHttp(req: IncomingMessage, res: ServerResponse): void {
   if (req.method === 'GET' && req.url === HEALTH_PATH) {
     const body: HealthResponse = { ok: true, serverTime: Date.now() };
@@ -61,6 +96,12 @@ export function handleHttp(req: IncomingMessage, res: ServerResponse): void {
 
   if (req.method === 'POST' && req.url === PACKS_PATH) {
     void uploadPack(req, res);
+    return;
+  }
+
+  const route = req.method === 'GET' ? packRoute(req.url ?? '') : null;
+  if (route) {
+    void getPack(route, req, res);
     return;
   }
 

@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
-import { Navigate, Route, Routes, useNavigate } from 'react-router';
+import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router';
 import { connection } from '@/net/connection';
 import { ROUTES } from '@/routes';
 import { EntryScreen } from '@/screens/EntryScreen';
+import { PackInspectorScreen } from '@/screens/inspector/PackInspectorScreen';
 import { NewGameScreen } from '@/screens/NewGameScreen';
 import { ProfileScreen } from '@/screens/ProfileScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
@@ -16,6 +17,13 @@ function ProfileRoute({ mode }: { mode: 'first' | 'edit' }) {
 function NewGameRoute() {
   const navigate = useNavigate();
   return <NewGameScreen onClose={() => void navigate(ROUTES.entry)} />;
+}
+
+function PackRoute() {
+  const navigate = useNavigate();
+  const { packId } = useParams();
+  if (!packId) return <Navigate to={ROUTES.newGame} replace />;
+  return <PackInspectorScreen packId={packId} onClose={() => void navigate(-1)} />;
 }
 
 function SettingsRoute() {
@@ -46,6 +54,7 @@ export function App() {
       <Route path={ROUTES.entry} element={<EntryScreen />} />
       <Route path={ROUTES.profile} element={<ProfileRoute mode="edit" />} />
       <Route path={ROUTES.newGame} element={<NewGameRoute />} />
+      <Route path={ROUTES.pack} element={<PackRoute />} />
       <Route path={ROUTES.settings} element={<SettingsRoute />} />
       <Route path="*" element={<Navigate to={ROUTES.entry} replace />} />
     </Routes>

@@ -95,5 +95,21 @@
     },
     "warnFailed": "Could not download: {{url}} — {{reason}}",
     "fetchedCount": "Pulled into the pack from the internet: {{count}}"
+  },
+  "inspector": {
+    "title": "Pack",
+    "open": "Look inside",
+    "loading": "Opening the pack…",
+    "gone": "That pack is no longer on the server.",
+    "rounds": "{{count}} rounds",
+    "answer": "Answer",
+    "wrongAnswers": "Wrong answers",
+    "options": "Options",
+    "note": "Note",
+    "hostReads": "The host reads:",
+    "background": "in the background",
+    "mediaOnly": "No question text",
+    "stillALink": "Still a link: {{url}}",
+    "close": "Close"
   }
 }

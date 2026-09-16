@@ -1,11 +1,13 @@
 import type { ImportReport, PackSummary } from '@svoyak/siq';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
 import { Badge } from '@/components/core/Badge';
 import { Button } from '@/components/core/Button';
 import { Icon } from '@/components/core/Icon';
 import { fileLabel } from '@/lib/fileLabel';
 import { useLayout } from '@/lib/useLayout';
+import { packRoute } from '@/routes';
 import { useNewGame } from '@/state/newGame';
 
 const PACK_EXTENSION = '.siq';
@@ -130,6 +132,7 @@ function Summary({ summary }: { summary: PackSummary }) {
  *  wrong with it. Nothing here refuses a pack — the host decides. */
 export function PackPanel() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const phone = useLayout() === 'p';
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -189,6 +192,13 @@ export function PackPanel() {
             {t('newGame.fileSize', { size: megabytes(pack.bytes) })}
           </span>
           <span className="min-w-0 flex-1" />
+          <Button
+            icon="keyboard"
+            size={phone ? 'md' : 'sm'}
+            onClick={() => void navigate(packRoute(pack.packId))}
+          >
+            {t('inspector.open')}
+          </Button>
           <Button variant="ghost" icon="x" size={phone ? 'md' : 'sm'} onClick={clearPack}>
             {t('newGame.remove')}
           </Button>
