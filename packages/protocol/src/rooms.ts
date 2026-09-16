@@ -67,7 +67,29 @@ export interface SeatView {
   /** The name bound to this seat when the game began, when it differs from the current
    *  one — the host reconciles it (D-28). */
   boundName: string | null;
+  /** Said they are ready to play. The host can start without them; it is a signal, not
+   *  a gate. */
+  ready: boolean;
 }
+
+/** What happened in the room. The entry carries its pieces, never a finished sentence:
+ *  three people in the same room may be reading three different languages (D-37). */
+export type FeedEvent = 'joined' | 'left' | 'away' | 'back' | 'kicked' | 'started';
+
+export interface FeedEntry {
+  id: string;
+  at: number;
+  /** Someone talking, or the room itself. */
+  kind: 'chat' | 'event';
+  who: string;
+  /** The words, for a chat line. */
+  text?: string;
+  event?: FeedEvent;
+}
+
+/** How much of the feed the room carries. Enough to see what happened while you were
+ *  making tea, not a transcript. */
+export const FEED_KEPT = 100;
 
 export interface RoomView {
   roomId: string;
@@ -84,6 +106,9 @@ export interface RoomView {
   /** `lobby` until the host starts; the engine takes over from there. */
   phase: 'lobby' | 'playing' | 'ended';
   startedAt: number | null;
+  /** Chat and events in one list, oldest first. It travels with the room, so somebody
+   *  who reconnects sees what they missed. */
+  feed: FeedEntry[];
 }
 
 /** Sent once a socket has been let into a room. */
@@ -138,6 +163,18 @@ export const Kicked = z.object({
   roomId: z.string(),
 });
 
+/** A player says they are ready, or takes it back. */
+export const SetReady = z.object({
+  t: z.literal('ready'),
+  ready: z.boolean(),
+});
+
+/** Anyone in the room may talk, in any role. */
+export const SendChat = z.object({
+  t: z.literal('chat'),
+  text: z.string().trim().min(1).max(300),
+});
+
 /** Closing the game from inside it: whoever holds the host role may (D-41). */
 export const RemoveRoom = z.object({ t: z.literal('remove_room') });
 
@@ -154,3 +191,5 @@ export type JoinRefusedReason = JoinRefused['reason'];
 export type RoomRemoved = z.infer<typeof RoomRemoved>;
 export type KickSeat = z.infer<typeof KickSeat>;
 export type Kicked = z.infer<typeof Kicked>;
+export type SetReady = z.infer<typeof SetReady>;
+export type SendChat = z.infer<typeof SendChat>;

@@ -1,4 +1,4 @@
-import type { CreateRoom } from '@svoyak/protocol';
+import { type CreateRoom, FEED_KEPT } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
 import {
   createRoom,
@@ -6,6 +6,7 @@ import {
   freeRoles,
   listingOf,
   type Member,
+  note,
   type RoomRecord,
   startGame,
   viewOf,
@@ -26,6 +27,7 @@ function member(overrides: Partial<Member>): Member {
     name: 'Гравець',
     pic: null,
     connected: true,
+    ready: false,
     ...overrides,
   };
 }
@@ -138,5 +140,47 @@ describe('the game list', () => {
     const room = roomWith([member({ seat: 1 }), member({ role: 'watcher' })]);
 
     expect(listingOf(room)).toMatchObject({ players: 1, seats: 3, watchers: 1 });
+  });
+});
+
+describe('the feed', () => {
+  it('keeps what people said and what the room did, oldest first', () => {
+    const room = roomWith([]);
+
+    note(room, { kind: 'event', who: 'Оксана', event: 'joined' });
+    note(room, { kind: 'chat', who: 'Оксана', text: 'привіт' });
+
+    expect(room.feed.map((entry) => entry.kind)).toEqual(['event', 'chat']);
+    expect(room.feed.at(-1)).toMatchObject({ who: 'Оксана', text: 'привіт' });
+  });
+
+  it('collapses one person going and coming repeatedly into a single line', () => {
+    const room = roomWith([]);
+
+    note(room, { kind: 'event', who: 'Ігор', event: 'back' });
+    note(room, { kind: 'event', who: 'Ігор', event: 'back' });
+    note(room, { kind: 'event', who: 'Ігор', event: 'back' });
+
+    expect(room.feed).toHaveLength(1);
+  });
+
+  it('keeps two arrivals apart even when the two people share a name', () => {
+    const room = roomWith([]);
+
+    note(room, { kind: 'event', who: 'Ігор', event: 'joined' });
+    note(room, { kind: 'event', who: 'Ігор', event: 'joined' });
+
+    expect(room.feed).toHaveLength(2);
+  });
+
+  it('never grows past the last hundred lines', () => {
+    const room = roomWith([]);
+
+    for (let line = 0; line < FEED_KEPT + 20; line += 1) {
+      note(room, { kind: 'chat', who: 'Оксана', text: `line ${line}` });
+    }
+
+    expect(room.feed).toHaveLength(FEED_KEPT);
+    expect(room.feed[0]).toMatchObject({ text: 'line 20' });
   });
 });

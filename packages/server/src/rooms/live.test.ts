@@ -249,21 +249,6 @@ describe('joining', () => {
     for (const client of [...seated, late]) client.close();
   });
 
-  it('asks for the password again after someone walked out', async () => {
-    const room = await createRoom({ password: 'secret' });
-    const first = await connect();
-    first.join(room.roomId, 'player', { password: 'secret' });
-    const joined = await first.next('joined');
-    first.close();
-
-    // The token restores who they are; it is not a way past the password.
-    const again = await connect();
-    again.join(room.roomId, 'player', { token: joined.token });
-
-    expect((await again.next('join_refused')).reason).toBe('wrong_password');
-    again.close();
-  });
-
   it('puts a returning player back in their own seat', async () => {
     const room = await createRoom();
     const first = await connect();
@@ -475,5 +460,239 @@ describe('removing a game', () => {
     const response = await fetch(`${base}${ROOMS_PATH}/${room.roomId}`);
 
     expect(response.status).toBe(404);
+  });
+});
+
+describe('ready', () => {
+  it('marks the player who said it, and nobody else', async () => {
+    const room = await createRoom({ name: 'Готові' });
+    const first = await connect();
+    const second = await connect();
+    first.join(room.roomId, 'player');
+    await first.next('joined');
+    second.join(room.roomId, 'player');
+    await second.next('joined');
+
+    first.socket.send(JSON.stringify({ t: 'ready', ready: true }));
+    const view = await second.next('room', (message) =>
+      message.room.seats.some((seat) => seat.ready),
+    );
+
+    expect(view.room.seats.filter((seat) => seat.ready)).toHaveLength(1);
+    first.close();
+    second.close();
+  });
+
+  it('is the player’s own to take back', async () => {
+    const room = await createRoom({ name: 'Передумав' });
+    const player = await connect();
+    player.join(room.roomId, 'player');
+    await player.next('joined');
+
+    player.socket.send(JSON.stringify({ t: 'ready', ready: true }));
+    await player.next('room', (message) => message.room.seats.some((seat) => seat.ready));
+    player.socket.send(JSON.stringify({ t: 'ready', ready: false }));
+    const view = await player.next('room', (message) =>
+      message.room.seats.every((seat) => !seat.ready),
+    );
+
+    expect(view.room.seats.every((seat) => !seat.ready)).toBe(true);
+    player.close();
+  });
+});
+
+describe('the feed', () => {
+  it('carries what people say to everyone in the room', async () => {
+    const room = await createRoom({ name: 'Розмова' });
+    const host = await connect();
+    const player = await connect();
+    host.join(room.roomId, 'host');
+    await host.next('joined');
+    player.join(room.roomId, 'player');
+    await player.next('joined');
+
+    player.socket.send(JSON.stringify({ t: 'chat', text: 'привіт' }));
+    const view = await host.next('room', (message) =>
+      message.room.feed.some((entry) => entry.text === 'привіт'),
+    );
+
+    expect(view.room.feed.at(-1)).toMatchObject({ kind: 'chat', who: 'Оксана', text: 'привіт' });
+    host.close();
+    player.close();
+  });
+
+  it('says who arrived and who was sent out', async () => {
+    const room = await createRoom({ name: 'Події' });
+    const host = await connect();
+    const player = await connect();
+    host.join(room.roomId, 'host');
+    await host.next('joined');
+    player.join(room.roomId, 'player');
+    const seated = await player.next('joined');
+
+    host.socket.send(JSON.stringify({ t: 'kick', seat: seated.seat }));
+    const view = await host.next('room', (message) =>
+      message.room.feed.some((entry) => entry.event === 'kicked'),
+    );
+
+    expect(view.room.feed.map((entry) => entry.event)).toEqual(['joined', 'joined', 'kicked']);
+    host.close();
+    player.close();
+  });
+
+  it('refuses an empty line rather than putting it in the feed', async () => {
+    const room = await createRoom({ name: 'Мовчання' });
+    const player = await connect();
+    player.join(room.roomId, 'player');
+    const joined = await player.next('joined');
+
+    player.socket.send(JSON.stringify({ t: 'chat', text: '   ' }));
+    await new Promise((resolve) => setTimeout(resolve, 60));
+
+    expect(joined.room.feed.filter((entry) => entry.kind === 'chat')).toHaveLength(0);
+    player.close();
+  });
+});
+
+describe('leaving', () => {
+  it('does not end the game, even when it is the host who walks out', async () => {
+    const room = await createRoom({ name: 'Ведучий вийшов' });
+    const host = await connect();
+    const player = await connect();
+    host.join(room.roomId, 'host');
+    await host.next('joined');
+    player.join(room.roomId, 'player');
+    await player.next('joined');
+
+    host.socket.send(JSON.stringify({ t: 'leave' }));
+    const view = await player.next('room', (message) => message.room.host === null);
+
+    expect(view.room.phase).toBe('lobby');
+    expect(view.room.seats).toHaveLength(1);
+    const list = await fetch(`${base}${ROOMS_PATH}`).then((r) => r.json() as Promise<RoomList>);
+    expect(list.rooms.map((entry) => entry.roomId)).toContain(room.roomId);
+    player.close();
+    host.close();
+  });
+
+  it('frees the host slot for whoever takes it next', async () => {
+    const room = await createRoom({ name: 'Новий ведучий' });
+    const first = await connect();
+    first.join(room.roomId, 'host');
+    await first.next('joined');
+
+    first.socket.send(JSON.stringify({ t: 'leave' }));
+    const second = await connect();
+    second.join(room.roomId, 'host');
+
+    expect((await second.next('joined')).role).toBe('host');
+    first.close();
+    second.close();
+  });
+});
+
+describe('coming back', () => {
+  it('lets a locked phone back into its own seat without the password', async () => {
+    const room = await createRoom({ name: 'Телефон заснув', password: 'secret' });
+    const first = await connect();
+    first.join(room.roomId, 'player', { password: 'secret' });
+    const joined = await first.next('joined');
+    first.close();
+
+    // The tab was thrown away while the phone was locked, so the browser comes back with
+    // nothing but what it wrote down: the room, the role and the token.
+    const again = await connect();
+    again.join(room.roomId, 'player', { token: joined.token });
+    const back = await again.next('joined');
+
+    expect(back.seat).toBe(joined.seat);
+    again.close();
+  });
+
+  it('still asks the password of somebody who gave their place up', async () => {
+    const room = await createRoom({ name: 'Вийшов назовсім', password: 'secret' });
+    const player = await connect();
+    player.join(room.roomId, 'player', { password: 'secret' });
+    const joined = await player.next('joined');
+
+    player.socket.send(JSON.stringify({ t: 'leave' }));
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    const again = await connect();
+    again.join(room.roomId, 'player', { token: joined.token });
+
+    expect((await again.next('join_refused')).reason).toBe('wrong_password');
+    player.close();
+    again.close();
+  });
+
+  it('asks the password of a token that wants a different role', async () => {
+    const room = await createRoom({ name: 'Інша роль', password: 'secret' });
+    const player = await connect();
+    player.join(room.roomId, 'player', { password: 'secret' });
+    const joined = await player.next('joined');
+
+    const other = await connect();
+    other.join(room.roomId, 'host', { token: joined.token });
+
+    expect((await other.next('join_refused')).reason).toBe('wrong_password');
+    player.close();
+    other.close();
+  });
+});
+
+describe('a host who dropped', () => {
+  it('walks back into an empty chair with nothing but the token', async () => {
+    const room = await createRoom({ name: 'Ведучий заснув', password: 'secret' });
+    const first = await connect();
+    first.join(room.roomId, 'host', { password: 'secret' });
+    const joined = await first.next('joined');
+    first.close();
+
+    const again = await connect();
+    again.join(room.roomId, 'host', { token: joined.token });
+
+    expect((await again.next('joined')).role).toBe('host');
+    again.close();
+  });
+
+  it('frees the chair while away, and is refused once somebody takes it', async () => {
+    const room = await createRoom({ name: 'Чужий ведучий' });
+    const first = await connect();
+    first.join(room.roomId, 'host');
+    const joined = await first.next('joined');
+    first.close();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+
+    const other = await connect();
+    other.join(room.roomId, 'host');
+    await other.next('joined');
+    const again = await connect();
+    again.join(room.roomId, 'host', { token: joined.token });
+
+    expect((await again.next('join_refused')).reason).toBe('role_taken');
+    other.close();
+    again.close();
+  });
+});
+
+describe('ready and being away', () => {
+  it('stops counting somebody as ready once their connection goes', async () => {
+    const room = await createRoom({ name: 'Готовий і зник' });
+    const watcher = await connect();
+    watcher.join(room.roomId, 'watcher');
+    await watcher.next('joined');
+    const player = await connect();
+    player.join(room.roomId, 'player');
+    await player.next('joined');
+
+    player.socket.send(JSON.stringify({ t: 'ready', ready: true }));
+    await watcher.next('room', (message) => message.room.seats.some((seat) => seat.ready));
+    player.close();
+    const view = await watcher.next('room', (message) =>
+      message.room.seats.some((seat) => seat.away),
+    );
+
+    expect(view.room.seats.every((seat) => !seat.ready)).toBe(true);
+    watcher.close();
   });
 });

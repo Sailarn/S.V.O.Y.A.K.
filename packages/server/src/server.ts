@@ -3,10 +3,12 @@ import { parseClientMessage, type ServerMessage, SOCKET_PATH } from '@svoyak/pro
 import { type WebSocket, WebSocketServer } from 'ws';
 import { handleHttp } from './http.ts';
 import {
+  handleChat,
   handleDisconnect,
   handleJoin,
   handleKick,
   handleLeave,
+  handleReady,
   handleRemoveRoom,
   handleStart,
 } from './rooms/live.ts';
@@ -66,6 +68,8 @@ export function createSvoyakServer(): SvoyakServer {
       if (message.t === 'leave') handleLeave(socket);
       if (message.t === 'remove_room') handleRemoveRoom(socket);
       if (message.t === 'kick') handleKick(socket, message.seat);
+      if (message.t === 'ready') handleReady(socket, message.ready);
+      if (message.t === 'chat') handleChat(socket, message.text);
     });
 
     socket.on('close', () => handleDisconnect(socket));

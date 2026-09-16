@@ -1,6 +1,14 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import type { CreateRoom, Role, RoomListing, RoomView, SeatView } from '@svoyak/protocol';
-import { PIN_LENGTH } from '@svoyak/protocol';
+import type {
+  CreateRoom,
+  FeedEntry,
+  FeedEvent,
+  Role,
+  RoomListing,
+  RoomView,
+  SeatView,
+} from '@svoyak/protocol';
+import { FEED_KEPT, PIN_LENGTH } from '@svoyak/protocol';
 
 /** One person's claim on a place in the room. The token is how they come back to the
  *  same seat from the same browser (D-28). */
@@ -12,6 +20,8 @@ export interface Member {
   name: string;
   pic: string | null;
   connected: boolean;
+  /** Said they are ready to play. Only players ever set it. */
+  ready: boolean;
 }
 
 export interface RoomRecord {
@@ -33,6 +43,8 @@ export interface RoomRecord {
   /** Nickname bound to each seat when the game began (D-28). */
   bound: Record<number, string>;
   scores: Record<number, number>;
+  /** Chat and events, oldest first, trimmed to the last hundred. */
+  feed: FeedEntry[];
 }
 
 export function newPin(): string {
@@ -57,7 +69,38 @@ export function createRoom(request: CreateRoom, packName: string): RoomRecord {
     members: [],
     bound: {},
     scores: {},
+    feed: [],
   };
+}
+
+/** Writes one line into the room's feed. The oldest lines fall off the end rather than
+ *  a game growing a transcript nobody reads. */
+export function note(
+  room: RoomRecord,
+  entry:
+    | { kind: 'chat'; who: string; text: string }
+    | { kind: 'event'; who: string; event: FeedEvent },
+): void {
+  // A room read back from an older file has no feed at all.
+  room.feed ??= [];
+
+  // A flaky connection — or a server restart — can say "came back" five times in a row.
+  // Coming and going is collapsed when it repeats; arriving and leaving are not, because
+  // two people who share a name really are two arrivals.
+  const last = room.feed.at(-1);
+  if (
+    entry.kind === 'event' &&
+    (entry.event === 'back' || entry.event === 'away') &&
+    last?.kind === 'event' &&
+    last.who === entry.who &&
+    last.event === entry.event
+  ) {
+    room.feed[room.feed.length - 1] = { ...last, at: Date.now() };
+    return;
+  }
+
+  room.feed.push({ id: randomUUID(), at: Date.now(), ...entry });
+  if (room.feed.length > FEED_KEPT) room.feed = room.feed.slice(-FEED_KEPT);
 }
 
 export function phaseOf(room: RoomRecord): RoomView['phase'] {
@@ -79,12 +122,19 @@ function seatViews(room: RoomRecord): SeatView[] {
         away: !member.connected,
         // Both names are shown when they differ, and the host decides what to do (D-28).
         boundName: bound !== null && bound !== member.name ? bound : null,
+        ready: member.ready,
       };
     });
 }
 
+/** Somebody in this role who is actually connected. An away host is a host on record, not
+ *  a host in the room: the chair is empty and anybody may sit in it (D-43). */
+export function holderOf(room: RoomRecord, role: Role): Member | undefined {
+  return room.members.find((member) => member.role === role && member.connected);
+}
+
 export function viewOf(room: RoomRecord): RoomView {
-  const host = room.members.find((member) => member.role === 'host');
+  const host = holderOf(room, 'host');
   return {
     roomId: room.roomId,
     name: room.name,
@@ -95,9 +145,10 @@ export function viewOf(room: RoomRecord): RoomView {
     seatCount: room.seats,
     seats: seatViews(room),
     host: host ? { name: host.name, pic: host.pic } : null,
-    watchers: room.members.filter((member) => member.role === 'watcher').length,
+    watchers: room.members.filter((member) => member.role === 'watcher' && member.connected).length,
     phase: phaseOf(room),
     startedAt: room.startedAt,
+    feed: room.feed ?? [],
   };
 }
 
@@ -106,7 +157,7 @@ export function viewOf(room: RoomRecord): RoomView {
 export function freeRoles(room: RoomRecord): Role[] {
   const free: Role[] = ['watcher'];
   if (takenSeats(room).size < room.seats) free.unshift('player');
-  if (!room.members.some((member) => member.role === 'host')) free.unshift('host');
+  if (!holderOf(room, 'host')) free.unshift('host');
   return free;
 }
 
@@ -132,7 +183,7 @@ export function listingOf(room: RoomRecord): RoomListing {
     locked: room.password !== '',
     players: takenSeats(room).size,
     seats: room.seats,
-    watchers: room.members.filter((member) => member.role === 'watcher').length,
+    watchers: room.members.filter((member) => member.role === 'watcher' && member.connected).length,
     free: freeRoles(room),
     packName: room.packName,
     startedAt: room.startedAt,

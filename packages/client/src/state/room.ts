@@ -164,6 +164,10 @@ interface RoomState {
   removeRoom: () => void;
   /** Sends whoever sits in that seat out of the room. Host only, and not a ban. */
   kick: (seat: number) => void;
+  /** A player's own signal that they are ready to play. */
+  setReady: (ready: boolean) => void;
+  /** Says something to everyone in the room. */
+  say: (text: string) => void;
 }
 
 /** The room a person is in right now. The server owns the truth; this is the projection
@@ -231,6 +235,14 @@ export const useRoom = create<RoomState>((set, get) => ({
 
   kick: (seat) => {
     if (get().role === 'host') connection.send({ t: 'kick', seat });
+  },
+
+  setReady: (ready) => {
+    if (get().role === 'player') connection.send({ t: 'ready', ready });
+  },
+
+  say: (text) => {
+    if (text.trim() !== '') connection.send({ t: 'chat', text: text.trim() });
   },
 }));
 

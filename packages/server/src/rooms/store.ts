@@ -1,9 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { CreateRoom, Role, RoomListing } from '@svoyak/protocol';
+import type { CreateRoom, FeedEvent, Role, RoomListing } from '@svoyak/protocol';
 import { dataDir } from '../storage/paths.ts';
-import { createRoom, firstFreeSeat, listingOf, type Member, type RoomRecord } from './room.ts';
+import {
+  createRoom,
+  firstFreeSeat,
+  listingOf,
+  type Member,
+  note,
+  type RoomRecord,
+} from './room.ts';
 
 /** Rooms live in memory — one room is one actor and all its state is right here — and are
  *  written out after every change so a server restart does not lose a game (D-40). */
@@ -110,9 +117,11 @@ export function admit(
     : undefined;
 
   if (returning) {
+    const wasAway = !returning.connected;
     returning.name = person.name;
     returning.pic = person.pic;
     returning.connected = true;
+    if (wasAway) note(room, { kind: 'event', who: returning.name, event: 'back' });
     remember(room);
     return { member: returning, room };
   }
@@ -127,33 +136,59 @@ export function admit(
     name: person.name,
     pic: person.pic,
     connected: true,
+    ready: false,
   };
   room.members.push(member);
+  note(room, { kind: 'event', who: member.name, event: 'joined' });
   remember(room);
   return { member, room };
 }
 
-/** A person who drops keeps their seat; it is greyed out until they come back (D-28). */
+/** A person who drops keeps what they held, in every role: a phone that locked or a laptop
+ *  that slept comes back to its own seat without being asked anything (D-28). What being
+ *  away does not do is hold a role shut — the room counts who is connected, so the host
+ *  slot is free while nobody is sitting in it (D-43). */
 export function markAway(room: RoomRecord, token: string): void {
   const member = room.members.find((entry) => entry.token === token);
   if (!member) return;
 
   member.connected = false;
-  // A watcher who leaves is simply gone; only seats and the host slot are held.
-  if (member.role === 'watcher') {
-    room.members = room.members.filter((entry) => entry.token !== token);
-  }
-  // The host slot frees up when its holder goes, so anyone can take it (D-43).
-  if (member.role === 'host') {
-    room.members = room.members.filter((entry) => entry.token !== token);
-  }
+  // Ready is a claim about right now. Somebody whose phone is in their pocket is not
+  // ready, and the host counting them would be counting a ghost.
+  member.ready = false;
+  note(room, { kind: 'event', who: member.name, event: 'away' });
   remember(room);
 }
 
 /** Gives up a place entirely. A dropped player keeps their seat, but a socket that asks
  *  to join again has left the place it held. */
-export function forget(room: RoomRecord, token: string): void {
+export function forget(
+  room: RoomRecord,
+  token: string,
+  /** What the room should say about it. `null` for a departure nobody needs told about,
+   *  such as changing role, which is one person leaving and arriving in one breath. */
+  event: FeedEvent | null = 'left',
+): void {
+  const leaving = room.members.find((member) => member.token === token);
   room.members = room.members.filter((member) => member.token !== token);
+  if (leaving && event) note(room, { kind: 'event', who: leaving.name, event });
+  remember(room);
+}
+
+/** A player's own signal that they are ready. Nobody else's to set. */
+export function setReady(room: RoomRecord, token: string, ready: boolean): void {
+  const member = room.members.find((entry) => entry.token === token);
+  if (member?.role !== 'player') return;
+
+  member.ready = ready;
+  remember(room);
+}
+
+export function say(room: RoomRecord, token: string, text: string): void {
+  const member = room.members.find((entry) => entry.token === token);
+  if (!member) return;
+
+  note(room, { kind: 'chat', who: member.name, text });
   remember(room);
 }
 

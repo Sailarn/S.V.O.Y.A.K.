@@ -10,6 +10,8 @@ import {
   RemoveRoom,
   RoomChanged,
   RoomRemoved,
+  SendChat,
+  SetReady,
   StartGame,
 } from './rooms.ts';
 
@@ -50,6 +52,8 @@ export const ClientMessage = z.discriminatedUnion('t', [
   StartGame,
   RemoveRoom,
   KickSeat,
+  SetReady,
+  SendChat,
 ]);
 export type ClientMessage = z.infer<typeof ClientMessage>;
 
