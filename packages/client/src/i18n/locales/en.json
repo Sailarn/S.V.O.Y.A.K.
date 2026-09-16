@@ -27,6 +27,11 @@
     "newGame": "New game",
     "joinByPin": "Join with PIN"
   },
+  "continue": {
+    "title": "Your last game",
+    "action": "Continue",
+    "forget": "Take it off the menu"
+  },
   "offline": {
     "note": "The server is not answering. Trying again in {{seconds}} s — no need to close the tab.",
     "retrying": "Connecting…",

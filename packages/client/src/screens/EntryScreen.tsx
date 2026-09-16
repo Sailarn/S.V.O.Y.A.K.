@@ -8,6 +8,7 @@ import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
 import { connection } from '@/net/connection';
 import { ROUTES } from '@/routes';
 import { ConnectionBadge } from '@/screens/parts/ConnectionBadge';
+import { ContinueCard } from '@/screens/parts/ContinueCard';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
 import { useAccount } from '@/state/account';
 import { useConnection } from '@/state/connection';
@@ -52,6 +53,8 @@ export function EntryScreen() {
             </span>
           </div>
         ) : null}
+
+        {offline ? null : <ContinueCard />}
 
         <Menu>
           <MenuButton

@@ -1,0 +1,68 @@
+import type { RoomListing } from '@svoyak/protocol';
+import { useEffect, useState } from 'react';
+import { fetchRoom, forgetLastGame, type RoomMemory, readLastGame } from '@/state/room';
+
+/** One game, offered on the menu: the last one this browser was in, as the server sees it
+ *  right now. */
+export interface ContinueOffer {
+  roomId: string;
+  name: string;
+  packName: string;
+  players: number;
+  seats: number;
+  started: boolean;
+  /** This browser still holds its place and walks straight in. Otherwise it is asked who
+   *  it wants to be, like anyone else arriving by link. */
+  returning: boolean;
+}
+
+/** Only ever offers a room the server still has, and describes it in the server's words —
+ *  a card that opens a game which no longer exists is worse than no card. */
+export function continueOffer(
+  memory: RoomMemory | null,
+  listing: RoomListing | null,
+): ContinueOffer | null {
+  if (!memory || !listing || listing.roomId !== memory.roomId) return null;
+
+  return {
+    roomId: listing.roomId,
+    name: listing.name,
+    packName: listing.packName,
+    players: listing.players,
+    seats: listing.seats,
+    started: listing.startedAt !== null,
+    returning: memory.left !== true,
+  };
+}
+
+export function useContinueOffer(): { offer: ContinueOffer | null; forget: () => void } {
+  const [offer, setOffer] = useState<ContinueOffer | null>(null);
+
+  useEffect(() => {
+    const memory = readLastGame(window.localStorage);
+    if (!memory) return;
+
+    let cancelled = false;
+    void fetchRoom(memory.roomId).then((listing) => {
+      if (cancelled) return;
+      // A game that has been removed is forgotten here, so the menu stops offering it.
+      if (!listing) {
+        forgetLastGame();
+        return;
+      }
+      setOffer(continueOffer(memory, listing));
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return {
+    offer,
+    forget: () => {
+      forgetLastGame();
+      setOffer(null);
+    },
+  };
+}

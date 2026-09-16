@@ -1,0 +1,50 @@
+import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
+import { Badge } from '@/components/core/Badge';
+import { Button } from '@/components/core/Button';
+import { IconButton } from '@/components/core/IconButton';
+import { roomRoute } from '@/routes';
+import { useContinueOffer } from '@/state/continue';
+
+/** The way back into the game this browser was last in. One game, never a history: the
+ *  room is still there or the card is not (D-41). */
+export function ContinueCard() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { offer, forget } = useContinueOffer();
+
+  if (!offer) return null;
+
+  return (
+    <section className="flex w-full flex-col gap-2 rounded-lg border border-line-subtle bg-surface-1 p-3 desk:max-w-190 phone:max-w-100">
+      <div className="flex items-center gap-2">
+        <span className="sv-label flex-1">{t('continue.title')}</span>
+        {offer.started ? <Badge tone="warn">{t('join.playing')}</Badge> : null}
+        <span className="text-xs text-fg-muted tabular-nums">
+          {offer.players}/{offer.seats}
+        </span>
+        <IconButton
+          icon="x"
+          label={t('continue.forget')}
+          variant="quiet"
+          size="sm"
+          onClick={forget}
+        />
+      </div>
+
+      <div className="flex items-center gap-3">
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold">{offer.name}</span>
+          <span className="block truncate text-xs text-fg-muted">{offer.packName}</span>
+        </span>
+        <Button
+          variant="primary"
+          icon="arrow-right"
+          onClick={() => void navigate(roomRoute(offer.roomId))}
+        >
+          {t('continue.action')}
+        </Button>
+      </div>
+    </section>
+  );
+}
