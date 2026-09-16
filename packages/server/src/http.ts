@@ -11,6 +11,7 @@ import {
 } from '@svoyak/protocol';
 import { PackParseError } from '@svoyak/siq';
 import { importPack, PackTooLargeError } from './packs/import.ts';
+import { isPlayable, markUsed } from './packs/registry.ts';
 import { PackNotFound, readPack, serveMedia } from './packs/serve.ts';
 import { packSummary } from './packs/summary.ts';
 import { listingOf } from './rooms/room.ts';
@@ -109,12 +110,15 @@ async function createRoomRoute(req: IncomingMessage, res: ServerResponse): Promi
     }
 
     const summary = await packSummary(parsed.data.packId);
-    if (!summary) {
+    // A pack whose media has expired still has its record, which is how it is recognised
+    // when it comes back — but it cannot be played until it does (D-48).
+    if (!summary || !isPlayable(parsed.data.packId)) {
       fail(res, 404, 'That pack is no longer on the server. Upload it again.');
       return;
     }
 
     const room = openRoom(parsed.data, summary.name);
+    markUsed(parsed.data.packId);
     sendJson(res, 201, { roomId: room.roomId, pin: room.pin, hostKey: room.hostKey });
   } catch (error) {
     fail(res, 400, error instanceof Error ? error.message : 'The room could not be created.');

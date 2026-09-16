@@ -99,7 +99,9 @@
       "simple": "Plain"
     },
     "warnFailed": "Could not download: {{url}} — {{reason}}",
-    "fetchedCount": "Pulled into the pack from the internet: {{count}}"
+    "fetchedCount": "Pulled into the pack from the internet: {{count}}",
+    "knownFile": "The server already has this pack — uploaded as “{{name}}”.",
+    "knownQuestions": "The same questions as “{{name}}”, in a different file."
   },
   "inspector": {
     "title": "Pack",

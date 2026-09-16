@@ -187,6 +187,16 @@ export function PackPanel() {
     return (
       <div className="flex flex-col gap-4 rounded-lg border border-line-subtle bg-surface-1 p-4 shadow-[var(--inner-top)]">
         <Summary summary={pack.summary} />
+        {/* A pack the server already had is worth saying out loud: the host has not
+            uploaded the wrong file, and nothing was downloaded a second time (D-47). */}
+        {pack.knownAs ? (
+          <p className="flex items-center gap-2 text-sm text-fg-muted">
+            <Icon name="check" size={16} />
+            {t(pack.knownAs.how === 'file' ? 'newGame.knownFile' : 'newGame.knownQuestions', {
+              name: fileLabel(pack.knownAs.fileName, 28),
+            })}
+          </p>
+        ) : null}
         <Warnings report={pack.report} />
         <div className="flex flex-wrap items-center gap-2">
           <span className="min-w-0 truncate text-sm text-fg-muted">

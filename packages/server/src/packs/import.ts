@@ -15,6 +15,7 @@ import {
 import yauzl from 'yauzl-promise';
 import { packPath, packSummaryPath, packsDir, uploadsDir } from '../storage/paths.ts';
 import { type FetchedFile, fetchExternalMedia } from './fetchExternal.ts';
+import { isPlayable, matchUpload, type StoredPack } from './registry.ts';
 import { rewriteArchive } from './rewriteArchive.ts';
 
 /** Bigger than any pack seen in the wild, and small enough that a stray upload can't
@@ -35,6 +36,10 @@ export interface ImportedPack {
   bytes: number;
   summary: PackSummary;
   report: ImportReport;
+  /** Set when the server already had this pack. `file` means the very same bytes, and
+   *  nothing was imported a second time; `questions` means a different file with the
+   *  same questions — a re-export (D-47). */
+  knownAs?: { how: 'file' | 'questions'; fileName: string; packId: string; storedAt: number };
 }
 
 interface ArchiveContents {
@@ -156,16 +161,39 @@ export async function importPack(
     throw error;
   }
 
+  // The same file again is not imported again: its media has already been pulled in and
+  // its archive is already on disk, which for a 150 MB pack is the difference between
+  // instant and a minute.
+  const sameFile = matchUpload(received.digest);
+  if (sameFile?.how === 'file' && isPlayable(sameFile.pack.packId)) {
+    await rm(uploadedPath, { force: true });
+    return {
+      ...sameFile.pack,
+      fileName,
+      knownAs: {
+        how: 'file',
+        fileName: sameFile.pack.fileName,
+        packId: sameFile.pack.packId,
+        storedAt: sameFile.pack.storedAt,
+      },
+    };
+  }
+
   let playable: Playable | undefined;
   try {
     const contents = await readArchive(uploadedPath);
     playable = await makePlayable(uploadedPath, parsePackage(contents.contentXml), contents);
     const rewritten = playable.path !== uploadedPath;
 
+    const fingerprint = createHash('sha256').update(fingerprintSource(playable.pack)).digest('hex');
+    // A pack exported again from the same questions is a different file with the same
+    // game in it. The host is told, and decides for themselves.
+    const sameQuestions = matchUpload(received.digest, fingerprint);
+
     const imported: ImportedPack = {
       packId: rewritten ? await hashFile(playable.path) : received.digest,
       sourceId: received.digest,
-      fingerprint: createHash('sha256').update(fingerprintSource(playable.pack)).digest('hex'),
+      fingerprint,
       fileName,
       bytes: rewritten ? (await stat(playable.path)).size : received.bytes,
       summary: summarise(playable.pack),
@@ -174,10 +202,22 @@ export async function importPack(
         fetched: playable.fetched.map((file) => ({ url: file.url, entry: file.entry })),
         failed: playable.failed,
       },
+      ...(sameQuestions?.how === 'questions'
+        ? {
+            knownAs: {
+              how: 'questions' as const,
+              fileName: sameQuestions.pack.fileName,
+              packId: sameQuestions.pack.packId,
+              storedAt: sameQuestions.pack.storedAt,
+            },
+          }
+        : {}),
     };
 
+    const now = Date.now();
+    const stored: StoredPack = { ...imported, storedAt: now, lastUsedAt: now };
     await rename(playable.path, packPath(imported.packId));
-    await writeFile(packSummaryPath(imported.packId), JSON.stringify(imported, null, 2));
+    await writeFile(packSummaryPath(imported.packId), JSON.stringify(stored, null, 2));
     return imported;
   } catch (error) {
     await rm(uploadedPath, { force: true });

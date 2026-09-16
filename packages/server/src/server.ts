@@ -2,6 +2,7 @@ import { createServer, type Server } from 'node:http';
 import { parseClientMessage, type ServerMessage, SOCKET_PATH } from '@svoyak/protocol';
 import { type WebSocket, WebSocketServer } from 'ws';
 import { handleHttp } from './http.ts';
+import { expireMedia } from './packs/registry.ts';
 import {
   handleChat,
   handleDisconnect,
@@ -12,8 +13,10 @@ import {
   handleRemoveRoom,
   handleStart,
 } from './rooms/live.ts';
+import { packsInUse } from './rooms/store.ts';
 
 const HEARTBEAT_MS = 15_000;
+const SWEEP_MS = 24 * 60 * 60 * 1000;
 
 export interface SvoyakServer {
   readonly http: Server;
@@ -76,12 +79,18 @@ export function createSvoyakServer(): SvoyakServer {
   });
 
   const heartbeat = startHeartbeat(sockets);
+  // Packs nobody is playing let go of their media after a fortnight. Once a day is often
+  // enough for something measured in days, and the first sweep happens at startup.
+  expireMedia(packsInUse());
+  const sweep = setInterval(() => expireMedia(packsInUse()), SWEEP_MS);
+  sweep.unref();
 
   return {
     http,
     close: () =>
       new Promise((resolve, reject) => {
         clearInterval(heartbeat);
+        clearInterval(sweep);
         for (const socket of sockets.clients) socket.terminate();
         sockets.close();
         http.close((error) => (error ? reject(error) : resolve()));

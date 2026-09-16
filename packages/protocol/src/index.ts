@@ -91,6 +91,9 @@ export interface PackUploadResult {
   bytes: number;
   summary: PackSummary;
   report: ImportReport;
+  /** Set when the server already had this pack: the same bytes, or the same questions in
+   *  a different file (D-47). */
+  knownAs?: { how: 'file' | 'questions'; fileName: string; packId: string; storedAt: number };
 }
 
 export interface ApiError {

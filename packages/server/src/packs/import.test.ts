@@ -80,6 +80,17 @@ describe('importPack', () => {
     expect(second.packId).toBe(first.packId);
   });
 
+  it('recognises a file it already has instead of importing it again', async () => {
+    const archive = buildArchive();
+    const first = await importPack('a.siq', Readable.from(archive));
+
+    const again = await importPack('same-again.siq', Readable.from(archive));
+
+    expect(again.knownAs).toMatchObject({ how: 'file', packId: first.packId });
+    // The upload keeps the name it arrived under, whatever the stored copy was called.
+    expect(again.fileName).toBe('same-again.siq');
+  });
+
   it('refuses a file that is not a pack', async () => {
     await expect(importPack('notes.txt', Readable.from(Buffer.from('hello')))).rejects.toThrow();
   });
