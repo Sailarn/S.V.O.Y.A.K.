@@ -1,17 +1,27 @@
 import { useEffect } from 'react';
 import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router';
 import { connection } from '@/net/connection';
-import { ROUTES } from '@/routes';
+import { packRoute, ROUTES, roomRoute } from '@/routes';
 import { EntryScreen } from '@/screens/EntryScreen';
 import { PackInspectorScreen } from '@/screens/inspector/PackInspectorScreen';
+import { JoinScreen } from '@/screens/JoinScreen';
+import { LobbyScreen } from '@/screens/LobbyScreen';
 import { NewGameScreen } from '@/screens/NewGameScreen';
 import { ProfileScreen } from '@/screens/ProfileScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
 import { useAccount } from '@/state/account';
+import { useNavigation } from '@/state/navigation';
+import { roomToRejoin, useRoom } from '@/state/room';
 
 function ProfileRoute({ mode }: { mode: 'first' | 'edit' }) {
   const navigate = useNavigate();
   return <ProfileScreen mode={mode} onDone={() => void navigate(ROUTES.entry)} />;
+}
+
+/** Someone who opened a room link with no profile yet fills it in and carries on to that
+ *  room — not to the menu. The path never changes; the account appearing re-renders it. */
+function FirstProfileRoute() {
+  return <ProfileScreen mode="first" onDone={() => undefined} />;
 }
 
 function NewGameRoute() {
@@ -19,16 +29,83 @@ function NewGameRoute() {
   return <NewGameScreen onClose={() => void navigate(ROUTES.entry)} />;
 }
 
+/** The inspector opens from New game and from a room, so it goes back to whichever one
+ *  sent it — remembered when it was opened, never guessed from history. */
 function PackRoute() {
   const navigate = useNavigate();
   const { packId } = useParams();
+  const back = useNavigation((state) => state.backFrom(ROUTES.pack));
+
   if (!packId) return <Navigate to={ROUTES.newGame} replace />;
-  return <PackInspectorScreen packId={packId} onClose={() => void navigate(-1)} />;
+  return <PackInspectorScreen packId={packId} onClose={() => void navigate(back)} />;
+}
+
+/** A room link only walks straight in when this browser holds a place in that room and
+ *  has not left it. Anybody else is asked who they are. */
+function RoomRoute() {
+  const navigate = useNavigate();
+  const { roomId } = useParams();
+  const room = useRoom((state) => state.room);
+  const leave = useRoom((state) => state.leave);
+  const join = useRoom((state) => state.join);
+  const status = useRoom((state) => state.status);
+  const removed = useRoom((state) => state.removedRoomId);
+  const kickedFrom = useRoom((state) => state.kickedFromRoomId);
+  const rememberOpener = useNavigation((state) => state.rememberOpener);
+
+  // What this browser remembers is read inside the effect, at the moment it runs: a value
+  // read during render is stale the instant somebody leaves, and re-joining them on the
+  // way out is how the back button stopped working.
+  useEffect(() => {
+    if (!roomId || status !== 'idle') return;
+    const memory = roomToRejoin(roomId);
+    if (memory) join({ roomId, role: memory.role });
+  }, [roomId, status, join]);
+
+  // A closed game takes everyone back to the front door, rather than leaving them
+  // looking at a room that no longer exists.
+  useEffect(() => {
+    if (roomId && removed === roomId) void navigate(ROUTES.entry, { replace: true });
+  }, [roomId, removed, navigate]);
+
+  // Somebody the host sent out goes back to the list, where the reason is waiting.
+  useEffect(() => {
+    if (roomId && kickedFrom === roomId) void navigate(ROUTES.join, { replace: true });
+  }, [roomId, kickedFrom, navigate]);
+
+  if (!roomId) return <Navigate to={ROUTES.entry} replace />;
+  if (!room || room.roomId !== roomId) return <JoinRoute roomId={roomId} />;
+
+  return (
+    <LobbyScreen
+      room={room}
+      onLeave={() => {
+        leave();
+        void navigate(ROUTES.join);
+      }}
+      onOpenPack={(packId) => {
+        rememberOpener(ROUTES.pack, roomRoute(roomId));
+        void navigate(packRoute(packId));
+      }}
+    />
+  );
+}
+
+function JoinRoute({ roomId }: { roomId?: string }) {
+  const navigate = useNavigate();
+  const room = useRoom((state) => state.room);
+
+  useEffect(() => {
+    if (room) void navigate(roomRoute(room.roomId));
+  }, [room, navigate]);
+
+  return <JoinScreen roomId={roomId} onClose={() => void navigate(ROUTES.entry)} />;
 }
 
 function SettingsRoute() {
   const navigate = useNavigate();
-  return <SettingsScreen onBack={() => void navigate(-1)} />;
+  const back = useNavigation((state) => state.backFrom(ROUTES.settings));
+  return <SettingsScreen onBack={() => void navigate(back)} />;
 }
 
 export function App() {
@@ -44,7 +121,7 @@ export function App() {
     return (
       <Routes>
         <Route path={ROUTES.settings} element={<SettingsRoute />} />
-        <Route path="*" element={<ProfileRoute mode="first" />} />
+        <Route path="*" element={<FirstProfileRoute />} />
       </Routes>
     );
   }
@@ -55,6 +132,8 @@ export function App() {
       <Route path={ROUTES.profile} element={<ProfileRoute mode="edit" />} />
       <Route path={ROUTES.newGame} element={<NewGameRoute />} />
       <Route path={ROUTES.pack} element={<PackRoute />} />
+      <Route path={ROUTES.join} element={<JoinRoute />} />
+      <Route path={ROUTES.room} element={<RoomRoute />} />
       <Route path={ROUTES.settings} element={<SettingsRoute />} />
       <Route path="*" element={<Navigate to={ROUTES.entry} replace />} />
     </Routes>

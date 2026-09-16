@@ -1,4 +1,9 @@
-import { parseServerMessage, SOCKET_PATH } from '@svoyak/protocol';
+import {
+  type ClientMessage,
+  parseServerMessage,
+  type ServerMessage,
+  SOCKET_PATH,
+} from '@svoyak/protocol';
 
 export type ConnectionStatus = 'connecting' | 'online' | 'offline';
 
@@ -13,6 +18,7 @@ export interface ConnectionState {
 }
 
 type Listener = (state: ConnectionState) => void;
+type MessageListener = (message: ServerMessage) => void;
 
 function socketUrl(): string {
   const scheme = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -24,7 +30,10 @@ function socketUrl(): string {
 export class ServerConnection {
   private state: ConnectionState = { status: 'connecting', retryIn: 0, serverTime: null };
   private listeners = new Set<Listener>();
+  private messageListeners = new Set<MessageListener>();
   private socket: WebSocket | null = null;
+  /** Asked for before the socket was ready — sent the moment it is. */
+  private pending: ClientMessage[] = [];
   private countdown: ReturnType<typeof setInterval> | null = null;
 
   subscribe(listener: Listener): () => void {
@@ -35,6 +44,22 @@ export class ServerConnection {
 
   getState = (): ConnectionState => this.state;
 
+  /** Everything the server says, after it has been checked against the protocol. */
+  onMessage(listener: MessageListener): () => void {
+    this.messageListeners.add(listener);
+    return () => this.messageListeners.delete(listener);
+  }
+
+  send(message: ClientMessage): void {
+    if (this.socket?.readyState === WebSocket.OPEN) {
+      this.socket.send(JSON.stringify(message));
+      return;
+    }
+    // A page that has only just loaded asks to join before the socket is open. Holding
+    // the message is the difference between landing in the room and staring at a form.
+    this.pending.push(message);
+  }
+
   connect(): void {
     if (this.socket) return;
     this.clearCountdown();
@@ -43,11 +68,19 @@ export class ServerConnection {
     const socket = new WebSocket(socketUrl());
     this.socket = socket;
 
+    socket.addEventListener('open', () => {
+      const waiting = this.pending;
+      this.pending = [];
+      for (const message of waiting) socket.send(JSON.stringify(message));
+    });
+
     socket.addEventListener('message', (event) => {
       const message = parseServerMessage(String(event.data));
-      if (message?.t === 'welcome') {
+      if (!message) return;
+      if (message.t === 'welcome') {
         this.update({ status: 'online', retryIn: 0, serverTime: message.serverTime });
       }
+      for (const listener of this.messageListeners) listener(message);
     });
 
     socket.addEventListener('close', () => {

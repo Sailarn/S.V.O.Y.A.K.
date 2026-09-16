@@ -12,3 +12,6 @@ impl/
 # Test output
 test-results/
 playwright-report/
+
+# Whiteboard (local only)
+TODO.md

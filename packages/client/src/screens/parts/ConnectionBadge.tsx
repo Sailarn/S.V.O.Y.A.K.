@@ -17,7 +17,7 @@ export function ConnectionBadge() {
   if (phone) {
     return (
       <Badge
-        tone={offline ? 'reject' : 'accent'}
+        tone={offline ? 'reject' : 'accept'}
         dot={!offline}
         live={offline}
         className="h-5 px-1.5"

@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn';
 import { useIndexable } from '@/lib/useIndexable';
 import { fetchPack } from '@/net/packs';
 import { QuestionRow } from '@/screens/inspector/QuestionRow';
+import { ScreenTools } from '@/screens/parts/ScreenTools';
 
 type Loading = { state: 'loading' } | { state: 'failed' } | { state: 'ready'; pack: Pack };
 
@@ -73,6 +74,7 @@ export function PackInspectorScreen({ packId, onClose }: { packId: string; onClo
         />
         <Wordmark>{pack?.name ?? t('inspector.title')}</Wordmark>
         <BarSpacer />
+        <ScreenTools />
         {pack ? (
           <Badge tone="neutral">{t('inspector.rounds', { count: pack.rounds.length })}</Badge>
         ) : null}

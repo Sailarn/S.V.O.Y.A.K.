@@ -1,7 +1,15 @@
 import { createServer, type Server } from 'node:http';
-import { type ServerMessage, SOCKET_PATH } from '@svoyak/protocol';
+import { parseClientMessage, type ServerMessage, SOCKET_PATH } from '@svoyak/protocol';
 import { type WebSocket, WebSocketServer } from 'ws';
 import { handleHttp } from './http.ts';
+import {
+  handleDisconnect,
+  handleJoin,
+  handleKick,
+  handleLeave,
+  handleRemoveRoom,
+  handleStart,
+} from './rooms/live.ts';
 
 const HEARTBEAT_MS = 15_000;
 
@@ -47,6 +55,20 @@ export function createSvoyakServer(): SvoyakServer {
 
   sockets.on('connection', (socket) => {
     send(socket, { t: 'welcome', serverTime: Date.now() });
+
+    socket.on('message', (raw) => {
+      // Everything a browser sends is checked before anything acts on it.
+      const message = parseClientMessage(String(raw));
+      if (!message) return;
+
+      if (message.t === 'join') handleJoin(socket, message);
+      if (message.t === 'start') handleStart(socket);
+      if (message.t === 'leave') handleLeave(socket);
+      if (message.t === 'remove_room') handleRemoveRoom(socket);
+      if (message.t === 'kick') handleKick(socket, message.seat);
+    });
+
+    socket.on('close', () => handleDisconnect(socket));
   });
 
   const heartbeat = startHeartbeat(sockets);

@@ -1,15 +1,20 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
   type ApiError,
+  CreateRoom,
   HEALTH_PATH,
   type HealthResponse,
   PACK_NAME_HEADER,
   PACKS_PATH,
   type PackUploadResult,
+  ROOMS_PATH,
 } from '@svoyak/protocol';
 import { PackParseError } from '@svoyak/siq';
 import { importPack, PackTooLargeError } from './packs/import.ts';
 import { PackNotFound, readPack, serveMedia } from './packs/serve.ts';
+import { packSummary } from './packs/summary.ts';
+import { listingOf } from './rooms/room.ts';
+import { listRooms, openRoom, removeRoom, roomById, roomByPin } from './rooms/store.ts';
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
@@ -87,6 +92,85 @@ async function getPack(
   }
 }
 
+async function readBody(req: IncomingMessage): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(chunk as Buffer);
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
+
+/** Creating a room needs a pack that is actually on the server: everything else about the
+ *  game can be changed later, but a game without its questions is not a game. */
+async function createRoomRoute(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  try {
+    const parsed = CreateRoom.safeParse(await readBody(req));
+    if (!parsed.success) {
+      fail(res, 400, 'Those game settings are not something the server understands.');
+      return;
+    }
+
+    const summary = await packSummary(parsed.data.packId);
+    if (!summary) {
+      fail(res, 404, 'That pack is no longer on the server. Upload it again.');
+      return;
+    }
+
+    const room = openRoom(parsed.data, summary.name);
+    sendJson(res, 201, { roomId: room.roomId, pin: room.pin, hostKey: room.hostKey });
+  } catch (error) {
+    fail(res, 400, error instanceof Error ? error.message : 'The room could not be created.');
+  }
+}
+
+function roomsRoute(req: IncomingMessage, res: ServerResponse, url: URL): boolean {
+  if (req.method === 'POST' && url.pathname === ROOMS_PATH) {
+    void createRoomRoute(req, res);
+    return true;
+  }
+
+  if (req.method === 'GET' && url.pathname === ROOMS_PATH) {
+    sendJson(res, 200, { rooms: listRooms(url.searchParams.get('q') ?? '') });
+    return true;
+  }
+
+  const byPin = /^\/api\/rooms\/by-pin\/(\d{6})$/.exec(url.pathname);
+  if (req.method === 'GET' && byPin) {
+    const room = roomByPin(byPin[1] ?? '');
+    if (!room || room.endedAt !== null) {
+      fail(res, 404, 'No game with that code.');
+      return true;
+    }
+    sendJson(res, 200, { roomId: room.roomId, name: room.name, locked: room.password !== '' });
+    return true;
+  }
+
+  const byId = /^\/api\/rooms\/([0-9a-f-]{36})$/.exec(url.pathname);
+  if (byId) {
+    const room = roomById(byId[1] ?? '');
+    if (!room) {
+      fail(res, 404, 'That game is gone.');
+      return true;
+    }
+
+    if (req.method === 'GET') {
+      sendJson(res, 200, listingOf(room));
+      return true;
+    }
+
+    // Only the browser that opened the room may close it (D-41).
+    if (req.method === 'DELETE') {
+      if (req.headers['x-host-key'] !== room.hostKey) {
+        fail(res, 403, 'Only the host can remove this game.');
+        return true;
+      }
+      removeRoom(room.roomId);
+      res.writeHead(204).end();
+      return true;
+    }
+  }
+
+  return false;
+}
+
 export function handleHttp(req: IncomingMessage, res: ServerResponse): void {
   if (req.method === 'GET' && req.url === HEALTH_PATH) {
     const body: HealthResponse = { ok: true, serverTime: Date.now() };
@@ -98,6 +182,9 @@ export function handleHttp(req: IncomingMessage, res: ServerResponse): void {
     void uploadPack(req, res);
     return;
   }
+
+  const url = new URL(req.url ?? '/', 'http://localhost');
+  if (roomsRoute(req, res, url)) return;
 
   const route = req.method === 'GET' ? packRoute(req.url ?? '') : null;
   if (route) {

@@ -1,5 +1,19 @@
 import type { ImportReport, PackSummary } from '@svoyak/siq';
 import { z } from 'zod';
+import {
+  Joined,
+  JoinRefused,
+  JoinRoom,
+  Kicked,
+  KickSeat,
+  LeaveRoom,
+  RemoveRoom,
+  RoomChanged,
+  RoomRemoved,
+  StartGame,
+} from './rooms.ts';
+
+export * from './rooms.ts';
 
 /** The WebSocket endpoint path, shared so client and server can't drift. */
 export const SOCKET_PATH = '/ws';
@@ -18,8 +32,36 @@ export const Welcome = z.object({
   serverTime: z.number(),
 });
 
-export const ServerMessage = z.discriminatedUnion('t', [Welcome]);
+export const ServerMessage = z.discriminatedUnion('t', [
+  Welcome,
+  Joined,
+  RoomChanged,
+  JoinRefused,
+  RoomRemoved,
+  Kicked,
+]);
 export type ServerMessage = z.infer<typeof ServerMessage>;
+
+/** What a client may ask for. Everything arriving from a browser is checked against this
+ *  before anything acts on it. */
+export const ClientMessage = z.discriminatedUnion('t', [
+  JoinRoom,
+  LeaveRoom,
+  StartGame,
+  RemoveRoom,
+  KickSeat,
+]);
+export type ClientMessage = z.infer<typeof ClientMessage>;
+
+/** Parses one raw frame from a client; `null` for anything that isn't a known message. */
+export function parseClientMessage(raw: string): ClientMessage | null {
+  try {
+    const result = ClientMessage.safeParse(JSON.parse(raw));
+    return result.success ? result.data : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Parses one raw frame from the server; `null` for anything that isn't a known message. */
 export function parseServerMessage(raw: string): ServerMessage | null {

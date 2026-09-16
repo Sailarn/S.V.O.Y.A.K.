@@ -1,14 +1,17 @@
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { IconButton } from '@/components/core/IconButton';
 import { useFullscreen } from '@/lib/useFullscreen';
 import { ROUTES } from '@/routes';
+import { useNavigation } from '@/state/navigation';
 
 /** Full screen and settings: the same controls in the same corner on every pre-game
  *  screen. Language lives in settings only. */
 export function ScreenTools() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const rememberOpener = useNavigation((state) => state.rememberOpener);
   const fullscreen = useFullscreen();
 
   return (
@@ -29,7 +32,10 @@ export function ScreenTools() {
         variant="quiet"
         size="sm"
         className="phone:size-10"
-        onClick={() => void navigate(ROUTES.settings)}
+        onClick={() => {
+          rememberOpener(ROUTES.settings, pathname);
+          void navigate(ROUTES.settings);
+        }}
       />
     </>
   );

@@ -8,9 +8,15 @@ export const ROUTES = {
   /** The pack inspector, opened with a pack's id. */
   pack: '/pack/:packId',
   join: '/join',
+  /** A room, by its id. The link a host shares. */
+  room: '/room/:roomId',
 } as const;
 
 export type Route = (typeof ROUTES)[keyof typeof ROUTES];
+
+export function roomRoute(roomId: string): string {
+  return ROUTES.room.replace(':roomId', roomId);
+}
 
 export function packRoute(packId: string): string {
   return ROUTES.pack.replace(':packId', packId);

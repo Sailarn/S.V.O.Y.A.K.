@@ -1,0 +1,186 @@
+import type { JoinRoom, Role, ServerMessage } from '@svoyak/protocol';
+import type { WebSocket } from 'ws';
+import { freeRoles, type RoomRecord, startGame, viewOf } from './room.ts';
+import { admit, forget, markAway, remember, removeRoom, roomById } from './store.ts';
+
+/** Who is on the other end of a socket, once they have been let in. */
+interface Presence {
+  roomId: string;
+  token: string;
+  role: Role;
+}
+
+const present = new Map<WebSocket, Presence>();
+
+function send(socket: WebSocket, message: ServerMessage): void {
+  socket.send(JSON.stringify(message));
+}
+
+/** Everyone in a room sees the same room, so a change is told to all of them at once. */
+export function broadcast(room: RoomRecord): void {
+  const message: ServerMessage = { t: 'room', room: viewOf(room) };
+  const payload = JSON.stringify(message);
+  for (const [socket, presence] of present) {
+    if (presence.roomId === room.roomId) socket.send(payload);
+  }
+}
+
+function mayTakeRole(room: RoomRecord, role: Role): boolean {
+  return freeRoles(room).includes(role);
+}
+
+export function handleJoin(socket: WebSocket, request: JoinRoom): void {
+  // One socket is one person. A second join on the same socket replaces the first rather
+  // than quietly taking another seat.
+  const already = present.get(socket);
+  if (already) {
+    const previous = roomById(already.roomId);
+    present.delete(socket);
+    if (previous) {
+      forget(previous, already.token);
+      broadcast(previous);
+    }
+  }
+
+  const room = roomById(request.roomId);
+  if (!room) {
+    send(socket, { t: 'join_refused', reason: 'no_such_room' });
+    return;
+  }
+  if (room.endedAt !== null) {
+    send(socket, { t: 'join_refused', reason: 'ended' });
+    return;
+  }
+
+  const previously = request.token
+    ? room.members.find((member) => member.token === request.token)
+    : undefined;
+  // Coming back to the same role is a return; asking for a different one is a new request.
+  const returning = previously?.role === request.role;
+  // The code is a player's way in, and knowing it is enough on its own (D-41).
+  const knowsPin = request.pin === room.pin && request.role === 'player';
+
+  // Whether the role is free is asked first, so somebody told "wrong password" really did
+  // get the password wrong.
+  if (!returning && !mayTakeRole(room, request.role)) {
+    send(socket, {
+      t: 'join_refused',
+      reason: request.role === 'player' ? 'room_full' : 'role_taken',
+    });
+    return;
+  }
+
+  // A password is asked of everyone who comes by link or list, every time — the person
+  // who set it included. Nothing about having created the room, or having been here
+  // before, gets past it. The code is the one exception, and only for a seat.
+  if (room.password !== '' && !knowsPin && request.password !== room.password) {
+    send(socket, { t: 'join_refused', reason: 'wrong_password' });
+    return;
+  }
+
+  const admission = admit(room, request.role, {
+    name: request.name,
+    pic: request.pic,
+    // The old place is only reclaimed when the role is the same one.
+    ...(returning && request.token !== undefined ? { token: request.token } : {}),
+  });
+  if (!admission) {
+    send(socket, { t: 'join_refused', reason: 'room_full' });
+    return;
+  }
+
+  present.set(socket, {
+    roomId: room.roomId,
+    token: admission.member.token,
+    role: admission.member.role,
+  });
+
+  send(socket, {
+    t: 'joined',
+    role: admission.member.role,
+    seat: admission.member.seat,
+    token: admission.member.token,
+    room: viewOf(room),
+  });
+  broadcast(room);
+}
+
+export function handleStart(socket: WebSocket): void {
+  // Only the host starts the game, whoever else asks.
+  const presence = present.get(socket);
+  if (presence?.role !== 'host') return;
+
+  const room = roomById(presence.roomId);
+  if (!room) return;
+
+  startGame(room);
+  remember(room);
+  broadcast(room);
+}
+
+/** The host closes the game for everyone. Whoever holds the role may do it — the key the
+ *  creator's browser keeps is a second way in, not the only one (D-41). */
+export function handleRemoveRoom(socket: WebSocket): void {
+  const presence = present.get(socket);
+  if (presence?.role !== 'host') return;
+
+  const room = roomById(presence.roomId);
+  if (!room) return;
+
+  removeRoom(room.roomId);
+  const farewell = JSON.stringify({ t: 'room_removed', roomId: room.roomId });
+  for (const [client, who] of present) {
+    if (who.roomId !== room.roomId) continue;
+    client.send(farewell);
+    present.delete(client);
+  }
+}
+
+/** Walking out on purpose gives the place up: the seat is free again, and the person is
+ *  gone from the room rather than sitting in it greyed out. */
+export function handleLeave(socket: WebSocket): void {
+  const presence = present.get(socket);
+  present.delete(socket);
+  if (!presence) return;
+
+  const room = roomById(presence.roomId);
+  if (!room) return;
+
+  forget(room, presence.token);
+  broadcast(room);
+}
+
+/** A socket that simply went away is somebody whose phone locked or whose train went into
+ *  a tunnel. Their seat is held for them (D-28). */
+export function handleDisconnect(socket: WebSocket): void {
+  const presence = present.get(socket);
+  present.delete(socket);
+  if (!presence) return;
+
+  const room = roomById(presence.roomId);
+  if (!room) return;
+
+  markAway(room, presence.token);
+  broadcast(room);
+}
+
+/** The host sends somebody out. Not a ban — they can walk back in. */
+export function handleKick(socket: WebSocket, seat: number): void {
+  const presence = present.get(socket);
+  if (presence?.role !== 'host') return;
+
+  const room = roomById(presence.roomId);
+  if (!room) return;
+
+  const member = room.members.find((entry) => entry.seat === seat);
+  if (!member) return;
+
+  for (const [client, who] of present) {
+    if (who.token !== member.token) continue;
+    client.send(JSON.stringify({ t: 'kicked', roomId: room.roomId }));
+    present.delete(client);
+  }
+
+  forget(room, member.token);
+  broadcast(room);
+}

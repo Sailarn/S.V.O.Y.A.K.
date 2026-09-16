@@ -111,5 +111,50 @@
     "mediaOnly": "No question text",
     "stillALink": "Still a link: {{url}}",
     "close": "Close"
+  },
+  "join": {
+    "title": "Join a game",
+    "pin": "PIN code",
+    "pinHint": "The six digits the host read out.",
+    "noSuchPin": "No game with that code.",
+    "games": "Games",
+    "search": "Search by name",
+    "noGames": "No games right now.",
+    "playing": "playing",
+    "password": "Password",
+    "pickRole": "Who you are in this game",
+    "role": {
+      "host": "Host",
+      "player": "Player",
+      "watcher": "Watcher"
+    },
+    "refused": {
+      "no_such_room": "That game is gone.",
+      "wrong_password": "That password does not fit.",
+      "role_taken": "Somebody already has that role.",
+      "room_full": "Every seat is taken. You can watch.",
+      "ended": "The game has ended."
+    },
+    "find": "Find the game"
+  },
+  "lobby": {
+    "players": "Players",
+    "emptySeat": "Seat {{seat}}",
+    "away": "away",
+    "host": "Host",
+    "noHost": "No host — somebody has to take it.",
+    "watchers": "Watching: {{count}}",
+    "pin": "PIN {{pin}}",
+    "yourSeat": "Your seat is {{seat}}.",
+    "start": "Start the game",
+    "hostStarts": "The game starts when you press this.",
+    "waitingForHost": "Waiting for the host.",
+    "leave": "Leave the game",
+    "remove": "Remove the game",
+    "removeSure": "Remove this game for everyone?",
+    "removeYes": "Remove",
+    "removeNo": "No",
+    "kick": "Remove {{name}} from the game",
+    "kicked": "The host removed you from the game."
   }
 }

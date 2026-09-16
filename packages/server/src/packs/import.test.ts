@@ -70,8 +70,12 @@ describe('importPack', () => {
   });
 
   it('gives the same pack the same id twice', async () => {
-    const first = await importPack('a.siq', Readable.from(buildArchive()));
-    const second = await importPack('b.siq', Readable.from(buildArchive()));
+    // The same bytes, not merely the same questions: a zip carries the time it was
+    // built, so rebuilding it would be a different file and rightly a different id.
+    const archive = buildArchive();
+
+    const first = await importPack('a.siq', Readable.from(archive));
+    const second = await importPack('b.siq', Readable.from(archive));
 
     expect(second.packId).toBe(first.packId);
   });

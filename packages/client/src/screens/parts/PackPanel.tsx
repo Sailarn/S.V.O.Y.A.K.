@@ -7,7 +7,8 @@ import { Button } from '@/components/core/Button';
 import { Icon } from '@/components/core/Icon';
 import { fileLabel } from '@/lib/fileLabel';
 import { useLayout } from '@/lib/useLayout';
-import { packRoute } from '@/routes';
+import { packRoute, ROUTES } from '@/routes';
+import { useNavigation } from '@/state/navigation';
 import { useNewGame } from '@/state/newGame';
 
 const PACK_EXTENSION = '.siq';
@@ -133,6 +134,7 @@ function Summary({ summary }: { summary: PackSummary }) {
 export function PackPanel() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const rememberOpener = useNavigation((state) => state.rememberOpener);
   const phone = useLayout() === 'p';
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -195,7 +197,10 @@ export function PackPanel() {
           <Button
             icon="keyboard"
             size={phone ? 'md' : 'sm'}
-            onClick={() => void navigate(packRoute(pack.packId))}
+            onClick={() => {
+              rememberOpener(ROUTES.pack, ROUTES.newGame);
+              void navigate(packRoute(pack.packId));
+            }}
           >
             {t('inspector.open')}
           </Button>

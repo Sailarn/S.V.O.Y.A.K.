@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 
-/** iPhone Safari has no element fullscreen at all, so the control hides rather than
- *  sitting there doing nothing. */
+/** Shown wherever the browser can actually do it — which includes phones. iPhone Safari
+ *  still has no element fullscreen, and there the control hides rather than sitting there
+ *  doing nothing. */
 export function useFullscreen(): { supported: boolean; active: boolean; toggle: () => void } {
   const [active, setActive] = useState(false);
 
@@ -17,7 +18,11 @@ export function useFullscreen(): { supported: boolean; active: boolean; toggle: 
   };
 
   return {
-    supported: typeof document !== 'undefined' && document.fullscreenEnabled,
+    // `fullscreenEnabled` answers "is it allowed here", which is false in places the
+    // button should still appear; what matters is whether the browser has the call.
+    supported:
+      typeof document !== 'undefined' &&
+      typeof document.documentElement.requestFullscreen === 'function',
     active,
     toggle,
   };

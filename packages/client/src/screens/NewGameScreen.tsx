@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
 import { Button } from '@/components/core/Button';
 import { Icon } from '@/components/core/Icon';
 import { IconButton } from '@/components/core/IconButton';
@@ -9,8 +10,11 @@ import { Switch } from '@/components/forms/Switch';
 import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
 import { useIndexable } from '@/lib/useIndexable';
 import { useLayout } from '@/lib/useLayout';
+import { roomRoute } from '@/routes';
 import { PackPanel } from '@/screens/parts/PackPanel';
+import { ScreenTools } from '@/screens/parts/ScreenTools';
 import { isReadyToCreate, PLAYER_LIMITS, useNewGame } from '@/state/newGame';
+import { createRoom, rememberCreatedRoom, useRoom } from '@/state/room';
 
 const ANSWER_SECONDS = { min: 5, max: 60, step: 5 } as const;
 
@@ -27,14 +31,35 @@ export function NewGameScreen({ onClose }: { onClose: () => void }) {
   const phone = useLayout() === 'p';
   useIndexable(false);
 
+  const navigate = useNavigate();
   const state = useNewGame();
+  const join = useRoom((room) => room.join);
   const ready = isReadyToCreate(state);
 
-  function create() {
-    if (!ready) return;
+  async function create() {
+    if (!ready || state.pack === null) return;
     state.setStatus('creating');
-    // The room itself is the server's next piece of work; nothing is invented here.
-    window.setTimeout(() => state.setStatus('unavailable'), 600);
+
+    try {
+      const room = await createRoom({
+        name: state.name.trim(),
+        packId: state.pack.packId,
+        players: state.players,
+        rules: state.rules,
+        ...(state.password === '' ? {} : { password: state.password }),
+      });
+      // Creating a room does not smuggle anyone past its own password: the host enters
+      // it like everybody else.
+      rememberCreatedRoom(room, state.name.trim());
+      join({
+        roomId: room.roomId,
+        role: 'host',
+        ...(state.password === '' ? {} : { password: state.password }),
+      });
+      void navigate(roomRoute(room.roomId));
+    } catch {
+      state.setStatus('unavailable');
+    }
   }
 
   const rules = (
@@ -113,6 +138,7 @@ export function NewGameScreen({ onClose }: { onClose: () => void }) {
         />
         <Wordmark>{t('newGame.title')}</Wordmark>
         <BarSpacer />
+        <ScreenTools />
       </ScreenBar>
 
       <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-4 desk:grid-cols-[minmax(0,1fr)_430px] desk:content-start phone:grid-cols-1 phone:gap-3 phone:p-3">
@@ -142,7 +168,7 @@ export function NewGameScreen({ onClose }: { onClose: () => void }) {
           icon="check"
           block={phone}
           disabled={!ready || state.status === 'creating'}
-          onClick={create}
+          onClick={() => void create()}
         >
           {state.status === 'creating' ? t('newGame.creating') : t('newGame.create')}
         </Button>
