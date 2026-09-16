@@ -1,0 +1,80 @@
+import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
+import { Avatar } from '@/components/core/Avatar';
+import { Button } from '@/components/core/Button';
+import { Icon } from '@/components/core/Icon';
+import { Menu, MenuButton } from '@/components/menu/MenuButton';
+import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
+import { connection } from '@/net/connection';
+import { ROUTES } from '@/routes';
+import { ConnectionBadge } from '@/screens/parts/ConnectionBadge';
+import { ScreenTools } from '@/screens/parts/ScreenTools';
+import { useAccount } from '@/state/account';
+import { useConnection } from '@/state/connection';
+
+/** The front door. Two ways in and nothing else: there is no pack editor in v1, no solo
+ *  play and no sign-up, so the menu does not pretend otherwise. */
+export function EntryScreen() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const account = useAccount((state) => state.account);
+  const status = useConnection((state) => state.status);
+  const retryIn = useConnection((state) => state.retryIn);
+  const offline = status === 'offline';
+
+  return (
+    <Screen>
+      <ScreenBar>
+        <Wordmark>S.V.O.Y.A.K</Wordmark>
+        <BarSpacer />
+        <ScreenTools />
+        <button
+          type="button"
+          aria-label={t('bar.profile', { name: account?.name ?? '' })}
+          className="flex min-h-8 min-w-0 shrink-0 cursor-pointer items-center gap-2 rounded-sm border-0 bg-transparent p-0 text-fg hover:opacity-85 phone:size-10 phone:justify-center"
+          onClick={() => void navigate(ROUTES.profile)}
+        >
+          <Avatar src={account?.pic} alt={account?.name} size="sm" />
+        </button>
+        <ConnectionBadge />
+      </ScreenBar>
+
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 overflow-y-auto p-6 phone:justify-start phone:gap-5 phone:p-4 phone:pt-14">
+        <div className="text-center font-display leading-none font-extrabold tracking-[0.01em] text-ink-000 desk:text-[68px] phone:text-[32px]">
+          S.V.O.Y.A.K
+        </div>
+
+        {offline ? (
+          <div className="flex w-full max-w-100 items-start gap-3 rounded-lg border border-[#F2445C59] bg-[#F2445C0F] p-3 text-red-300">
+            <Icon name="wifi-off" size={20} />
+            <span className="text-sm/[1.4] text-fg-muted">
+              {retryIn > 0 ? t('offline.note', { seconds: retryIn }) : t('offline.retrying')}
+            </span>
+          </div>
+        ) : null}
+
+        <Menu>
+          <MenuButton
+            variant="primary"
+            icon="users"
+            disabled={offline}
+            onClick={() => void navigate(ROUTES.newGame)}
+          >
+            {t('menu.newGame')}
+          </MenuButton>
+          <MenuButton icon="keyboard" disabled={offline} onClick={() => void navigate(ROUTES.join)}>
+            {t('menu.joinByPin')}
+          </MenuButton>
+        </Menu>
+
+        {offline ? (
+          <Button icon="refresh-cw" onClick={() => connection.retryNow()}>
+            {t('offline.retryNow')}
+          </Button>
+        ) : null}
+      </div>
+
+      <span className="absolute bottom-2 left-3 font-mono text-[10px] text-fg-muted">v1.0.0</span>
+    </Screen>
+  );
+}

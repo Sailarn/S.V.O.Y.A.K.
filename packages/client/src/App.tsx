@@ -1,0 +1,46 @@
+import { useEffect } from 'react';
+import { Navigate, Route, Routes, useNavigate } from 'react-router';
+import { connection } from '@/net/connection';
+import { ROUTES } from '@/routes';
+import { EntryScreen } from '@/screens/EntryScreen';
+import { ProfileScreen } from '@/screens/ProfileScreen';
+import { SettingsScreen } from '@/screens/SettingsScreen';
+import { useAccount } from '@/state/account';
+
+function ProfileRoute({ mode }: { mode: 'first' | 'edit' }) {
+  const navigate = useNavigate();
+  return <ProfileScreen mode={mode} onDone={() => void navigate(ROUTES.entry)} />;
+}
+
+function SettingsRoute() {
+  const navigate = useNavigate();
+  return <SettingsScreen onBack={() => void navigate(-1)} />;
+}
+
+export function App() {
+  const account = useAccount((state) => state.account);
+
+  useEffect(() => {
+    connection.connect();
+    return () => connection.close();
+  }, []);
+
+  // Someone with no profile yet gets the profile screen first, whatever they opened.
+  if (!account) {
+    return (
+      <Routes>
+        <Route path={ROUTES.settings} element={<SettingsRoute />} />
+        <Route path="*" element={<ProfileRoute mode="first" />} />
+      </Routes>
+    );
+  }
+
+  return (
+    <Routes>
+      <Route path={ROUTES.entry} element={<EntryScreen />} />
+      <Route path={ROUTES.profile} element={<ProfileRoute mode="edit" />} />
+      <Route path={ROUTES.settings} element={<SettingsRoute />} />
+      <Route path="*" element={<Navigate to={ROUTES.entry} replace />} />
+    </Routes>
+  );
+}

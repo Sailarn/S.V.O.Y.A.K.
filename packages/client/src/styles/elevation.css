@@ -1,0 +1,20 @@
+:root {
+  /* On dark, depth reads from borders + a top inner highlight far more than
+     from drop shadow. Shadows exist mainly to lift overlays off the board. */
+  --shadow-none: none;
+  --shadow-1: 0 1px 2px #05070b66;
+  --shadow-2: 0 4px 12px #05070b80, 0 1px 2px #05070b66;
+  --shadow-3: 0 16px 40px #05070b99, 0 2px 8px #05070b80;
+  --shadow-key: 0 10px 0 0 #00000059; /* physical-button underside, buzzer only */
+
+  --inner-top: inset 0 1px 0 #ffffff1f; /* @kind shadow */ /* the "lit from above" edge */
+  --inner-bottom: inset 0 -1px 0 #00000038; /* @kind shadow */
+
+  --glow-floor: 0 0 0 2px var(--state-floor), 0 0 28px #3adcea59;
+  --glow-turn: 0 0 0 2px var(--state-turn), 0 0 24px #ffc53d4d;
+  --glow-accept: 0 0 24px #35d07e4d;
+  --glow-reject: 0 0 24px #f2445c4d;
+
+  --ring-focus: 0 0 0 3px #3adcea66, 0 0 0 1px var(--focus-ring);
+  --ring-danger: 0 0 0 3px #f2445c59;
+}

@@ -1,0 +1,45 @@
+{
+  "bar": {
+    "back": "Back",
+    "fullscreen": "Full screen",
+    "fullscreenExit": "Leave full screen",
+    "settings": "Settings",
+    "profile": "Profile · {{name}}",
+    "language": "Interface language"
+  },
+  "status": {
+    "online": "online",
+    "offline": "offline"
+  },
+  "profile": {
+    "askName": "What's your name?",
+    "title": "Profile",
+    "photo": "Photo",
+    "photoRemove": "Remove photo",
+    "photoAlt": "Photo of {{name}}",
+    "photoFailed": "That image could not be opened. Try another one.",
+    "name": "Name",
+    "namePlaceholder": "Alex",
+    "next": "Next",
+    "save": "Save"
+  },
+  "menu": {
+    "newGame": "New game",
+    "joinByPin": "Join with PIN"
+  },
+  "offline": {
+    "note": "The server is not answering. Trying again in {{seconds}} s — no need to close the tab.",
+    "retrying": "Connecting…",
+    "retryNow": "Try now"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "sound": "Sound",
+    "volume": "Overall volume",
+    "volumeOn": "sound",
+    "volumeMuted": "muted",
+    "soundOff": "Sound is off",
+    "soundLevel": "Sound · {{level}}%"
+  }
+}

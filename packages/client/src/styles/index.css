@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+/* Raw design tokens, copied verbatim from the handoff. */
+@import "./colors.css" layer(base);
+@import "./elevation.css" layer(base);
+@import "./motion.css" layer(base);
+
+@import "./theme.css";
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    height: 100dvh;
+    background: var(--bg-base);
+    color: var(--text-primary);
+    font: 400 16px / 1.55 var(--font-ui);
+    font-synthesis-weight: none;
+    -webkit-font-smoothing: antialiased;
+    text-wrap: pretty;
+  }
+
+  #root {
+    height: 100%;
+  }
+
+  button {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--ring-focus);
+  }
+
+  ::selection {
+    background: #ffc53d40;
+  }
+}
+
+@layer components {
+  /* The one place plain CSS still earns its keep: a range input's thumb and track
+     cannot be reached with utilities in every engine. */
+  .sv-range {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 44px;
+    appearance: none;
+    background: none;
+    cursor: pointer;
+  }
+  .sv-range::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 999px;
+    background: #ffffff29;
+  }
+  .sv-range::-webkit-slider-thumb {
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    margin-top: -8px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 0;
+    box-shadow: var(--shadow-1);
+  }
+  .sv-range::-moz-range-track {
+    height: 6px;
+    border-radius: 999px;
+    background: #ffffff29;
+  }
+  .sv-range::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: var(--shadow-1);
+  }
+  .sv-range:focus-visible::-webkit-slider-thumb {
+    box-shadow: var(--ring-focus);
+  }
+}
+
+@utility sv-label {
+  /* Micro label: uppercase, tracked, muted. Used for every small caps-y caption. */
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 10px;
+  line-height: 1.2;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+@keyframes sv-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}

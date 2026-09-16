@@ -1,0 +1,126 @@
+/* Tailwind's theme, built from the design handoff's tokens (D-33).
+ *
+ * `colors.css`, `elevation.css` and `motion.css` are copied verbatim from the handoff
+ * and hold the raw values. This file maps them onto Tailwind's namespaces, so
+ * `bg-surface-1` and the token `--surface-1` can never drift apart. Type, spacing and
+ * radii are declared here directly, because Tailwind owns those namespaces.
+ *
+ * Every Tailwind default is cleared first: the only colours, fonts and sizes that exist
+ * are the design's own.
+ */
+
+@theme static {
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --ease-*: initial;
+  --breakpoint-*: initial;
+
+  /* 4px base — the handoff's --space-N is Tailwind's N. */
+  --spacing: 4px;
+
+  --font-display: 'Unbounded', 'Arial Black', system-ui, sans-serif;
+  --font-ui: 'Onest', 'Helvetica Neue', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Near scale: phone and laptop UI read at 30–50cm. */
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-md: 18px;
+  --text-lg: 21px;
+  --text-xl: 25px;
+  --text-2xl: 30px;
+  --text-3xl: 36px;
+
+  /* Far scale: anything cast to a TV, fluid between a 360px phone and a 1920px screen. */
+  --text-far-sm: clamp(15px, 1.6vw + 8px, 24px);
+  --text-far-md: clamp(19px, 2.4vw + 9px, 38px);
+  --text-far-lg: clamp(24px, 4vw + 8px, 64px);
+  --text-far-xl: clamp(32px, 7vw + 6px, 112px);
+  --text-far-2xl: clamp(44px, 11vw, 190px);
+
+  --leading-tight: 1.02;
+  --leading-snug: 1.15;
+  --leading-normal: 1.4;
+  --leading-relaxed: 1.55;
+
+  --tracking-display: -0.02em;
+  --tracking-label: 0.06em;
+  --tracking-micro: 0.12em;
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-2xl: 28px;
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.5, 0, 0.9, 0.4);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-press: cubic-bezier(0.2, 1.3, 0.3, 1);
+}
+
+@theme inline static {
+  /* Surfaces. The ground is named `room`, not `base`: a `--color-base` would make
+     `text-base` ambiguous with the 16px font size, and Tailwind resolves the colour. */
+  --color-room: var(--bg-base);
+  --color-sunken: var(--bg-sunken);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+
+  /* Text */
+  --color-fg: var(--text-primary);
+  --color-fg-secondary: var(--text-secondary);
+  --color-fg-muted: var(--text-muted);
+  --color-fg-disabled: var(--text-disabled);
+  --color-on-accent: var(--text-on-accent);
+
+  /* Borders */
+  --color-line-subtle: var(--border-subtle);
+  --color-line: var(--border-default);
+  --color-line-strong: var(--border-strong);
+
+  /* Meaning. Gold is action, cyan is the floor, green accepts, red rejects. */
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-floor: var(--state-floor);
+  --color-accept: var(--state-accept);
+  --color-reject: var(--state-reject);
+  --color-warn: var(--state-warn);
+  --color-offline: var(--state-offline);
+
+  /* Ramps, for the few places a component needs a specific step. */
+  --color-ink-1000: var(--ink-1000);
+  --color-ink-900: var(--ink-900);
+  --color-ink-700: var(--ink-700);
+  --color-ink-600: var(--ink-600);
+  --color-ink-300: var(--ink-300);
+  --color-ink-000: var(--ink-000);
+  --color-gold-500: var(--gold-500);
+  --color-gold-400: var(--gold-400);
+  --color-gold-300: var(--gold-300);
+  --color-gold-200: var(--gold-200);
+  --color-cyan-300: var(--cyan-300);
+  --color-green-500: var(--green-500);
+  --color-green-400: var(--green-400);
+  --color-green-300: var(--green-300);
+  --color-red-500: var(--red-500);
+  --color-red-400: var(--red-400);
+  --color-red-300: var(--red-300);
+  --color-amber-300: var(--amber-300);
+
+  --shadow-1: var(--shadow-1);
+  --shadow-2: var(--shadow-2);
+  --shadow-3: var(--shadow-3);
+}
+
+/* Desktop and phone are two arrangements, not breakpoints (handoff §4). The layout
+ * class sits on the screen root, so these variants select by ancestor, never by width. */
+@custom-variant desk (&:where(.sv--d, .sv--d *));
+@custom-variant phone (&:where(.sv--p, .sv--p *));

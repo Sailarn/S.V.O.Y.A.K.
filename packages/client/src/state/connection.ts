@@ -1,0 +1,12 @@
+import { useSyncExternalStore } from 'react';
+import { type ConnectionState, connection } from '@/net/connection';
+
+/** Reads one field of the live connection state, so a screen only re-renders when the
+ *  part it shows actually changes. */
+export function useConnection<T>(select: (state: ConnectionState) => T): T {
+  return useSyncExternalStore(
+    (listener) => connection.subscribe(listener),
+    () => select(connection.getState()),
+    () => select({ status: 'connecting', retryIn: 0, serverTime: null }),
+  );
+}

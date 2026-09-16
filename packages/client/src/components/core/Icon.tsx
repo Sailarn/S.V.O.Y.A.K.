@@ -1,0 +1,72 @@
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Globe,
+  Image,
+  Keyboard,
+  type LucideIcon,
+  Maximize,
+  Minimize,
+  RefreshCw,
+  Settings,
+  User,
+  Users,
+  Volume,
+  Volume1,
+  Volume2,
+  WifiOff,
+  X,
+} from 'lucide-react';
+import { cn } from '@/lib/cn';
+
+/** Lucide (ISC), listed by hand so the bundle only carries glyphs the product uses. */
+const ICONS = {
+  'arrow-left': ArrowLeft,
+  'arrow-right': ArrowRight,
+  check: Check,
+  'chevron-down': ChevronDown,
+  globe: Globe,
+  image: Image,
+  keyboard: Keyboard,
+  maximize: Maximize,
+  minimize: Minimize,
+  'refresh-cw': RefreshCw,
+  settings: Settings,
+  user: User,
+  users: Users,
+  volume: Volume,
+  'volume-1': Volume1,
+  'volume-2': Volume2,
+  'wifi-off': WifiOff,
+  x: X,
+} satisfies Record<string, LucideIcon>;
+
+export type IconName = keyof typeof ICONS;
+
+export interface IconProps {
+  name: IconName;
+  /** 16 inline, 20 default, 24 in large controls. */
+  size?: number;
+  /** 2 is the brand default; 2.25 only for TV-scale glyphs. */
+  strokeWidth?: number;
+  /** Set for a standalone meaningful icon; omit inside a labelled button. */
+  title?: string;
+  className?: string;
+}
+
+export function Icon({ name, size = 20, strokeWidth = 2, title, className }: IconProps) {
+  const Glyph = ICONS[name];
+  return (
+    <Glyph
+      size={size}
+      strokeWidth={strokeWidth}
+      aria-hidden={title ? undefined : true}
+      role={title ? 'img' : undefined}
+      className={cn('block shrink-0', className)}
+    >
+      {title ? <title>{title}</title> : null}
+    </Glyph>
+  );
+}

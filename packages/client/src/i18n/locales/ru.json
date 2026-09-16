@@ -1,0 +1,45 @@
+{
+  "bar": {
+    "back": "Назад",
+    "fullscreen": "Полный экран",
+    "fullscreenExit": "Выйти из полного экрана",
+    "settings": "Настройки",
+    "profile": "Профиль · {{name}}",
+    "language": "Язык интерфейса"
+  },
+  "status": {
+    "online": "онлайн",
+    "offline": "офлайн"
+  },
+  "profile": {
+    "askName": "Как вас зовут?",
+    "title": "Профиль",
+    "photo": "Фото",
+    "photoRemove": "Убрать фото",
+    "photoAlt": "Фото {{name}}",
+    "photoFailed": "Не удалось открыть это изображение. Попробуйте другое.",
+    "name": "Имя",
+    "namePlaceholder": "Оксана",
+    "next": "Далее",
+    "save": "Сохранить"
+  },
+  "menu": {
+    "newGame": "Новая игра",
+    "joinByPin": "Вход по PIN-коду"
+  },
+  "offline": {
+    "note": "Сервер не отвечает. Пробуем ещё раз через {{seconds}} с — вкладку закрывать не нужно.",
+    "retrying": "Пробуем соединиться…",
+    "retryNow": "Попробовать сейчас"
+  },
+  "settings": {
+    "title": "Настройки",
+    "language": "Язык",
+    "sound": "Звук",
+    "volume": "Общая громкость",
+    "volumeOn": "звук",
+    "volumeMuted": "без звука",
+    "soundOff": "Звук выключен",
+    "soundLevel": "Звук · {{level}}%"
+  }
+}

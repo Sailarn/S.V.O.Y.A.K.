@@ -1,0 +1,43 @@
+import type { ReactNode } from 'react';
+import { cn } from '@/lib/cn';
+import { useLayout } from '@/lib/useLayout';
+
+/** The room: navy ground plus one broad glow from above, so the light comes from where
+ *  the question appears. Desktop and phone are two arrangements of the same screen,
+ *  selected by the class on this root — never by a media query (handoff §4). */
+export function Screen({ children, className }: { children: ReactNode; className?: string }) {
+  const layout = useLayout();
+  return (
+    <div
+      className={cn(
+        'sv',
+        layout === 'p' ? 'sv--p' : 'sv--d',
+        'relative flex h-full min-h-0 flex-col overflow-hidden bg-room bg-(image:--bg-glow) text-fg',
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** The 46px bar every screen wears (52px on a phone). */
+export function ScreenBar({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex shrink-0 items-center gap-2 overflow-hidden border-b border-line-subtle bg-[color-mix(in_oklab,var(--bg-sunken)_60%,transparent)] px-3 desk:h-[46px] phone:h-13 phone:gap-1 phone:px-2">
+      {children}
+    </div>
+  );
+}
+
+export function BarSpacer() {
+  return <span className="min-w-0 flex-1" />;
+}
+
+export function Wordmark({ children }: { children: ReactNode }) {
+  return (
+    <span className="shrink-0 font-display text-sm font-extrabold tracking-[0.02em] whitespace-nowrap text-gold-400 phone:text-xs">
+      {children}
+    </span>
+  );
+}

@@ -1,0 +1,159 @@
+/* Base ramps. Dark-first: the product is played in dim rooms. */
+:root {
+  /* Ink — cool neutrals, the whole chassis */
+  --ink-1000: #05070b;
+  --ink-950: #0a0d14;
+  --ink-900: #10141d;
+  --ink-850: #161b26;
+  --ink-800: #1d2430;
+  --ink-700: #2a3340;
+  --ink-600: #3b4655;
+  --ink-500: #556273;
+  --ink-400: #7c8899;
+  --ink-300: #a6b0bf;
+  --ink-200: #cbd3de;
+  --ink-100: #e6ebf2;
+  --ink-000: #ffffff;
+
+  /* Blue — the board. Deep, saturated, holds gold well */
+  --blue-950: #081334;
+  --blue-900: #0c1b45;
+  --blue-800: #12275f;
+  --blue-700: #17347c;
+  --blue-600: #1e4499;
+  --blue-500: #2a57c4;
+  --blue-400: #4c7beb;
+  --blue-300: #7fa3f5;
+  --blue-200: #b5cbfb;
+
+  /* Gold — point values, money, the thing you win */
+  --gold-700: #7a5200;
+  --gold-600: #b07800;
+  --gold-500: #e0a008;
+  --gold-400: #ffc53d;
+  --gold-300: #ffd873;
+  --gold-200: #ffe9ae;
+
+  /* Cyan — "has the floor". Only ever means one thing */
+  --cyan-600: #0d8e9b;
+  --cyan-500: #17bece;
+  --cyan-400: #3adcea;
+  --cyan-300: #8aeff7;
+
+  /* Semantics */
+  --green-600: #127a44;
+  --green-500: #1fa85c;
+  --green-400: #35d07e;
+  --green-300: #7ae6ac;
+  --red-600: #9e1428;
+  --red-500: #d6273f;
+  --red-400: #f2445c;
+  --red-300: #ff8e9c;
+  --amber-500: #e07e00;
+  --amber-400: #ff9f1c;
+  --amber-300: #ffc078;
+
+  /* ── Semantic aliases: use these in components ── */
+  /* The chassis is navy, not neutral grey. The board is deep blue, so a blue-grey
+     room makes the table look built in rather than pasted on; a cool-grey surface
+     over a navy ground reads as dirty instead of as depth. Lightness climbs with
+     elevation, hue holds at 262, chroma drops as surfaces rise. */
+  --bg-sunken: oklch(0.18 0.055 262); /* inputs and wells — BELOW the ground */
+  --bg-base: oklch(0.25 0.062 262); /* the room */
+  --bg-glow: radial-gradient(120% 90% at 50% -10%, oklch(0.4 0.09 255 / 0.55) 0%, transparent 70%);
+  --surface-1: oklch(0.29 0.05 262);
+  --surface-2: oklch(0.33 0.045 262);
+  --surface-3: oklch(0.37 0.04 262);
+  --surface-raised: oklch(0.37 0.04 262);
+  --surface-board: var(--blue-900);
+  --surface-table: radial-gradient(120% 120% at 50% 0%, var(--blue-800) 0%, var(--blue-950) 70%);
+  --surface-cell: var(--blue-800);
+  --surface-cell-hover: var(--blue-700);
+  --surface-cell-spent: var(--ink-900);
+  --surface-inverse: var(--ink-100);
+
+  --border-subtle: oklch(1 0 0 / 0.08);
+  --border-default: oklch(0.45 0.06 262 / 0.55);
+  --border-strong: oklch(0.6 0.07 262 / 0.7);
+  --border-cell: #ffffff1f;
+
+  /* Board cells and player cards are white-alpha fills over the table ground, not
+     solid blocks — the ground stays visible through them, which is what makes the
+     table read as one surface rather than a grid of buttons. */
+  --cell-bg: #ffffff1a;
+  --cell-bg-hover: #ffffff4d;
+  --cell-border: #ffffff33;
+  --cell-border-hover: #ffffff80;
+  --cell-theme-bg: #ffffff0d;
+  --cell-theme-border: #ffffff26;
+  --player-bg: linear-gradient(135deg, #14183e66, #05061f99);
+  --menu-bg: #ffffff14; /* @kind color */
+  --menu-bg-hover: #ffffff29; /* @kind color */
+  --menu-border: #ffffff2e; /* @kind color */
+  --menu-border-hover: #ffffff66; /* @kind color */
+  --player-sum-bg: color-mix(in oklab, var(--bg-sunken) 88%, #05061f);
+  --player-sum-border: #14183e;
+  --player-press: linear-gradient(135deg, #ffe9aebf, #e0a008f2); /* @kind color */
+  --player-lost: linear-gradient(135deg, #ff9f1cbf, #e07e00f2); /* @kind color */
+  --player-right: linear-gradient(135deg, #35d07ebf, #127a44f2); /* @kind color */
+  --player-wrong: linear-gradient(135deg, #f2445cbf, #9e1428f2); /* @kind color */
+  --player-answered: linear-gradient(135deg, #9c4fc4bf, #6b2a8cf2); /* @kind color */
+  --player-pass: linear-gradient(135deg, #556273bf, #3b4655f2); /* @kind color */
+
+  --text-primary: var(--ink-000);
+  --text-secondary: var(--ink-200);
+  /* Re-derived for the navy ground, NOT inherited from the ink ramp: the room went
+     3.5× brighter than the old near-black, so the ramp's grey steps that used to clear
+     4.5:1 now sit at 2.3:1 and 1.3:1. Both steps carry the chassis hue at low chroma so
+     they read as the same material as the room. --text-muted clears 4.5:1 on
+     --bg-base; --text-disabled is ~3.4:1 and is for genuinely inert text ONLY — real
+     labels use --text-muted. */
+  --text-muted: oklch(0.76 0.02 262);
+  --text-disabled: oklch(0.66 0.02 262);
+  --text-inverse: var(--ink-1000);
+  --text-value: var(--gold-400);
+  --text-on-accent: var(--ink-1000);
+
+  --accent: var(--gold-400);
+  --accent-strong: var(--gold-500);
+  --accent-quiet: var(--gold-700);
+  --accent-alt: var(--blue-400);
+
+  --state-floor: var(--cyan-400);
+  --state-accept: var(--green-400);
+  --state-reject: var(--red-400);
+  --state-warn: var(--amber-400);
+  --state-locked: var(--ink-600);
+  --state-offline: var(--ink-500);
+  --state-turn: var(--gold-400);
+
+  --score-positive: var(--ink-000);
+  --score-negative: var(--red-300);
+
+  --focus-ring: var(--cyan-400);
+  --scrim: oklch(0.15 0.045 262 / 0.85);
+}
+
+/* Light scope — used only for printed packs and host-in-daylight fallback.
+   Apply with <div data-theme="light"> or class="theme-light". */
+[data-theme="light"] {
+  --bg-sunken: var(--ink-200);
+  --bg-base: var(--ink-100);
+  --bg-glow: none;
+  --surface-1: #ffffff;
+  --surface-2: #f4f7fb;
+  --surface-3: #e9eef6;
+  --surface-raised: #ffffff;
+  --surface-inverse: var(--ink-900);
+  --border-subtle: #0a0d1414;
+  --border-default: #0a0d1424;
+  --border-strong: #0a0d1440;
+  --text-primary: var(--ink-1000);
+  --text-secondary: var(--ink-700);
+  --text-muted: var(--ink-600);
+  --text-disabled: var(--ink-500);
+  --text-inverse: var(--ink-000);
+  --text-value: var(--gold-600);
+  --accent: var(--gold-500);
+  --scrim: #0a0d1499;
+}
