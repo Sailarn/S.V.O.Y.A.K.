@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+
+# Working planning + design documents. Not tracked.
+# Reference docs (glossary, module API, contributor-facing) get added back
+# explicitly once they stabilise.
+docs/
+impl/
+
+# Test output
+test-results/
+playwright-report/
