@@ -1,3 +1,4 @@
+import type { ImportReport, PackSummary } from '@svoyak/siq';
 import { z } from 'zod';
 
 /** The WebSocket endpoint path, shared so client and server can't drift. */
@@ -28,4 +29,24 @@ export function parseServerMessage(raw: string): ServerMessage | null {
   } catch {
     return null;
   }
+}
+
+export const PACKS_PATH = '/api/packs';
+
+/** The host uploads the file as the request body and names it in this header, so nothing
+ *  has to parse multipart just to move one file. */
+export const PACK_NAME_HEADER = 'x-pack-name';
+
+/** The server's own answer, so it is typed rather than re-validated: schemas guard what
+ *  clients send, not what we send them. */
+export interface PackUploadResult {
+  packId: string;
+  fileName: string;
+  bytes: number;
+  summary: PackSummary;
+  report: ImportReport;
+}
+
+export interface ApiError {
+  error: string;
 }

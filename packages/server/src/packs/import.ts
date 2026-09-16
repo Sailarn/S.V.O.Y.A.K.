@@ -1,0 +1,192 @@
+import { createHash } from 'node:crypto';
+import { createReadStream, createWriteStream } from 'node:fs';
+import { mkdir, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { pipeline } from 'node:stream/promises';
+import {
+  buildReport,
+  fingerprintSource,
+  type ImportReport,
+  type Pack,
+  type PackSummary,
+  parsePackage,
+  rewriteUrlsToFiles,
+  summarise,
+} from '@svoyak/siq';
+import yauzl from 'yauzl-promise';
+import { packPath, packSummaryPath, packsDir, uploadsDir } from '../storage/paths.ts';
+import { type FetchedFile, fetchExternalMedia } from './fetchExternal.ts';
+import { rewriteArchive } from './rewriteArchive.ts';
+
+/** Bigger than any pack seen in the wild, and small enough that a stray upload can't
+ *  fill the disk. Packs are 30–150 MB in practice. */
+export const MAX_PACK_BYTES = 200 * 1024 * 1024;
+
+export class PackTooLargeError extends Error {}
+
+export interface ImportedPack {
+  /** SHA-256 of the pack the game will play. */
+  packId: string;
+  /** SHA-256 of the file the host uploaded. The two differ when links were pulled in,
+   *  and this is what a later re-upload is matched against (D-47). */
+  sourceId: string;
+  /** The pack's skeleton, for recognising the same pack re-exported (D-47). */
+  fingerprint: string;
+  fileName: string;
+  bytes: number;
+  summary: PackSummary;
+  report: ImportReport;
+}
+
+interface ArchiveContents {
+  contentXml: string;
+  entries: string[];
+  sizes: Map<string, number>;
+}
+
+/** Reads what the reader needs out of the archive, without extracting the media: a pack
+ *  is mostly media, and copying 150 MB to read 80 KB of XML would be wasteful. */
+async function readArchive(path: string): Promise<ArchiveContents> {
+  const zip = await yauzl.open(path);
+  try {
+    const entries: string[] = [];
+    const sizes = new Map<string, number>();
+    let contentXml: string | undefined;
+
+    for await (const entry of zip) {
+      if (entry.filename.endsWith('/')) continue;
+      entries.push(entry.filename);
+      sizes.set(entry.filename, entry.uncompressedSize);
+
+      if (entry.filename.toLowerCase() === 'content.xml') {
+        const chunks: Buffer[] = [];
+        const stream = await entry.openReadStream();
+        for await (const chunk of stream) chunks.push(chunk as Buffer);
+        contentXml = Buffer.concat(chunks).toString('utf8');
+      }
+    }
+
+    if (contentXml === undefined) {
+      throw new Error('This file has no content.xml, so it is not a question pack.');
+    }
+    return { contentXml, entries, sizes };
+  } finally {
+    await zip.close();
+  }
+}
+
+/** Streams the upload to a temporary file while hashing it, so nothing is ever held in
+ *  memory and a half-finished upload never becomes a stored pack. */
+async function receive(body: AsyncIterable<Uint8Array>, temporaryPath: string) {
+  const hash = createHash('sha256');
+  let bytes = 0;
+
+  const file = createWriteStream(temporaryPath);
+  await pipeline(
+    (async function* () {
+      for await (const chunk of body) {
+        bytes += chunk.byteLength;
+        if (bytes > MAX_PACK_BYTES) throw new PackTooLargeError('Pack is larger than 200 MB.');
+        hash.update(chunk);
+        yield chunk;
+      }
+    })(),
+    file,
+  );
+
+  return { bytes, digest: hash.digest('hex') };
+}
+
+async function hashFile(path: string): Promise<string> {
+  const hash = createHash('sha256');
+  await pipeline(createReadStream(path), hash);
+  return hash.digest('hex');
+}
+
+interface Playable {
+  path: string;
+  pack: Pack;
+  contents: ArchiveContents;
+  fetched: FetchedFile[];
+  failed: ImportReport['failed'];
+}
+
+/** Pulls a pack's internet links inside it, if it has any, and hands back the pack the
+ *  game will actually play (D-46). A pack with no links is played as it arrived. */
+async function makePlayable(
+  uploadedPath: string,
+  pack: Pack,
+  contents: ArchiveContents,
+): Promise<Playable> {
+  const outcome = await fetchExternalMedia(pack);
+  if (outcome.fetched.length === 0) {
+    return { path: uploadedPath, pack, contents, fetched: [], failed: outcome.failed };
+  }
+
+  const rewrittenPath = `${uploadedPath}.rewritten`;
+  const contentXml = rewriteUrlsToFiles(contents.contentXml, outcome.fetched);
+  await rewriteArchive(uploadedPath, rewrittenPath, contentXml, outcome.fetched);
+  await rm(uploadedPath, { force: true });
+
+  const rewrittenContents = await readArchive(rewrittenPath);
+  return {
+    path: rewrittenPath,
+    pack: parsePackage(rewrittenContents.contentXml),
+    contents: rewrittenContents,
+    fetched: outcome.fetched,
+    failed: outcome.failed,
+  };
+}
+
+/** Takes an uploaded `.siq`, stores what the game will play, and answers with everything
+ *  the host needs to decide. Nothing here rejects a pack for its contents: problems are
+ *  reported, never enforced. */
+export async function importPack(
+  fileName: string,
+  body: AsyncIterable<Uint8Array>,
+): Promise<ImportedPack> {
+  await mkdir(uploadsDir(), { recursive: true });
+  await mkdir(packsDir(), { recursive: true });
+
+  const uploadedPath = `${uploadsDir()}/${crypto.randomUUID()}.siq`;
+  let received: { bytes: number; digest: string };
+  try {
+    received = await receive(body, uploadedPath);
+  } catch (error) {
+    await rm(uploadedPath, { force: true });
+    throw error;
+  }
+
+  let playable: Playable | undefined;
+  try {
+    const contents = await readArchive(uploadedPath);
+    playable = await makePlayable(uploadedPath, parsePackage(contents.contentXml), contents);
+    const rewritten = playable.path !== uploadedPath;
+
+    const imported: ImportedPack = {
+      packId: rewritten ? await hashFile(playable.path) : received.digest,
+      sourceId: received.digest,
+      fingerprint: createHash('sha256').update(fingerprintSource(playable.pack)).digest('hex'),
+      fileName,
+      bytes: rewritten ? (await stat(playable.path)).size : received.bytes,
+      summary: summarise(playable.pack),
+      report: {
+        ...buildReport(playable.pack, playable.contents.entries, playable.contents.sizes),
+        fetched: playable.fetched.map((file) => ({ url: file.url, entry: file.entry })),
+        failed: playable.failed,
+      },
+    };
+
+    await rename(playable.path, packPath(imported.packId));
+    await writeFile(packSummaryPath(imported.packId), JSON.stringify(imported, null, 2));
+    return imported;
+  } catch (error) {
+    await rm(uploadedPath, { force: true });
+    if (playable) await rm(playable.path, { force: true });
+    throw error;
+  }
+}
+
+/** Opens a stored pack for reading, for whoever serves its media later. */
+export function openStoredPack(packId: string) {
+  return createReadStream(packPath(packId));
+}

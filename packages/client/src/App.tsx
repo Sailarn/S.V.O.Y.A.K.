@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useNavigate } from 'react-router';
 import { connection } from '@/net/connection';
 import { ROUTES } from '@/routes';
 import { EntryScreen } from '@/screens/EntryScreen';
+import { NewGameScreen } from '@/screens/NewGameScreen';
 import { ProfileScreen } from '@/screens/ProfileScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
 import { useAccount } from '@/state/account';
@@ -10,6 +11,11 @@ import { useAccount } from '@/state/account';
 function ProfileRoute({ mode }: { mode: 'first' | 'edit' }) {
   const navigate = useNavigate();
   return <ProfileScreen mode={mode} onDone={() => void navigate(ROUTES.entry)} />;
+}
+
+function NewGameRoute() {
+  const navigate = useNavigate();
+  return <NewGameScreen onClose={() => void navigate(ROUTES.entry)} />;
 }
 
 function SettingsRoute() {
@@ -39,6 +45,7 @@ export function App() {
     <Routes>
       <Route path={ROUTES.entry} element={<EntryScreen />} />
       <Route path={ROUTES.profile} element={<ProfileRoute mode="edit" />} />
+      <Route path={ROUTES.newGame} element={<NewGameRoute />} />
       <Route path={ROUTES.settings} element={<SettingsRoute />} />
       <Route path="*" element={<Navigate to={ROUTES.entry} replace />} />
     </Routes>

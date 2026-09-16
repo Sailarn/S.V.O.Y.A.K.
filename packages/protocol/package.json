@@ -9,6 +9,7 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
+    "@svoyak/siq": "workspace:^",
     "zod": "^4.6.5"
   },
   "devDependencies": {
