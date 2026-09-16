@@ -3,9 +3,9 @@ import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router';
 import { connection } from '@/net/connection';
 import { packRoute, ROUTES, roomRoute } from '@/routes';
 import { EntryScreen } from '@/screens/EntryScreen';
+import { GameScreen } from '@/screens/game/GameScreen';
 import { PackInspectorScreen } from '@/screens/inspector/PackInspectorScreen';
 import { JoinScreen } from '@/screens/JoinScreen';
-import { LobbyScreen } from '@/screens/LobbyScreen';
 import { NewGameScreen } from '@/screens/NewGameScreen';
 import { ProfileScreen } from '@/screens/ProfileScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
@@ -77,7 +77,7 @@ function RoomRoute() {
   if (!room || room.roomId !== roomId) return <JoinRoute roomId={roomId} />;
 
   return (
-    <LobbyScreen
+    <GameScreen
       room={room}
       onLeave={() => {
         leave();

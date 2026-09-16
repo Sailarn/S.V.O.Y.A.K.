@@ -138,23 +138,45 @@
     "find": "Find the game"
   },
   "lobby": {
-    "players": "Players",
     "emptySeat": "Seat {{seat}}",
     "away": "away",
     "host": "Host",
     "noHost": "No host — somebody has to take it.",
     "watchers": "Watching: {{count}}",
-    "pin": "PIN {{pin}}",
-    "yourSeat": "Your seat is {{seat}}.",
     "start": "Start the game",
-    "hostStarts": "The game starts when you press this.",
-    "waitingForHost": "Waiting for the host.",
     "leave": "Leave the game",
     "remove": "Remove the game",
     "removeSure": "Remove this game for everyone?",
     "removeYes": "Remove",
     "removeNo": "No",
     "kick": "Remove {{name}} from the game",
-    "kicked": "The host removed you from the game."
+    "kicked": "The host removed you from the game.",
+    "waiting": "waiting",
+    "howToBuzz": "To answer, press the button when the frame lights up.",
+    "startsWhenReady": "The game begins when everyone is ready.",
+    "invite": "Invite",
+    "copied": "Copied",
+    "readyCount": "Ready {{ready}} of {{players}}",
+    "isReady": "Ready",
+    "imReady": "I'm ready",
+    "notReady": "Not ready yet",
+    "beforeStart": "before the start",
+    "collapsePanel": "Collapse the panel",
+    "panel": "Panel"
+  },
+  "chat": {
+    "title": "Chat and events",
+    "collapse": "Collapse the chat",
+    "empty": "Quiet so far.",
+    "placeholder": "Say something…",
+    "send": "Send"
+  },
+  "feed": {
+    "joined": "{{who}} joined",
+    "left": "{{who}} left",
+    "away": "{{who}} dropped — the seat is held",
+    "back": "{{who}} is back",
+    "kicked": "{{who}} was removed",
+    "started": "The game began"
   }
 }

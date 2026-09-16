@@ -1,0 +1,126 @@
+import type { FeedEntry } from '@svoyak/protocol';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Icon } from '@/components/core/Icon';
+import { IconButton } from '@/components/core/IconButton';
+import { cn } from '@/lib/cn';
+
+function Line({ entry }: { entry: FeedEntry }) {
+  const { t } = useTranslation();
+
+  if (entry.kind === 'chat') {
+    return (
+      <p className="text-sm/[1.35] break-words">
+        <span className="font-semibold text-gold-300">{entry.who}</span>{' '}
+        <span className="text-fg-secondary">{entry.text}</span>
+      </p>
+    );
+  }
+
+  // The room's own lines are built here, from pieces: the same event reads in three
+  // languages at the same table (D-37).
+  return (
+    <p className="flex items-center gap-1.5 text-xs/[1.35] text-fg-muted">
+      <Icon name={entry.event === 'started' ? 'play' : 'user'} size={12} />
+      {t(`feed.${entry.event ?? 'joined'}`, { who: entry.who })}
+    </p>
+  );
+}
+
+/** One feed for people and for the room itself. Never taken away — collapsed it leaves a
+ *  labelled launcher with its unread count in the same place. */
+export function ChatPanel({
+  feed,
+  open,
+  onToggle,
+  onSay,
+}: {
+  feed: FeedEntry[];
+  open: boolean;
+  onToggle: () => void;
+  onSay: (text: string) => void;
+}) {
+  const { t } = useTranslation();
+  const [text, setText] = useState('');
+  // Only people raise the badge. Somebody joining or their phone dropping is worth a line
+  // in the feed and nothing more — a number on the launcher means somebody spoke.
+  const said = feed.filter((entry) => entry.kind === 'chat').length;
+  const [seen, setSeen] = useState(said);
+  const bottom = useRef<HTMLDivElement>(null);
+
+  const unread = open ? 0 : Math.max(0, said - seen);
+
+  useEffect(() => {
+    if (open) setSeen(said);
+  }, [open, said]);
+
+  useEffect(() => {
+    if (open) bottom.current?.scrollIntoView({ block: 'end' });
+  }, [open]);
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={onToggle}
+        className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-line bg-surface-1 px-3 text-sm font-semibold text-fg-secondary hover:border-line-strong hover:text-fg"
+      >
+        <Icon name="message-square" size={16} />
+        {t('chat.title')}
+        {unread > 0 ? (
+          <span className="flex h-4.5 min-w-4.5 items-center justify-center rounded-xs bg-accent px-1.5 font-mono text-2xs font-bold text-ink-1000">
+            {unread}
+          </span>
+        ) : null}
+      </button>
+    );
+  }
+
+  return (
+    <section className="flex min-h-30 flex-1 flex-col overflow-hidden rounded-md border border-line-subtle bg-surface-1">
+      <header className="flex shrink-0 items-center gap-2 border-b border-line-subtle px-3 py-2 text-fg-secondary">
+        <Icon name="message-square" size={14} />
+        <span className="sv-label flex-1">{t('chat.title')}</span>
+        <IconButton
+          icon="chevron-down"
+          label={t('chat.collapse')}
+          variant="quiet"
+          size="sm"
+          onClick={onToggle}
+        />
+      </header>
+
+      <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-3 py-2">
+        {feed.length === 0 ? <p className="text-xs text-fg-muted">{t('chat.empty')}</p> : null}
+        {feed.map((entry) => (
+          <Line key={entry.id} entry={entry} />
+        ))}
+        <div ref={bottom} />
+      </div>
+
+      <form
+        className="flex shrink-0 items-center gap-2 border-t border-line-subtle p-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (text.trim() === '') return;
+          onSay(text.trim());
+          setText('');
+        }}
+      >
+        <input
+          value={text}
+          maxLength={300}
+          placeholder={t('chat.placeholder')}
+          aria-label={t('chat.placeholder')}
+          onChange={(event) => setText(event.target.value)}
+          className={cn(
+            // Anything under 16px makes iOS Safari zoom the whole page the moment it is tapped.
+            'min-h-11 min-w-0 flex-1 rounded-sm border border-line bg-sunken px-2 text-base text-fg',
+            'placeholder:text-fg-muted focus-visible:border-line-strong focus-visible:outline-none',
+          )}
+        />
+        <IconButton icon="send" label={t('chat.send')} variant="solid" size="sm" type="submit" />
+      </form>
+    </section>
+  );
+}

@@ -1,0 +1,119 @@
+import type { RoomView } from '@svoyak/protocol';
+import { useTranslation } from 'react-i18next';
+import { Avatar } from '@/components/core/Avatar';
+import { Badge } from '@/components/core/Badge';
+import { Icon } from '@/components/core/Icon';
+import { cn } from '@/lib/cn';
+import { useCopy } from '@/lib/useCopy';
+import { roomRoute } from '@/routes';
+
+function InviteButton({
+  icon,
+  label,
+  pin = false,
+  onClick,
+}: {
+  icon: 'link' | 'copy' | 'check';
+  label: string;
+  pin?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-line bg-surface-2 px-4',
+        'font-ui text-sm font-semibold text-fg hover:border-line-strong hover:bg-surface-3',
+        pin && 'border-[#FFC53D59] font-mono tracking-[0.1em] text-gold-300',
+      )}
+    >
+      <Icon name={icon} size={16} />
+      {label}
+    </button>
+  );
+}
+
+/** What the screen says before the first question: how the buzzer works, and how to get
+ *  the others in. The frame around it is already the game's. */
+export function LobbyStage({
+  roomId,
+  pin,
+  ready,
+  players,
+  host,
+  watchers,
+}: {
+  roomId: string;
+  pin: string;
+  ready: number;
+  players: number;
+  host: RoomView['host'];
+  watchers: number;
+}) {
+  const { t } = useTranslation();
+  const { copied, failed, copy } = useCopy();
+  const link = `${window.location.origin}${roomRoute(roomId)}`;
+
+  return (
+    <div className="flex h-full min-h-0 w-full flex-col items-center justify-center gap-3 overflow-y-auto p-3 text-center">
+      {/* The stage is the widest thing on the screen; the copy may use it. On a phone it
+          steps down instead, because there the stage is a strip above the seats. */}
+      <div className="flex w-full flex-col gap-2 desk:max-w-[72ch] phone:max-w-[34ch]">
+        <p className="font-display font-bold tracking-display text-balance text-ink-000 desk:text-2xl/[1.15] phone:text-md/[1.2]">
+          {t('lobby.howToBuzz')}
+        </p>
+        <p className="font-display font-bold tracking-display text-balance text-ink-000 desk:text-2xl/[1.15] phone:text-md/[1.2]">
+          {t('lobby.startsWhenReady')}
+        </p>
+      </div>
+
+      <div className="flex flex-wrap justify-center gap-2">
+        <InviteButton
+          icon={copied === 'link' ? 'check' : 'link'}
+          label={copied === 'link' ? t('lobby.copied') : t('lobby.invite')}
+          onClick={() => copy('link', link)}
+        />
+        <InviteButton
+          icon={copied === 'pin' ? 'check' : 'copy'}
+          label={pin}
+          pin
+          onClick={() => copy('pin', pin)}
+        />
+      </div>
+
+      {/* A browser that refuses the clipboard still has to let the host share the game,
+          so the link itself comes out where it can be selected by hand. */}
+      {failed === 'link' ? (
+        <input
+          readOnly
+          value={link}
+          aria-label={t('lobby.invite')}
+          className="w-full max-w-110 rounded-sm border border-line bg-sunken px-2 py-1 text-center font-mono text-xs text-fg-muted"
+        />
+      ) : null}
+
+      <p className="flex items-center gap-1.5 text-sm text-fg-muted">
+        <Icon name="check" size={14} />
+        {t('lobby.readyCount', { ready, players })}
+      </p>
+
+      {/* Who is running the game is worth a line of its own: a table with nobody in the
+          host's chair is waiting for something that will never happen. */}
+      <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
+        <span className="sv-label">{t('lobby.host')}</span>
+        {host ? (
+          <span className="flex items-center gap-2">
+            <Avatar src={host.pic} alt={host.name} size="sm" shape="circle" tone="host" />
+            {host.name}
+          </span>
+        ) : (
+          <span className="text-amber-300">{t('lobby.noHost')}</span>
+        )}
+        {watchers > 0 ? (
+          <Badge tone="neutral">{t('lobby.watchers', { count: watchers })}</Badge>
+        ) : null}
+      </div>
+    </div>
+  );
+}
