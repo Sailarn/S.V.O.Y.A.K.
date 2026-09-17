@@ -113,10 +113,14 @@ export interface BoardRound {
 
 /** The buzzers for the open question, once the host arms them (D-30 — nothing advances
  *  until the host says so). `winnerSeat` is set once the ~250ms collection window closes
- *  (D-07, Q-06); null until then, and null forever if nobody buzzed in time. */
+ *  (D-07, Q-06); null until then, and null forever if nobody buzzed in time. `judgeBy` is
+ *  the room's own `answerSeconds` clock, set the same moment as `winnerSeat` — purely
+ *  informational for now (D-30: the host still judges by hand whenever they actually do;
+ *  nothing here judges a slow answer automatically). */
 export interface RaceState {
   openedAt: number;
   winnerSeat: number | null;
+  judgeBy: number | null;
 }
 
 /** The right answer, shown to the whole table once the host judges (`reveal`,

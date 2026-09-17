@@ -108,6 +108,7 @@ export function GameScreen({
                 lockedOut={open.lockedOut}
                 reveal={open.reveal}
                 mySeat={mySeat}
+                answerSeconds={room.rules.answerSeconds}
                 onBuzz={buzz}
               />
             ) : room.game ? (

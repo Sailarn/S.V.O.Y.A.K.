@@ -81,7 +81,7 @@ export function pickQuestion(
 export function armBuzzers(game: GameRecord, now = Date.now()): boolean {
   if (!game.open || game.open.race !== null) return false;
 
-  game.open.race = { openedAt: now, winnerSeat: null };
+  game.open.race = { openedAt: now, winnerSeat: null, judgeBy: null };
   return true;
 }
 
@@ -105,8 +105,14 @@ export function clampBuzz(openedAt: number, claimedAt: number, receivedAt: numbe
 /** Picks the earliest of the collected buzzes once the collection window has closed,
  *  ignoring anyone locked out in the meantime. A race with no eligible buzz resets to
  *  unarmed rather than sitting decided-with-nobody — the host simply arms it again for
- *  whoever is left, the same control either way. */
-export function resolveRace(game: GameRecord, buzzes: Map<number, number>): number | null {
+ *  whoever is left, the same control either way. A winner also starts the room's own
+ *  answer clock (`judgeBy`) — informational only; the host still judges by hand. */
+export function resolveRace(
+  game: GameRecord,
+  buzzes: Map<number, number>,
+  answerSeconds: number,
+  now = Date.now(),
+): number | null {
   if (!game.open?.race) return null;
 
   let winner: number | null = null;
@@ -119,7 +125,10 @@ export function resolveRace(game: GameRecord, buzzes: Map<number, number>): numb
     }
   }
 
-  game.open.race = winner === null ? null : { ...game.open.race, winnerSeat: winner };
+  game.open.race =
+    winner === null
+      ? null
+      : { ...game.open.race, winnerSeat: winner, judgeBy: now + answerSeconds * 1000 };
   return winner;
 }
 

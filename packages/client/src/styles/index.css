@@ -84,6 +84,30 @@
   .sv-range:focus-visible::-webkit-slider-thumb {
     box-shadow: var(--ring-focus);
   }
+
+  /* The answer clock, drawn as the question card's own border rather than a bar off to
+     the side — a conic-gradient ring, masked down to a thin line. `--timer-pct` (0–100,
+     how much time is left) and `--timer-color` are set from JS each tick. */
+  .sv-timer-ring {
+    position: relative;
+  }
+  .sv-timer-ring::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 3px;
+    pointer-events: none;
+    background: conic-gradient(
+      var(--timer-color, var(--accent)) calc(var(--timer-pct, 100) * 1%),
+      transparent 0
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
 }
 
 @utility sv-label {

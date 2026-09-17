@@ -1,22 +1,56 @@
 import type { OpenQuestion } from '@svoyak/protocol';
+import { type CSSProperties, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { mediaUrl } from '@/net/packs';
+import { Icon } from '@/components/core/Icon';
+import { cn } from '@/lib/cn';
+import { useCountdown } from '@/lib/useCountdown';
+import { mediaUrl, packEntryOf } from '@/net/packs';
 import { BuzzButton, type BuzzState } from '@/screens/game/BuzzButton';
 
+/** Under this many seconds left, the ring and the number turn the same red the buzzer's
+ *  own penalty state uses — the same "running out" cue everywhere it appears. */
+const URGENT_SECONDS = 5;
+
+const VIDEO_CLASS = 'max-h-full max-w-full rounded-md';
+
+/** A file that will not load says so, in place of a broken image icon or a silent, empty
+ *  player — the question keeps going either way, it just says what happened. */
+function FailedMedia() {
+  const { t } = useTranslation();
+  return (
+    <p className="flex items-center gap-2 text-amber-300 text-sm">
+      <Icon name="wifi-off" size={16} />
+      {t('board.mediaFailed')}
+    </p>
+  );
+}
+
 function PromptItem({ packId, item }: { packId: string; item: OpenQuestion['prompt'][number] }) {
-  const url = item.source === 'pack' ? mediaUrl(packId, item.value) : item.value;
+  const [failed, setFailed] = useState(false);
+  const entry = packEntryOf(item);
+  const url = entry ? mediaUrl(packId, entry) : item.value;
+  const onError = () => setFailed(true);
+
+  if (failed) return <FailedMedia />;
 
   switch (item.kind) {
     case 'image':
-      return <img src={url} alt="" className="max-h-full max-w-full rounded-md object-contain" />;
+      return (
+        <img
+          src={url}
+          alt=""
+          onError={onError}
+          className="max-h-full max-w-full rounded-md object-contain"
+        />
+      );
     // The `.siq` format carries no caption track for either kind — there is nothing to
     // point a <track> at yet.
     case 'audio':
       // biome-ignore lint/a11y/useMediaCaption: see above.
-      return <audio controls src={url} className="w-full max-w-sm" />;
+      return <audio controls src={url} onError={onError} className="w-full max-w-sm" />;
     case 'video':
       // biome-ignore lint/a11y/useMediaCaption: see above.
-      return <video controls src={url} className="max-h-full max-w-full rounded-md" />;
+      return <video controls src={url} onError={onError} className={VIDEO_CLASS} />;
     // `html` is pack markup nobody's real pack uses yet; shown as plain text rather than
     // trusting a stranger's pack with `dangerouslySetInnerHTML` (D-43).
     default:
@@ -76,6 +110,7 @@ export function QuestionStage({
   lockedOut,
   reveal,
   mySeat,
+  answerSeconds,
   onBuzz,
 }: {
   packId: string;
@@ -87,14 +122,41 @@ export function QuestionStage({
   reveal: OpenQuestion['reveal'];
   /** Null for the host and for watchers — neither ever sees a buzzer of their own. */
   mySeat: number | null;
+  /** The room's own answer clock, for the countdown while a winner is waiting to be
+   *  judged — informational only, the same as the design calls for until the host's own
+   *  pause/add-time controls exist (Stage 4). */
+  answerSeconds: number;
   onBuzz: () => void;
 }) {
+  const judging = race?.winnerSeat != null && !reveal;
+  const countdown = useCountdown(judging ? race.judgeBy : null, answerSeconds * 1000);
+  const urgent = countdown !== null && countdown.secondsLeft <= URGENT_SECONDS;
+  const ringStyle = countdown
+    ? ({
+        '--timer-pct': countdown.pct,
+        '--timer-color': urgent ? 'var(--red-400)' : 'var(--accent)',
+      } as CSSProperties)
+    : undefined;
+
   return (
-    <div className="flex h-full min-h-0 w-full flex-col gap-3">
+    <div
+      className={cn('flex h-full min-h-0 w-full flex-col gap-3', countdown && 'sv-timer-ring')}
+      style={ringStyle}
+    >
       <div className="flex shrink-0 items-center gap-3 border-line-subtle border-b pb-2">
         <span className="flex-1 truncate font-ui font-bold text-fg-secondary text-sm uppercase tracking-wide">
           {category}
         </span>
+        {countdown ? (
+          <span
+            className={cn(
+              'font-mono font-bold text-lg tabular-nums',
+              urgent ? 'text-red-400' : 'text-fg-secondary',
+            )}
+          >
+            {countdown.secondsLeft}
+          </span>
+        ) : null}
         <span className="font-mono font-bold text-2xl text-gold-400 tabular-nums">{value}</span>
       </div>
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 overflow-y-auto p-2 text-center">

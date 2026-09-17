@@ -15,6 +15,7 @@ import {
 } from './game.ts';
 
 const pack = parsePackage(SAMPLE_PACK_XML);
+const ANSWER_SECONDS = 25;
 
 describe('boardFrom', () => {
   it('carries every round, theme and price, with nothing played yet', () => {
@@ -118,7 +119,7 @@ describe('armBuzzers', () => {
     pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
 
     expect(armBuzzers(game, 1_000)).toBe(true);
-    expect(game.open?.race).toEqual({ openedAt: 1_000, winnerSeat: null });
+    expect(game.open?.race).toEqual({ openedAt: 1_000, winnerSeat: null, judgeBy: null });
   });
 
   it('refuses when there is no open question', () => {
@@ -191,6 +192,7 @@ describe('resolveRace', () => {
         [1, 1_050],
         [2, 1_020],
       ]),
+      ANSWER_SECONDS,
     );
 
     expect(winner).toBe(2);
@@ -209,9 +211,20 @@ describe('resolveRace', () => {
         [1, 1_050],
         [2, 1_020],
       ]),
+      ANSWER_SECONDS,
     );
 
     expect(winner).toBe(1);
+  });
+
+  it('starts the answer clock for the winner', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
+    armBuzzers(game);
+
+    resolveRace(game, new Map([[1, 1_050]]), ANSWER_SECONDS, 2_000);
+
+    expect(game.open?.race?.judgeBy).toBe(2_000 + ANSWER_SECONDS * 1000);
   });
 
   it('resets to unarmed when nothing was buzzed in time, rather than deciding on nobody', () => {
@@ -219,7 +232,7 @@ describe('resolveRace', () => {
     pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
     armBuzzers(game);
 
-    expect(resolveRace(game, new Map())).toBeNull();
+    expect(resolveRace(game, new Map(), ANSWER_SECONDS)).toBeNull();
     expect(game.open?.race).toBeNull();
   });
 });
@@ -229,7 +242,7 @@ describe('judgeAnswer', () => {
     const game = startGameRecord(pack, [1, 2]);
     pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
     armBuzzers(game);
-    resolveRace(game, new Map([[seat, 1_000]]));
+    resolveRace(game, new Map([[seat, 1_000]]), ANSWER_SECONDS);
     return game;
   }
 
@@ -277,7 +290,7 @@ describe('judgeAnswer', () => {
     const game = raceWonBy(1);
     judgeAnswer(game, pack, [1, 2], false);
     armBuzzers(game);
-    resolveRace(game, new Map([[2, 1_000]]));
+    resolveRace(game, new Map([[2, 1_000]]), ANSWER_SECONDS);
 
     const result = judgeAnswer(game, pack, [1, 2], false);
 
@@ -291,7 +304,7 @@ describe('judgeAnswer', () => {
     const game = raceWonBy(1);
     judgeAnswer(game, pack, [1, 2], false);
     armBuzzers(game);
-    resolveRace(game, new Map([[2, 1_000]]));
+    resolveRace(game, new Map([[2, 1_000]]), ANSWER_SECONDS);
 
     judgeAnswer(game, pack, [1, 2], false);
 
@@ -304,7 +317,7 @@ describe('closeQuestion', () => {
     const game = startGameRecord(pack, [1, 2]);
     pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
     armBuzzers(game);
-    resolveRace(game, new Map([[1, 1_000]]));
+    resolveRace(game, new Map([[1, 1_000]]), ANSWER_SECONDS);
     judgeAnswer(game, pack, [1, 2], true);
 
     expect(closeQuestion(game)).toBe(true);
@@ -329,7 +342,7 @@ describe('closeQuestion', () => {
     const game = startGameRecord(pack, [1, 2]);
     pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
     armBuzzers(game);
-    resolveRace(game, new Map([[1, 1_000]]));
+    resolveRace(game, new Map([[1, 1_000]]), ANSWER_SECONDS);
     judgeAnswer(game, pack, [1, 2], true);
 
     closeQuestion(game);
@@ -341,7 +354,7 @@ describe('closeQuestion', () => {
     const game = startGameRecord(pack, [1, 2]);
     pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
     armBuzzers(game);
-    resolveRace(game, new Map([[1, 1_000]]));
+    resolveRace(game, new Map([[1, 1_000]]), ANSWER_SECONDS);
     judgeAnswer(game, pack, [1, 2], true);
     for (const theme of game.rounds[0]?.themes ?? []) {
       for (const question of theme.questions) question.played = true;
@@ -357,7 +370,7 @@ describe('closeQuestion', () => {
     game.roundIndex = game.rounds.length - 1;
     pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
     armBuzzers(game);
-    resolveRace(game, new Map([[1, 1_000]]));
+    resolveRace(game, new Map([[1, 1_000]]), ANSWER_SECONDS);
     judgeAnswer(game, pack, [1, 2], true);
 
     closeQuestion(game);

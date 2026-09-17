@@ -214,7 +214,7 @@ function closeRace(room: RoomRecord): void {
   pendingBuzzes.delete(room.roomId);
 
   if (!room.game) return;
-  resolveRace(room.game, buzzes);
+  resolveRace(room.game, buzzes, room.rules.answerSeconds);
   remember(room);
   broadcast(room);
 }

@@ -3,17 +3,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/core/Icon';
 import { fileLabel } from '@/lib/fileLabel';
-import { mediaUrl } from '@/net/packs';
+import { mediaUrl, packEntryOf } from '@/net/packs';
 import { Lightbox } from '@/screens/inspector/Lightbox';
-
-/** Where a media item's file lives inside the pack. The folder comes from the item's
- *  type, exactly as the reader resolves it. */
-const FOLDERS = { image: 'Images', audio: 'Audio', video: 'Video', html: 'Texts' } as const;
-
-function entryOf(item: ContentItem): string | null {
-  if (item.source !== 'pack' || item.kind === 'text') return null;
-  return `${FOLDERS[item.kind]}/${item.value}`;
-}
 
 /** One piece of a question, shown the way the host will see it in play: text read out,
  *  a picture, a clip that plays. A link the pack still carries is shown as a link,
@@ -41,7 +32,7 @@ export function MediaView({ packId, item }: { packId: string; item: ContentItem 
     );
   }
 
-  const entry = entryOf(item);
+  const entry = packEntryOf(item);
   if (entry === null) return null;
   const source = mediaUrl(packId, entry);
 
