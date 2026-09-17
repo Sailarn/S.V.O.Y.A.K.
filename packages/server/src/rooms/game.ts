@@ -87,13 +87,33 @@ export function pickQuestion(
   return true;
 }
 
+/** The picker hands a `secret` question straight to another seat — `chooseAnswerer(pick)`
+ *  (`docs/12-question-engine.md`), no buzzer race involved. Puts that seat directly in the
+ *  judged-answerer spot a won race would otherwise reach, and starts the same answer
+ *  clock `armBuzzers` would. Refuses for any other kind, once already chosen, or for the
+ *  picker's own seat — the whole point is handing it to somebody else. */
+export function chooseAnswerer(
+  game: GameRecord,
+  seat: number,
+  answerSeconds: number,
+  now = Date.now(),
+): boolean {
+  if (game.open?.kind !== 'secret') return false;
+  if (game.open.race !== null || seat === game.pickerSeat) return false;
+
+  game.open.answerDeadline ??= now + answerSeconds * 1000;
+  game.open.race = { openedAt: now, winnerSeat: seat };
+  return true;
+}
+
 /** Arms the buzzers for the open question — the host's explicit "go" (D-30: nothing
- *  advances until the host says so). Refuses when there is no open question or the
- *  buzzers are already armed. The first arm also starts `answerDeadline`, the one clock
- *  for the whole question; a later re-arm (after a wrong answer) leaves it exactly where
- *  it was — it is not extended just because the buzzers reopened. */
+ *  advances until the host says so). Refuses when there is no open question, the buzzers
+ *  are already armed, or the question is `secret` — that kind is answered by
+ *  `chooseAnswerer`, never a race. The first arm also starts `answerDeadline`, the one
+ *  clock for the whole question; a later re-arm (after a wrong answer) leaves it exactly
+ *  where it was — it is not extended just because the buzzers reopened. */
 export function armBuzzers(game: GameRecord, answerSeconds: number, now = Date.now()): boolean {
-  if (!game.open || game.open.race !== null) return false;
+  if (!game.open || game.open.kind === 'secret' || game.open.race !== null) return false;
 
   game.open.answerDeadline ??= now + answerSeconds * 1000;
   game.open.race = { openedAt: now, winnerSeat: null };

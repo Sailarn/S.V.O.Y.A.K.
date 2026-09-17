@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   ArmBuzzers,
   Buzz,
+  ChooseAnswerer,
   ContinueGame,
   GiveUp,
   Joined,
@@ -61,6 +62,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
   SetReady,
   SendChat,
   PickQuestion,
+  ChooseAnswerer,
   ArmBuzzers,
   Buzz,
   JudgeAnswer,

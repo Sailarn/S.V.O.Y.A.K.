@@ -102,6 +102,10 @@ function GameFlowTier({
   }
 
   if (!open.race) {
+    // A secret question is answered by choosing a seat on the main stage itself
+    // (SecretHandoff), the same "touching the board, not a button in this panel"
+    // principle picking a cell already follows — nothing to arm here.
+    if (open.kind === 'secret') return null;
     return (
       <Tier>
         <Button variant="primary" size="xl" block iconEnd="arrow-right" onClick={onArmBuzzers}>

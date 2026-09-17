@@ -4,6 +4,7 @@ import type { WebSocket } from 'ws';
 import { readPack } from '../packs/serve.ts';
 import {
   armBuzzers,
+  chooseAnswerer,
   clampBuzz,
   closeQuestion,
   gameEnded,
@@ -204,6 +205,26 @@ export async function handlePick(
   }
 
   if (!pickQuestion(room.game, pack, { themeIndex, questionIndex })) return;
+
+  remember(room);
+  broadcast(room);
+}
+
+/** The picker, or the host acting for them, hands a `secret` question to another seated
+ *  player — the same authorization `handlePick` uses for opening a cell. */
+export function handleChooseAnswerer(socket: WebSocket, seat: number): void {
+  const presence = present.get(socket);
+  if (!presence) return;
+
+  const room = roomById(presence.roomId);
+  if (!room?.game) return;
+
+  const member = room.members.find((entry) => entry.token === presence.token);
+  const isPicker = member !== undefined && member.seat === room.game.pickerSeat;
+  if (presence.role !== 'host' && !isPicker) return;
+
+  if (!room.members.some((entry) => entry.seat === seat)) return;
+  if (!chooseAnswerer(room.game, seat, room.rules.answerSeconds)) return;
 
   remember(room);
   broadcast(room);

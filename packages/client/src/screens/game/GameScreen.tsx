@@ -14,6 +14,7 @@ import { LobbyStage } from '@/screens/game/LobbyStage';
 import { PlayersStrip } from '@/screens/game/PlayersStrip';
 import { QuestionStage } from '@/screens/game/QuestionStage';
 import { RolePanel } from '@/screens/game/RolePanel';
+import { SecretHandoff } from '@/screens/game/SecretHandoff';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
 import { useRoom } from '@/state/room';
 
@@ -45,6 +46,7 @@ export function GameScreen({
   const judge = useRoom((state) => state.judge);
   const continueGame = useRoom((state) => state.continueGame);
   const giveUp = useRoom((state) => state.giveUp);
+  const chooseAnswerer = useRoom((state) => state.chooseAnswerer);
   // The panel and the chat are optional, not hidden: collapsed, each leaves its own
   // labelled way back in the same place. Open on a desk, out of the way on a phone.
   const [panelOpen, setPanelOpen] = useState(true);
@@ -109,11 +111,19 @@ export function GameScreen({
                 rounds={room.game?.rounds ?? []}
                 role={role ?? 'watcher'}
               />
+            ) : room.game && open?.kind === 'secret' && open.race === null ? (
+              <SecretHandoff
+                pickerSeat={room.game.pickerSeat}
+                seats={room.seats}
+                canChoose={isHost || (mySeat !== null && mySeat === room.game.pickerSeat)}
+                onChoose={chooseAnswerer}
+              />
             ) : room.game && open && openTheme && openQuestion ? (
               <QuestionStage
                 packId={room.packId}
                 category={openTheme.name}
                 value={openQuestion.price}
+                kind={open.kind}
                 prompt={open.prompt}
                 options={open.options}
                 shownAt={open.shownAt}

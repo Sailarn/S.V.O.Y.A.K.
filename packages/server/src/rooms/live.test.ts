@@ -133,8 +133,13 @@ async function racedWonByOther(overrides: Partial<CreateRoom> = {}) {
   return players;
 }
 
-/** Plays one cell to a close, the shortest path: the picker buzzes in first and answers
- *  correctly. Used to walk a whole round (or the game) cell by cell in the tests below. */
+/** Plays one cell to a close, the shortest path: seat 1 answers correctly, however this
+ *  particular kind reaches an answerer — a buzzer race for most kinds, a straight hand-off
+ *  for `secret` (to seat 2, since seat 1 — this helper's own answerer — can never be the
+ *  one it is handed to). Used to walk a whole round (or the game) cell by cell in the
+ *  tests below. Picks through the host rather than whichever seat currently holds
+ *  `pickerSeat`, since a `secret` cell earlier in the same walk can hand that seat to
+ *  someone else. */
 async function playCellCorrectly(
   players: {
     host: Awaited<ReturnType<typeof connect>>;
@@ -154,20 +159,24 @@ async function playCellCorrectly(
     message.room.game?.open?.themeIndex === cell.themeIndex &&
     message.room.game?.open?.questionIndex === cell.questionIndex;
 
-  picker.socket.send(JSON.stringify({ t: 'pick', ...cell }));
-  await picker.next('room', isThisCell);
+  host.socket.send(JSON.stringify({ t: 'pick', ...cell }));
+  const opened = await picker.next('room', isThisCell);
+  const answerer = opened.room.game?.open?.kind === 'secret' ? 2 : 1;
 
-  host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
-  const armed = await picker.next(
-    'room',
-    (message) => isThisCell(message) && message.room.game?.open?.race !== null,
-  );
-  const openedAt = armed.room.game?.open?.race?.openedAt ?? 0;
-
-  picker.socket.send(JSON.stringify({ t: 'buzz', at: openedAt }));
+  if (answerer === 2) {
+    host.socket.send(JSON.stringify({ t: 'choose_answerer', seat: 2 }));
+  } else {
+    host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
+    const armed = await picker.next(
+      'room',
+      (message) => isThisCell(message) && message.room.game?.open?.race !== null,
+    );
+    const openedAt = armed.room.game?.open?.race?.openedAt ?? 0;
+    picker.socket.send(JSON.stringify({ t: 'buzz', at: openedAt }));
+  }
   await picker.next(
     'room',
-    (message) => isThisCell(message) && message.room.game?.open?.race?.winnerSeat === 1,
+    (message) => isThisCell(message) && message.room.game?.open?.race?.winnerSeat === answerer,
   );
 
   host.socket.send(JSON.stringify({ t: 'judge', correct: true }));
@@ -662,6 +671,87 @@ describe('picking a question', () => {
       (message) => message.room.game != null && message.room.game.open !== null,
     );
     expect(view.room.game?.open).toMatchObject({ themeIndex: 0, questionIndex: 0 });
+    host.close();
+    picker.close();
+    other.close();
+  });
+});
+
+describe('a secret question', () => {
+  it('hands the question to another seat, who is then judged normally', async () => {
+    const { host, picker, other } = await playingRoom();
+    // Cinema's third cell (price 300) is the sample pack's secret question.
+    picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 2 }));
+    await picker.next('room', (message) => message.room.game?.open?.kind === 'secret');
+
+    picker.socket.send(JSON.stringify({ t: 'choose_answerer', seat: 2 }));
+    const chosen = await picker.next(
+      'room',
+      (message) => message.room.game?.open?.race?.winnerSeat != null,
+    );
+    expect(chosen.room.game?.open?.race?.winnerSeat).toBe(2);
+    expect(chosen.room.game?.open?.answerDeadline).not.toBeNull();
+
+    host.socket.send(JSON.stringify({ t: 'judge', correct: true }));
+    const view = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
+
+    expect(view.room.seats.find((seat) => seat.seat === 2)?.score).toBe(300);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('refuses to hand the question to the picker themselves', async () => {
+    const { host, picker, other } = await playingRoom();
+    picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 2 }));
+    await picker.next('room', (message) => message.room.game?.open?.kind === 'secret');
+
+    picker.socket.send(JSON.stringify({ t: 'choose_answerer', seat: 1 }));
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    host.socket.send(JSON.stringify({ t: 'choose_answerer', seat: 2 }));
+
+    const view = await picker.next(
+      'room',
+      (message) => message.room.game?.open?.race?.winnerSeat != null,
+    );
+    expect(view.room.game?.open?.race?.winnerSeat).toBe(2);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('lets the host choose the answerer on the picker behalf', async () => {
+    const { host, picker, other } = await playingRoom();
+    picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 2 }));
+    await picker.next('room', (message) => message.room.game?.open?.kind === 'secret');
+
+    host.socket.send(JSON.stringify({ t: 'choose_answerer', seat: 2 }));
+    const view = await picker.next(
+      'room',
+      (message) => message.room.game?.open?.race?.winnerSeat != null,
+    );
+
+    expect(view.room.game?.open?.race?.winnerSeat).toBe(2);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('refuses a choice from someone who is neither the picker nor the host', async () => {
+    const { host, picker, other } = await playingRoom();
+    picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 2 }));
+    await picker.next('room', (message) => message.room.game?.open?.kind === 'secret');
+
+    other.socket.send(JSON.stringify({ t: 'choose_answerer', seat: 2 }));
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    // arm_buzzers is always refused for a secret question (chooseAnswerer is the only way
+    // in) — a genuine no-op here, so a broadcast this predicate matches only ever means
+    // the unauthorized choice above changed nothing.
+    host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
+    host.socket.send(JSON.stringify({ t: 'give_up' }));
+
+    const view = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
+    expect(view.room.game?.open?.race).toBeNull();
     host.close();
     picker.close();
     other.close();

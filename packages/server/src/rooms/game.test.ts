@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   armBuzzers,
   boardFrom,
+  chooseAnswerer,
   clampBuzz,
   closeQuestion,
   gameEnded,
@@ -160,6 +161,14 @@ describe('armBuzzers', () => {
     expect(armBuzzers(game, ANSWER_SECONDS)).toBe(false);
   });
 
+  it('refuses for a secret question — chooseAnswerer is the only way in', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 2 });
+
+    expect(armBuzzers(game, ANSWER_SECONDS)).toBe(false);
+    expect(game.open?.race).toBeNull();
+  });
+
   it('refuses to arm a second time', () => {
     const game = startGameRecord(pack, [2]);
     pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
@@ -179,6 +188,47 @@ describe('armBuzzers', () => {
     armBuzzers(game, ANSWER_SECONDS, 5_000);
 
     expect(game.open?.answerDeadline).toBe(1_000 + ANSWER_SECONDS * 1000);
+  });
+});
+
+describe('chooseAnswerer', () => {
+  it('hands the question to another seat, starting the answer clock', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 2 });
+
+    expect(chooseAnswerer(game, 2, ANSWER_SECONDS, 1_000)).toBe(true);
+    expect(game.open?.race).toEqual({ openedAt: 1_000, winnerSeat: 2 });
+    expect(game.open?.answerDeadline).toBe(1_000 + ANSWER_SECONDS * 1000);
+  });
+
+  it('refuses to hand it to the picker themselves', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 2 });
+
+    expect(chooseAnswerer(game, 1, ANSWER_SECONDS)).toBe(false);
+    expect(game.open?.race).toBeNull();
+  });
+
+  it('refuses for a question that is not secret', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
+
+    expect(chooseAnswerer(game, 2, ANSWER_SECONDS)).toBe(false);
+  });
+
+  it('refuses once an answerer is already chosen', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 2 });
+    chooseAnswerer(game, 2, ANSWER_SECONDS, 1_000);
+
+    expect(chooseAnswerer(game, 2, ANSWER_SECONDS, 2_000)).toBe(false);
+    expect(game.open?.race?.openedAt).toBe(1_000);
+  });
+
+  it('refuses when there is no open question', () => {
+    const game = startGameRecord(pack, [1, 2]);
+
+    expect(chooseAnswerer(game, 2, ANSWER_SECONDS)).toBe(false);
   });
 });
 

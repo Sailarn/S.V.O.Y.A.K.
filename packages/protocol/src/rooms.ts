@@ -259,6 +259,15 @@ export const PickQuestion = z.object({
   questionIndex: z.number().int().min(0),
 });
 
+/** The picker, or the host acting for them, hands a `secret` question to another seat —
+ *  `chooseAnswerer(pick)` (`docs/12-question-engine.md`). Starts the answer clock and
+ *  puts that seat straight in the judged-answerer spot, the same one a won buzzer race
+ *  reaches; there is no race for this kind. */
+export const ChooseAnswerer = z.object({
+  t: z.literal('choose_answerer'),
+  seat: z.number().int(),
+});
+
 /** The host's explicit "go" — buzzers open for the currently picked question. Nothing
  *  advances by itself (D-30); host-only, and a no-op once already armed. */
 export const ArmBuzzers = z.object({ t: z.literal('arm_buzzers') });
@@ -319,6 +328,7 @@ export const RoomRemoved = z.object({
 });
 
 export type PickQuestion = z.infer<typeof PickQuestion>;
+export type ChooseAnswerer = z.infer<typeof ChooseAnswerer>;
 export type ArmBuzzers = z.infer<typeof ArmBuzzers>;
 export type Buzz = z.infer<typeof Buzz>;
 export type JudgeAnswer = z.infer<typeof JudgeAnswer>;

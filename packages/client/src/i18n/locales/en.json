@@ -205,7 +205,12 @@
       "reject": "Wrong ({{value}})"
     },
     "reveal": "Answer",
-    "mediaFailed": "This file will not load"
+    "mediaFailed": "This file will not load",
+    "secret": {
+      "title": "Cat in the bag",
+      "handsOver": "{{name}} hands this question to someone else",
+      "choose": "Choose who answers"
+    }
   },
   "end": {
     "badge": "Game over",

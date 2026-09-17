@@ -7,6 +7,7 @@ import {
   handleArmBuzzers,
   handleBuzz,
   handleChat,
+  handleChooseAnswerer,
   handleContinue,
   handleDisconnect,
   handleGiveUp,
@@ -80,6 +81,7 @@ export function createSvoyakServer(): SvoyakServer {
       if (message.t === 'ready') handleReady(socket, message.ready);
       if (message.t === 'chat') handleChat(socket, message.text);
       if (message.t === 'pick') void handlePick(socket, message.themeIndex, message.questionIndex);
+      if (message.t === 'choose_answerer') handleChooseAnswerer(socket, message.seat);
       if (message.t === 'arm_buzzers') handleArmBuzzers(socket);
       if (message.t === 'buzz') handleBuzz(socket, message.at);
       if (message.t === 'judge') void handleJudge(socket, message.correct);
