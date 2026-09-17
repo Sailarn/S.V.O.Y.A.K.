@@ -167,7 +167,7 @@
     "isReady": "Ready",
     "imReady": "I'm ready",
     "notReady": "Not ready yet",
-    "beforeStart": "before the start",
+    "roomTools": "room",
     "collapsePanel": "Collapse the panel",
     "panel": "Panel",
     "round": "Round {{current}} of {{total}}"
@@ -189,7 +189,7 @@
   },
   "board": {
     "picks": "{{name}} is picking",
-    "armBuzzers": "Open buzzers",
+    "next": "Next",
     "buzz": {
       "locked": "Wait for it",
       "armed": "Buzz in!",
@@ -202,7 +202,6 @@
       "accept": "Correct ({{value}})",
       "reject": "Wrong ({{value}})"
     },
-    "reveal": "Answer",
-    "continue": "Next question"
+    "reveal": "Answer"
   }
 }

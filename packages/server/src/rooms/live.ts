@@ -219,7 +219,11 @@ function closeRace(room: RoomRecord): void {
   broadcast(room);
 }
 
-/** The host's explicit "go" (D-30) — buzzers open for the currently picked question. */
+/** The host's explicit "go" (D-30) — buzzers open for the currently picked question, and
+ *  stay open: nobody is racing yet, so there is nothing to time out. The ~250ms window only
+ *  starts once somebody actually presses (`handleBuzz`) — starting it here instead was the
+ *  bug that made the buzzer feel broken: a human's reaction time alone could outlast the
+ *  window, so the race silently reset to unarmed before a real player ever got to press. */
 export function handleArmBuzzers(socket: WebSocket): void {
   const presence = present.get(socket);
   if (presence?.role !== 'host') return;
@@ -231,13 +235,13 @@ export function handleArmBuzzers(socket: WebSocket): void {
   pendingBuzzes.set(room.roomId, new Map());
   remember(room);
   broadcast(room);
-  setTimeout(() => closeRace(room), BUZZ_COLLECTION_WINDOW_MS);
 }
 
 /** A seated player's press. Before the buzzers are armed it is a false start — shutting
  *  that seat out of this question when the room plays with the penalty, otherwise ignored.
- *  Once armed, the first press per seat is recorded, clamped against the plausible range,
- *  for `closeRace` to compare once the window ends. */
+ *  Once armed, the first press per seat is recorded, clamped against the plausible range;
+ *  the very first press of the race is also what starts its ~250ms collection window, so
+ *  every other seat gets the same real chance to be caught in it that the first press had. */
 export function handleBuzz(socket: WebSocket, at: number): void {
   const presence = present.get(socket);
   if (presence?.role !== 'player') return;
@@ -263,6 +267,7 @@ export function handleBuzz(socket: WebSocket, at: number): void {
   if (!buzzes || buzzes.has(member.seat)) return;
 
   buzzes.set(member.seat, clampBuzz(open.race.openedAt, at, Date.now()));
+  if (buzzes.size === 1) setTimeout(() => closeRace(room), BUZZ_COLLECTION_WINDOW_MS);
 }
 
 /** The host's verdict on whoever the race gave the floor to. Reads the pack for the

@@ -612,6 +612,32 @@ describe('picking a question', () => {
 });
 
 describe('the buzzer race', () => {
+  it('stays armed however long it takes a human to actually press', async () => {
+    const { host, picker, other } = await openQuestion();
+
+    host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
+    await picker.next(
+      'room',
+      (message) => message.room.game?.open != null && message.room.game.open.race !== null,
+    );
+    // Longer than the ~250ms collection window, with nobody having buzzed yet — arming
+    // must not carry its own timeout, or a real player's reaction time alone would find
+    // the race already reset to unarmed by the time they actually pressed.
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    picker.socket.send(JSON.stringify({ t: 'buzz', at: Date.now() }));
+
+    const view = await picker.next(
+      'room',
+      (message) => message.room.game?.open?.race?.winnerSeat != null,
+    );
+
+    expect(view.room.game?.open?.race?.winnerSeat).toBe(1);
+    expect(view.room.game?.open?.lockedOut).toEqual([]);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
   it('arms the buzzers only for the host', async () => {
     const { host, picker, other } = await openQuestion();
 

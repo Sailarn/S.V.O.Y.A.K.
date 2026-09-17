@@ -107,13 +107,8 @@ export function GameScreen({
                 race={open.race}
                 lockedOut={open.lockedOut}
                 reveal={open.reveal}
-                isHost={isHost}
                 mySeat={mySeat}
-                penalty={room.rules.penalty}
-                onArmBuzzers={armBuzzers}
                 onBuzz={buzz}
-                onJudge={judge}
-                onContinue={continueGame}
               />
             ) : room.game ? (
               <BoardStage
@@ -170,6 +165,9 @@ export function GameScreen({
                 onRemove={removeRoom}
                 onOpenPack={() => onOpenPack(room.packId)}
                 onReady={setReady}
+                onArmBuzzers={armBuzzers}
+                onJudge={judge}
+                onContinue={continueGame}
               >
                 <ChatPanel
                   feed={room.feed}

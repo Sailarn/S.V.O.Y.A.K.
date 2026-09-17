@@ -167,7 +167,7 @@
     "isReady": "Готов",
     "imReady": "Готов играть",
     "notReady": "Я ещё не готов",
-    "beforeStart": "до старта",
+    "roomTools": "комната",
     "collapsePanel": "Свернуть панель",
     "panel": "Панель",
     "round": "Раунд {{current}} из {{total}}"
@@ -189,7 +189,7 @@
   },
   "board": {
     "picks": "Выбирает {{name}}",
-    "armBuzzers": "Открыть кнопки",
+    "next": "Далее",
     "buzz": {
       "locked": "Подождите",
       "armed": "Жми!",
@@ -202,7 +202,6 @@
       "accept": "Верно ({{value}})",
       "reject": "Неверно ({{value}})"
     },
-    "reveal": "Ответ",
-    "continue": "Следующий вопрос"
+    "reveal": "Ответ"
   }
 }

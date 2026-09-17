@@ -63,45 +63,10 @@ function RevealedAnswer({ packId, reveal }: { packId: string; reveal: OpenQuesti
   );
 }
 
-/** The host's own accept/reject, shown only while a race has a winner nobody has judged
- *  yet. The buttons print what they will actually do to the score, including the penalty
- *  rule's own answer to "wrong costs how much" — never a promise the room's rules would
- *  break (SIGame's own `JudgePad`). */
-function JudgePad({
-  price,
-  penalty,
-  onJudge,
-}: {
-  price: number;
-  penalty: boolean;
-  onJudge: (correct: boolean) => void;
-}) {
-  const { t } = useTranslation();
-
-  return (
-    <div className="flex shrink-0 gap-2">
-      <button
-        type="button"
-        onClick={() => onJudge(true)}
-        className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1 rounded-md bg-(--cyan-400) font-ui font-bold text-ink-1000 hover:brightness-110"
-      >
-        {t('board.judge.accept', { value: `+${price}` })}
-      </button>
-      <button
-        type="button"
-        onClick={() => onJudge(false)}
-        className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1 rounded-md bg-red-500 font-ui font-bold text-[#FFE3E7] hover:brightness-110"
-      >
-        {t('board.judge.reject', { value: penalty ? `−${price}` : '0' })}
-      </button>
-    </div>
-  );
-}
-
 /** The question, drawn where the board was: a cell just opened, so the table sees what it
- *  hides instead of the board underneath it. `showContent` (the prompt), `chooseAnswerer
- *  (race)` (the buzzers) and the host's verdict all run here; the picker's turn and the
- *  board's return are the next engine step (`docs/12-question-engine.md`). */
+ *  hides instead of the board underneath it. Read-only for everyone here — the host's own
+ *  controls that move it forward (arm the buzzers, judge, move on) live in the side panel,
+ *  in the same spot "Start the game" sits before play begins. */
 export function QuestionStage({
   packId,
   category,
@@ -110,13 +75,8 @@ export function QuestionStage({
   race,
   lockedOut,
   reveal,
-  isHost,
   mySeat,
-  penalty,
-  onArmBuzzers,
   onBuzz,
-  onJudge,
-  onContinue,
 }: {
   packId: string;
   category: string;
@@ -125,19 +85,10 @@ export function QuestionStage({
   race: OpenQuestion['race'];
   lockedOut: number[];
   reveal: OpenQuestion['reveal'];
-  isHost: boolean;
   /** Null for the host and for watchers — neither ever sees a buzzer of their own. */
   mySeat: number | null;
-  /** Whether a wrong answer actually costs the room anything, for the judge pad's own
-   *  labels — never a promise the room's rules would break. */
-  penalty: boolean;
-  onArmBuzzers: () => void;
   onBuzz: () => void;
-  onJudge: (correct: boolean) => void;
-  onContinue: () => void;
 }) {
-  const { t } = useTranslation();
-
   return (
     <div className="flex h-full min-h-0 w-full flex-col gap-3">
       <div className="flex shrink-0 items-center gap-3 border-line-subtle border-b pb-2">
@@ -155,29 +106,6 @@ export function QuestionStage({
         ))}
       </div>
       <RevealedAnswer packId={packId} reveal={reveal} />
-      {/* Nothing advances by itself (D-30): the host's own controls are the only way the
-          buzzers open or a verdict lands. */}
-      {isHost && !reveal && !race ? (
-        <button
-          type="button"
-          onClick={onArmBuzzers}
-          className="flex min-h-11 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md border border-line bg-surface-2 font-ui font-semibold text-fg hover:border-line-strong hover:bg-surface-3"
-        >
-          {t('board.armBuzzers')}
-        </button>
-      ) : null}
-      {isHost && !reveal && race?.winnerSeat != null ? (
-        <JudgePad price={value} penalty={penalty} onJudge={onJudge} />
-      ) : null}
-      {isHost && reveal ? (
-        <button
-          type="button"
-          onClick={onContinue}
-          className="flex min-h-11 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md bg-gold-400 font-ui font-semibold text-ink-1000 hover:bg-gold-300"
-        >
-          {t('board.continue')}
-        </button>
-      ) : null}
       {mySeat !== null ? (
         <BuzzButton state={buzzStateFor(race, lockedOut, mySeat)} onPress={onBuzz} />
       ) : null}

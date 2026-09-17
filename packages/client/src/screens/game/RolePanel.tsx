@@ -14,20 +14,111 @@ function Tier({ children }: { children: ReactNode }) {
   );
 }
 
-/** What the host can do before the first question: start, invite, look inside the pack,
- *  and close the game. Everything else arrives with the engine. */
+function StartTier({
+  room,
+  ready,
+  onStart,
+}: {
+  room: RoomView;
+  ready: number;
+  onStart: () => void;
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <Tier>
+      <Button variant="accept" size="xl" block icon="play" onClick={onStart}>
+        {t('lobby.start')}
+      </Button>
+      <span className="text-center text-sm text-fg-muted">
+        {t('lobby.readyCount', { ready, players: room.seatCount })}
+      </span>
+    </Tier>
+  );
+}
+
+/** Drives the open question through its stages, one host press at a time (D-30): arm the
+ *  buzzers, judge whoever the race gave the floor to, then move on. Sits in the exact spot
+ *  "Start the game" occupies before play begins — the host's one primary action, whatever
+ *  it currently is. Nothing here while the board itself is showing: picking a cell happens
+ *  by touching the board, not a button in this panel. */
+function GameFlowTier({
+  room,
+  onArmBuzzers,
+  onJudge,
+  onContinue,
+}: {
+  room: RoomView;
+  onArmBuzzers: () => void;
+  onJudge: (correct: boolean) => void;
+  onContinue: () => void;
+}) {
+  const { t } = useTranslation();
+  const open = room.game?.open;
+  if (!open) return null;
+
+  if (open.reveal) {
+    return (
+      <Tier>
+        <Button variant="primary" size="xl" block iconEnd="arrow-right" onClick={onContinue}>
+          {t('board.next')}
+        </Button>
+      </Tier>
+    );
+  }
+
+  if (open.race?.winnerSeat != null) {
+    const price =
+      room.game?.rounds[room.game.roundIndex]?.themes[open.themeIndex]?.questions[
+        open.questionIndex
+      ]?.price ?? 0;
+    return (
+      <Tier>
+        <div className="flex gap-2">
+          <Button variant="accept" size="lg" block onClick={() => onJudge(true)}>
+            {t('board.judge.accept', { value: `+${price}` })}
+          </Button>
+          <Button variant="reject" size="lg" block onClick={() => onJudge(false)}>
+            {t('board.judge.reject', { value: room.rules.penalty ? `−${price}` : '0' })}
+          </Button>
+        </div>
+      </Tier>
+    );
+  }
+
+  if (!open.race) {
+    return (
+      <Tier>
+        <Button variant="primary" size="xl" block iconEnd="arrow-right" onClick={onArmBuzzers}>
+          {t('board.next')}
+        </Button>
+      </Tier>
+    );
+  }
+
+  return null;
+}
+
+/** What the host can do: start the game (or, once it has, drive the open question forward),
+ *  invite, look inside the pack, and close the game. */
 function HostControls({
   room,
   ready,
   onStart,
   onRemove,
   onOpenPack,
+  onArmBuzzers,
+  onJudge,
+  onContinue,
 }: {
   room: RoomView;
   ready: number;
   onStart: () => void;
   onRemove: () => void;
   onOpenPack: () => void;
+  onArmBuzzers: () => void;
+  onJudge: (correct: boolean) => void;
+  onContinue: () => void;
 }) {
   const { t } = useTranslation();
   const { copied, copy } = useCopy();
@@ -35,17 +126,19 @@ function HostControls({
 
   return (
     <>
-      <Tier>
-        <Button variant="accept" size="xl" block icon="play" onClick={onStart}>
-          {t('lobby.start')}
-        </Button>
-        <span className="text-center text-sm text-fg-muted">
-          {t('lobby.readyCount', { ready, players: room.seatCount })}
-        </span>
-      </Tier>
+      {room.game ? (
+        <GameFlowTier
+          room={room}
+          onArmBuzzers={onArmBuzzers}
+          onJudge={onJudge}
+          onContinue={onContinue}
+        />
+      ) : (
+        <StartTier room={room} ready={ready} onStart={onStart} />
+      )}
 
       <Tier>
-        <span className="sv-label">{t('lobby.beforeStart')}</span>
+        <span className="sv-label">{t('lobby.roomTools')}</span>
         <div className="flex flex-wrap gap-1">
           <IconButton
             icon="eye"
@@ -125,6 +218,9 @@ export function RolePanel({
   onRemove,
   onOpenPack,
   onReady,
+  onArmBuzzers,
+  onJudge,
+  onContinue,
   children,
 }: {
   room: RoomView;
@@ -135,6 +231,9 @@ export function RolePanel({
   onRemove: () => void;
   onOpenPack: () => void;
   onReady: (ready: boolean) => void;
+  onArmBuzzers: () => void;
+  onJudge: (correct: boolean) => void;
+  onContinue: () => void;
   children: ReactNode;
 }) {
   return (
@@ -146,9 +245,14 @@ export function RolePanel({
           onStart={onStart}
           onRemove={onRemove}
           onOpenPack={onOpenPack}
+          onArmBuzzers={onArmBuzzers}
+          onJudge={onJudge}
+          onContinue={onContinue}
         />
       ) : null}
-      {role === 'player' ? <PlayerControls room={room} seat={seat} onReady={onReady} /> : null}
+      {role === 'player' && !room.game ? (
+        <PlayerControls room={room} seat={seat} onReady={onReady} />
+      ) : null}
       {children}
     </>
   );
