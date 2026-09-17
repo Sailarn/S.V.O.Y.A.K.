@@ -549,6 +549,7 @@ describe('picking a question', () => {
       ],
       race: null,
       lockedOut: [],
+      falseStarts: [],
       reveal: null,
     });
     host.close();

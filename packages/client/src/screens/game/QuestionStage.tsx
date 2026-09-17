@@ -44,13 +44,14 @@ function PromptItem({ packId, item }: { packId: string; item: OpenQuestion['prom
         />
       );
     // The `.siq` format carries no caption track for either kind — there is nothing to
-    // point a <track> at yet.
+    // point a <track> at yet. Both start themselves: the host or the picker choosing the
+    // question is the user gesture that earns it, the same as pressing play by hand would.
     case 'audio':
       // biome-ignore lint/a11y/useMediaCaption: see above.
-      return <audio controls src={url} onError={onError} className="w-full max-w-sm" />;
+      return <audio controls autoPlay src={url} onError={onError} className="w-full max-w-sm" />;
     case 'video':
       // biome-ignore lint/a11y/useMediaCaption: see above.
-      return <video controls src={url} onError={onError} className={VIDEO_CLASS} />;
+      return <video controls autoPlay src={url} onError={onError} className={VIDEO_CLASS} />;
     // `html` is pack markup nobody's real pack uses yet; shown as plain text rather than
     // trusting a stranger's pack with `dangerouslySetInnerHTML` (D-43).
     default:
@@ -62,11 +63,19 @@ function PromptItem({ packId, item }: { packId: string; item: OpenQuestion['prom
   }
 }
 
-/** What a seated player's own buzzer shows, from the pieces the server already sends: a
- *  false start shuts a seat out for the whole question, win/lose only exist once the race
+/** What a seated player's own buzzer shows, from the pieces the server already sends. A
+ *  false start (pressed before the buzzers opened) and a wrong answer (pressed, answered,
+ *  judged) both shut a seat out of the rest of this question, but they are not the same
+ *  thing to the seat itself, so they read differently. Win/lose only exist once the race
  *  has a verdict, and everything before that is either waiting or live. */
-function buzzStateFor(race: OpenQuestion['race'], lockedOut: number[], seat: number): BuzzState {
-  if (lockedOut.includes(seat)) return 'penalty';
+function buzzStateFor(
+  race: OpenQuestion['race'],
+  lockedOut: number[],
+  falseStarts: number[],
+  seat: number,
+): BuzzState {
+  if (falseStarts.includes(seat)) return 'penalty';
+  if (lockedOut.includes(seat)) return 'wrong';
   if (!race) return 'locked';
   if (race.winnerSeat === null) return 'armed';
   return race.winnerSeat === seat ? 'won' : 'lost';
@@ -108,6 +117,7 @@ export function QuestionStage({
   prompt,
   race,
   lockedOut,
+  falseStarts,
   reveal,
   mySeat,
   answerSeconds,
@@ -119,17 +129,22 @@ export function QuestionStage({
   prompt: OpenQuestion['prompt'];
   race: OpenQuestion['race'];
   lockedOut: number[];
+  falseStarts: number[];
   reveal: OpenQuestion['reveal'];
   /** Null for the host and for watchers — neither ever sees a buzzer of their own. */
   mySeat: number | null;
-  /** The room's own answer clock, for the countdown while a winner is waiting to be
-   *  judged — informational only, the same as the design calls for until the host's own
-   *  pause/add-time controls exist (Stage 4). */
+  /** The room's own answer clock. Two different countdowns share it: one for the buzzers
+   *  being open (`race.openedAt`), one for a winner about to be judged (`race.judgeBy`) —
+   *  never both at once, so one ring and one number carry either. Informational only, the
+   *  same as the design calls for until the host's own pause/add-time controls exist
+   *  (Stage 4). */
   answerSeconds: number;
   onBuzz: () => void;
 }) {
+  const buzzing = race !== null && race.winnerSeat === null;
   const judging = race?.winnerSeat != null && !reveal;
-  const countdown = useCountdown(judging ? race.judgeBy : null, answerSeconds * 1000);
+  const deadline = buzzing ? race.openedAt + answerSeconds * 1000 : judging ? race.judgeBy : null;
+  const countdown = useCountdown(deadline, answerSeconds * 1000);
   const urgent = countdown !== null && countdown.secondsLeft <= URGENT_SECONDS;
   const ringStyle = countdown
     ? ({
@@ -169,7 +184,7 @@ export function QuestionStage({
       </div>
       <RevealedAnswer packId={packId} reveal={reveal} />
       {mySeat !== null ? (
-        <BuzzButton state={buzzStateFor(race, lockedOut, mySeat)} onPress={onBuzz} />
+        <BuzzButton state={buzzStateFor(race, lockedOut, falseStarts, mySeat)} onPress={onBuzz} />
       ) : null}
     </div>
   );

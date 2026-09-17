@@ -196,6 +196,7 @@
       "pressed": "Buzzed",
       "won": "You're first",
       "lost": "Too slow",
+      "wrong": "Wrong answer",
       "penalty": "False start"
     },
     "judge": {

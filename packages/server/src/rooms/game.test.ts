@@ -84,6 +84,7 @@ describe('pickQuestion', () => {
       prompt: pack.rounds[0]?.themes[0]?.questions[0]?.prompt,
       race: null,
       lockedOut: [],
+      falseStarts: [],
       reveal: null,
     });
   });
@@ -139,12 +140,13 @@ describe('armBuzzers', () => {
 });
 
 describe('lockOutFalseStart', () => {
-  it('shuts a seat out of the open question', () => {
+  it('shuts a seat out of the open question, and marks it a false start specifically', () => {
     const game = startGameRecord(pack, [2]);
     pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
 
     expect(lockOutFalseStart(game, 2)).toBe(true);
     expect(game.open?.lockedOut).toEqual([2]);
+    expect(game.open?.falseStarts).toEqual([2]);
   });
 
   it('does nothing once the buzzers are already armed', () => {
@@ -281,6 +283,8 @@ describe('judgeAnswer', () => {
 
     expect(result).toEqual({ winnerSeat: 2, price: 100 });
     expect(game.open?.lockedOut).toEqual([2]);
+    // A wrong answer is not a false start — the seat's own button has to tell them apart.
+    expect(game.open?.falseStarts).toEqual([]);
     expect(game.open?.race).toBeNull();
     expect(game.rounds[0]?.themes[0]?.questions[0]?.played).toBe(false);
     expect(game.open?.reveal).toBeNull();

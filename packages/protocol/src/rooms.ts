@@ -144,6 +144,10 @@ export interface OpenQuestion {
   /** Seats shut out of this question — a false start, or a wrong answer already judged.
    *  Stays until the question closes. */
   lockedOut: number[];
+  /** The subset of `lockedOut` shut out by a false start specifically, rather than a wrong
+   *  answer — the two look and read differently to the seat itself: a rules violation
+   *  against a plain wrong guess. */
+  falseStarts: number[];
   /** Set once the question is decided: a right answer, or every seated player having
    *  tried. Still `open` after this — the board only comes back once the host moves on
    *  (a later step, D-30: nothing advances by itself). */

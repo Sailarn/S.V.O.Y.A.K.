@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '@/components/core/Icon';
 import { cn } from '@/lib/cn';
 
-export type BuzzState = 'locked' | 'armed' | 'pressed' | 'won' | 'lost' | 'penalty';
+export type BuzzState = 'locked' | 'armed' | 'pressed' | 'won' | 'lost' | 'wrong' | 'penalty';
 
 const TONE: Record<BuzzState, string> = {
   locked: 'bg-surface-3 text-fg-secondary cursor-not-allowed',
@@ -10,6 +10,9 @@ const TONE: Record<BuzzState, string> = {
   pressed: 'translate-y-1 cursor-default bg-(--gold-600) text-ink-1000',
   won: 'cursor-default bg-(--cyan-400) text-ink-1000',
   lost: 'bg-surface-2 text-fg-secondary cursor-not-allowed',
+  // Answered and was wrong — a normal outcome, not a rules violation, so it reads calmer
+  // than `penalty`: the same tone as `lost`, never the false start's red.
+  wrong: 'bg-surface-2 text-fg-secondary cursor-not-allowed',
   penalty: 'cursor-not-allowed bg-red-500 text-[#FFE3E7]',
 };
 
@@ -19,6 +22,7 @@ const ICON: Record<BuzzState, IconName> = {
   pressed: 'zap',
   won: 'check',
   lost: 'x',
+  wrong: 'x',
   penalty: 'x',
 };
 

@@ -106,6 +106,7 @@ export function GameScreen({
                 prompt={open.prompt}
                 race={open.race}
                 lockedOut={open.lockedOut}
+                falseStarts={open.falseStarts}
                 reveal={open.reveal}
                 mySeat={mySeat}
                 answerSeconds={room.rules.answerSeconds}

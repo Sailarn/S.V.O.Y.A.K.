@@ -71,7 +71,14 @@ export function pickQuestion(
     pack.rounds[game.roundIndex]?.themes[cell.themeIndex]?.questions[cell.questionIndex];
   if (!question) return false;
 
-  game.open = { ...cell, prompt: question.prompt, race: null, lockedOut: [], reveal: null };
+  game.open = {
+    ...cell,
+    prompt: question.prompt,
+    race: null,
+    lockedOut: [],
+    falseStarts: [],
+    reveal: null,
+  };
   return true;
 }
 
@@ -86,12 +93,15 @@ export function armBuzzers(game: GameRecord, now = Date.now()): boolean {
 }
 
 /** A buzz that arrived before the buzzers were armed: bogus, unless the room plays with a
- *  false-start penalty, in which case that seat is shut out of this question. Returns
- *  whether it changed anything, so the caller only broadcasts when it did. */
+ *  false-start penalty, in which case that seat is shut out of this question — and marked
+ *  as a false start specifically, not merely a wrong answer, so the seat's own button can
+ *  say which one happened. Returns whether it changed anything, so the caller only
+ *  broadcasts when it did. */
 export function lockOutFalseStart(game: GameRecord, seat: number): boolean {
   if (!game.open || game.open.race !== null || game.open.lockedOut.includes(seat)) return false;
 
   game.open.lockedOut.push(seat);
+  game.open.falseStarts.push(seat);
   return true;
 }
 
