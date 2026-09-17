@@ -188,6 +188,15 @@
     "started": "The game began"
   },
   "board": {
-    "picks": "{{name}} is picking"
+    "picks": "{{name}} is picking",
+    "armBuzzers": "Open buzzers",
+    "buzz": {
+      "locked": "Wait for it",
+      "armed": "Buzz in!",
+      "pressed": "Buzzed",
+      "won": "You're first",
+      "lost": "Too slow",
+      "penalty": "False start"
+    }
   }
 }

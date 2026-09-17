@@ -39,6 +39,8 @@ export function GameScreen({
   const setReady = useRoom((state) => state.setReady);
   const say = useRoom((state) => state.say);
   const pick = useRoom((state) => state.pick);
+  const armBuzzers = useRoom((state) => state.armBuzzers);
+  const buzz = useRoom((state) => state.buzz);
   // The panel and the chat are optional, not hidden: collapsed, each leaves its own
   // labelled way back in the same place. Open on a desk, out of the way on a phone.
   const [panelOpen, setPanelOpen] = useState(true);
@@ -100,6 +102,12 @@ export function GameScreen({
                 category={openTheme.name}
                 value={openQuestion.price}
                 prompt={open.prompt}
+                race={open.race}
+                lockedOut={open.lockedOut}
+                isHost={isHost}
+                mySeat={mySeat}
+                onArmBuzzers={armBuzzers}
+                onBuzz={buzz}
               />
             ) : room.game ? (
               <BoardStage

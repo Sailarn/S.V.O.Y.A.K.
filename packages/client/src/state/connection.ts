@@ -7,6 +7,6 @@ export function useConnection<T>(select: (state: ConnectionState) => T): T {
   return useSyncExternalStore(
     (listener) => connection.subscribe(listener),
     () => select(connection.getState()),
-    () => select({ status: 'connecting', retryIn: 0, serverTime: null }),
+    () => select({ status: 'connecting', retryIn: 0, serverTime: null, offsetMs: 0 }),
   );
 }

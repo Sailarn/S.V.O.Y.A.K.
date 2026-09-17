@@ -1,6 +1,8 @@
 import type { ImportReport, PackSummary } from '@svoyak/siq';
 import { z } from 'zod';
 import {
+  ArmBuzzers,
+  Buzz,
   Joined,
   JoinRefused,
   JoinRoom,
@@ -56,6 +58,8 @@ export const ClientMessage = z.discriminatedUnion('t', [
   SetReady,
   SendChat,
   PickQuestion,
+  ArmBuzzers,
+  Buzz,
 ]);
 export type ClientMessage = z.infer<typeof ClientMessage>;
 

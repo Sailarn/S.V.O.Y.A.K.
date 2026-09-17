@@ -1,7 +1,16 @@
 import { parsePackage } from '@svoyak/siq';
 import { SAMPLE_PACK_XML } from '@svoyak/siq/testing';
 import { describe, expect, it } from 'vitest';
-import { boardFrom, gameViewOf, pickQuestion, startGameRecord } from './game.ts';
+import {
+  armBuzzers,
+  boardFrom,
+  clampBuzz,
+  gameViewOf,
+  lockOutFalseStart,
+  pickQuestion,
+  resolveRace,
+  startGameRecord,
+} from './game.ts';
 
 const pack = parsePackage(SAMPLE_PACK_XML);
 
@@ -70,6 +79,8 @@ describe('pickQuestion', () => {
       themeIndex: 0,
       questionIndex: 0,
       prompt: pack.rounds[0]?.themes[0]?.questions[0]?.prompt,
+      race: null,
+      lockedOut: [],
     });
   });
 
@@ -95,5 +106,117 @@ describe('pickQuestion', () => {
 
     expect(pickQuestion(game, pack, { themeIndex: 0, questionIndex: 1 })).toBe(false);
     expect(game.open).toMatchObject({ themeIndex: 0, questionIndex: 0 });
+  });
+});
+
+describe('armBuzzers', () => {
+  it('opens the race at the given time', () => {
+    const game = startGameRecord(pack, [2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
+
+    expect(armBuzzers(game, 1_000)).toBe(true);
+    expect(game.open?.race).toEqual({ openedAt: 1_000, winnerSeat: null });
+  });
+
+  it('refuses when there is no open question', () => {
+    const game = startGameRecord(pack, [2]);
+
+    expect(armBuzzers(game)).toBe(false);
+  });
+
+  it('refuses to arm a second time', () => {
+    const game = startGameRecord(pack, [2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
+    armBuzzers(game, 1_000);
+
+    expect(armBuzzers(game, 2_000)).toBe(false);
+    expect(game.open?.race?.openedAt).toBe(1_000);
+  });
+});
+
+describe('lockOutFalseStart', () => {
+  it('shuts a seat out of the open question', () => {
+    const game = startGameRecord(pack, [2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
+
+    expect(lockOutFalseStart(game, 2)).toBe(true);
+    expect(game.open?.lockedOut).toEqual([2]);
+  });
+
+  it('does nothing once the buzzers are already armed', () => {
+    const game = startGameRecord(pack, [2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
+    armBuzzers(game);
+
+    expect(lockOutFalseStart(game, 2)).toBe(false);
+    expect(game.open?.lockedOut).toEqual([]);
+  });
+
+  it('does not lock the same seat out twice', () => {
+    const game = startGameRecord(pack, [2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
+    lockOutFalseStart(game, 2);
+
+    expect(lockOutFalseStart(game, 2)).toBe(false);
+    expect(game.open?.lockedOut).toEqual([2]);
+  });
+});
+
+describe('clampBuzz', () => {
+  it('leaves a plausible timestamp alone', () => {
+    expect(clampBuzz(1_000, 1_100, 1_200)).toBe(1_100);
+  });
+
+  it('never lets a buzz claim to predate the buzzers opening', () => {
+    expect(clampBuzz(1_000, 500, 1_200)).toBe(1_000);
+  });
+
+  it('never lets a buzz claim to arrive from the future', () => {
+    expect(clampBuzz(1_000, 5_000, 1_200)).toBe(1_200);
+  });
+});
+
+describe('resolveRace', () => {
+  it('picks the earliest buzz', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
+    armBuzzers(game);
+
+    const winner = resolveRace(
+      game,
+      new Map([
+        [1, 1_050],
+        [2, 1_020],
+      ]),
+    );
+
+    expect(winner).toBe(2);
+    expect(game.open?.race?.winnerSeat).toBe(2);
+  });
+
+  it('skips a seat locked out since the race began', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
+    armBuzzers(game);
+    game.open?.lockedOut.push(2);
+
+    const winner = resolveRace(
+      game,
+      new Map([
+        [1, 1_050],
+        [2, 1_020],
+      ]),
+    );
+
+    expect(winner).toBe(1);
+  });
+
+  it('resolves to nobody when nothing was buzzed in time', () => {
+    const game = startGameRecord(pack, [1]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
+    armBuzzers(game);
+
+    expect(resolveRace(game, new Map())).toBeNull();
+    expect(game.open?.race?.winnerSeat).toBeNull();
   });
 });

@@ -2,7 +2,7 @@ import type { JoinRoom, Role, ServerMessage } from '@svoyak/protocol';
 import type { Pack } from '@svoyak/siq';
 import type { WebSocket } from 'ws';
 import { readPack } from '../packs/serve.ts';
-import { pickQuestion } from './game.ts';
+import { armBuzzers, clampBuzz, lockOutFalseStart, pickQuestion, resolveRace } from './game.ts';
 import {
   beginPlay,
   freeRoles,
@@ -22,6 +22,16 @@ interface Presence {
 }
 
 const present = new Map<WebSocket, Presence>();
+
+/** ~200–300 ms is D-07's starting guess for the fairness window (Q-06, still open —
+ *  whether it should adapt to observed latency spread is untested). The middle of that
+ *  range, until real phones on cellular say otherwise. */
+const BUZZ_COLLECTION_WINDOW_MS = 250;
+
+/** Buzzes collected during the open window, by room, while the race is live. Never
+ *  persisted: a race that outlives a server restart is a vanishingly rare edge, and
+ *  failing it safe (nobody wins, the host re-arms) costs nothing. */
+const pendingBuzzes = new Map<string, Map<number, number>>();
 
 function send(socket: WebSocket, message: ServerMessage): void {
   socket.send(JSON.stringify(message));
@@ -185,6 +195,64 @@ export async function handlePick(
 
   remember(room);
   broadcast(room);
+}
+
+/** Once the collection window closes, the earliest buzz wins — the same result for
+ *  everyone, because it is the server's own record of it, not either phone's. */
+function closeRace(room: RoomRecord): void {
+  const buzzes = pendingBuzzes.get(room.roomId) ?? new Map<number, number>();
+  pendingBuzzes.delete(room.roomId);
+
+  if (!room.game) return;
+  resolveRace(room.game, buzzes);
+  remember(room);
+  broadcast(room);
+}
+
+/** The host's explicit "go" (D-30) — buzzers open for the currently picked question. */
+export function handleArmBuzzers(socket: WebSocket): void {
+  const presence = present.get(socket);
+  if (presence?.role !== 'host') return;
+
+  const room = roomById(presence.roomId);
+  if (!room || !room.game) return;
+  if (!armBuzzers(room.game)) return;
+
+  pendingBuzzes.set(room.roomId, new Map());
+  remember(room);
+  broadcast(room);
+  setTimeout(() => closeRace(room), BUZZ_COLLECTION_WINDOW_MS);
+}
+
+/** A seated player's press. Before the buzzers are armed it is a false start — shutting
+ *  that seat out of this question when the room plays with the penalty, otherwise ignored.
+ *  Once armed, the first press per seat is recorded, clamped against the plausible range,
+ *  for `closeRace` to compare once the window ends. */
+export function handleBuzz(socket: WebSocket, at: number): void {
+  const presence = present.get(socket);
+  if (presence?.role !== 'player') return;
+
+  const room = roomById(presence.roomId);
+  if (!room?.game?.open) return;
+
+  const member = room.members.find((entry) => entry.token === presence.token);
+  if (member?.seat === undefined || member.seat === null) return;
+
+  const { open } = room.game;
+  if (open.race === null) {
+    if (room.rules.falseStart && lockOutFalseStart(room.game, member.seat)) {
+      remember(room);
+      broadcast(room);
+    }
+    return;
+  }
+
+  if (open.race.winnerSeat !== null || open.lockedOut.includes(member.seat)) return;
+
+  const buzzes = pendingBuzzes.get(room.roomId);
+  if (!buzzes || buzzes.has(member.seat)) return;
+
+  buzzes.set(member.seat, clampBuzz(open.race.openedAt, at, Date.now()));
 }
 
 /** A player marks themselves ready. Nothing waits on it — the host starts when the host

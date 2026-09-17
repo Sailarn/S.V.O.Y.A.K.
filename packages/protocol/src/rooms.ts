@@ -111,6 +111,14 @@ export interface BoardRound {
   themes: BoardTheme[];
 }
 
+/** The buzzers for the open question, once the host arms them (D-30 — nothing advances
+ *  until the host says so). `winnerSeat` is set once the ~250ms collection window closes
+ *  (D-07, Q-06); null until then, and null forever if nobody buzzed in time. */
+export interface RaceState {
+  openedAt: number;
+  winnerSeat: number | null;
+}
+
 /** The cell a pick just opened, by its place on the current round's board, and what the
  *  whole table sees while it runs — `Question.prompt`, in pack order (the `showContent`
  *  step, `docs/12-question-engine.md`). Never the answer: that is `reveal`, a later step. */
@@ -118,6 +126,11 @@ export interface OpenQuestion {
   themeIndex: number;
   questionIndex: number;
   prompt: ContentItem[];
+  /** Null until the host arms the buzzers for this question. */
+  race: RaceState | null;
+  /** Seats shut out of this question by a false start — a buzz before the buzzers were
+   *  armed, in a room that plays with the penalty. Stays until the question closes. */
+  lockedOut: number[];
 }
 
 /** The game, as an actor on the server: the board and whose turn it is. Scores live on
@@ -205,6 +218,17 @@ export const PickQuestion = z.object({
   questionIndex: z.number().int().min(0),
 });
 
+/** The host's explicit "go" — buzzers open for the currently picked question. Nothing
+ *  advances by itself (D-30); host-only, and a no-op once already armed. */
+export const ArmBuzzers = z.object({ t: z.literal('arm_buzzers') });
+
+/** A player's press. `at` is their own best guess at the server's clock when they pressed
+ *  (D-07): the server clamps it, never trusts it outright. */
+export const Buzz = z.object({
+  t: z.literal('buzz'),
+  at: z.number(),
+});
+
 /** The host sends somebody out of the room. Not a ban: they may come back. */
 export const KickSeat = z.object({
   t: z.literal('kick'),
@@ -237,6 +261,8 @@ export const RoomRemoved = z.object({
 });
 
 export type PickQuestion = z.infer<typeof PickQuestion>;
+export type ArmBuzzers = z.infer<typeof ArmBuzzers>;
+export type Buzz = z.infer<typeof Buzz>;
 export type JoinRoom = z.infer<typeof JoinRoom>;
 export type Joined = z.infer<typeof Joined>;
 export type RoomChanged = z.infer<typeof RoomChanged>;

@@ -15,6 +15,11 @@ export interface ConnectionState {
   retryIn: number;
   /** Server clock at the moment of the welcome, kept for the buzzer's offset later. */
   serverTime: number | null;
+  /** `serverTime` minus this browser's own clock at that same moment (D-07). Added to
+   *  `Date.now()` later, it is this browser's best guess at the server's current clock —
+   *  a single sample taken at connect, not a running estimate; the server still clamps
+   *  whatever a buzz claims, so a rough guess here costs fairness, never safety. */
+  offsetMs: number;
 }
 
 type Listener = (state: ConnectionState) => void;
@@ -28,7 +33,12 @@ function socketUrl(): string {
 /** Keeps one socket to the server open, and counts down out loud while it is gone:
  *  the entry screen says "trying again in N s", which has to be true. */
 export class ServerConnection {
-  private state: ConnectionState = { status: 'connecting', retryIn: 0, serverTime: null };
+  private state: ConnectionState = {
+    status: 'connecting',
+    retryIn: 0,
+    serverTime: null,
+    offsetMs: 0,
+  };
   private listeners = new Set<Listener>();
   private messageListeners = new Set<MessageListener>();
   private socket: WebSocket | null = null;
@@ -78,7 +88,12 @@ export class ServerConnection {
       const message = parseServerMessage(String(event.data));
       if (!message) return;
       if (message.t === 'welcome') {
-        this.update({ status: 'online', retryIn: 0, serverTime: message.serverTime });
+        this.update({
+          status: 'online',
+          retryIn: 0,
+          serverTime: message.serverTime,
+          offsetMs: message.serverTime - Date.now(),
+        });
       }
       for (const listener of this.messageListeners) listener(message);
     });

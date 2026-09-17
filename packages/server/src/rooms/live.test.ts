@@ -81,6 +81,38 @@ async function connect() {
   return { socket, next, join, close: () => socket.close() };
 }
 
+/** A room with a host and two seated players, already playing — the starting point for
+ *  everything that happens once a game is under way. */
+async function playingRoom(overrides: Partial<CreateRoom> = {}) {
+  const room = await createRoom({ name: 'Гра', players: 3, ...overrides });
+  const host = await connect();
+  host.join(room.roomId, 'host');
+  await host.next('joined');
+  const picker = await connect();
+  picker.join(room.roomId, 'player');
+  await picker.next('joined');
+  const other = await connect();
+  other.join(room.roomId, 'player');
+  await other.next('joined');
+
+  host.socket.send(JSON.stringify({ t: 'start' }));
+  await picker.next('room', (message) => message.room.game !== null);
+
+  return { room, host, picker, other };
+}
+
+/** `playingRoom`, with the picker's own first cell already open — where the buzzer race
+ *  and everything after it starts from. */
+async function openQuestion(overrides: Partial<CreateRoom> = {}) {
+  const players = await playingRoom(overrides);
+  players.picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 0 }));
+  await players.other.next(
+    'room',
+    (message) => message.room.game != null && message.room.game.open !== null,
+  );
+  return players;
+}
+
 beforeAll(async () => {
   process.env.SVOYAK_DATA_DIR = workspace;
   resetRooms();
@@ -467,24 +499,6 @@ describe('the board once play begins', () => {
 });
 
 describe('picking a question', () => {
-  async function playingRoom() {
-    const room = await createRoom({ name: 'Вибір питання', players: 3 });
-    const host = await connect();
-    host.join(room.roomId, 'host');
-    await host.next('joined');
-    const picker = await connect();
-    picker.join(room.roomId, 'player');
-    await picker.next('joined');
-    const other = await connect();
-    other.join(room.roomId, 'player');
-    await other.next('joined');
-
-    host.socket.send(JSON.stringify({ t: 'start' }));
-    await picker.next('room', (message) => message.room.game !== null);
-
-    return { room, host, picker, other };
-  }
-
   it('opens the cell the picker chooses, for the whole table, prompt and all', async () => {
     const { host, picker, other } = await playingRoom();
 
@@ -513,6 +527,8 @@ describe('picking a question', () => {
           waitForFinish: false,
         },
       ],
+      race: null,
+      lockedOut: [],
     });
     host.close();
     picker.close();
@@ -568,6 +584,101 @@ describe('picking a question', () => {
       (message) => message.room.game != null && message.room.game.open !== null,
     );
     expect(view.room.game?.open).toMatchObject({ themeIndex: 0, questionIndex: 0 });
+    host.close();
+    picker.close();
+    other.close();
+  });
+});
+
+describe('the buzzer race', () => {
+  it('arms the buzzers only for the host', async () => {
+    const { host, picker, other } = await openQuestion();
+
+    // An unauthorized arm leaves nothing to broadcast, so the only way to see it did
+    // nothing is that a buzz sent right after still lands as a false start — which could
+    // only happen if the race was never actually opened.
+    other.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    other.socket.send(JSON.stringify({ t: 'buzz', at: Date.now() }));
+
+    const view = await picker.next(
+      'room',
+      (message) => (message.room.game?.open?.lockedOut.length ?? 0) > 0,
+    );
+
+    expect(view.room.game?.open?.lockedOut).toEqual([2]);
+    expect(view.room.game?.open?.race).toBeNull();
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('resolves to whoever buzzed earliest, the same for everyone at the table', async () => {
+    const { host, picker, other } = await openQuestion();
+
+    host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
+    const armed = await picker.next(
+      'room',
+      (message) => message.room.game?.open != null && message.room.game.open.race !== null,
+    );
+    const openedAt = armed.room.game?.open?.race?.openedAt ?? 0;
+
+    // The clamp bounds a claimed timestamp to [openedAt, whenever the server actually
+    // received it] — so a claim of exactly `openedAt` always survives untouched, while one
+    // far in the future always collapses to "now", which by the time it arrives is
+    // necessarily later than `openedAt`. That makes the earlier of these two deterministic
+    // regardless of real network or scheduling jitter between the two sends.
+    other.socket.send(JSON.stringify({ t: 'buzz', at: openedAt }));
+    picker.socket.send(JSON.stringify({ t: 'buzz', at: openedAt + 10_000 }));
+
+    const resolved = await picker.next(
+      'room',
+      (message) => message.room.game?.open?.race?.winnerSeat != null,
+    );
+
+    expect(resolved.room.game?.open?.race?.winnerSeat).toBe(2);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('shuts a seat out with a false start, when the room plays with the penalty', async () => {
+    const { host, picker, other } = await openQuestion();
+
+    other.socket.send(JSON.stringify({ t: 'buzz', at: Date.now() }));
+
+    const view = await picker.next(
+      'room',
+      (message) => (message.room.game?.open?.lockedOut.length ?? 0) > 0,
+    );
+
+    expect(view.room.game?.open?.lockedOut).toEqual([2]);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('does not lock anyone out when the room plays without the penalty', async () => {
+    const { host, picker, other } = await openQuestion({
+      rules: { answerSeconds: 25, falseStart: false, penalty: true, automatic: false },
+    });
+
+    other.socket.send(JSON.stringify({ t: 'buzz', at: Date.now() }));
+    host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
+    const armed = await picker.next(
+      'room',
+      (message) => message.room.game?.open != null && message.room.game.open.race !== null,
+    );
+    const openedAt = armed.room.game?.open?.race?.openedAt ?? 0;
+
+    other.socket.send(JSON.stringify({ t: 'buzz', at: openedAt + 10 }));
+    const resolved = await picker.next(
+      'room',
+      (message) => message.room.game?.open?.race?.winnerSeat != null,
+    );
+
+    expect(resolved.room.game?.open?.lockedOut).toEqual([]);
+    expect(resolved.room.game?.open?.race?.winnerSeat).toBe(2);
     host.close();
     picker.close();
     other.close();

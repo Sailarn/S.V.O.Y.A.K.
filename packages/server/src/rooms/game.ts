@@ -71,6 +71,53 @@ export function pickQuestion(
     pack.rounds[game.roundIndex]?.themes[cell.themeIndex]?.questions[cell.questionIndex];
   if (!question) return false;
 
-  game.open = { ...cell, prompt: question.prompt };
+  game.open = { ...cell, prompt: question.prompt, race: null, lockedOut: [] };
   return true;
+}
+
+/** Arms the buzzers for the open question — the host's explicit "go" (D-30: nothing
+ *  advances until the host says so). Refuses when there is no open question or the
+ *  buzzers are already armed. */
+export function armBuzzers(game: GameRecord, now = Date.now()): boolean {
+  if (!game.open || game.open.race !== null) return false;
+
+  game.open.race = { openedAt: now, winnerSeat: null };
+  return true;
+}
+
+/** A buzz that arrived before the buzzers were armed: bogus, unless the room plays with a
+ *  false-start penalty, in which case that seat is shut out of this question. Returns
+ *  whether it changed anything, so the caller only broadcasts when it did. */
+export function lockOutFalseStart(game: GameRecord, seat: number): boolean {
+  if (!game.open || game.open.race !== null || game.open.lockedOut.includes(seat)) return false;
+
+  game.open.lockedOut.push(seat);
+  return true;
+}
+
+/** Where a buzz's own claimed timestamp lands once it cannot be trusted outright: never
+ *  before the buzzers opened, never after the server received it. This is the plausibility
+ *  clamp D-07 calls for, not the fairness window itself (Q-06, still open). */
+export function clampBuzz(openedAt: number, claimedAt: number, receivedAt: number): number {
+  return Math.min(Math.max(claimedAt, openedAt), receivedAt);
+}
+
+/** Picks the earliest of the collected buzzes once the collection window has closed,
+ *  ignoring anyone locked out in the meantime. A race with no eligible buzz resolves to
+ *  nobody, the same for every seat at the table. */
+export function resolveRace(game: GameRecord, buzzes: Map<number, number>): number | null {
+  if (!game.open?.race) return null;
+
+  let winner: number | null = null;
+  let earliest = Number.POSITIVE_INFINITY;
+  for (const [seat, at] of buzzes) {
+    if (game.open.lockedOut.includes(seat)) continue;
+    if (at < earliest) {
+      earliest = at;
+      winner = seat;
+    }
+  }
+
+  game.open.race.winnerSeat = winner;
+  return winner;
 }

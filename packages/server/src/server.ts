@@ -4,6 +4,8 @@ import { type WebSocket, WebSocketServer } from 'ws';
 import { handleHttp } from './http.ts';
 import { expireMedia } from './packs/registry.ts';
 import {
+  handleArmBuzzers,
+  handleBuzz,
   handleChat,
   handleDisconnect,
   handleJoin,
@@ -75,6 +77,8 @@ export function createSvoyakServer(): SvoyakServer {
       if (message.t === 'ready') handleReady(socket, message.ready);
       if (message.t === 'chat') handleChat(socket, message.text);
       if (message.t === 'pick') void handlePick(socket, message.themeIndex, message.questionIndex);
+      if (message.t === 'arm_buzzers') handleArmBuzzers(socket);
+      if (message.t === 'buzz') handleBuzz(socket, message.at);
     });
 
     socket.on('close', () => handleDisconnect(socket));

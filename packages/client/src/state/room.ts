@@ -172,6 +172,11 @@ interface RoomState {
    *  the server refuses it either way, but there is no point asking when the answer is
    *  already known. */
   pick: (themeIndex: number, questionIndex: number) => void;
+  /** The host's explicit "go" — opens the buzzers for the currently open question. */
+  armBuzzers: () => void;
+  /** A player's press, timestamped against this browser's own guess at the server's
+   *  clock (D-07) — the server clamps it, never trusts it outright. */
+  buzz: () => void;
 }
 
 /** The room a person is in right now. The server owns the truth; this is the projection
@@ -253,6 +258,15 @@ export const useRoom = create<RoomState>((set, get) => ({
     const { role, seat, room } = get();
     const isPicker = seat !== null && seat === room?.game?.pickerSeat;
     if (role === 'host' || isPicker) connection.send({ t: 'pick', themeIndex, questionIndex });
+  },
+
+  armBuzzers: () => {
+    if (get().role === 'host') connection.send({ t: 'arm_buzzers' });
+  },
+
+  buzz: () => {
+    if (get().role !== 'player') return;
+    connection.send({ t: 'buzz', at: Date.now() + connection.getState().offsetMs });
   },
 }));
 

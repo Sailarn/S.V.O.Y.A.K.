@@ -13,6 +13,7 @@ import {
   Image,
   Keyboard,
   Link,
+  Lock,
   LogOut,
   type LucideIcon,
   Maximize,
@@ -30,6 +31,7 @@ import {
   Volume2,
   WifiOff,
   X,
+  Zap,
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
@@ -49,6 +51,7 @@ const ICONS = {
   image: Image,
   keyboard: Keyboard,
   link: Link,
+  lock: Lock,
   'log-out': LogOut,
   maximize: Maximize,
   'message-square': MessageSquare,
@@ -65,6 +68,7 @@ const ICONS = {
   'volume-2': Volume2,
   'wifi-off': WifiOff,
   x: X,
+  zap: Zap,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;
