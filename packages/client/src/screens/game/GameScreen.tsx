@@ -15,6 +15,7 @@ import { PlayersStrip } from '@/screens/game/PlayersStrip';
 import { QuestionStage } from '@/screens/game/QuestionStage';
 import { RolePanel } from '@/screens/game/RolePanel';
 import { SecretHandoff } from '@/screens/game/SecretHandoff';
+import { StakeAuction } from '@/screens/game/StakeAuction';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
 import { useRoom } from '@/state/room';
 
@@ -47,6 +48,8 @@ export function GameScreen({
   const continueGame = useRoom((state) => state.continueGame);
   const giveUp = useRoom((state) => state.giveUp);
   const chooseAnswerer = useRoom((state) => state.chooseAnswerer);
+  const placeBid = useRoom((state) => state.placeBid);
+  const passBid = useRoom((state) => state.passBid);
   // The panel and the chat are optional, not hidden: collapsed, each leaves its own
   // labelled way back in the same place. Open on a desk, out of the way on a phone.
   const [panelOpen, setPanelOpen] = useState(true);
@@ -117,6 +120,15 @@ export function GameScreen({
                 seats={room.seats}
                 canChoose={isHost || (mySeat !== null && mySeat === room.game.pickerSeat)}
                 onChoose={chooseAnswerer}
+              />
+            ) : room.game && open?.kind === 'stake' && open.stake && open.race === null ? (
+              <StakeAuction
+                seats={room.seats}
+                stake={open.stake}
+                mySeat={mySeat}
+                isHost={isHost}
+                onBid={placeBid}
+                onPass={passBid}
               />
             ) : room.game && open && openTheme && openQuestion ? (
               <QuestionStage

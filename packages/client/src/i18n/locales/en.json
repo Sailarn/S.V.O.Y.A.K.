@@ -210,6 +210,15 @@
       "title": "Cat in the bag",
       "handsOver": "{{name}} hands this question to someone else",
       "choose": "Choose who answers"
+    },
+    "stake": {
+      "title": "Auction",
+      "highBid": "{{name}} bids {{amount}}",
+      "noBidYet": "Nobody has bid yet",
+      "turn": "{{name}}'s turn to bid",
+      "bid": "Bid {{amount}}",
+      "allIn": "All in ({{amount}})",
+      "pass": "Pass"
     }
   },
   "end": {

@@ -219,10 +219,10 @@ export function QuestionStage({
   packId: string;
   category: string;
   value: number;
-  /** `secret` reaches this stage already answered — `chooseAnswerer(pick)` put someone in
-   *  the winner's spot before the table ever saw the question (`SecretHandoff`) — so
-   *  nobody here ever had a race to lose, and the buzzer says nothing to anyone but the
-   *  seat that was chosen. */
+  /** `secret` and `stake` both reach this stage already answered — a hand-over
+   *  (`SecretHandoff`) or an auction (`StakeAuction`) put someone in the winner's spot
+   *  before the table ever saw the question — so nobody here ever had a race to lose, and
+   *  the buzzer says nothing to anyone but the seat that was chosen or won the bidding. */
   kind: OpenQuestion['kind'];
   prompt: OpenQuestion['prompt'];
   /** The pack's own lettered choices, when it offers them instead of leaving the answer
@@ -286,7 +286,8 @@ export function QuestionStage({
         ) : null}
       </div>
       <RevealedAnswer packId={packId} reveal={reveal} />
-      {mySeat !== null && (kind !== 'secret' || race?.winnerSeat === mySeat) ? (
+      {mySeat !== null &&
+      ((kind !== 'secret' && kind !== 'stake') || race?.winnerSeat === mySeat) ? (
         <BuzzButton
           state={buzzStateFor(race, lockedOut, falseStarts, reveal, mySeat)}
           onPress={onBuzz}

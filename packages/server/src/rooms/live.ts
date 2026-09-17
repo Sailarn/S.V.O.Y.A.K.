@@ -11,7 +11,9 @@ import {
   giveUpQuestion,
   judgeAnswer,
   lockOutFalseStart,
+  passBid,
   pickQuestion,
+  placeBid,
   resolveRace,
 } from './game.ts';
 import {
@@ -204,7 +206,7 @@ export async function handlePick(
     return;
   }
 
-  if (!pickQuestion(room.game, pack, { themeIndex, questionIndex })) return;
+  if (!pickQuestion(room.game, pack, { themeIndex, questionIndex }, [...takenSeats(room)])) return;
 
   remember(room);
   broadcast(room);
@@ -225,6 +227,49 @@ export function handleChooseAnswerer(socket: WebSocket, seat: number): void {
 
   if (!room.members.some((entry) => entry.seat === seat)) return;
   if (!chooseAnswerer(room.game, seat, room.rules.answerSeconds)) return;
+
+  remember(room);
+  broadcast(room);
+}
+
+/** Whoever is at the front of a `stake` auction's turn, or the host acting for them —
+ *  never anyone else's seat, whatever they claim to bid. */
+function isStakeTurn(room: RoomRecord, presence: Presence): boolean {
+  const turnSeat = room.game?.open?.stake?.turn[0];
+  if (turnSeat === undefined) return false;
+  if (presence.role === 'host') return true;
+
+  const member = room.members.find((entry) => entry.token === presence.token);
+  return member?.seat === turnSeat;
+}
+
+/** A bid from whoever the auction's turn belongs to. The bid range itself already lives on
+ *  `open.stake` (set once, when the question was picked), so this needs no pack read. */
+export function handleBid(socket: WebSocket, amount: number): void {
+  const presence = present.get(socket);
+  if (!presence) return;
+
+  const room = roomById(presence.roomId);
+  const turnSeat = room?.game?.open?.stake?.turn[0];
+  if (!room?.game || turnSeat === undefined || !isStakeTurn(room, presence)) return;
+
+  const seatScore = room.scores[turnSeat] ?? 0;
+  if (!placeBid(room.game, turnSeat, amount, seatScore, room.rules.answerSeconds)) return;
+
+  remember(room);
+  broadcast(room);
+}
+
+/** A pass from whoever the auction's turn belongs to. */
+export function handlePassBid(socket: WebSocket): void {
+  const presence = present.get(socket);
+  if (!presence) return;
+
+  const room = roomById(presence.roomId);
+  const turnSeat = room?.game?.open?.stake?.turn[0];
+  if (!room?.game || turnSeat === undefined || !isStakeTurn(room, presence)) return;
+
+  if (!passBid(room.game, turnSeat, room.rules.answerSeconds)) return;
 
   remember(room);
   broadcast(room);
@@ -309,14 +354,17 @@ export async function handleJudge(socket: WebSocket, correct: boolean): Promise<
     return;
   }
 
-  // A noRisk question never costs anything, whatever the room's own penalty rule says
-  // (docs/12-question-engine.md: the one place a step's behaviour branches on the
-  // question's kind rather than the kind picking a different step).
-  const noRisk = room.game.open?.kind === 'noRisk';
+  // A noRisk question never costs anything, whatever the room's own penalty rule says; a
+  // stake question always costs the bid on a wrong answer, whatever it says too (D-52) —
+  // the whole point of an auction is that the bidder risked exactly that amount.
+  const kind = room.game.open?.kind;
+  const noRisk = kind === 'noRisk';
+  const forcedPenalty = kind === 'stake';
   const result = judgeAnswer(room.game, pack, [...takenSeats(room)], correct);
   if (!result) return;
 
-  const delta = correct ? result.price : room.rules.penalty && !noRisk ? -result.price : 0;
+  const costsOnWrong = forcedPenalty || (room.rules.penalty && !noRisk);
+  const delta = correct ? result.price : costsOnWrong ? -result.price : 0;
   if (delta !== 0) addScore(room, result.winnerSeat, delta);
 
   remember(room);

@@ -1,5 +1,5 @@
-import type { BoardRound, GameView, OpenQuestion } from '@svoyak/protocol';
-import type { Pack, Question } from '@svoyak/siq';
+import type { BoardRound, GameView, OpenQuestion, StakeState } from '@svoyak/protocol';
+import type { Pack, PriceRange, Question } from '@svoyak/siq';
 
 /** The game, held on the server as one actor per room. It is written into the room record
  *  and persisted the same way (`store.ts`), so it survives a restart exactly like the
@@ -52,6 +52,31 @@ export function gameViewOf(game: GameRecord): GameView {
   };
 }
 
+/** The picker first, then the rest of the seated seats in ascending order, wrapping — a
+ *  `stake` auction's own turn order (D-52), and where a `pickerSeat` outside `seatedSeats`
+ *  (nobody left in that seat) simply falls back to seat order as it stands. */
+function biddingOrder(seatedSeats: number[], pickerSeat: number | null): number[] {
+  const sorted = [...seatedSeats].sort((left, right) => left - right);
+  const pickerIndex = pickerSeat === null ? -1 : sorted.indexOf(pickerSeat);
+  if (pickerIndex === -1) return sorted;
+  return [...sorted.slice(pickerIndex), ...sorted.slice(0, pickerIndex)];
+}
+
+/** The pack's own bid range (D-52): a pack that sets none uses the board's own price as
+ *  both the minimum and the step, so the auction opens at the cell's price and rises by
+ *  it, rather than inventing an unrelated scale. `maximum` is `null` for no ceiling —
+ *  never `Infinity`, which crosses the wire to the client as JSON. */
+function stakeRange(
+  range: PriceRange | undefined,
+  boardPrice: number,
+): { minimum: number; maximum: number | null; step: number } {
+  return {
+    minimum: range && range.minimum > 0 ? range.minimum : boardPrice,
+    maximum: range && range.maximum > 0 ? range.maximum : null,
+    step: range && range.step > 0 ? range.step : boardPrice,
+  };
+}
+
 /** Opens a cell for the whole table, carrying the question's own prompt off the pack — the
  *  board only ever held its price. Refuses a cell that does not exist, one already played,
  *  and picking a second cell while one is still open. `pack` must be the same one the board
@@ -60,6 +85,7 @@ export function pickQuestion(
   game: GameRecord,
   pack: Pack,
   cell: { themeIndex: number; questionIndex: number },
+  seatedSeats: number[],
   now = Date.now(),
 ): boolean {
   if (game.open !== null) return false;
@@ -77,6 +103,16 @@ export function pickQuestion(
     kind: question.kind,
     prompt: question.prompt,
     ...(question.options ? { options: question.options } : {}),
+    ...(question.kind === 'stake'
+      ? {
+          stake: {
+            turn: biddingOrder(seatedSeats, game.pickerSeat),
+            highBid: null,
+            highBidder: null,
+            ...stakeRange(question.stake, boardQuestion.price),
+          },
+        }
+      : {}),
     shownAt: now,
     race: null,
     lockedOut: [],
@@ -106,14 +142,89 @@ export function chooseAnswerer(
   return true;
 }
 
+/** Ends a `stake` auction the instant one seat is left in its turn order, putting that
+ *  seat in the judged-answerer spot a won buzzer race or a `secret` hand-over otherwise
+ *  reaches, and starting the same answer clock `armBuzzers` would. */
+function resolveStakeIfDone(
+  stake: StakeState,
+  open: OpenQuestion,
+  answerSeconds: number,
+  now: number,
+): void {
+  if (stake.turn.length !== 1) return;
+  open.answerDeadline ??= now + answerSeconds * 1000;
+  open.race = { openedAt: now, winnerSeat: stake.turn[0] as number };
+}
+
+/** Whoever is at the front of a `stake` auction's turn bids — a raise over the current
+ *  high bid (or the pack's own minimum on the picker's opening turn), a multiple of the
+ *  pack's own step, at most its own maximum, and never more than the greater of the
+ *  bidder's own current score or the minimum itself (D-52) — the minimum is always
+ *  biddable, even at a score of zero or below, the same as any other question can send a
+ *  score negative. Betting a seat's entire current score (an all-in) is always accepted
+ *  as a raise regardless of the maximum or step. A bid sends its seat to the back of the
+ *  turn order for another round. */
+export function placeBid(
+  game: GameRecord,
+  seat: number,
+  amount: number,
+  seatScore: number,
+  answerSeconds: number,
+  now = Date.now(),
+): boolean {
+  const open = game.open;
+  if (!open?.stake || open.stake.turn[0] !== seat) return false;
+
+  const isAllIn = amount === seatScore && seatScore > (open.stake.highBid ?? -1);
+  if (!isAllIn) {
+    const { minimum, maximum, step } = open.stake;
+    // The minimum is always within reach, whatever a seat's own score already is — bidding
+    // it (or the board's own price) can send a score negative, same as a wrong answer
+    // anywhere else. Only a bid ABOVE the minimum is capped by what the seat actually has.
+    const canAfford = amount <= Math.max(seatScore, minimum);
+    const isLegalRaise =
+      amount >= minimum &&
+      (maximum === null || amount <= maximum) &&
+      canAfford &&
+      amount > (open.stake.highBid ?? -1) &&
+      (amount - minimum) % step === 0;
+    if (!isLegalRaise) return false;
+  }
+
+  open.stake.highBid = amount;
+  open.stake.highBidder = seat;
+  open.stake.turn = [...open.stake.turn.slice(1), seat];
+  resolveStakeIfDone(open.stake, open, answerSeconds, now);
+  return true;
+}
+
+/** Whoever is at the front of a `stake` auction's turn drops out entirely — refused on the
+ *  picker's own opening turn, before anyone has bid: "the picker bids first" is enforced,
+ *  not a suggestion (D-52). */
+export function passBid(
+  game: GameRecord,
+  seat: number,
+  answerSeconds: number,
+  now = Date.now(),
+): boolean {
+  const open = game.open;
+  if (!open?.stake || open.stake.turn[0] !== seat || open.stake.highBid === null) return false;
+
+  open.stake.turn = open.stake.turn.slice(1);
+  resolveStakeIfDone(open.stake, open, answerSeconds, now);
+  return true;
+}
+
 /** Arms the buzzers for the open question — the host's explicit "go" (D-30: nothing
  *  advances until the host says so). Refuses when there is no open question, the buzzers
- *  are already armed, or the question is `secret` — that kind is answered by
- *  `chooseAnswerer`, never a race. The first arm also starts `answerDeadline`, the one
- *  clock for the whole question; a later re-arm (after a wrong answer) leaves it exactly
- *  where it was — it is not extended just because the buzzers reopened. */
+ *  are already armed, or the question is `secret` or `stake` — those kinds are answered by
+ *  `chooseAnswerer` or the auction (`placeBid`/`passBid`), never a race. The first arm also
+ *  starts `answerDeadline`, the one clock for the whole question; a later re-arm (after a
+ *  wrong answer) leaves it exactly where it was — it is not extended just because the
+ *  buzzers reopened. */
 export function armBuzzers(game: GameRecord, answerSeconds: number, now = Date.now()): boolean {
-  if (!game.open || game.open.kind === 'secret' || game.open.race !== null) return false;
+  if (!game.open || game.open.kind === 'secret' || game.open.kind === 'stake') return false;
+  if (game.open.race !== null) return false;
 
   game.open.answerDeadline ??= now + answerSeconds * 1000;
   game.open.race = { openedAt: now, winnerSeat: null };
@@ -167,13 +278,15 @@ function revealQuestion(game: GameRecord, question: Question): void {
   open.reveal = { right: question.right, content: question.answerContent };
 }
 
-/** The host's verdict on whoever the buzzer race gave the floor to. A right answer closes
- *  the question outright: the cell is spent and the answer revealed. A wrong one shuts that
- *  seat out of this question and reopens the buzzers for whoever is left — unless every
- *  seated player has now tried, or the question's own answer clock has already run out, in
- *  which case the question closes anyway, revealed, with nobody having answered it. Refuses
- *  when there is no winner waiting to be judged. Scoring the verdict is the caller's job:
- *  scores live on the room, not the game. */
+/** The host's verdict on whoever the race, hand-over or auction gave the floor to. A right
+ *  answer closes the question outright: the cell is spent and the answer revealed. A wrong
+ *  one shuts that seat out of this question and reopens the buzzers for whoever is left —
+ *  unless every seated player has now tried, the question's own answer clock has already
+ *  run out, or the kind only ever gives one seat a turn at all (`secret`, `stake` — answered
+ *  alone, so a wrong guess ends it exactly like everyone having tried) — in which case the
+ *  question closes anyway, revealed, with nobody having answered it. Refuses when there is
+ *  no winner waiting to be judged. Scoring the verdict is the caller's job: scores live on
+ *  the room, not the game. */
 export function judgeAnswer(
   game: GameRecord,
   pack: Pack,
@@ -193,7 +306,9 @@ export function judgeAnswer(
 
   if (!correct) open.lockedOut.push(winnerSeat);
 
-  const everyoneHasTried = seatedSeats.every((seat) => open.lockedOut.includes(seat));
+  const answersAlone = open.kind === 'secret' || open.kind === 'stake';
+  const everyoneHasTried =
+    answersAlone || seatedSeats.every((seat) => open.lockedOut.includes(seat));
   const timeIsUp = open.answerDeadline !== null && now >= open.answerDeadline;
   if (correct || everyoneHasTried || timeIsUp) {
     revealQuestion(game, question);
@@ -205,7 +320,9 @@ export function judgeAnswer(
     open.race = null;
   }
 
-  return { winnerSeat, price: boardQuestion.price };
+  const price =
+    open.kind === 'stake' && open.stake?.highBid != null ? open.stake.highBid : boardQuestion.price;
+  return { winnerSeat, price };
 }
 
 /** The host ends the question outright — nobody credited, whichever stage it was in

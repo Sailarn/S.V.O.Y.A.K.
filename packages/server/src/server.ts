@@ -5,6 +5,7 @@ import { handleHttp } from './http.ts';
 import { expireMedia } from './packs/registry.ts';
 import {
   handleArmBuzzers,
+  handleBid,
   handleBuzz,
   handleChat,
   handleChooseAnswerer,
@@ -15,6 +16,7 @@ import {
   handleJudge,
   handleKick,
   handleLeave,
+  handlePassBid,
   handlePick,
   handleReady,
   handleRemoveRoom,
@@ -82,6 +84,8 @@ export function createSvoyakServer(): SvoyakServer {
       if (message.t === 'chat') handleChat(socket, message.text);
       if (message.t === 'pick') void handlePick(socket, message.themeIndex, message.questionIndex);
       if (message.t === 'choose_answerer') handleChooseAnswerer(socket, message.seat);
+      if (message.t === 'bid') handleBid(socket, message.amount);
+      if (message.t === 'pass_bid') handlePassBid(socket);
       if (message.t === 'arm_buzzers') handleArmBuzzers(socket);
       if (message.t === 'buzz') handleBuzz(socket, message.at);
       if (message.t === 'judge') void handleJudge(socket, message.correct);

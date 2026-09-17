@@ -128,6 +128,25 @@ export interface RevealedAnswer {
   content: ContentItem[];
 }
 
+/** A `stake` question's auction (D-52), `chooseAnswerer(bid)`
+ *  (`docs/12-question-engine.md`): the picker bids first, then the rest of the table in
+ *  turn, until one seat is left. */
+export interface StakeState {
+  /** Seats still bidding, in turn order — the front is whoever acts next. A bid sends its
+   *  seat to the back for another turn; a pass drops it out entirely. The auction ends the
+   *  instant this shrinks to one seat. */
+  turn: number[];
+  /** Null until the picker's own opening bid — nobody may pass before that. */
+  highBid: number | null;
+  highBidder: number | null;
+  /** The pack's own bid range (D-52) — a pack that sets none uses the board's own price as
+   *  both `minimum` and `step`. `maximum` is `null` for no ceiling, never `Infinity`: this
+   *  crosses the wire as JSON, which has no way to say that. */
+  minimum: number;
+  maximum: number | null;
+  step: number;
+}
+
 /** The cell a pick just opened, by its place on the current round's board, and what the
  *  whole table sees while it runs — `Question.prompt`, in pack order (the `showContent`
  *  step, `docs/12-question-engine.md`). Never the answer up front: that is `reveal`,
@@ -168,6 +187,10 @@ export interface OpenQuestion {
    *  this is still ahead of the clock — past it, the question closes instead, the same as
    *  if everyone had already tried. */
   answerDeadline: number | null;
+  /** Present for a `stake` question from the moment it is picked until the auction ends —
+   *  `race` stays null the whole time; the auction's own winner is what sets it, the same
+   *  spot a won buzzer race or a `secret` hand-over reaches. */
+  stake?: StakeState;
   /** Set once the question is decided: a right answer, every seated player having tried,
    *  or the host giving up on it outright. Still `open` after this — the board only comes
    *  back once the host moves on (a later step, D-30: nothing advances by itself). */
@@ -268,6 +291,19 @@ export const ChooseAnswerer = z.object({
   seat: z.number().int(),
 });
 
+/** Whoever is at the front of a `stake` auction's turn, or the host acting for them, bids
+ *  — a raise or an all-in, never a free amount the server has to take on faith (D-52).
+ *  Refused out of turn, or for an amount that is not a legal raise. */
+export const PlaceBid = z.object({
+  t: z.literal('bid'),
+  amount: z.number().int().min(0),
+});
+
+/** Whoever is at the front of a `stake` auction's turn drops out. Refused out of turn, and
+ *  on the picker's own opening turn — "the picker bids first" (D-52) is enforced, not a
+ *  suggestion. */
+export const PassBid = z.object({ t: z.literal('pass_bid') });
+
 /** The host's explicit "go" — buzzers open for the currently picked question. Nothing
  *  advances by itself (D-30); host-only, and a no-op once already armed. */
 export const ArmBuzzers = z.object({ t: z.literal('arm_buzzers') });
@@ -329,6 +365,8 @@ export const RoomRemoved = z.object({
 
 export type PickQuestion = z.infer<typeof PickQuestion>;
 export type ChooseAnswerer = z.infer<typeof ChooseAnswerer>;
+export type PlaceBid = z.infer<typeof PlaceBid>;
+export type PassBid = z.infer<typeof PassBid>;
 export type ArmBuzzers = z.infer<typeof ArmBuzzers>;
 export type Buzz = z.infer<typeof Buzz>;
 export type JudgeAnswer = z.infer<typeof JudgeAnswer>;

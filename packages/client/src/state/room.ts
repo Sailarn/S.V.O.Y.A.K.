@@ -175,6 +175,10 @@ interface RoomState {
   /** The picker, or the host acting for them, hands a `secret` question to another seat —
    *  the same "only sent when it could work" gate as `pick`. */
   chooseAnswerer: (seat: number) => void;
+  /** Whoever a `stake` auction's turn belongs to, or the host acting for them, bids. */
+  placeBid: (amount: number) => void;
+  /** Whoever a `stake` auction's turn belongs to, or the host acting for them, drops out. */
+  passBid: () => void;
   /** The host's explicit "go" — opens the buzzers for the currently open question. */
   armBuzzers: () => void;
   /** A player's press, timestamped against this browser's own guess at the server's
@@ -274,6 +278,18 @@ export const useRoom = create<RoomState>((set, get) => ({
     const { role, seat, room } = get();
     const isPicker = seat !== null && seat === room?.game?.pickerSeat;
     if (role === 'host' || isPicker) connection.send({ t: 'choose_answerer', seat: seatToChoose });
+  },
+
+  placeBid: (amount) => {
+    const { role, seat, room } = get();
+    const isTurn = seat !== null && seat === room?.game?.open?.stake?.turn[0];
+    if (role === 'host' || isTurn) connection.send({ t: 'bid', amount });
+  },
+
+  passBid: () => {
+    const { role, seat, room } = get();
+    const isTurn = seat !== null && seat === room?.game?.open?.stake?.turn[0];
+    if (role === 'host' || isTurn) connection.send({ t: 'pass_bid' });
   },
 
   armBuzzers: () => {
