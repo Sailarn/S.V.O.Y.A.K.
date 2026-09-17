@@ -202,6 +202,7 @@
       "accept": "Correct ({{value}})",
       "reject": "Wrong ({{value}})"
     },
-    "reveal": "Answer"
+    "reveal": "Answer",
+    "continue": "Next question"
   }
 }

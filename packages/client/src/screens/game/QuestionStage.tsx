@@ -116,6 +116,7 @@ export function QuestionStage({
   onArmBuzzers,
   onBuzz,
   onJudge,
+  onContinue,
 }: {
   packId: string;
   category: string;
@@ -133,6 +134,7 @@ export function QuestionStage({
   onArmBuzzers: () => void;
   onBuzz: () => void;
   onJudge: (correct: boolean) => void;
+  onContinue: () => void;
 }) {
   const { t } = useTranslation();
 
@@ -166,6 +168,15 @@ export function QuestionStage({
       ) : null}
       {isHost && !reveal && race?.winnerSeat != null ? (
         <JudgePad price={value} penalty={penalty} onJudge={onJudge} />
+      ) : null}
+      {isHost && reveal ? (
+        <button
+          type="button"
+          onClick={onContinue}
+          className="flex min-h-11 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md bg-gold-400 font-ui font-semibold text-ink-1000 hover:bg-gold-300"
+        >
+          {t('board.continue')}
+        </button>
       ) : null}
       {mySeat !== null ? (
         <BuzzButton state={buzzStateFor(race, lockedOut, mySeat)} onPress={onBuzz} />

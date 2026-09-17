@@ -179,6 +179,8 @@ interface RoomState {
   buzz: () => void;
   /** The host's verdict on whoever the race gave the floor to. */
   judge: (correct: boolean) => void;
+  /** Moves on from a decided question, revealed answer and all, back to the board. */
+  continueGame: () => void;
 }
 
 /** The room a person is in right now. The server owns the truth; this is the projection
@@ -273,6 +275,10 @@ export const useRoom = create<RoomState>((set, get) => ({
 
   judge: (correct) => {
     if (get().role === 'host') connection.send({ t: 'judge', correct });
+  },
+
+  continueGame: () => {
+    if (get().role === 'host') connection.send({ t: 'continue' });
   },
 }));
 

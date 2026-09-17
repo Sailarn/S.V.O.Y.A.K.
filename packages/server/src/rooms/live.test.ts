@@ -11,6 +11,7 @@ import {
   ROOMS_PATH,
   type Role,
   type RoomList,
+  type RoomView,
   type ServerMessage,
 } from '@svoyak/protocol';
 import { SAMPLE_PACK_XML } from '@svoyak/siq/testing';
@@ -805,6 +806,91 @@ describe("the host's verdict", () => {
 
     expect(view.room.game?.open?.lockedOut.slice().sort()).toEqual([1, 2]);
     expect(view.room.game?.rounds[0]?.themes[0]?.questions[0]?.played).toBe(true);
+    host.close();
+    picker.close();
+    other.close();
+  });
+});
+
+describe('scores that move, and the next pick', () => {
+  // `open === null` alone would match the room's very first broadcast, from before
+  // anything was ever picked — every check here also needs something that is only true
+  // once a real question has been judged and closed, to avoid matching that stale state.
+  const backAtTheBoard = (message: { room: RoomView }) =>
+    message.room.game?.open === null &&
+    message.room.game.rounds[0]?.themes[0]?.questions[0]?.played === true;
+
+  it('gives the winner the next turn once the host moves on', async () => {
+    const { host, picker, other } = await racedWonByOther();
+
+    host.socket.send(JSON.stringify({ t: 'judge', correct: true }));
+    await picker.next('room', (message) => message.room.game?.open?.reveal != null);
+    host.socket.send(JSON.stringify({ t: 'continue' }));
+
+    const view = await picker.next('room', backAtTheBoard);
+
+    expect(view.room.game?.pickerSeat).toBe(2);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('leaves the previous picker in the turn when a question nobody took closes', async () => {
+    const { host, picker, other } = await racedWonByOther();
+
+    host.socket.send(JSON.stringify({ t: 'judge', correct: false }));
+    await picker.next('room', (message) => (message.room.game?.open?.lockedOut.length ?? 0) > 0);
+    host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
+    const armed = await picker.next(
+      'room',
+      (message) =>
+        message.room.game?.open != null &&
+        message.room.game.open.race !== null &&
+        message.room.game.open.lockedOut.length > 0,
+    );
+    const openedAt = armed.room.game?.open?.race?.openedAt ?? 0;
+    picker.socket.send(JSON.stringify({ t: 'buzz', at: openedAt }));
+    await picker.next('room', (message) => message.room.game?.open?.race?.winnerSeat === 1);
+    host.socket.send(JSON.stringify({ t: 'judge', correct: false }));
+    await picker.next('room', (message) => message.room.game?.open?.reveal != null);
+
+    host.socket.send(JSON.stringify({ t: 'continue' }));
+    const view = await picker.next('room', backAtTheBoard);
+
+    expect(view.room.game?.pickerSeat).toBe(1);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('only the host may move the game on', async () => {
+    const { host, picker, other } = await racedWonByOther();
+
+    host.socket.send(JSON.stringify({ t: 'judge', correct: true }));
+    await picker.next('room', (message) => message.room.game?.open?.reveal != null);
+    other.socket.send(JSON.stringify({ t: 'continue' }));
+    await new Promise((resolve) => setTimeout(resolve, 60));
+
+    // Nothing broadcasts on a refusal, so the way to see it did nothing is that the
+    // question is still open, reveal and all, exactly as the host's own verdict left it.
+    await expect(picker.next('room', backAtTheBoard)).rejects.toThrow();
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('refuses to move on while the question is still live', async () => {
+    const { host, picker, other } = await openQuestion();
+
+    host.socket.send(JSON.stringify({ t: 'continue' }));
+    // If `continue` had closed the question, arming its buzzers would find none to arm.
+    host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
+    const view = await picker.next(
+      'room',
+      (message) => message.room.game?.open != null && message.room.game.open.race !== null,
+    );
+
+    expect(view.room.game?.open).not.toBeNull();
     host.close();
     picker.close();
     other.close();

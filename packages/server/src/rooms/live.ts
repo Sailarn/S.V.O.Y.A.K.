@@ -5,6 +5,7 @@ import { readPack } from '../packs/serve.ts';
 import {
   armBuzzers,
   clampBuzz,
+  closeQuestion,
   judgeAnswer,
   lockOutFalseStart,
   pickQuestion,
@@ -285,6 +286,20 @@ export async function handleJudge(socket: WebSocket, correct: boolean): Promise<
 
   const delta = correct ? result.price : room.rules.penalty ? -result.price : 0;
   if (delta !== 0) addScore(room, result.winnerSeat, delta);
+
+  remember(room);
+  broadcast(room);
+}
+
+/** The host moves on from a decided question back to the board (D-30). Refused while the
+ *  question is still live — judging comes first. */
+export function handleContinue(socket: WebSocket): void {
+  const presence = present.get(socket);
+  if (presence?.role !== 'host') return;
+
+  const room = roomById(presence.roomId);
+  if (!room || !room.game) return;
+  if (!closeQuestion(room.game)) return;
 
   remember(room);
   broadcast(room);

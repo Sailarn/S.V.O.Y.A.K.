@@ -42,6 +42,7 @@ export function GameScreen({
   const armBuzzers = useRoom((state) => state.armBuzzers);
   const buzz = useRoom((state) => state.buzz);
   const judge = useRoom((state) => state.judge);
+  const continueGame = useRoom((state) => state.continueGame);
   // The panel and the chat are optional, not hidden: collapsed, each leaves its own
   // labelled way back in the same place. Open on a desk, out of the way on a phone.
   const [panelOpen, setPanelOpen] = useState(true);
@@ -112,6 +113,7 @@ export function GameScreen({
                 onArmBuzzers={armBuzzers}
                 onBuzz={buzz}
                 onJudge={judge}
+                onContinue={continueGame}
               />
             ) : room.game ? (
               <BoardStage

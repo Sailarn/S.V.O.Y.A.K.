@@ -5,6 +5,7 @@ import {
   armBuzzers,
   boardFrom,
   clampBuzz,
+  closeQuestion,
   gameViewOf,
   judgeAnswer,
   lockOutFalseStart,
@@ -252,6 +253,14 @@ describe('judgeAnswer', () => {
     });
   });
 
+  it('gives the next turn to whoever answered correctly', () => {
+    const game = raceWonBy(2);
+
+    judgeAnswer(game, pack, [1, 2], true);
+
+    expect(game.pickerSeat).toBe(2);
+  });
+
   it('shuts the seat out and reopens the buzzers on a wrong answer, with others left to try', () => {
     const game = raceWonBy(2);
 
@@ -276,5 +285,43 @@ describe('judgeAnswer', () => {
     expect(game.open?.lockedOut.sort()).toEqual([1, 2]);
     expect(game.rounds[0]?.themes[0]?.questions[0]?.played).toBe(true);
     expect(game.open?.reveal).not.toBeNull();
+  });
+
+  it('leaves the previous picker in the turn when a question nobody took closes', () => {
+    const game = raceWonBy(1);
+    judgeAnswer(game, pack, [1, 2], false);
+    armBuzzers(game);
+    resolveRace(game, new Map([[2, 1_000]]));
+
+    judgeAnswer(game, pack, [1, 2], false);
+
+    expect(game.pickerSeat).toBe(1);
+  });
+});
+
+describe('closeQuestion', () => {
+  it('returns to the board once the question is decided', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
+    armBuzzers(game);
+    resolveRace(game, new Map([[1, 1_000]]));
+    judgeAnswer(game, pack, [1, 2], true);
+
+    expect(closeQuestion(game)).toBe(true);
+    expect(game.open).toBeNull();
+  });
+
+  it('refuses while the question is still live', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
+
+    expect(closeQuestion(game)).toBe(false);
+    expect(game.open).not.toBeNull();
+  });
+
+  it('refuses when there is no open question at all', () => {
+    const game = startGameRecord(pack, [1, 2]);
+
+    expect(closeQuestion(game)).toBe(false);
   });
 });

@@ -7,6 +7,7 @@ import {
   handleArmBuzzers,
   handleBuzz,
   handleChat,
+  handleContinue,
   handleDisconnect,
   handleJoin,
   handleJudge,
@@ -81,6 +82,7 @@ export function createSvoyakServer(): SvoyakServer {
       if (message.t === 'arm_buzzers') handleArmBuzzers(socket);
       if (message.t === 'buzz') handleBuzz(socket, message.at);
       if (message.t === 'judge') void handleJudge(socket, message.correct);
+      if (message.t === 'continue') handleContinue(socket);
     });
 
     socket.on('close', () => handleDisconnect(socket));

@@ -151,9 +151,21 @@ export function judgeAnswer(
   if (correct || everyoneHasTried) {
     open.reveal = { right: question.right, content: question.answerContent };
     boardQuestion.played = true;
+    // Whoever answered correctly picks next; a question nobody took leaves the previous
+    // picker's turn untouched.
+    if (correct) game.pickerSeat = winnerSeat;
   } else {
     open.race = null;
   }
 
   return { winnerSeat, price: boardQuestion.price };
+}
+
+/** The host moves on from a decided question back to the board (D-30 — nothing advances by
+ *  itself). Refuses while the question is still live: judging comes first. */
+export function closeQuestion(game: GameRecord): boolean {
+  if (!game.open?.reveal) return false;
+
+  game.open = null;
+  return true;
 }

@@ -250,6 +250,10 @@ export const JudgeAnswer = z.object({
   correct: z.boolean(),
 });
 
+/** The host moves on from a decided question, revealed answer and all, back to the board.
+ *  Nothing does this by itself (D-30) — refused while the question is still live. */
+export const ContinueGame = z.object({ t: z.literal('continue') });
+
 /** The host sends somebody out of the room. Not a ban: they may come back. */
 export const KickSeat = z.object({
   t: z.literal('kick'),
@@ -285,6 +289,7 @@ export type PickQuestion = z.infer<typeof PickQuestion>;
 export type ArmBuzzers = z.infer<typeof ArmBuzzers>;
 export type Buzz = z.infer<typeof Buzz>;
 export type JudgeAnswer = z.infer<typeof JudgeAnswer>;
+export type ContinueGame = z.infer<typeof ContinueGame>;
 export type JoinRoom = z.infer<typeof JoinRoom>;
 export type Joined = z.infer<typeof Joined>;
 export type RoomChanged = z.infer<typeof RoomChanged>;
