@@ -1,6 +1,10 @@
 import { type CreateRoom, FEED_KEPT } from '@svoyak/protocol';
+import { parsePackage } from '@svoyak/siq';
+import { SAMPLE_PACK_XML } from '@svoyak/siq/testing';
 import { describe, expect, it } from 'vitest';
+import { boardFrom } from './game.ts';
 import {
+  beginPlay,
   createRoom,
   firstFreeSeat,
   freeRoles,
@@ -18,6 +22,8 @@ const REQUEST: CreateRoom = {
   players: 3,
   rules: { answerSeconds: 25, falseStart: true, penalty: true, automatic: false },
 };
+
+const pack = parsePackage(SAMPLE_PACK_XML);
 
 function member(overrides: Partial<Member>): Member {
   return {
@@ -123,6 +129,44 @@ describe('starting the game', () => {
 
     expect(room.bound).toEqual({ 1: 'Оксана' });
     expect(room.startedAt).toBe(startedAt);
+  });
+});
+
+describe('the board, once play begins', () => {
+  it('has no game before beginPlay is called', () => {
+    const room = roomWith([member({ seat: 1 })]);
+
+    expect(viewOf(room).game).toBeNull();
+  });
+
+  it('builds the board from the pack and gives the first seat the first turn', () => {
+    const room = roomWith([member({ seat: 2 }), member({ seat: 1 })]);
+    startGame(room);
+
+    beginPlay(room, pack);
+
+    expect(viewOf(room).game).toMatchObject({ roundIndex: 0, pickerSeat: 1 });
+    expect(viewOf(room).game?.rounds).toEqual(boardFrom(pack));
+  });
+
+  it('does not rebuild the board if it is called twice', () => {
+    const room = roomWith([member({ seat: 1 })]);
+    startGame(room);
+    beginPlay(room, pack);
+    const firstBoard = room.game;
+
+    beginPlay(room, pack);
+
+    expect(room.game).toBe(firstBoard);
+  });
+
+  it('is still there once the game has ended, for the end screen to read', () => {
+    const room = roomWith([member({ seat: 1 })], { endedAt: Date.now() });
+    startGame(room);
+    beginPlay(room, pack);
+
+    expect(viewOf(room).phase).toBe('ended');
+    expect(viewOf(room).game).not.toBeNull();
   });
 });
 

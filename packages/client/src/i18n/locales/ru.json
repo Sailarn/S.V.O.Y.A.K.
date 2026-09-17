@@ -169,7 +169,8 @@
     "notReady": "Я ещё не готов",
     "beforeStart": "до старта",
     "collapsePanel": "Свернуть панель",
-    "panel": "Панель"
+    "panel": "Панель",
+    "round": "Раунд {{current}} из {{total}}"
   },
   "chat": {
     "title": "Чат и события",
@@ -185,5 +186,8 @@
     "back": "{{who}} вернулся",
     "kicked": "{{who}} убран из игры",
     "started": "Игра началась"
+  },
+  "board": {
+    "picks": "Выбирает {{name}}"
   }
 }

@@ -400,6 +400,72 @@ describe('starting', () => {
   });
 });
 
+describe('the board once play begins', () => {
+  it('is null until the host starts', async () => {
+    const room = await createRoom({ name: 'Ще не почалось' });
+    const player = await connect();
+    player.join(room.roomId, 'player');
+
+    expect((await player.next('joined')).room.game).toBeNull();
+    player.close();
+  });
+
+  it('is built from the pack and broadcast to everyone, host included', async () => {
+    const room = await createRoom({ name: 'Дошка' });
+    const host = await connect();
+    host.join(room.roomId, 'host');
+    await host.next('joined');
+    const player = await connect();
+    player.join(room.roomId, 'player');
+    await player.next('joined');
+
+    host.socket.send(JSON.stringify({ t: 'start' }));
+    const view = await player.next('room', (message) => message.room.game !== null);
+
+    expect(view.room.game).toMatchObject({ roundIndex: 0, pickerSeat: 1 });
+    expect(view.room.game?.rounds.map((round) => round.name)).toEqual(['1', 'FINAL']);
+    expect(view.room.game?.rounds[0]?.themes.map((theme) => theme.name)).toEqual([
+      'Cinema',
+      'Music',
+    ]);
+    // Nothing is played until somebody actually picks a cell — a later engine step.
+    expect(
+      view.room.game?.rounds
+        .flatMap((round) => round.themes)
+        .flatMap((theme) => theme.questions)
+        .every((question) => !question.played),
+    ).toBe(true);
+    host.close();
+    player.close();
+  });
+
+  it('survives a restart: the same board comes back from disk', async () => {
+    const room = await createRoom({ name: 'Перезапуск' });
+    const host = await connect();
+    host.join(room.roomId, 'host');
+    await host.next('joined');
+    const player = await connect();
+    player.join(room.roomId, 'player');
+    await player.next('joined');
+
+    host.socket.send(JSON.stringify({ t: 'start' }));
+    await host.next('room', (message) => message.room.game !== null);
+    host.close();
+    player.close();
+
+    // Forgets everything held in memory, exactly like the process restarting — the next
+    // lookup has to come off disk, the same way it would after a real crash.
+    resetRooms();
+
+    const watcher = await connect();
+    watcher.join(room.roomId, 'watcher');
+    const view = await watcher.next('joined');
+
+    expect(view.room.game).toMatchObject({ roundIndex: 0, pickerSeat: 1 });
+    watcher.close();
+  });
+});
+
 describe('removing a game', () => {
   it('lets whoever holds the host role close it, and tells everyone', async () => {
     const room = await createRoom({ name: 'Закрити' });

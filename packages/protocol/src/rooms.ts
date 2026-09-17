@@ -91,6 +91,37 @@ export interface FeedEntry {
  *  making tea, not a transcript. */
 export const FEED_KEPT = 100;
 
+/** One cell on the board, as everyone at the table sees it. The question's own content —
+ *  its text, its media, its answer — is never in this view; it appears only once the cell
+ *  is picked, which is a later engine step (`docs/12-question-engine.md`). */
+export interface BoardQuestion {
+  price: number;
+  played: boolean;
+}
+
+export interface BoardTheme {
+  name: string;
+  questions: BoardQuestion[];
+}
+
+export interface BoardRound {
+  name: string;
+  kind: 'normal' | 'final';
+  themes: BoardTheme[];
+}
+
+/** The game, as an actor on the server: the board and whose turn it is. Scores live on
+ *  `RoomView.seats`, not duplicated here. Picking, the open question and the buzzer race
+ *  are later engine steps and arrive with the fields that use them (D-38 — no schema
+ *  versioning is owed before v1, so this grows in place rather than all at once). */
+export interface GameView {
+  rounds: BoardRound[];
+  roundIndex: number;
+  /** The seat whose turn it is to choose the next question. Null once nobody is left to
+   *  take a turn. */
+  pickerSeat: number | null;
+}
+
 export interface RoomView {
   roomId: string;
   name: string;
@@ -109,6 +140,9 @@ export interface RoomView {
   /** Chat and events in one list, oldest first. It travels with the room, so somebody
    *  who reconnects sees what they missed. */
   feed: FeedEntry[];
+  /** Null until the host starts the game (D-30), present for the rest of the room's life
+   *  — including after it ends, so the end screen can still show the final board. */
+  game: GameView | null;
 }
 
 /** Sent once a socket has been let into a room. */

@@ -50,10 +50,12 @@ function Score({ value }: { value: number }) {
 function Seat({
   seat,
   mine,
+  picking,
   onKick,
 }: {
   seat: SeatView;
   mine: boolean;
+  picking: boolean;
   onKick?: (seat: number) => void;
 }) {
   const { t } = useTranslation();
@@ -71,13 +73,27 @@ function Seat({
       ) : null}
       <Score value={seat.score} />
 
-      {seat.ready ? (
-        <span
-          title={t('lobby.isReady')}
-          className="absolute top-1 right-1 flex size-3.5 items-center justify-center rounded-full bg-green-400 text-ink-1000"
-        >
-          <Icon name="check" size={10} />
-        </span>
+      {/* Ready and picking are the same kind of mark — a small badge on the seat, not a
+          line of text elsewhere — so both live in one group, in the same corner. */}
+      {picking || seat.ready ? (
+        <div className="absolute top-1 right-1 flex gap-1">
+          {picking ? (
+            <span
+              title={t('board.picks', { name: seat.name })}
+              className="flex size-3.5 items-center justify-center rounded-full bg-gold-400 text-ink-1000"
+            >
+              <Icon name="hand" size={9} />
+            </span>
+          ) : null}
+          {seat.ready ? (
+            <span
+              title={t('lobby.isReady')}
+              className="flex size-3.5 items-center justify-center rounded-full bg-green-400 text-ink-1000"
+            >
+              <Icon name="check" size={10} />
+            </span>
+          ) : null}
+        </div>
       ) : null}
       {seat.away ? (
         <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-ink-600 py-0.5 text-2xs font-bold text-ink-100">
@@ -119,11 +135,15 @@ export function PlayersStrip({
   seats,
   seatCount,
   mySeat,
+  pickerSeat = null,
   onKick,
 }: {
   seats: SeatView[];
   seatCount: number;
   mySeat: number | null;
+  /** Whose turn it is to choose the next question. Shown as a mark on their seat, not as
+   *  a line of text elsewhere. */
+  pickerSeat?: number | null;
   onKick?: (seat: number) => void;
 }) {
   const taken = new Map(seats.map((seat) => [seat.seat, seat]));
@@ -139,7 +159,12 @@ export function PlayersStrip({
             className="group/seat min-w-0 flex-1 desk:max-w-62 phone:max-w-[86px] phone:flex-none phone:basis-[86px]"
           >
             {seat ? (
-              <Seat seat={seat} mine={seat.seat === mySeat} {...(onKick ? { onKick } : {})} />
+              <Seat
+                seat={seat}
+                mine={seat.seat === mySeat}
+                picking={seat.seat === pickerSeat}
+                {...(onKick ? { onKick } : {})}
+              />
             ) : (
               <EmptySeat number={number} />
             )}

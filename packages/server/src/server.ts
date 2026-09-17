@@ -67,7 +67,7 @@ export function createSvoyakServer(): SvoyakServer {
       if (!message) return;
 
       if (message.t === 'join') handleJoin(socket, message);
-      if (message.t === 'start') handleStart(socket);
+      if (message.t === 'start') void handleStart(socket);
       if (message.t === 'leave') handleLeave(socket);
       if (message.t === 'remove_room') handleRemoveRoom(socket);
       if (message.t === 'kick') handleKick(socket, message.seat);

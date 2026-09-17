@@ -48,8 +48,9 @@ pnpm build           # production build
 1. `pnpm check:ci` — clean.
 2. `pnpm typecheck` — clean.
 3. `pnpm test` — all green.
-4. If UI changed — check it in the browser at both layouts (390px phone, 1180px desktop)
-   and in all three languages.
+4. **Never use the claude-in-chrome browser extension/tools on this project.** The user
+   runs the app themselves and checks UI changes by hand — do not open, click, or
+   screenshot the app for them. Describe what changed and let them look.
 5. Clean code pass — run the `clean-functions`, `clean-names` and `clean-general` skills
    over new or modified files.
 6. If the change touches something settled in `docs/`, update that doc in the same unit of

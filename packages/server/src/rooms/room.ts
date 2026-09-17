@@ -9,6 +9,8 @@ import type {
   SeatView,
 } from '@svoyak/protocol';
 import { FEED_KEPT, PIN_LENGTH } from '@svoyak/protocol';
+import type { Pack } from '@svoyak/siq';
+import { type GameRecord, gameViewOf, startGameRecord } from './game.ts';
 
 /** One person's claim on a place in the room. The token is how they come back to the
  *  same seat from the same browser (D-28). */
@@ -45,6 +47,9 @@ export interface RoomRecord {
   scores: Record<number, number>;
   /** Chat and events, oldest first, trimmed to the last hundred. */
   feed: FeedEntry[];
+  /** Null until the host starts the game (D-30); one actor holding the board and whose
+   *  turn it is, persisted with the rest of the room. */
+  game: GameRecord | null;
 }
 
 export function newPin(): string {
@@ -70,6 +75,7 @@ export function createRoom(request: CreateRoom, packName: string): RoomRecord {
     bound: {},
     scores: {},
     feed: [],
+    game: null,
   };
 }
 
@@ -149,6 +155,7 @@ export function viewOf(room: RoomRecord): RoomView {
     phase: phaseOf(room),
     startedAt: room.startedAt,
     feed: room.feed ?? [],
+    game: room.game ? gameViewOf(room.game) : null,
   };
 }
 
@@ -199,4 +206,12 @@ export function startGame(room: RoomRecord): void {
     room.scores[member.seat] ??= 0;
   }
   room.startedAt = Date.now();
+}
+
+/** Builds the board from the pack the moment play begins. Separate from `startGame`
+ *  because reading a pack off disk is asynchronous and binding seats is not — the caller
+ *  awaits the pack, then calls both. Idempotent, like `startGame`. */
+export function beginPlay(room: RoomRecord, pack: Pack): void {
+  if (room.game !== null) return;
+  room.game = startGameRecord(pack, [...takenSeats(room)]);
 }

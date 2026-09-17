@@ -1,6 +1,16 @@
 import type { JoinRoom, Role, ServerMessage } from '@svoyak/protocol';
+import type { Pack } from '@svoyak/siq';
 import type { WebSocket } from 'ws';
-import { freeRoles, holderOf, note, type RoomRecord, startGame, viewOf } from './room.ts';
+import { readPack } from '../packs/serve.ts';
+import {
+  beginPlay,
+  freeRoles,
+  holderOf,
+  note,
+  type RoomRecord,
+  startGame,
+  viewOf,
+} from './room.ts';
 import { admit, forget, markAway, remember, removeRoom, roomById, say, setReady } from './store.ts';
 
 /** Who is on the other end of a socket, once they have been let in. */
@@ -116,15 +126,29 @@ export function handleJoin(socket: WebSocket, request: JoinRoom): void {
   broadcast(room);
 }
 
-export function handleStart(socket: WebSocket): void {
-  // Only the host starts the game, whoever else asks.
+/** Only the host starts the game, whoever else asks, and only once — a second `start`
+ *  while the pack is still being read is a no-op rather than a second attempt. Reading the
+ *  pack is the one thing here that cannot be instant, which is why this waits on it before
+ *  touching the room at all: a game that only half-started is worse than one that did not
+ *  start yet. */
+export async function handleStart(socket: WebSocket): Promise<void> {
   const presence = present.get(socket);
   if (presence?.role !== 'host') return;
 
   const room = roomById(presence.roomId);
-  if (!room) return;
+  if (!room || room.startedAt !== null) return;
+
+  let pack: Pack;
+  try {
+    pack = await readPack(room.packId);
+  } catch {
+    // The pack cannot be read right now — nothing to build the board from. The host sees
+    // nothing change and can try again.
+    return;
+  }
 
   startGame(room);
+  beginPlay(room, pack);
   note(room, { kind: 'event', who: '', event: 'started' });
   remember(room);
   broadcast(room);

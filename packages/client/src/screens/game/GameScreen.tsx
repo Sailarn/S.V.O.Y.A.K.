@@ -7,6 +7,7 @@ import { IconButton } from '@/components/core/IconButton';
 import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
 import { useIndexable } from '@/lib/useIndexable';
 import { useLayout } from '@/lib/useLayout';
+import { BoardStage } from '@/screens/game/BoardStage';
 import { ChatPanel } from '@/screens/game/ChatPanel';
 import { LobbyStage } from '@/screens/game/LobbyStage';
 import { PlayersStrip } from '@/screens/game/PlayersStrip';
@@ -44,6 +45,12 @@ export function GameScreen({
 
   const isHost = role === 'host';
   const ready = room.seats.filter((seat) => seat.ready).length;
+  // Waiting gets a state of its own; once a game exists, the bar says where in it we are
+  // instead — the round, not that a round is happening.
+  const stateLabel = room.game
+    ? t('lobby.round', { current: room.game.roundIndex + 1, total: room.game.rounds.length })
+    : t('lobby.waiting');
+  const stateTone = room.game ? 'neutral' : 'warn';
 
   useEffect(() => {
     document.title = `${room.name} · S.V.O.Y.A.K`;
@@ -56,13 +63,11 @@ export function GameScreen({
     <Screen>
       <ScreenBar>
         <Wordmark>S.V.O.Y.A.K</Wordmark>
-        {layout === 'd' ? (
-          <Badge tone="warn" dot>
-            {t('lobby.waiting')}
-          </Badge>
-        ) : (
-          <Badge tone="warn" dot aria-label={t('lobby.waiting')} title={t('lobby.waiting')} />
-        )}
+        {/* Which round this is matters just as much on a phone as on the desk — it stays
+            a real label on both, not a dot with the number hidden in a tooltip. */}
+        <Badge tone={stateTone} {...(room.game ? {} : { dot: true })}>
+          {stateLabel}
+        </Badge>
         <BarSpacer />
         <ScreenTools />
         <IconButton
@@ -80,20 +85,25 @@ export function GameScreen({
             in this column may paint over the panel underneath it. */}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden">
           <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-md border border-line-subtle bg-(image:--surface-table) p-3 phone:basis-45">
-            <LobbyStage
-              roomId={room.roomId}
-              pin={room.pin}
-              ready={ready}
-              players={room.seatCount}
-              host={room.host}
-              watchers={room.watchers}
-            />
+            {room.game ? (
+              <BoardStage game={room.game} />
+            ) : (
+              <LobbyStage
+                roomId={room.roomId}
+                pin={room.pin}
+                ready={ready}
+                players={room.seatCount}
+                host={room.host}
+                watchers={room.watchers}
+              />
+            )}
           </div>
 
           <PlayersStrip
             seats={room.seats}
             seatCount={room.seatCount}
             mySeat={mySeat}
+            pickerSeat={room.game?.pickerSeat ?? null}
             {...(isHost ? { onKick: kick } : {})}
           />
         </div>

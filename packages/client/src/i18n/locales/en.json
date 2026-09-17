@@ -169,7 +169,8 @@
     "notReady": "Not ready yet",
     "beforeStart": "before the start",
     "collapsePanel": "Collapse the panel",
-    "panel": "Panel"
+    "panel": "Panel",
+    "round": "Round {{current}} of {{total}}"
   },
   "chat": {
     "title": "Chat and events",
@@ -185,5 +186,8 @@
     "back": "{{who}} is back",
     "kicked": "{{who}} was removed",
     "started": "The game began"
+  },
+  "board": {
+    "picks": "{{name}} is picking"
   }
 }
