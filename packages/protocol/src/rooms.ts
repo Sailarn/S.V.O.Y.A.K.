@@ -110,16 +110,26 @@ export interface BoardRound {
   themes: BoardTheme[];
 }
 
+/** The cell a pick just opened, by its place on the current round's board. Content itself
+ *  — text, media, the answer — is a later engine step (`docs/12-question-engine.md`); this
+ *  only says which cell the table is looking at. */
+export interface OpenQuestion {
+  themeIndex: number;
+  questionIndex: number;
+}
+
 /** The game, as an actor on the server: the board and whose turn it is. Scores live on
- *  `RoomView.seats`, not duplicated here. Picking, the open question and the buzzer race
- *  are later engine steps and arrive with the fields that use them (D-38 — no schema
- *  versioning is owed before v1, so this grows in place rather than all at once). */
+ *  `RoomView.seats`, not duplicated here. The buzzer race is a later engine step and
+ *  arrives with the fields that use it (D-38 — no schema versioning is owed before v1, so
+ *  this grows in place rather than all at once). */
 export interface GameView {
   rounds: BoardRound[];
   roundIndex: number;
   /** The seat whose turn it is to choose the next question. Null once nobody is left to
    *  take a turn. */
   pickerSeat: number | null;
+  /** The cell just picked, open for the whole table. Null between questions. */
+  open: OpenQuestion | null;
 }
 
 export interface RoomView {
@@ -186,6 +196,13 @@ export const LeaveRoom = z.object({ t: z.literal('leave') });
 
 export const StartGame = z.object({ t: z.literal('start') });
 
+/** The picker, or the host acting for them, opens a cell on the current round's board. */
+export const PickQuestion = z.object({
+  t: z.literal('pick'),
+  themeIndex: z.number().int().min(0),
+  questionIndex: z.number().int().min(0),
+});
+
 /** The host sends somebody out of the room. Not a ban: they may come back. */
 export const KickSeat = z.object({
   t: z.literal('kick'),
@@ -217,6 +234,7 @@ export const RoomRemoved = z.object({
   roomId: z.string(),
 });
 
+export type PickQuestion = z.infer<typeof PickQuestion>;
 export type JoinRoom = z.infer<typeof JoinRoom>;
 export type Joined = z.infer<typeof Joined>;
 export type RoomChanged = z.infer<typeof RoomChanged>;

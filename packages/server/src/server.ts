@@ -9,6 +9,7 @@ import {
   handleJoin,
   handleKick,
   handleLeave,
+  handlePick,
   handleReady,
   handleRemoveRoom,
   handleStart,
@@ -73,6 +74,7 @@ export function createSvoyakServer(): SvoyakServer {
       if (message.t === 'kick') handleKick(socket, message.seat);
       if (message.t === 'ready') handleReady(socket, message.ready);
       if (message.t === 'chat') handleChat(socket, message.text);
+      if (message.t === 'pick') handlePick(socket, message.themeIndex, message.questionIndex);
     });
 
     socket.on('close', () => handleDisconnect(socket));

@@ -1,7 +1,7 @@
 import { parsePackage } from '@svoyak/siq';
 import { SAMPLE_PACK_XML } from '@svoyak/siq/testing';
 import { describe, expect, it } from 'vitest';
-import { boardFrom, gameViewOf, startGameRecord } from './game.ts';
+import { boardFrom, gameViewOf, pickQuestion, startGameRecord } from './game.ts';
 
 const pack = parsePackage(SAMPLE_PACK_XML);
 
@@ -56,6 +56,40 @@ describe('gameViewOf', () => {
       rounds: game.rounds,
       roundIndex: 0,
       pickerSeat: 2,
+      open: null,
     });
+  });
+});
+
+describe('pickQuestion', () => {
+  it('opens an unplayed cell', () => {
+    const game = startGameRecord(pack, [2]);
+
+    expect(pickQuestion(game, 0, 0)).toBe(true);
+    expect(game.open).toEqual({ themeIndex: 0, questionIndex: 0 });
+  });
+
+  it('refuses a cell that is already played', () => {
+    const game = startGameRecord(pack, [2]);
+    const question = game.rounds[0]?.themes[0]?.questions[0];
+    if (question) question.played = true;
+
+    expect(pickQuestion(game, 0, 0)).toBe(false);
+    expect(game.open).toBeNull();
+  });
+
+  it('refuses a cell that does not exist', () => {
+    const game = startGameRecord(pack, [2]);
+
+    expect(pickQuestion(game, 99, 0)).toBe(false);
+    expect(game.open).toBeNull();
+  });
+
+  it('refuses a second pick while one is already open', () => {
+    const game = startGameRecord(pack, [2]);
+    pickQuestion(game, 0, 0);
+
+    expect(pickQuestion(game, 0, 1)).toBe(false);
+    expect(game.open).toEqual({ themeIndex: 0, questionIndex: 0 });
   });
 });

@@ -168,6 +168,10 @@ interface RoomState {
   setReady: (ready: boolean) => void;
   /** Says something to everyone in the room. */
   say: (text: string) => void;
+  /** Opens a cell on the board. Only sent when this browser is the picker or the host —
+   *  the server refuses it either way, but there is no point asking when the answer is
+   *  already known. */
+  pick: (themeIndex: number, questionIndex: number) => void;
 }
 
 /** The room a person is in right now. The server owns the truth; this is the projection
@@ -243,6 +247,12 @@ export const useRoom = create<RoomState>((set, get) => ({
 
   say: (text) => {
     if (text.trim() !== '') connection.send({ t: 'chat', text: text.trim() });
+  },
+
+  pick: (themeIndex, questionIndex) => {
+    const { role, seat, room } = get();
+    const isPicker = seat !== null && seat === room?.game?.pickerSeat;
+    if (role === 'host' || isPicker) connection.send({ t: 'pick', themeIndex, questionIndex });
   },
 }));
 

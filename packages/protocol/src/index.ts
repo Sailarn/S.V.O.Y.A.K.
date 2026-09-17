@@ -7,6 +7,7 @@ import {
   Kicked,
   KickSeat,
   LeaveRoom,
+  PickQuestion,
   RemoveRoom,
   RoomChanged,
   RoomRemoved,
@@ -54,6 +55,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
   KickSeat,
   SetReady,
   SendChat,
+  PickQuestion,
 ]);
 export type ClientMessage = z.infer<typeof ClientMessage>;
 

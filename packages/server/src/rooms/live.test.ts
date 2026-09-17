@@ -466,6 +466,95 @@ describe('the board once play begins', () => {
   });
 });
 
+describe('picking a question', () => {
+  async function playingRoom() {
+    const room = await createRoom({ name: 'Вибір питання', players: 3 });
+    const host = await connect();
+    host.join(room.roomId, 'host');
+    await host.next('joined');
+    const picker = await connect();
+    picker.join(room.roomId, 'player');
+    await picker.next('joined');
+    const other = await connect();
+    other.join(room.roomId, 'player');
+    await other.next('joined');
+
+    host.socket.send(JSON.stringify({ t: 'start' }));
+    await picker.next('room', (message) => message.room.game !== null);
+
+    return { room, host, picker, other };
+  }
+
+  it('opens the cell the picker chooses, for the whole table', async () => {
+    const { host, picker, other } = await playingRoom();
+
+    picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 1 }));
+    const view = await other.next(
+      'room',
+      (message) => message.room.game != null && message.room.game.open !== null,
+    );
+
+    expect(view.room.game?.open).toEqual({ themeIndex: 0, questionIndex: 1 });
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('lets the host open a cell for the picker too', async () => {
+    const { host, picker, other } = await playingRoom();
+
+    host.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 2 }));
+    const view = await other.next(
+      'room',
+      (message) => message.room.game != null && message.room.game.open !== null,
+    );
+
+    expect(view.room.game?.open).toEqual({ themeIndex: 0, questionIndex: 2 });
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('refuses a pick from anyone who is neither the picker nor the host', async () => {
+    const { host, picker, other } = await playingRoom();
+
+    // A refused pick leaves nothing to broadcast, so the only way to see it did nothing is
+    // to check that the picker's own, later pick is the one that opens the board.
+    other.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 3 }));
+    picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 1 }));
+    const view = await other.next(
+      'room',
+      (message) => message.room.game != null && message.room.game.open !== null,
+    );
+
+    expect(view.room.game?.open).toEqual({ themeIndex: 0, questionIndex: 1 });
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('refuses a cell that is already open', async () => {
+    const { host, picker, other } = await playingRoom();
+
+    picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 0 }));
+    await other.next(
+      'room',
+      (message) => message.room.game != null && message.room.game.open !== null,
+    );
+    host.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 4 }));
+    await new Promise((resolve) => setTimeout(resolve, 60));
+
+    const view = await other.next(
+      'room',
+      (message) => message.room.game != null && message.room.game.open !== null,
+    );
+    expect(view.room.game?.open).toEqual({ themeIndex: 0, questionIndex: 0 });
+    host.close();
+    picker.close();
+    other.close();
+  });
+});
+
 describe('removing a game', () => {
   it('lets whoever holds the host role close it, and tells everyone', async () => {
     const room = await createRoom({ name: 'Закрити' });

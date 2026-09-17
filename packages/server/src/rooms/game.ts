@@ -1,4 +1,4 @@
-import type { BoardRound, GameView } from '@svoyak/protocol';
+import type { BoardRound, GameView, OpenQuestion } from '@svoyak/protocol';
 import type { Pack } from '@svoyak/siq';
 
 /** The game, held on the server as one actor per room. It is written into the room record
@@ -8,6 +8,7 @@ export interface GameRecord {
   rounds: BoardRound[];
   roundIndex: number;
   pickerSeat: number | null;
+  open: OpenQuestion | null;
 }
 
 /** The board, as everyone at the table will see it: prices and which cells are still
@@ -38,6 +39,7 @@ export function startGameRecord(pack: Pack, seatedSeats: number[]): GameRecord {
     rounds: boardFrom(pack),
     roundIndex: 0,
     pickerSeat: firstPicker(seatedSeats),
+    open: null,
   };
 }
 
@@ -46,5 +48,20 @@ export function gameViewOf(game: GameRecord): GameView {
     rounds: game.rounds,
     roundIndex: game.roundIndex,
     pickerSeat: game.pickerSeat,
+    open: game.open,
   };
+}
+
+/** Opens a cell for the whole table. Refuses a cell that does not exist, one already
+ *  played, and picking a second cell while one is still open — who is allowed to ask is
+ *  checked by the caller, this only knows the board's own shape. */
+export function pickQuestion(game: GameRecord, themeIndex: number, questionIndex: number): boolean {
+  if (game.open !== null) return false;
+
+  const round = game.rounds[game.roundIndex];
+  const question = round?.themes[themeIndex]?.questions[questionIndex];
+  if (!question || question.played) return false;
+
+  game.open = { themeIndex, questionIndex };
+  return true;
 }

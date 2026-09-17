@@ -2,6 +2,7 @@ import type { JoinRoom, Role, ServerMessage } from '@svoyak/protocol';
 import type { Pack } from '@svoyak/siq';
 import type { WebSocket } from 'ws';
 import { readPack } from '../packs/serve.ts';
+import { pickQuestion } from './game.ts';
 import {
   beginPlay,
   freeRoles,
@@ -150,6 +151,26 @@ export async function handleStart(socket: WebSocket): Promise<void> {
   startGame(room);
   beginPlay(room, pack);
   note(room, { kind: 'event', who: '', event: 'started' });
+  remember(room);
+  broadcast(room);
+}
+
+/** The picker chooses a cell, or the host chooses one for them — the same as SIGame's own
+ *  board, where either hand may touch it. Anyone else's pick is silently ignored, and so is
+ *  one aimed at a cell that is already played or already open. */
+export function handlePick(socket: WebSocket, themeIndex: number, questionIndex: number): void {
+  const presence = present.get(socket);
+  if (!presence) return;
+
+  const room = roomById(presence.roomId);
+  if (!room || !room.game) return;
+
+  const member = room.members.find((entry) => entry.token === presence.token);
+  const isPicker = member !== undefined && member.seat === room.game.pickerSeat;
+  if (presence.role !== 'host' && !isPicker) return;
+
+  if (!pickQuestion(room.game, themeIndex, questionIndex)) return;
+
   remember(room);
   broadcast(room);
 }

@@ -37,6 +37,7 @@ export function GameScreen({
   const kick = useRoom((state) => state.kick);
   const setReady = useRoom((state) => state.setReady);
   const say = useRoom((state) => state.say);
+  const pick = useRoom((state) => state.pick);
   // The panel and the chat are optional, not hidden: collapsed, each leaves its own
   // labelled way back in the same place. Open on a desk, out of the way on a phone.
   const [panelOpen, setPanelOpen] = useState(true);
@@ -86,7 +87,11 @@ export function GameScreen({
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden">
           <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-md border border-line-subtle bg-(image:--surface-table) p-3 phone:basis-45">
             {room.game ? (
-              <BoardStage game={room.game} />
+              <BoardStage
+                game={room.game}
+                mayPick={isHost || (mySeat !== null && mySeat === room.game.pickerSeat)}
+                onPick={pick}
+              />
             ) : (
               <LobbyStage
                 roomId={room.roomId}
