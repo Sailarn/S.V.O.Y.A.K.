@@ -6,6 +6,7 @@ import {
   armBuzzers,
   clampBuzz,
   closeQuestion,
+  gameEnded,
   giveUpQuestion,
   judgeAnswer,
   lockOutFalseStart,
@@ -298,7 +299,9 @@ export async function handleJudge(socket: WebSocket, correct: boolean): Promise<
 }
 
 /** The host moves on from a decided question back to the board (D-30). Refused while the
- *  question is still live — judging comes first. */
+ *  question is still live — judging comes first. Closing the last question of the last
+ *  round is what ends the game (`gameEnded`): the room stays exactly as it is, just marked
+ *  so the end screen takes over (`phaseOf`) instead of the board. */
 export function handleContinue(socket: WebSocket): void {
   const presence = present.get(socket);
   if (presence?.role !== 'host') return;
@@ -306,6 +309,7 @@ export function handleContinue(socket: WebSocket): void {
   const room = roomById(presence.roomId);
   if (!room?.game) return;
   if (!closeQuestion(room.game)) return;
+  if (gameEnded(room.game)) room.endedAt = Date.now();
 
   remember(room);
   broadcast(room);

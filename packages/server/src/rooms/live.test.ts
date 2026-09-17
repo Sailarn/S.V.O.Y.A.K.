@@ -133,6 +133,59 @@ async function racedWonByOther(overrides: Partial<CreateRoom> = {}) {
   return players;
 }
 
+/** Plays one cell to a close, the shortest path: the picker buzzes in first and answers
+ *  correctly. Used to walk a whole round (or the game) cell by cell in the tests below. */
+async function playCellCorrectly(
+  players: {
+    host: Awaited<ReturnType<typeof connect>>;
+    picker: Awaited<ReturnType<typeof connect>>;
+  },
+  roundIndex: number,
+  cell: { themeIndex: number; questionIndex: number },
+): Promise<void> {
+  const { host, picker } = players;
+  // Round and cell together, never the cell alone: two rounds can share the same
+  // (themeIndex, questionIndex) pair (the sample pack's final round does, against its own
+  // first round), and `next()` rescans the whole inbox on every call — a predicate that
+  // only names the cell can match an earlier round's own broadcast for that same cell
+  // instead of waiting for this one.
+  const isThisCell = (message: Extract<ServerMessage, { t: 'room' }>) =>
+    message.room.game?.roundIndex === roundIndex &&
+    message.room.game?.open?.themeIndex === cell.themeIndex &&
+    message.room.game?.open?.questionIndex === cell.questionIndex;
+
+  picker.socket.send(JSON.stringify({ t: 'pick', ...cell }));
+  await picker.next('room', isThisCell);
+
+  host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
+  const armed = await picker.next(
+    'room',
+    (message) => isThisCell(message) && message.room.game?.open?.race !== null,
+  );
+  const openedAt = armed.room.game?.open?.race?.openedAt ?? 0;
+
+  picker.socket.send(JSON.stringify({ t: 'buzz', at: openedAt }));
+  await picker.next(
+    'room',
+    (message) => isThisCell(message) && message.room.game?.open?.race?.winnerSeat === 1,
+  );
+
+  host.socket.send(JSON.stringify({ t: 'judge', correct: true }));
+  await picker.next(
+    'room',
+    (message) => isThisCell(message) && message.room.game?.open?.reveal != null,
+  );
+
+  host.socket.send(JSON.stringify({ t: 'continue' }));
+  await picker.next(
+    'room',
+    (message) =>
+      message.room.game?.open === null &&
+      message.room.game.rounds[roundIndex]?.themes[cell.themeIndex]?.questions[cell.questionIndex]
+        ?.played === true,
+  );
+}
+
 beforeAll(async () => {
   process.env.SVOYAK_DATA_DIR = workspace;
   resetRooms();
@@ -992,65 +1045,67 @@ describe('giving up on a question', () => {
   });
 });
 
+// The sample pack's first round: five Cinema prices, then three Music ones.
+const FIRST_ROUND_CELLS = [
+  { themeIndex: 0, questionIndex: 0 },
+  { themeIndex: 0, questionIndex: 1 },
+  { themeIndex: 0, questionIndex: 2 },
+  { themeIndex: 0, questionIndex: 3 },
+  { themeIndex: 0, questionIndex: 4 },
+  { themeIndex: 1, questionIndex: 0 },
+  { themeIndex: 1, questionIndex: 1 },
+  { themeIndex: 1, questionIndex: 2 },
+];
+
 describe('round end and the next round', () => {
   it('moves to the next round once every question in this one is played', async () => {
     const { host, picker, other } = await playingRoom();
-    // The sample pack's first round: five Cinema prices, then three Music ones.
-    const cells = [
-      { themeIndex: 0, questionIndex: 0 },
-      { themeIndex: 0, questionIndex: 1 },
-      { themeIndex: 0, questionIndex: 2 },
-      { themeIndex: 0, questionIndex: 3 },
-      { themeIndex: 0, questionIndex: 4 },
-      { themeIndex: 1, questionIndex: 0 },
-      { themeIndex: 1, questionIndex: 1 },
-      { themeIndex: 1, questionIndex: 2 },
-    ];
 
-    for (const cell of cells) {
-      const isThisCell = (open: { themeIndex: number; questionIndex: number } | null) =>
-        open?.themeIndex === cell.themeIndex && open?.questionIndex === cell.questionIndex;
-
-      picker.socket.send(JSON.stringify({ t: 'pick', ...cell }));
-      await picker.next('room', (message) => isThisCell(message.room.game?.open ?? null));
-
-      host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
-      const armed = await picker.next(
-        'room',
-        (message) =>
-          isThisCell(message.room.game?.open ?? null) && message.room.game?.open?.race !== null,
-      );
-      const openedAt = armed.room.game?.open?.race?.openedAt ?? 0;
-
-      picker.socket.send(JSON.stringify({ t: 'buzz', at: openedAt }));
-      await picker.next(
-        'room',
-        (message) =>
-          isThisCell(message.room.game?.open ?? null) &&
-          message.room.game?.open?.race?.winnerSeat === 1,
-      );
-
-      host.socket.send(JSON.stringify({ t: 'judge', correct: true }));
-      await picker.next(
-        'room',
-        (message) =>
-          isThisCell(message.room.game?.open ?? null) && message.room.game?.open?.reveal != null,
-      );
-
-      host.socket.send(JSON.stringify({ t: 'continue' }));
-      await picker.next(
-        'room',
-        (message) =>
-          message.room.game?.open === null &&
-          message.room.game.rounds[0]?.themes[cell.themeIndex]?.questions[cell.questionIndex]
-            ?.played === true,
-      );
+    for (const cell of FIRST_ROUND_CELLS) {
+      await playCellCorrectly({ host, picker }, 0, cell);
     }
-
     const view = await picker.next('room', (message) => message.room.game?.roundIndex === 1);
 
     expect(view.room.game?.rounds[1]?.themes.map((theme) => theme.name)).toEqual(['History']);
     expect(view.room.game?.open).toBeNull();
+    host.close();
+    picker.close();
+    other.close();
+  });
+});
+
+describe('the game ending', () => {
+  it('marks the room ended once the final round has nothing left to play', async () => {
+    const { host, picker, other } = await playingRoom();
+
+    for (const cell of FIRST_ROUND_CELLS) {
+      await playCellCorrectly({ host, picker }, 0, cell);
+    }
+    await picker.next('room', (message) => message.room.game?.roundIndex === 1);
+    // The sample pack's final round: one theme, one question.
+    await playCellCorrectly({ host, picker }, 1, { themeIndex: 0, questionIndex: 0 });
+
+    const view = await picker.next('room', (message) => message.room.phase === 'ended');
+
+    expect(view.room.game?.open).toBeNull();
+    expect(view.room.game?.rounds[1]?.themes[0]?.questions[0]?.played).toBe(true);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('still shows the final board rather than dropping the game', async () => {
+    const { host, picker, other } = await playingRoom();
+
+    for (const cell of FIRST_ROUND_CELLS) {
+      await playCellCorrectly({ host, picker }, 0, cell);
+    }
+    await picker.next('room', (message) => message.room.game?.roundIndex === 1);
+    await playCellCorrectly({ host, picker }, 1, { themeIndex: 0, questionIndex: 0 });
+    const view = await picker.next('room', (message) => message.room.phase === 'ended');
+
+    const listing = await fetch(`${base}${ROOMS_PATH}/${view.room.roomId}`);
+    expect(listing.status).toBe(200);
     host.close();
     picker.close();
     other.close();

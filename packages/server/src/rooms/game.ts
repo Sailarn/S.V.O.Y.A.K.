@@ -211,6 +211,14 @@ function roundFinished(round: BoardRound | undefined): boolean {
   );
 }
 
+/** The whole game is over once its last round has nothing left to play — the final round
+ *  is not a special case here, just the one that happens to end the game (D-49's cheapest
+ *  way: played exactly like any other round). Nothing new is tracked for this: the same
+ *  `played` flags that already decide whether to advance a round say this too. */
+export function gameEnded(game: GameRecord): boolean {
+  return game.roundIndex === game.rounds.length - 1 && roundFinished(game.rounds[game.roundIndex]);
+}
+
 /** The host moves on from a decided question back to the board (D-30 — nothing advances by
  *  itself, "next question" and "next round" alike). Refuses while the question is still
  *  live: judging comes first. An emptied round moves straight to the next one — its own

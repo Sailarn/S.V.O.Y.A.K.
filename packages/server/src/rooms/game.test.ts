@@ -6,6 +6,7 @@ import {
   boardFrom,
   clampBuzz,
   closeQuestion,
+  gameEnded,
   gameViewOf,
   giveUpQuestion,
   judgeAnswer,
@@ -447,5 +448,33 @@ describe('closeQuestion', () => {
     closeQuestion(game);
 
     expect(game.roundIndex).toBe(game.rounds.length - 1);
+  });
+});
+
+describe('gameEnded', () => {
+  it('is false while the current round still has unplayed cells', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    game.roundIndex = game.rounds.length - 1;
+
+    expect(gameEnded(game)).toBe(false);
+  });
+
+  it('is false once a round finishes if it is not the last one', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    for (const theme of game.rounds[0]?.themes ?? []) {
+      for (const question of theme.questions) question.played = true;
+    }
+
+    expect(gameEnded(game)).toBe(false);
+  });
+
+  it('is true once the last round has nothing left to play', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    game.roundIndex = game.rounds.length - 1;
+    for (const theme of game.rounds[game.roundIndex]?.themes ?? []) {
+      for (const question of theme.questions) question.played = true;
+    }
+
+    expect(gameEnded(game)).toBe(true);
   });
 });
