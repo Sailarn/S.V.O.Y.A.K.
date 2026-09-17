@@ -45,6 +45,7 @@ export function GameScreen({
   const armBuzzers = useRoom((state) => state.armBuzzers);
   const buzz = useRoom((state) => state.buzz);
   const judge = useRoom((state) => state.judge);
+  const judgeSeat = useRoom((state) => state.judgeSeat);
   const continueGame = useRoom((state) => state.continueGame);
   const giveUp = useRoom((state) => state.giveUp);
   const chooseAnswerer = useRoom((state) => state.chooseAnswerer);
@@ -205,6 +206,7 @@ export function GameScreen({
                 onReady={setReady}
                 onArmBuzzers={armBuzzers}
                 onJudge={judge}
+                onJudgeSeat={judgeSeat}
                 onContinue={continueGame}
                 onGiveUp={giveUp}
               >

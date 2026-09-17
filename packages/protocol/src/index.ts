@@ -10,6 +10,7 @@ import {
   JoinRefused,
   JoinRoom,
   JudgeAnswer,
+  JudgeSeat,
   Kicked,
   KickSeat,
   LeaveRoom,
@@ -70,6 +71,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
   ArmBuzzers,
   Buzz,
   JudgeAnswer,
+  JudgeSeat,
   ContinueGame,
   GiveUp,
 ]);

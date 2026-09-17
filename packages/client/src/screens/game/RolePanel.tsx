@@ -37,6 +37,50 @@ function StartTier({
   );
 }
 
+/** A `forAll` question's own judging: everyone answered at once, so there is no single
+ *  floor to hand a verdict to — the host works through whoever is still `pending`, one seat
+ *  at a time, and the question reveals itself once the list empties (`judgeSeatAnswer`,
+ *  `docs/12-question-engine.md`). */
+function ForAllJudgeTier({
+  seats,
+  pending,
+  onJudgeSeat,
+}: {
+  seats: RoomView['seats'];
+  pending: number[];
+  onJudgeSeat: (seat: number, correct: boolean) => void;
+}) {
+  const { t } = useTranslation();
+  const rows = seats.filter((seat) => pending.includes(seat.seat));
+
+  return (
+    <Tier>
+      <span className="sv-label">{t('board.forAll.judging')}</span>
+      <div className="flex flex-col gap-1">
+        {rows.map((seat) => (
+          <div key={seat.seat} className="flex items-center gap-2">
+            <span className="min-w-0 flex-1 truncate font-semibold text-sm">{seat.name}</span>
+            <IconButton
+              icon="check"
+              label={t('board.forAll.correct', { name: seat.name })}
+              variant="solid"
+              size="sm"
+              onClick={() => onJudgeSeat(seat.seat, true)}
+            />
+            <IconButton
+              icon="x"
+              label={t('board.forAll.wrong', { name: seat.name })}
+              variant="danger"
+              size="sm"
+              onClick={() => onJudgeSeat(seat.seat, false)}
+            />
+          </div>
+        ))}
+      </div>
+    </Tier>
+  );
+}
+
 /** Drives the open question through its stages, one host press at a time (D-30): arm the
  *  buzzers, judge whoever the race gave the floor to, then move on. Sits in the exact spot
  *  "Start the game" occupies before play begins — the host's one primary action, whatever
@@ -52,12 +96,14 @@ function GameFlowTier({
   room,
   onArmBuzzers,
   onJudge,
+  onJudgeSeat,
   onContinue,
   onGiveUp,
 }: {
   room: RoomView;
   onArmBuzzers: () => void;
   onJudge: (correct: boolean) => void;
+  onJudgeSeat: (seat: number, correct: boolean) => void;
   onContinue: () => void;
   onGiveUp: () => void;
 }) {
@@ -72,6 +118,16 @@ function GameFlowTier({
           {t('board.next')}
         </Button>
       </Tier>
+    );
+  }
+
+  if (open.kind === 'forAll' && open.allAnswer) {
+    return (
+      <ForAllJudgeTier
+        seats={room.seats}
+        pending={open.allAnswer.pending}
+        onJudgeSeat={onJudgeSeat}
+      />
     );
   }
 
@@ -135,6 +191,7 @@ function HostControls({
   onOpenPack,
   onArmBuzzers,
   onJudge,
+  onJudgeSeat,
   onContinue,
   onGiveUp,
 }: {
@@ -145,6 +202,7 @@ function HostControls({
   onOpenPack: () => void;
   onArmBuzzers: () => void;
   onJudge: (correct: boolean) => void;
+  onJudgeSeat: (seat: number, correct: boolean) => void;
   onContinue: () => void;
   onGiveUp: () => void;
 }) {
@@ -159,6 +217,7 @@ function HostControls({
           room={room}
           onArmBuzzers={onArmBuzzers}
           onJudge={onJudge}
+          onJudgeSeat={onJudgeSeat}
           onContinue={onContinue}
           onGiveUp={onGiveUp}
         />
@@ -249,6 +308,7 @@ export function RolePanel({
   onReady,
   onArmBuzzers,
   onJudge,
+  onJudgeSeat,
   onContinue,
   onGiveUp,
   children,
@@ -263,6 +323,7 @@ export function RolePanel({
   onReady: (ready: boolean) => void;
   onArmBuzzers: () => void;
   onJudge: (correct: boolean) => void;
+  onJudgeSeat: (seat: number, correct: boolean) => void;
   onContinue: () => void;
   onGiveUp: () => void;
   children: ReactNode;
@@ -278,6 +339,7 @@ export function RolePanel({
           onOpenPack={onOpenPack}
           onArmBuzzers={onArmBuzzers}
           onJudge={onJudge}
+          onJudgeSeat={onJudgeSeat}
           onContinue={onContinue}
           onGiveUp={onGiveUp}
         />

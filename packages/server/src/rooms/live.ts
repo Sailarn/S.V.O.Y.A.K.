@@ -10,6 +10,7 @@ import {
   gameEnded,
   giveUpQuestion,
   judgeAnswer,
+  judgeSeatAnswer,
   lockOutFalseStart,
   passBid,
   pickQuestion,
@@ -366,6 +367,37 @@ export async function handleJudge(socket: WebSocket, correct: boolean): Promise<
   const costsOnWrong = forcedPenalty || (room.rules.penalty && !noRisk);
   const delta = correct ? result.price : costsOnWrong ? -result.price : 0;
   if (delta !== 0) addScore(room, result.winnerSeat, delta);
+
+  remember(room);
+  broadcast(room);
+}
+
+/** The host's verdict on one seat of a `forAll` question — every seated player answered at
+ *  once, so this is called once per seat rather than once for the whole question. Reads the
+ *  pack the same way `handleJudge` does. */
+export async function handleJudgeSeat(
+  socket: WebSocket,
+  seat: number,
+  correct: boolean,
+): Promise<void> {
+  const presence = present.get(socket);
+  if (presence?.role !== 'host') return;
+
+  const room = roomById(presence.roomId);
+  if (!room?.game) return;
+
+  let pack: Pack;
+  try {
+    pack = await readPack(room.packId);
+  } catch {
+    return;
+  }
+
+  const result = judgeSeatAnswer(room.game, pack, seat);
+  if (!result) return;
+
+  const delta = correct ? result.price : room.rules.penalty ? -result.price : 0;
+  if (delta !== 0) addScore(room, seat, delta);
 
   remember(room);
   broadcast(room);

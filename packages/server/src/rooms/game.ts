@@ -113,6 +113,7 @@ export function pickQuestion(
           },
         }
       : {}),
+    ...(question.kind === 'forAll' ? { allAnswer: { pending: [...seatedSeats] } } : {}),
     shownAt: now,
     race: null,
     lockedOut: [],
@@ -215,15 +216,20 @@ export function passBid(
   return true;
 }
 
+/** Kinds that never race for an answerer at all — `secret` and `stake` hand the floor to
+ *  one seat directly, `forAll` gives it to everyone at once. `armBuzzers` refuses all
+ *  three; each has its own way in instead (`chooseAnswerer`, `placeBid`/`passBid`, or
+ *  simply being picked). */
+const NO_RACE_KINDS = new Set(['secret', 'stake', 'forAll']);
+
 /** Arms the buzzers for the open question — the host's explicit "go" (D-30: nothing
  *  advances until the host says so). Refuses when there is no open question, the buzzers
- *  are already armed, or the question is `secret` or `stake` — those kinds are answered by
- *  `chooseAnswerer` or the auction (`placeBid`/`passBid`), never a race. The first arm also
- *  starts `answerDeadline`, the one clock for the whole question; a later re-arm (after a
- *  wrong answer) leaves it exactly where it was — it is not extended just because the
- *  buzzers reopened. */
+ *  are already armed, or the question's own kind never races for an answerer at all
+ *  (`NO_RACE_KINDS`). The first arm also starts `answerDeadline`, the one clock for the
+ *  whole question; a later re-arm (after a wrong answer) leaves it exactly where it was —
+ *  it is not extended just because the buzzers reopened. */
 export function armBuzzers(game: GameRecord, answerSeconds: number, now = Date.now()): boolean {
-  if (!game.open || game.open.kind === 'secret' || game.open.kind === 'stake') return false;
+  if (!game.open || NO_RACE_KINDS.has(game.open.kind)) return false;
   if (game.open.race !== null) return false;
 
   game.open.answerDeadline ??= now + answerSeconds * 1000;
@@ -323,6 +329,34 @@ export function judgeAnswer(
   const price =
     open.kind === 'stake' && open.stake?.highBid != null ? open.stake.highBid : boardQuestion.price;
   return { winnerSeat, price };
+}
+
+/** The host's verdict on one seat of a `forAll` question — every seated player answered at
+ *  once (`chooseAnswerer(all)`), so there is no single floor to judge; the host works
+ *  through them one at a time instead, in whatever order they like. The question closes
+ *  and reveals itself the moment the last pending seat gets a verdict. Refuses for a seat
+ *  that has already been judged, or isn't part of this question at all. */
+export function judgeSeatAnswer(
+  game: GameRecord,
+  pack: Pack,
+  seat: number,
+): { price: number } | null {
+  const open = game.open;
+  if (!open?.allAnswer?.pending.includes(seat)) return null;
+
+  const boardQuestion =
+    game.rounds[game.roundIndex]?.themes[open.themeIndex]?.questions[open.questionIndex];
+  const question =
+    pack.rounds[game.roundIndex]?.themes[open.themeIndex]?.questions[open.questionIndex];
+  if (!boardQuestion || !question) return null;
+
+  open.allAnswer.pending = open.allAnswer.pending.filter((entry) => entry !== seat);
+  if (open.allAnswer.pending.length === 0) {
+    revealQuestion(game, question);
+    boardQuestion.played = true;
+  }
+
+  return { price: boardQuestion.price };
 }
 
 /** The host ends the question outright — nobody credited, whichever stage it was in

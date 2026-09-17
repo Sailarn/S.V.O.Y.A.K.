@@ -11,6 +11,7 @@ import {
   gameViewOf,
   giveUpQuestion,
   judgeAnswer,
+  judgeSeatAnswer,
   lockOutFalseStart,
   passBid,
   pickQuestion,
@@ -145,6 +146,22 @@ describe('pickQuestion', () => {
     expect(game.open).not.toHaveProperty('stake');
   });
 
+  it('opens a forAll question with every seated seat pending', () => {
+    const game = startGameRecord(pack, [1, 2, 3]);
+
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 4 }, [1, 2, 3]);
+
+    expect(game.open?.allAnswer).toEqual({ pending: [1, 2, 3] });
+  });
+
+  it('leaves allAnswer out entirely for a question that is not forAll', () => {
+    const game = startGameRecord(pack, [2]);
+
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [2]);
+
+    expect(game.open).not.toHaveProperty('allAnswer');
+  });
+
   it('refuses a cell that is already played', () => {
     const game = startGameRecord(pack, [2]);
     const question = game.rounds[0]?.themes[0]?.questions[0];
@@ -189,6 +206,14 @@ describe('armBuzzers', () => {
   it('refuses for a secret question — chooseAnswerer is the only way in', () => {
     const game = startGameRecord(pack, [1, 2]);
     pickQuestion(game, pack, { themeIndex: 0, questionIndex: 2 }, [1, 2]);
+
+    expect(armBuzzers(game, ANSWER_SECONDS)).toBe(false);
+    expect(game.open?.race).toBeNull();
+  });
+
+  it('refuses for a forAll question — everyone already has the floor', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 4 }, [1, 2]);
 
     expect(armBuzzers(game, ANSWER_SECONDS)).toBe(false);
     expect(game.open?.race).toBeNull();
@@ -603,6 +628,64 @@ describe('judgeAnswer', () => {
     const result = judgeAnswer(game, pack, [1, 2], true);
 
     expect(result).toEqual({ winnerSeat: 2, price: 300 });
+  });
+});
+
+describe('judgeSeatAnswer', () => {
+  // Cinema's fifth cell (price 500) is the sample pack's forAll question.
+  function forAllGame(seats: number[]) {
+    const game = startGameRecord(pack, seats);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 4 }, seats);
+    return game;
+  }
+
+  it('judges one seat, removing it from pending without revealing yet', () => {
+    const game = forAllGame([1, 2, 3]);
+
+    const result = judgeSeatAnswer(game, pack, 2);
+
+    expect(result).toEqual({ price: 500 });
+    expect(game.open?.allAnswer?.pending).toEqual([1, 3]);
+    expect(game.open?.reveal).toBeNull();
+    expect(game.rounds[0]?.themes[0]?.questions[4]?.played).toBe(false);
+  });
+
+  it('reveals the answer and spends the cell once the last pending seat is judged', () => {
+    const game = forAllGame([1, 2]);
+    judgeSeatAnswer(game, pack, 1);
+
+    const result = judgeSeatAnswer(game, pack, 2);
+
+    expect(result).toEqual({ price: 500 });
+    expect(game.open?.allAnswer?.pending).toEqual([]);
+    expect(game.open?.reveal).not.toBeNull();
+    expect(game.rounds[0]?.themes[0]?.questions[4]?.played).toBe(true);
+  });
+
+  it('refuses a seat that has already been judged', () => {
+    const game = forAllGame([1, 2]);
+    judgeSeatAnswer(game, pack, 1);
+
+    expect(judgeSeatAnswer(game, pack, 1)).toBeNull();
+  });
+
+  it('refuses a seat that was never part of this question', () => {
+    const game = forAllGame([1, 2]);
+
+    expect(judgeSeatAnswer(game, pack, 3)).toBeNull();
+  });
+
+  it('refuses for a question that is not forAll', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+
+    expect(judgeSeatAnswer(game, pack, 1)).toBeNull();
+  });
+
+  it('refuses when there is no open question', () => {
+    const game = startGameRecord(pack, [1, 2]);
+
+    expect(judgeSeatAnswer(game, pack, 1)).toBeNull();
   });
 });
 

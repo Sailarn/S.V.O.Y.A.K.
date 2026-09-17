@@ -186,6 +186,9 @@ interface RoomState {
   buzz: () => void;
   /** The host's verdict on whoever the race gave the floor to. */
   judge: (correct: boolean) => void;
+  /** The host's verdict on one seat of a `forAll` question — every seated player answered
+   *  at once, so there is no single floor to judge, one seat at a time instead. */
+  judgeSeat: (seat: number, correct: boolean) => void;
   /** Moves on from a decided question, revealed answer and all, back to the board. */
   continueGame: () => void;
   /** The host ends the question outright, crediting nobody — the clock ran out, everyone
@@ -303,6 +306,10 @@ export const useRoom = create<RoomState>((set, get) => ({
 
   judge: (correct) => {
     if (get().role === 'host') connection.send({ t: 'judge', correct });
+  },
+
+  judgeSeat: (seat, correct) => {
+    if (get().role === 'host') connection.send({ t: 'judge_seat', seat, correct });
   },
 
   continueGame: () => {

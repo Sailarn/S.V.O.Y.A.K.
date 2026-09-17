@@ -106,6 +106,14 @@ function PromptItem({
   }
 }
 
+/** Kinds where a buzzer race decides who gets the floor — `secret`, `stake` and `forAll`
+ *  all reach it some other way (a hand-over, an auction, or simply everyone at once), so
+ *  nobody there ever had a race to lose and no seat but a `secret`/`stake` winner sees a
+ *  buzzer of its own at all. */
+function racesForAnAnswerer(kind: OpenQuestion['kind']): boolean {
+  return kind !== 'secret' && kind !== 'stake' && kind !== 'forAll';
+}
+
 /** What a seated player's own buzzer shows, from the pieces the server already sends. A
  *  false start (pressed before the buzzers opened) and a wrong answer (pressed, answered,
  *  judged) both shut a seat out of the rest of this question, but they are not the same
@@ -222,7 +230,9 @@ export function QuestionStage({
   /** `secret` and `stake` both reach this stage already answered — a hand-over
    *  (`SecretHandoff`) or an auction (`StakeAuction`) put someone in the winner's spot
    *  before the table ever saw the question — so nobody here ever had a race to lose, and
-   *  the buzzer says nothing to anyone but the seat that was chosen or won the bidding. */
+   *  the buzzer says nothing to anyone but the seat that was chosen or won the bidding.
+   *  `forAll` never has a buzzer at all: everyone already has the floor, judged one seat
+   *  at a time from the side panel instead (`RolePanel`). */
   kind: OpenQuestion['kind'];
   prompt: OpenQuestion['prompt'];
   /** The pack's own lettered choices, when it offers them instead of leaving the answer
@@ -286,8 +296,7 @@ export function QuestionStage({
         ) : null}
       </div>
       <RevealedAnswer packId={packId} reveal={reveal} />
-      {mySeat !== null &&
-      ((kind !== 'secret' && kind !== 'stake') || race?.winnerSeat === mySeat) ? (
+      {mySeat !== null && (racesForAnAnswerer(kind) || race?.winnerSeat === mySeat) ? (
         <BuzzButton
           state={buzzStateFor(race, lockedOut, falseStarts, reveal, mySeat)}
           onPress={onBuzz}

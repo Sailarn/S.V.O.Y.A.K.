@@ -147,6 +147,14 @@ export interface StakeState {
   step: number;
 }
 
+/** A `forAll` question's simultaneous answer (`docs/12-question-engine.md`): every seated
+ *  player answers at once, out loud, and the host works through them one at a time —
+ *  `chooseAnswerer(all)`, no race, no turn order. */
+export interface AllAnswerState {
+  /** Seats not yet judged. The question closes and reveals itself the moment this empties. */
+  pending: number[];
+}
+
 /** The cell a pick just opened, by its place on the current round's board, and what the
  *  whole table sees while it runs — `Question.prompt`, in pack order (the `showContent`
  *  step, `docs/12-question-engine.md`). Never the answer up front: that is `reveal`,
@@ -191,6 +199,9 @@ export interface OpenQuestion {
    *  `race` stays null the whole time; the auction's own winner is what sets it, the same
    *  spot a won buzzer race or a `secret` hand-over reaches. */
   stake?: StakeState;
+  /** Present for a `forAll` question for as long as any seat is still unjudged — `race`
+   *  stays null the whole time; there is no floor to give, everyone already has it. */
+  allAnswer?: AllAnswerState;
   /** Set once the question is decided: a right answer, every seated player having tried,
    *  or the host giving up on it outright. Still `open` after this — the board only comes
    *  back once the host moves on (a later step, D-30: nothing advances by itself). */
@@ -323,6 +334,15 @@ export const JudgeAnswer = z.object({
   correct: z.boolean(),
 });
 
+/** The host's verdict on one seat of a `forAll` question — every seated player answered at
+ *  once, so there is no single floor to judge, one seat at a time instead. The question
+ *  closes and reveals itself once every seat has one. */
+export const JudgeSeat = z.object({
+  t: z.literal('judge_seat'),
+  seat: z.number().int(),
+  correct: z.boolean(),
+});
+
 /** The host moves on from a decided question, revealed answer and all, back to the board.
  *  Nothing does this by itself (D-30) — refused while the question is still live. */
 export const ContinueGame = z.object({ t: z.literal('continue') });
@@ -370,6 +390,7 @@ export type PassBid = z.infer<typeof PassBid>;
 export type ArmBuzzers = z.infer<typeof ArmBuzzers>;
 export type Buzz = z.infer<typeof Buzz>;
 export type JudgeAnswer = z.infer<typeof JudgeAnswer>;
+export type JudgeSeat = z.infer<typeof JudgeSeat>;
 export type ContinueGame = z.infer<typeof ContinueGame>;
 export type GiveUp = z.infer<typeof GiveUp>;
 export type JoinRoom = z.infer<typeof JoinRoom>;

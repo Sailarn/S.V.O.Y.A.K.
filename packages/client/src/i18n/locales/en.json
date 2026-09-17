@@ -219,6 +219,11 @@
       "bid": "Bid {{amount}}",
       "allIn": "All in ({{amount}})",
       "pass": "Pass"
+    },
+    "forAll": {
+      "judging": "Everyone answered — judge each one",
+      "correct": "{{name}} was correct",
+      "wrong": "{{name}} was wrong"
     }
   },
   "end": {

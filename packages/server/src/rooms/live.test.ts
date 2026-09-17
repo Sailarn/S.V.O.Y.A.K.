@@ -137,10 +137,10 @@ async function racedWonByOther(overrides: Partial<CreateRoom> = {}) {
  *  particular kind reaches an answerer — a buzzer race for most kinds, a straight hand-off
  *  for `secret` (to seat 2, since seat 1 — this helper's own answerer — can never be the
  *  one it is handed to, so it answers instead and stays the picker), an auction for `stake`
- *  (seat 1 bids the opening minimum, seat 2 immediately passes). Used to walk a whole round
- *  (or the game) cell by cell in the tests below. Picks through the host rather than
- *  whichever seat currently holds `pickerSeat`, since a `secret` cell earlier in the same
- *  walk can hand that seat to someone else. */
+ *  (seat 1 bids the opening minimum, seat 2 immediately passes), both seats judged correct
+ *  at once for `forAll`. Used to walk a whole round (or the game) cell by cell in the tests
+ *  below. Picks through the host rather than whichever seat currently holds `pickerSeat`,
+ *  since a `secret` cell earlier in the same walk can hand that seat to someone else. */
 async function playCellCorrectly(
   players: {
     host: Awaited<ReturnType<typeof connect>>;
@@ -159,12 +159,34 @@ async function playCellCorrectly(
     message.room.game?.roundIndex === roundIndex &&
     message.room.game?.open?.themeIndex === cell.themeIndex &&
     message.room.game?.open?.questionIndex === cell.questionIndex;
+  const closed = () =>
+    picker.next(
+      'room',
+      (message) =>
+        message.room.game?.open === null &&
+        message.room.game.rounds[roundIndex]?.themes[cell.themeIndex]?.questions[cell.questionIndex]
+          ?.played === true,
+    );
 
   host.socket.send(JSON.stringify({ t: 'pick', ...cell }));
   const opened = await picker.next('room', isThisCell);
   const kind = opened.room.game?.open?.kind;
-  const answerer = kind === 'secret' ? 2 : 1;
 
+  // Every seated player answers at once — no race, no single winner to judge, and the
+  // question reveals itself once both have a verdict.
+  if (kind === 'forAll') {
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, correct: true }));
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 2, correct: true }));
+    await picker.next(
+      'room',
+      (message) => isThisCell(message) && message.room.game?.open?.reveal != null,
+    );
+    host.socket.send(JSON.stringify({ t: 'continue' }));
+    await closed();
+    return;
+  }
+
+  const answerer = kind === 'secret' ? 2 : 1;
   if (kind === 'secret') {
     host.socket.send(JSON.stringify({ t: 'choose_answerer', seat: 2 }));
   } else if (kind === 'stake') {
@@ -198,13 +220,7 @@ async function playCellCorrectly(
   );
 
   host.socket.send(JSON.stringify({ t: 'continue' }));
-  await picker.next(
-    'room',
-    (message) =>
-      message.room.game?.open === null &&
-      message.room.game.rounds[roundIndex]?.themes[cell.themeIndex]?.questions[cell.questionIndex]
-        ?.played === true,
-  );
+  await closed();
 }
 
 beforeAll(async () => {
@@ -863,6 +879,66 @@ describe('a stake question', () => {
 
     const view = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
     expect(view.room.game?.open?.stake?.highBid).toBeNull();
+    host.close();
+    picker.close();
+    other.close();
+  });
+});
+
+describe('a forAll question', () => {
+  it('does not reveal until every seated player has a verdict', async () => {
+    const { host, picker, other } = await playingRoom();
+    // Cinema's fifth cell (price 500) is the sample pack's forAll question.
+    picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 4 }));
+    await picker.next('room', (message) => message.room.game?.open?.kind === 'forAll');
+
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, correct: true }));
+    const view = await picker.next(
+      'room',
+      (message) => (message.room.game?.open?.allAnswer?.pending.length ?? 2) < 2,
+    );
+
+    expect(view.room.game?.open?.allAnswer?.pending).toEqual([2]);
+    expect(view.room.game?.open?.reveal).toBeNull();
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('reveals and scores each seat once every seated player has a verdict', async () => {
+    const { host, picker, other } = await playingRoom();
+    picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 4 }));
+    await picker.next('room', (message) => message.room.game?.open?.kind === 'forAll');
+
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, correct: true }));
+    await picker.next(
+      'room',
+      (message) => (message.room.game?.open?.allAnswer?.pending.length ?? 2) < 2,
+    );
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 2, correct: false }));
+    const view = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
+
+    expect(view.room.seats.find((seat) => seat.seat === 1)?.score).toBe(500);
+    expect(view.room.seats.find((seat) => seat.seat === 2)?.score).toBe(-500);
+    expect(view.room.game?.rounds[0]?.themes[0]?.questions[4]?.played).toBe(true);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('only the host may judge a seat', async () => {
+    const { host, picker, other } = await playingRoom();
+    picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 4 }));
+    await picker.next('room', (message) => message.room.game?.open?.kind === 'forAll');
+
+    other.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, correct: true }));
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    host.socket.send(JSON.stringify({ t: 'give_up' }));
+
+    // If the unauthorized verdict had taken effect, seat 1 would already be out of
+    // `pending`, but give_up reveals regardless — check the score stayed at zero instead.
+    const view = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
+    expect(view.room.seats.find((seat) => seat.seat === 1)?.score).toBe(0);
     host.close();
     picker.close();
     other.close();

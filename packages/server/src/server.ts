@@ -14,6 +14,7 @@ import {
   handleGiveUp,
   handleJoin,
   handleJudge,
+  handleJudgeSeat,
   handleKick,
   handleLeave,
   handlePassBid,
@@ -89,6 +90,7 @@ export function createSvoyakServer(): SvoyakServer {
       if (message.t === 'arm_buzzers') handleArmBuzzers(socket);
       if (message.t === 'buzz') handleBuzz(socket, message.at);
       if (message.t === 'judge') void handleJudge(socket, message.correct);
+      if (message.t === 'judge_seat') void handleJudgeSeat(socket, message.seat, message.correct);
       if (message.t === 'continue') handleContinue(socket);
       if (message.t === 'give_up') void handleGiveUp(socket);
     });
