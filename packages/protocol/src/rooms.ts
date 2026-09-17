@@ -1,3 +1,4 @@
+import type { ContentItem } from '@svoyak/siq';
 import { z } from 'zod';
 
 export const ROOMS_PATH = '/api/rooms';
@@ -110,12 +111,13 @@ export interface BoardRound {
   themes: BoardTheme[];
 }
 
-/** The cell a pick just opened, by its place on the current round's board. Content itself
- *  — text, media, the answer — is a later engine step (`docs/12-question-engine.md`); this
- *  only says which cell the table is looking at. */
+/** The cell a pick just opened, by its place on the current round's board, and what the
+ *  whole table sees while it runs — `Question.prompt`, in pack order (the `showContent`
+ *  step, `docs/12-question-engine.md`). Never the answer: that is `reveal`, a later step. */
 export interface OpenQuestion {
   themeIndex: number;
   questionIndex: number;
+  prompt: ContentItem[];
 }
 
 /** The game, as an actor on the server: the board and whose turn it is. Scores live on

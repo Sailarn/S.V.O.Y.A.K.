@@ -52,16 +52,25 @@ export function gameViewOf(game: GameRecord): GameView {
   };
 }
 
-/** Opens a cell for the whole table. Refuses a cell that does not exist, one already
- *  played, and picking a second cell while one is still open — who is allowed to ask is
- *  checked by the caller, this only knows the board's own shape. */
-export function pickQuestion(game: GameRecord, themeIndex: number, questionIndex: number): boolean {
+/** Opens a cell for the whole table, carrying the question's own prompt off the pack — the
+ *  board only ever held its price. Refuses a cell that does not exist, one already played,
+ *  and picking a second cell while one is still open. `pack` must be the same one the board
+ *  was built from; who is allowed to ask is checked by the caller. */
+export function pickQuestion(
+  game: GameRecord,
+  pack: Pack,
+  cell: { themeIndex: number; questionIndex: number },
+): boolean {
   if (game.open !== null) return false;
 
-  const round = game.rounds[game.roundIndex];
-  const question = round?.themes[themeIndex]?.questions[questionIndex];
-  if (!question || question.played) return false;
+  const boardQuestion =
+    game.rounds[game.roundIndex]?.themes[cell.themeIndex]?.questions[cell.questionIndex];
+  if (!boardQuestion || boardQuestion.played) return false;
 
-  game.open = { themeIndex, questionIndex };
+  const question =
+    pack.rounds[game.roundIndex]?.themes[cell.themeIndex]?.questions[cell.questionIndex];
+  if (!question) return false;
+
+  game.open = { ...cell, prompt: question.prompt };
   return true;
 }

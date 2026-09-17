@@ -62,11 +62,15 @@ describe('gameViewOf', () => {
 });
 
 describe('pickQuestion', () => {
-  it('opens an unplayed cell', () => {
+  it('opens an unplayed cell, carrying its prompt off the pack', () => {
     const game = startGameRecord(pack, [2]);
 
-    expect(pickQuestion(game, 0, 0)).toBe(true);
-    expect(game.open).toEqual({ themeIndex: 0, questionIndex: 0 });
+    expect(pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 })).toBe(true);
+    expect(game.open).toEqual({
+      themeIndex: 0,
+      questionIndex: 0,
+      prompt: pack.rounds[0]?.themes[0]?.questions[0]?.prompt,
+    });
   });
 
   it('refuses a cell that is already played', () => {
@@ -74,22 +78,22 @@ describe('pickQuestion', () => {
     const question = game.rounds[0]?.themes[0]?.questions[0];
     if (question) question.played = true;
 
-    expect(pickQuestion(game, 0, 0)).toBe(false);
+    expect(pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 })).toBe(false);
     expect(game.open).toBeNull();
   });
 
   it('refuses a cell that does not exist', () => {
     const game = startGameRecord(pack, [2]);
 
-    expect(pickQuestion(game, 99, 0)).toBe(false);
+    expect(pickQuestion(game, pack, { themeIndex: 99, questionIndex: 0 })).toBe(false);
     expect(game.open).toBeNull();
   });
 
   it('refuses a second pick while one is already open', () => {
     const game = startGameRecord(pack, [2]);
-    pickQuestion(game, 0, 0);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
 
-    expect(pickQuestion(game, 0, 1)).toBe(false);
-    expect(game.open).toEqual({ themeIndex: 0, questionIndex: 0 });
+    expect(pickQuestion(game, pack, { themeIndex: 0, questionIndex: 1 })).toBe(false);
+    expect(game.open).toMatchObject({ themeIndex: 0, questionIndex: 0 });
   });
 });

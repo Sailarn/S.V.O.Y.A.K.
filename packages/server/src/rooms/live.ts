@@ -157,8 +157,13 @@ export async function handleStart(socket: WebSocket): Promise<void> {
 
 /** The picker chooses a cell, or the host chooses one for them — the same as SIGame's own
  *  board, where either hand may touch it. Anyone else's pick is silently ignored, and so is
- *  one aimed at a cell that is already played or already open. */
-export function handlePick(socket: WebSocket, themeIndex: number, questionIndex: number): void {
+ *  one aimed at a cell that is already played or already open. Reads the pack for the
+ *  question's own prompt, the same way `handleStart` reads it for the board. */
+export async function handlePick(
+  socket: WebSocket,
+  themeIndex: number,
+  questionIndex: number,
+): Promise<void> {
   const presence = present.get(socket);
   if (!presence) return;
 
@@ -169,7 +174,14 @@ export function handlePick(socket: WebSocket, themeIndex: number, questionIndex:
   const isPicker = member !== undefined && member.seat === room.game.pickerSeat;
   if (presence.role !== 'host' && !isPicker) return;
 
-  if (!pickQuestion(room.game, themeIndex, questionIndex)) return;
+  let pack: Pack;
+  try {
+    pack = await readPack(room.packId);
+  } catch {
+    return;
+  }
+
+  if (!pickQuestion(room.game, pack, { themeIndex, questionIndex })) return;
 
   remember(room);
   broadcast(room);

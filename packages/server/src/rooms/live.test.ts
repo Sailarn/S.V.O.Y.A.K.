@@ -485,7 +485,7 @@ describe('picking a question', () => {
     return { room, host, picker, other };
   }
 
-  it('opens the cell the picker chooses, for the whole table', async () => {
+  it('opens the cell the picker chooses, for the whole table, prompt and all', async () => {
     const { host, picker, other } = await playingRoom();
 
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 1 }));
@@ -494,7 +494,26 @@ describe('picking a question', () => {
       (message) => message.room.game != null && message.room.game.open !== null,
     );
 
-    expect(view.room.game?.open).toEqual({ themeIndex: 0, questionIndex: 1 });
+    expect(view.room.game?.open).toEqual({
+      themeIndex: 0,
+      questionIndex: 1,
+      prompt: [
+        {
+          kind: 'image',
+          value: 'i (1).jpg',
+          source: 'pack',
+          placement: 'screen',
+          waitForFinish: true,
+        },
+        {
+          kind: 'audio',
+          value: 'theme.mp3',
+          source: 'pack',
+          placement: 'background',
+          waitForFinish: false,
+        },
+      ],
+    });
     host.close();
     picker.close();
     other.close();
@@ -509,7 +528,7 @@ describe('picking a question', () => {
       (message) => message.room.game != null && message.room.game.open !== null,
     );
 
-    expect(view.room.game?.open).toEqual({ themeIndex: 0, questionIndex: 2 });
+    expect(view.room.game?.open).toMatchObject({ themeIndex: 0, questionIndex: 2 });
     host.close();
     picker.close();
     other.close();
@@ -527,7 +546,7 @@ describe('picking a question', () => {
       (message) => message.room.game != null && message.room.game.open !== null,
     );
 
-    expect(view.room.game?.open).toEqual({ themeIndex: 0, questionIndex: 1 });
+    expect(view.room.game?.open).toMatchObject({ themeIndex: 0, questionIndex: 1 });
     host.close();
     picker.close();
     other.close();
@@ -548,7 +567,7 @@ describe('picking a question', () => {
       'room',
       (message) => message.room.game != null && message.room.game.open !== null,
     );
-    expect(view.room.game?.open).toEqual({ themeIndex: 0, questionIndex: 0 });
+    expect(view.room.game?.open).toMatchObject({ themeIndex: 0, questionIndex: 0 });
     host.close();
     picker.close();
     other.close();

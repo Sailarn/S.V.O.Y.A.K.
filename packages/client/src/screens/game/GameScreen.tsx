@@ -11,6 +11,7 @@ import { BoardStage } from '@/screens/game/BoardStage';
 import { ChatPanel } from '@/screens/game/ChatPanel';
 import { LobbyStage } from '@/screens/game/LobbyStage';
 import { PlayersStrip } from '@/screens/game/PlayersStrip';
+import { QuestionStage } from '@/screens/game/QuestionStage';
 import { RolePanel } from '@/screens/game/RolePanel';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
 import { useRoom } from '@/state/room';
@@ -52,6 +53,13 @@ export function GameScreen({
     ? t('lobby.round', { current: room.game.roundIndex + 1, total: room.game.rounds.length })
     : t('lobby.waiting');
   const stateTone = room.game ? 'neutral' : 'warn';
+  // The board and the open question are one box, swapping in place: the cell picked names
+  // its own theme and price, which the board already knows and never repeats to the client.
+  const open = room.game?.open;
+  const openTheme = open
+    ? room.game?.rounds[room.game.roundIndex]?.themes[open.themeIndex]
+    : undefined;
+  const openQuestion = open ? openTheme?.questions[open.questionIndex] : undefined;
 
   useEffect(() => {
     document.title = `${room.name} · S.V.O.Y.A.K`;
@@ -86,7 +94,14 @@ export function GameScreen({
             in this column may paint over the panel underneath it. */}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden">
           <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-md border border-line-subtle bg-(image:--surface-table) p-3 phone:basis-45">
-            {room.game ? (
+            {room.game && open && openTheme && openQuestion ? (
+              <QuestionStage
+                packId={room.packId}
+                category={openTheme.name}
+                value={openQuestion.price}
+                prompt={open.prompt}
+              />
+            ) : room.game ? (
               <BoardStage
                 game={room.game}
                 mayPick={isHost || (mySeat !== null && mySeat === room.game.pickerSeat)}
