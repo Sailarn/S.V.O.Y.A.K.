@@ -584,6 +584,7 @@ describe('picking a question', () => {
     expect(view.room.game?.open).toEqual({
       themeIndex: 0,
       questionIndex: 1,
+      kind: 'simple',
       prompt: [
         {
           kind: 'image',
@@ -888,6 +889,45 @@ describe("the host's verdict", () => {
 
     expect(view.room.game?.open?.lockedOut.slice().sort()).toEqual([1, 2]);
     expect(view.room.game?.rounds[0]?.themes[0]?.questions[0]?.played).toBe(true);
+    host.close();
+    picker.close();
+    other.close();
+  });
+});
+
+describe('a noRisk question', () => {
+  it('never costs anything on a wrong verdict, even with the room penalty on', async () => {
+    const { host, picker, other } = await playingRoom();
+    // Cinema's fourth cell (price 400) is the sample pack's noRisk question.
+    picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 3 }));
+    await picker.next(
+      'room',
+      (message) =>
+        message.room.game?.open?.kind === 'noRisk' && message.room.game.open.race === null,
+    );
+
+    host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
+    const armed = await picker.next(
+      'room',
+      (message) =>
+        message.room.game?.open?.kind === 'noRisk' && message.room.game.open.race !== null,
+    );
+    const openedAt = armed.room.game?.open?.race?.openedAt ?? 0;
+
+    picker.socket.send(JSON.stringify({ t: 'buzz', at: openedAt }));
+    await picker.next(
+      'room',
+      (message) =>
+        message.room.game?.open?.kind === 'noRisk' && message.room.game.open.race?.winnerSeat === 1,
+    );
+
+    host.socket.send(JSON.stringify({ t: 'judge', correct: false }));
+    const view = await picker.next(
+      'room',
+      (message) => (message.room.game?.open?.lockedOut.length ?? 0) > 0,
+    );
+
+    expect(view.room.seats.find((seat) => seat.seat === 1)?.score).toBe(0);
     host.close();
     picker.close();
     other.close();

@@ -80,6 +80,10 @@ function GameFlowTier({
       room.game?.rounds[room.game.roundIndex]?.themes[open.themeIndex]?.questions[
         open.questionIndex
       ]?.price ?? 0;
+    // noRisk never costs anything, whatever the room's own penalty rule says
+    // (docs/12-question-engine.md) — the button says so up front rather than surprising
+    // whoever presses reject.
+    const costsNothing = !room.rules.penalty || open.kind === 'noRisk';
     return (
       <Tier>
         <div className="flex gap-2">
@@ -87,7 +91,7 @@ function GameFlowTier({
             {t('board.judge.accept', { value: `+${price}` })}
           </Button>
           <Button variant="reject" size="lg" block onClick={() => onJudge(false)}>
-            {t('board.judge.reject', { value: room.rules.penalty ? `−${price}` : '0' })}
+            {t('board.judge.reject', { value: costsNothing ? '0' : `−${price}` })}
           </Button>
         </div>
         <Button variant="ghost" size="sm" block onClick={onGiveUp}>

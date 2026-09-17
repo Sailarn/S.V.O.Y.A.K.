@@ -74,6 +74,7 @@ export function pickQuestion(
 
   game.open = {
     ...cell,
+    kind: question.kind,
     prompt: question.prompt,
     ...(question.options ? { options: question.options } : {}),
     shownAt: now,

@@ -1,4 +1,4 @@
-import type { AnswerOption, ContentItem } from '@svoyak/siq';
+import type { AnswerOption, ContentItem, QuestionKind } from '@svoyak/siq';
 import { z } from 'zod';
 
 export const ROOMS_PATH = '/api/rooms';
@@ -135,6 +135,11 @@ export interface RevealedAnswer {
 export interface OpenQuestion {
   themeIndex: number;
   questionIndex: number;
+  /** The pack's own type for this cell — most are `simple`, but the client needs to tell
+   *  them apart to show each one's own rules (`noRisk`'s reject button never costs
+   *  anything, whatever the room's own penalty rule says; more of this arrives type by
+   *  type, stage 2). */
+  kind: QuestionKind;
   prompt: ContentItem[];
   /** Present when the pack offers a lettered choice instead of a spoken answer — shown
    *  alongside the prompt from the moment the question opens, the same `showContent` step

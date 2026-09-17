@@ -83,6 +83,7 @@ describe('pickQuestion', () => {
     expect(game.open).toEqual({
       themeIndex: 0,
       questionIndex: 0,
+      kind: 'simple',
       prompt: pack.rounds[0]?.themes[0]?.questions[0]?.prompt,
       shownAt: 1_000,
       race: null,
@@ -91,6 +92,14 @@ describe('pickQuestion', () => {
       answerDeadline: null,
       reveal: null,
     });
+  });
+
+  it('carries the pack own kind through, whatever it is', () => {
+    const game = startGameRecord(pack, [2]);
+
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 3 });
+
+    expect(game.open?.kind).toBe('noRisk');
   });
 
   it('carries the pack lettered options through, when it offers them', () => {

@@ -288,10 +288,14 @@ export async function handleJudge(socket: WebSocket, correct: boolean): Promise<
     return;
   }
 
+  // A noRisk question never costs anything, whatever the room's own penalty rule says
+  // (docs/12-question-engine.md: the one place a step's behaviour branches on the
+  // question's kind rather than the kind picking a different step).
+  const noRisk = room.game.open?.kind === 'noRisk';
   const result = judgeAnswer(room.game, pack, [...takenSeats(room)], correct);
   if (!result) return;
 
-  const delta = correct ? result.price : room.rules.penalty ? -result.price : 0;
+  const delta = correct ? result.price : room.rules.penalty && !noRisk ? -result.price : 0;
   if (delta !== 0) addScore(room, result.winnerSeat, delta);
 
   remember(room);
