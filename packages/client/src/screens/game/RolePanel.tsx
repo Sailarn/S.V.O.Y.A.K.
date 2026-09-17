@@ -41,17 +41,25 @@ function StartTier({
  *  buzzers, judge whoever the race gave the floor to, then move on. Sits in the exact spot
  *  "Start the game" occupies before play begins — the host's one primary action, whatever
  *  it currently is. Nothing here while the board itself is showing: picking a cell happens
- *  by touching the board, not a button in this panel. */
+ *  by touching the board, not a button in this panel.
+ *
+ *  "Далі" is the one label that means "move this question along" everywhere it appears —
+ *  arm the buzzers, give up on a question nobody has answered yet, or move on once it is
+ *  revealed. Judging is the one moment with an actual choice, so it keeps its own pair of
+ *  buttons; giving up stays reachable underneath them instead of replacing them, for the
+ *  clock running out or the host simply choosing not to wait any longer. */
 function GameFlowTier({
   room,
   onArmBuzzers,
   onJudge,
   onContinue,
+  onGiveUp,
 }: {
   room: RoomView;
   onArmBuzzers: () => void;
   onJudge: (correct: boolean) => void;
   onContinue: () => void;
+  onGiveUp: () => void;
 }) {
   const { t } = useTranslation();
   const open = room.game?.open;
@@ -82,6 +90,9 @@ function GameFlowTier({
             {t('board.judge.reject', { value: room.rules.penalty ? `−${price}` : '0' })}
           </Button>
         </div>
+        <Button variant="ghost" size="sm" block onClick={onGiveUp}>
+          {t('board.next')}
+        </Button>
       </Tier>
     );
   }
@@ -96,7 +107,14 @@ function GameFlowTier({
     );
   }
 
-  return null;
+  // Armed, waiting for a buzz: nothing to judge yet, but the host can still stop waiting.
+  return (
+    <Tier>
+      <Button variant="ghost" size="sm" block onClick={onGiveUp}>
+        {t('board.next')}
+      </Button>
+    </Tier>
+  );
 }
 
 /** What the host can do: start the game (or, once it has, drive the open question forward),
@@ -110,6 +128,7 @@ function HostControls({
   onArmBuzzers,
   onJudge,
   onContinue,
+  onGiveUp,
 }: {
   room: RoomView;
   ready: number;
@@ -119,6 +138,7 @@ function HostControls({
   onArmBuzzers: () => void;
   onJudge: (correct: boolean) => void;
   onContinue: () => void;
+  onGiveUp: () => void;
 }) {
   const { t } = useTranslation();
   const { copied, copy } = useCopy();
@@ -132,6 +152,7 @@ function HostControls({
           onArmBuzzers={onArmBuzzers}
           onJudge={onJudge}
           onContinue={onContinue}
+          onGiveUp={onGiveUp}
         />
       ) : (
         <StartTier room={room} ready={ready} onStart={onStart} />
@@ -221,6 +242,7 @@ export function RolePanel({
   onArmBuzzers,
   onJudge,
   onContinue,
+  onGiveUp,
   children,
 }: {
   room: RoomView;
@@ -234,6 +256,7 @@ export function RolePanel({
   onArmBuzzers: () => void;
   onJudge: (correct: boolean) => void;
   onContinue: () => void;
+  onGiveUp: () => void;
   children: ReactNode;
 }) {
   return (
@@ -248,6 +271,7 @@ export function RolePanel({
           onArmBuzzers={onArmBuzzers}
           onJudge={onJudge}
           onContinue={onContinue}
+          onGiveUp={onGiveUp}
         />
       ) : null}
       {role === 'player' && !room.game ? (

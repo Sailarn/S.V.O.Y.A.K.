@@ -4,6 +4,7 @@ import {
   ArmBuzzers,
   Buzz,
   ContinueGame,
+  GiveUp,
   Joined,
   JoinRefused,
   JoinRoom,
@@ -64,6 +65,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
   Buzz,
   JudgeAnswer,
   ContinueGame,
+  GiveUp,
 ]);
 export type ClientMessage = z.infer<typeof ClientMessage>;
 

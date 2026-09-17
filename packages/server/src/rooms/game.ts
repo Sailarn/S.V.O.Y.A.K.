@@ -1,5 +1,5 @@
 import type { BoardRound, GameView, OpenQuestion } from '@svoyak/protocol';
-import type { Pack } from '@svoyak/siq';
+import type { Pack, Question } from '@svoyak/siq';
 
 /** The game, held on the server as one actor per room. It is written into the room record
  *  and persisted the same way (`store.ts`), so it survives a restart exactly like the
@@ -60,6 +60,7 @@ export function pickQuestion(
   game: GameRecord,
   pack: Pack,
   cell: { themeIndex: number; questionIndex: number },
+  now = Date.now(),
 ): boolean {
   if (game.open !== null) return false;
 
@@ -74,9 +75,11 @@ export function pickQuestion(
   game.open = {
     ...cell,
     prompt: question.prompt,
+    shownAt: now,
     race: null,
     lockedOut: [],
     falseStarts: [],
+    answerDeadline: null,
     reveal: null,
   };
   return true;
@@ -84,11 +87,14 @@ export function pickQuestion(
 
 /** Arms the buzzers for the open question — the host's explicit "go" (D-30: nothing
  *  advances until the host says so). Refuses when there is no open question or the
- *  buzzers are already armed. */
-export function armBuzzers(game: GameRecord, now = Date.now()): boolean {
+ *  buzzers are already armed. The first arm also starts `answerDeadline`, the one clock
+ *  for the whole question; a later re-arm (after a wrong answer) leaves it exactly where
+ *  it was — it is not extended just because the buzzers reopened. */
+export function armBuzzers(game: GameRecord, answerSeconds: number, now = Date.now()): boolean {
   if (!game.open || game.open.race !== null) return false;
 
-  game.open.race = { openedAt: now, winnerSeat: null, judgeBy: null };
+  game.open.answerDeadline ??= now + answerSeconds * 1000;
+  game.open.race = { openedAt: now, winnerSeat: null };
   return true;
 }
 
@@ -115,14 +121,8 @@ export function clampBuzz(openedAt: number, claimedAt: number, receivedAt: numbe
 /** Picks the earliest of the collected buzzes once the collection window has closed,
  *  ignoring anyone locked out in the meantime. A race with no eligible buzz resets to
  *  unarmed rather than sitting decided-with-nobody — the host simply arms it again for
- *  whoever is left, the same control either way. A winner also starts the room's own
- *  answer clock (`judgeBy`) — informational only; the host still judges by hand. */
-export function resolveRace(
-  game: GameRecord,
-  buzzes: Map<number, number>,
-  answerSeconds: number,
-  now = Date.now(),
-): number | null {
+ *  whoever is left, the same control either way. */
+export function resolveRace(game: GameRecord, buzzes: Map<number, number>): number | null {
   if (!game.open?.race) return null;
 
   let winner: number | null = null;
@@ -135,24 +135,29 @@ export function resolveRace(
     }
   }
 
-  game.open.race =
-    winner === null
-      ? null
-      : { ...game.open.race, winnerSeat: winner, judgeBy: now + answerSeconds * 1000 };
+  game.open.race = winner === null ? null : { ...game.open.race, winnerSeat: winner };
   return winner;
 }
 
+function revealQuestion(game: GameRecord, question: Question): void {
+  const open = game.open;
+  if (!open) return;
+  open.reveal = { right: question.right, content: question.answerContent };
+}
+
 /** The host's verdict on whoever the buzzer race gave the floor to. A right answer closes
- *  the question outright: the cell is spent and the answer revealed. A wrong one shuts
- *  that seat out of this question and reopens the buzzers for whoever is left — unless
- *  every seated player has now tried, in which case the question closes anyway, revealed,
- *  with nobody having answered it. Refuses when there is no winner waiting to be judged.
- *  Scoring the verdict is the caller's job: scores live on the room, not the game. */
+ *  the question outright: the cell is spent and the answer revealed. A wrong one shuts that
+ *  seat out of this question and reopens the buzzers for whoever is left — unless every
+ *  seated player has now tried, or the question's own answer clock has already run out, in
+ *  which case the question closes anyway, revealed, with nobody having answered it. Refuses
+ *  when there is no winner waiting to be judged. Scoring the verdict is the caller's job:
+ *  scores live on the room, not the game. */
 export function judgeAnswer(
   game: GameRecord,
   pack: Pack,
   seatedSeats: number[],
   correct: boolean,
+  now = Date.now(),
 ): { winnerSeat: number; price: number } | null {
   const open = game.open;
   if (!open?.race || open.race.winnerSeat === null) return null;
@@ -167,8 +172,9 @@ export function judgeAnswer(
   if (!correct) open.lockedOut.push(winnerSeat);
 
   const everyoneHasTried = seatedSeats.every((seat) => open.lockedOut.includes(seat));
-  if (correct || everyoneHasTried) {
-    open.reveal = { right: question.right, content: question.answerContent };
+  const timeIsUp = open.answerDeadline !== null && now >= open.answerDeadline;
+  if (correct || everyoneHasTried || timeIsUp) {
+    revealQuestion(game, question);
     boardQuestion.played = true;
     // Whoever answered correctly picks next; a question nobody took leaves the previous
     // picker's turn untouched.
@@ -178,6 +184,25 @@ export function judgeAnswer(
   }
 
   return { winnerSeat, price: boardQuestion.price };
+}
+
+/** The host ends the question outright — nobody credited, whichever stage it was in
+ *  (waiting for a buzz, or a winner not yet judged). The same reveal a normal close ends
+ *  with, just reached by the host's own choice instead of the clock or the last seat
+ *  running out. Refuses once the question is already decided, or if there is none open. */
+export function giveUpQuestion(game: GameRecord, pack: Pack): boolean {
+  const open = game.open;
+  if (!open || open.reveal) return false;
+
+  const boardQuestion =
+    game.rounds[game.roundIndex]?.themes[open.themeIndex]?.questions[open.questionIndex];
+  const question =
+    pack.rounds[game.roundIndex]?.themes[open.themeIndex]?.questions[open.questionIndex];
+  if (!boardQuestion || !question) return false;
+
+  revealQuestion(game, question);
+  boardQuestion.played = true;
+  return true;
 }
 
 function roundFinished(round: BoardRound | undefined): boolean {

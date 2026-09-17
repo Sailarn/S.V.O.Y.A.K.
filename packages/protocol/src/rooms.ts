@@ -113,14 +113,11 @@ export interface BoardRound {
 
 /** The buzzers for the open question, once the host arms them (D-30 — nothing advances
  *  until the host says so). `winnerSeat` is set once the ~250ms collection window closes
- *  (D-07, Q-06); null until then, and null forever if nobody buzzed in time. `judgeBy` is
- *  the room's own `answerSeconds` clock, set the same moment as `winnerSeat` — purely
- *  informational for now (D-30: the host still judges by hand whenever they actually do;
- *  nothing here judges a slow answer automatically). */
+ *  (D-07, Q-06); null until then, and null forever if nobody buzzed in time — arming again
+ *  after that starts a fresh `RaceState` with its own `openedAt`. */
 export interface RaceState {
   openedAt: number;
   winnerSeat: number | null;
-  judgeBy: number | null;
 }
 
 /** The right answer, shown to the whole table once the host judges (`reveal`,
@@ -139,6 +136,10 @@ export interface OpenQuestion {
   themeIndex: number;
   questionIndex: number;
   prompt: ContentItem[];
+  /** Server time the cell was picked — the one reference every viewer's own media element
+   *  seeks against, so a video or clip that autoplays lands at roughly the same point for
+   *  everyone regardless of whose connection loaded it fastest. */
+  shownAt: number;
   /** Null until the host arms the buzzers for this question. */
   race: RaceState | null;
   /** Seats shut out of this question — a false start, or a wrong answer already judged.
@@ -148,9 +149,18 @@ export interface OpenQuestion {
    *  answer — the two look and read differently to the seat itself: a rules violation
    *  against a plain wrong guess. */
   falseStarts: number[];
-  /** Set once the question is decided: a right answer, or every seated player having
-   *  tried. Still `open` after this — the board only comes back once the host moves on
-   *  (a later step, D-30: nothing advances by itself). */
+  /** The room's own `answerSeconds`, as a single deadline for the whole question — set once,
+   *  the moment the buzzers are first armed, and never moved after that. It covers both
+   *  waiting for a buzz and a winner being judged; a wrong answer that reopens the buzzers
+   *  does not restart it. Null until armed once. Informational only (D-30: the host still
+   *  judges by hand; nothing here happens automatically when it runs out) except for one
+   *  thing it does gate: a wrong verdict only reopens the buzzers for whoever is left while
+   *  this is still ahead of the clock — past it, the question closes instead, the same as
+   *  if everyone had already tried. */
+  answerDeadline: number | null;
+  /** Set once the question is decided: a right answer, every seated player having tried,
+   *  or the host giving up on it outright. Still `open` after this — the board only comes
+   *  back once the host moves on (a later step, D-30: nothing advances by itself). */
   reveal: RevealedAnswer | null;
 }
 
@@ -262,6 +272,11 @@ export const JudgeAnswer = z.object({
  *  Nothing does this by itself (D-30) — refused while the question is still live. */
 export const ContinueGame = z.object({ t: z.literal('continue') });
 
+/** The host ends the question outright — nobody answered it, whether because the clock ran
+ *  out, everyone who could try already has, or the host simply chooses to move on. Reveals
+ *  the answer without crediting anyone; refused once the question is already decided. */
+export const GiveUp = z.object({ t: z.literal('give_up') });
+
 /** The host sends somebody out of the room. Not a ban: they may come back. */
 export const KickSeat = z.object({
   t: z.literal('kick'),
@@ -298,6 +313,7 @@ export type ArmBuzzers = z.infer<typeof ArmBuzzers>;
 export type Buzz = z.infer<typeof Buzz>;
 export type JudgeAnswer = z.infer<typeof JudgeAnswer>;
 export type ContinueGame = z.infer<typeof ContinueGame>;
+export type GiveUp = z.infer<typeof GiveUp>;
 export type JoinRoom = z.infer<typeof JoinRoom>;
 export type Joined = z.infer<typeof Joined>;
 export type RoomChanged = z.infer<typeof RoomChanged>;

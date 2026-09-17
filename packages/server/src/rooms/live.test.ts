@@ -547,9 +547,11 @@ describe('picking a question', () => {
           waitForFinish: false,
         },
       ],
+      shownAt: expect.any(Number),
       race: null,
       lockedOut: [],
       falseStarts: [],
+      answerDeadline: null,
       reveal: null,
     });
     host.close();
@@ -918,6 +920,72 @@ describe('scores that move, and the next pick', () => {
     );
 
     expect(view.room.game?.open).not.toBeNull();
+    host.close();
+    picker.close();
+    other.close();
+  });
+});
+
+describe('giving up on a question', () => {
+  it('reveals the answer without a winner, while waiting for a buzz', async () => {
+    const { host, picker, other } = await openQuestion();
+
+    host.socket.send(JSON.stringify({ t: 'give_up' }));
+    const view = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
+
+    expect(view.room.game?.rounds[0]?.themes[0]?.questions[0]?.played).toBe(true);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('reveals the answer with a winner still waiting to be judged, crediting nobody', async () => {
+    const { host, picker, other } = await racedWonByOther();
+
+    host.socket.send(JSON.stringify({ t: 'give_up' }));
+    const view = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
+
+    expect(view.room.seats.find((seat) => seat.seat === 2)?.score).toBe(0);
+    expect(view.room.game?.pickerSeat).toBe(1);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('only the host may give up on a question', async () => {
+    const { host, picker, other } = await openQuestion();
+
+    other.socket.send(JSON.stringify({ t: 'give_up' }));
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
+
+    // If the unauthorized give-up had taken effect, the question would already be
+    // revealed, and arming its buzzers afterwards would find nothing to arm.
+    const view = await picker.next(
+      'room',
+      (message) => message.room.game?.open != null && message.room.game.open.race !== null,
+    );
+    expect(view.room.game?.open?.reveal).toBeNull();
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('refuses once the question is already decided', async () => {
+    const { host, picker, other } = await openQuestion();
+
+    host.socket.send(JSON.stringify({ t: 'give_up' }));
+    await picker.next('room', (message) => message.room.game?.open?.reveal != null);
+    host.socket.send(JSON.stringify({ t: 'give_up' }));
+    host.socket.send(JSON.stringify({ t: 'continue' }));
+
+    const view = await picker.next(
+      'room',
+      (message) =>
+        message.room.game?.open === null &&
+        message.room.game.rounds[0]?.themes[0]?.questions[0]?.played === true,
+    );
+    expect(view.room.game?.open).toBeNull();
     host.close();
     picker.close();
     other.close();

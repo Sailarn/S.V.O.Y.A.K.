@@ -9,6 +9,7 @@ import {
   handleChat,
   handleContinue,
   handleDisconnect,
+  handleGiveUp,
   handleJoin,
   handleJudge,
   handleKick,
@@ -83,6 +84,7 @@ export function createSvoyakServer(): SvoyakServer {
       if (message.t === 'buzz') handleBuzz(socket, message.at);
       if (message.t === 'judge') void handleJudge(socket, message.correct);
       if (message.t === 'continue') handleContinue(socket);
+      if (message.t === 'give_up') void handleGiveUp(socket);
     });
 
     socket.on('close', () => handleDisconnect(socket));

@@ -181,6 +181,9 @@ interface RoomState {
   judge: (correct: boolean) => void;
   /** Moves on from a decided question, revealed answer and all, back to the board. */
   continueGame: () => void;
+  /** The host ends the question outright, crediting nobody — the clock ran out, everyone
+   *  eligible has tried, or the host simply chooses to move on. */
+  giveUp: () => void;
 }
 
 /** The room a person is in right now. The server owns the truth; this is the projection
@@ -279,6 +282,10 @@ export const useRoom = create<RoomState>((set, get) => ({
 
   continueGame: () => {
     if (get().role === 'host') connection.send({ t: 'continue' });
+  },
+
+  giveUp: () => {
+    if (get().role === 'host') connection.send({ t: 'give_up' });
   },
 }));
 

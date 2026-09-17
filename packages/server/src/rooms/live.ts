@@ -6,6 +6,7 @@ import {
   armBuzzers,
   clampBuzz,
   closeQuestion,
+  giveUpQuestion,
   judgeAnswer,
   lockOutFalseStart,
   pickQuestion,
@@ -214,7 +215,7 @@ function closeRace(room: RoomRecord): void {
   pendingBuzzes.delete(room.roomId);
 
   if (!room.game) return;
-  resolveRace(room.game, buzzes, room.rules.answerSeconds);
+  resolveRace(room.game, buzzes);
   remember(room);
   broadcast(room);
 }
@@ -230,7 +231,7 @@ export function handleArmBuzzers(socket: WebSocket): void {
 
   const room = roomById(presence.roomId);
   if (!room || !room.game) return;
-  if (!armBuzzers(room.game)) return;
+  if (!armBuzzers(room.game, room.rules.answerSeconds)) return;
 
   pendingBuzzes.set(room.roomId, new Map());
   remember(room);
@@ -303,8 +304,31 @@ export function handleContinue(socket: WebSocket): void {
   if (presence?.role !== 'host') return;
 
   const room = roomById(presence.roomId);
-  if (!room || !room.game) return;
+  if (!room?.game) return;
   if (!closeQuestion(room.game)) return;
+
+  remember(room);
+  broadcast(room);
+}
+
+/** The host ends the question outright — the clock ran out, everyone eligible has tried,
+ *  or the host simply chooses to move on. Reads the pack for the right answer, the same
+ *  way `handleJudge` does. */
+export async function handleGiveUp(socket: WebSocket): Promise<void> {
+  const presence = present.get(socket);
+  if (presence?.role !== 'host') return;
+
+  const room = roomById(presence.roomId);
+  if (!room?.game) return;
+
+  let pack: Pack;
+  try {
+    pack = await readPack(room.packId);
+  } catch {
+    return;
+  }
+
+  if (!giveUpQuestion(room.game, pack)) return;
 
   remember(room);
   broadcast(room);

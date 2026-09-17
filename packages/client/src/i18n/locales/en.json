@@ -194,7 +194,8 @@
       "locked": "Wait for it",
       "armed": "Buzz in!",
       "pressed": "Buzzed",
-      "won": "You're first",
+      "thinking": "Answering…",
+      "won": "Correct!",
       "lost": "Too slow",
       "wrong": "Wrong answer",
       "penalty": "False start"

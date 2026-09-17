@@ -1,5 +1,5 @@
 import type { OpenQuestion } from '@svoyak/protocol';
-import { type CSSProperties, useState } from 'react';
+import { type CSSProperties, type SyntheticEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/core/Icon';
 import { cn } from '@/lib/cn';
@@ -25,11 +25,36 @@ function FailedMedia() {
   );
 }
 
-function PromptItem({ packId, item }: { packId: string; item: OpenQuestion['prompt'][number] }) {
+/** Seeks a freshly loaded clip to where it ought to be by now, so a viewer whose connection
+ *  loaded it a beat late still lands close to the same frame everyone else is watching,
+ *  rather than starting over from zero. `syncAt` is the one moment every viewer shares —
+ *  when the question itself opened — so this only ever runs once, right as playback would
+ *  otherwise begin at the start. */
+function syncToNow(element: HTMLMediaElement, syncAt: number): void {
+  const elapsed = (Date.now() - syncAt) / 1000;
+  if (elapsed > 0 && Number.isFinite(element.duration) && elapsed < element.duration) {
+    element.currentTime = elapsed;
+  }
+}
+
+function PromptItem({
+  packId,
+  item,
+  syncAt,
+}: {
+  packId: string;
+  item: OpenQuestion['prompt'][number];
+  /** When this question opened, for video/audio to catch up to — omitted for the revealed
+   *  answer's own media, which has no shared "everyone is watching this live" moment. */
+  syncAt?: number;
+}) {
   const [failed, setFailed] = useState(false);
   const entry = packEntryOf(item);
   const url = entry ? mediaUrl(packId, entry) : item.value;
   const onError = () => setFailed(true);
+  const onLoadedMetadata = (event: SyntheticEvent<HTMLMediaElement>) => {
+    if (syncAt !== undefined) syncToNow(event.currentTarget, syncAt);
+  };
 
   if (failed) return <FailedMedia />;
 
@@ -47,11 +72,29 @@ function PromptItem({ packId, item }: { packId: string; item: OpenQuestion['prom
     // point a <track> at yet. Both start themselves: the host or the picker choosing the
     // question is the user gesture that earns it, the same as pressing play by hand would.
     case 'audio':
-      // biome-ignore lint/a11y/useMediaCaption: see above.
-      return <audio controls autoPlay src={url} onError={onError} className="w-full max-w-sm" />;
+      return (
+        // biome-ignore lint/a11y/useMediaCaption: see above.
+        <audio
+          controls
+          autoPlay
+          src={url}
+          onError={onError}
+          onLoadedMetadata={onLoadedMetadata}
+          className="w-full max-w-sm"
+        />
+      );
     case 'video':
-      // biome-ignore lint/a11y/useMediaCaption: see above.
-      return <video controls autoPlay src={url} onError={onError} className={VIDEO_CLASS} />;
+      return (
+        // biome-ignore lint/a11y/useMediaCaption: see above.
+        <video
+          controls
+          autoPlay
+          src={url}
+          onError={onError}
+          onLoadedMetadata={onLoadedMetadata}
+          className={VIDEO_CLASS}
+        />
+      );
     // `html` is pack markup nobody's real pack uses yet; shown as plain text rather than
     // trusting a stranger's pack with `dangerouslySetInnerHTML` (D-43).
     default:
@@ -66,19 +109,21 @@ function PromptItem({ packId, item }: { packId: string; item: OpenQuestion['prom
 /** What a seated player's own buzzer shows, from the pieces the server already sends. A
  *  false start (pressed before the buzzers opened) and a wrong answer (pressed, answered,
  *  judged) both shut a seat out of the rest of this question, but they are not the same
- *  thing to the seat itself, so they read differently. Win/lose only exist once the race
- *  has a verdict, and everything before that is either waiting or live. */
+ *  thing to the seat itself, so they read differently. Winning the race and being judged
+ *  correct are not the same moment either — `thinking` covers the gap between them. */
 function buzzStateFor(
   race: OpenQuestion['race'],
   lockedOut: number[],
   falseStarts: number[],
+  reveal: OpenQuestion['reveal'],
   seat: number,
 ): BuzzState {
   if (falseStarts.includes(seat)) return 'penalty';
   if (lockedOut.includes(seat)) return 'wrong';
   if (!race) return 'locked';
   if (race.winnerSeat === null) return 'armed';
-  return race.winnerSeat === seat ? 'won' : 'lost';
+  if (race.winnerSeat !== seat) return 'lost';
+  return reveal ? 'won' : 'thinking';
 }
 
 /** The right answer, shown once the host's verdict has closed the question — everyone
@@ -115,9 +160,11 @@ export function QuestionStage({
   category,
   value,
   prompt,
+  shownAt,
   race,
   lockedOut,
   falseStarts,
+  answerDeadline,
   reveal,
   mySeat,
   answerSeconds,
@@ -127,24 +174,23 @@ export function QuestionStage({
   category: string;
   value: number;
   prompt: OpenQuestion['prompt'];
+  /** When this question opened — the one moment every viewer's own video or audio can
+   *  seek against, so the same clip lands at roughly the same place for everyone. */
+  shownAt: number;
   race: OpenQuestion['race'];
   lockedOut: number[];
   falseStarts: number[];
+  /** The one clock for the whole question — waiting for a buzz and a winner being judged
+   *  share it, rather than each getting its own fresh window. */
+  answerDeadline: OpenQuestion['answerDeadline'];
   reveal: OpenQuestion['reveal'];
   /** Null for the host and for watchers — neither ever sees a buzzer of their own. */
   mySeat: number | null;
-  /** The room's own answer clock. Two different countdowns share it: one for the buzzers
-   *  being open (`race.openedAt`), one for a winner about to be judged (`race.judgeBy`) —
-   *  never both at once, so one ring and one number carry either. Informational only, the
-   *  same as the design calls for until the host's own pause/add-time controls exist
-   *  (Stage 4). */
+  /** Only for sizing the ring's own 0–100%; the deadline itself already accounts for it. */
   answerSeconds: number;
   onBuzz: () => void;
 }) {
-  const buzzing = race !== null && race.winnerSeat === null;
-  const judging = race?.winnerSeat != null && !reveal;
-  const deadline = buzzing ? race.openedAt + answerSeconds * 1000 : judging ? race.judgeBy : null;
-  const countdown = useCountdown(deadline, answerSeconds * 1000);
+  const countdown = useCountdown(race && !reveal ? answerDeadline : null, answerSeconds * 1000);
   const urgent = countdown !== null && countdown.secondsLeft <= URGENT_SECONDS;
   const ringStyle = countdown
     ? ({
@@ -179,12 +225,15 @@ export function QuestionStage({
           // A question's prompt is a fixed list from the pack, not a list a player can
           // reorder — its own position in that list is a stable key.
           // biome-ignore lint/suspicious/noArrayIndexKey: see above.
-          <PromptItem key={index} packId={packId} item={item} />
+          <PromptItem key={index} packId={packId} item={item} syncAt={shownAt} />
         ))}
       </div>
       <RevealedAnswer packId={packId} reveal={reveal} />
       {mySeat !== null ? (
-        <BuzzButton state={buzzStateFor(race, lockedOut, falseStarts, mySeat)} onPress={onBuzz} />
+        <BuzzButton
+          state={buzzStateFor(race, lockedOut, falseStarts, reveal, mySeat)}
+          onPress={onBuzz}
+        />
       ) : null}
     </div>
   );
