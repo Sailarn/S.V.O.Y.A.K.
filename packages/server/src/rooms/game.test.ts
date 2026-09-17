@@ -324,4 +324,44 @@ describe('closeQuestion', () => {
 
     expect(closeQuestion(game)).toBe(false);
   });
+
+  it('stays on the same round while it still has unplayed cells', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
+    armBuzzers(game);
+    resolveRace(game, new Map([[1, 1_000]]));
+    judgeAnswer(game, pack, [1, 2], true);
+
+    closeQuestion(game);
+
+    expect(game.roundIndex).toBe(0);
+  });
+
+  it('advances to the next round once every question in this one is played', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
+    armBuzzers(game);
+    resolveRace(game, new Map([[1, 1_000]]));
+    judgeAnswer(game, pack, [1, 2], true);
+    for (const theme of game.rounds[0]?.themes ?? []) {
+      for (const question of theme.questions) question.played = true;
+    }
+
+    closeQuestion(game);
+
+    expect(game.roundIndex).toBe(1);
+  });
+
+  it('leaves the last round in place once its own board is empty too', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    game.roundIndex = game.rounds.length - 1;
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
+    armBuzzers(game);
+    resolveRace(game, new Map([[1, 1_000]]));
+    judgeAnswer(game, pack, [1, 2], true);
+
+    closeQuestion(game);
+
+    expect(game.roundIndex).toBe(game.rounds.length - 1);
+  });
 });

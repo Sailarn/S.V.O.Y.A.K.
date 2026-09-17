@@ -897,6 +897,71 @@ describe('scores that move, and the next pick', () => {
   });
 });
 
+describe('round end and the next round', () => {
+  it('moves to the next round once every question in this one is played', async () => {
+    const { host, picker, other } = await playingRoom();
+    // The sample pack's first round: five Cinema prices, then three Music ones.
+    const cells = [
+      { themeIndex: 0, questionIndex: 0 },
+      { themeIndex: 0, questionIndex: 1 },
+      { themeIndex: 0, questionIndex: 2 },
+      { themeIndex: 0, questionIndex: 3 },
+      { themeIndex: 0, questionIndex: 4 },
+      { themeIndex: 1, questionIndex: 0 },
+      { themeIndex: 1, questionIndex: 1 },
+      { themeIndex: 1, questionIndex: 2 },
+    ];
+
+    for (const cell of cells) {
+      const isThisCell = (open: { themeIndex: number; questionIndex: number } | null) =>
+        open?.themeIndex === cell.themeIndex && open?.questionIndex === cell.questionIndex;
+
+      picker.socket.send(JSON.stringify({ t: 'pick', ...cell }));
+      await picker.next('room', (message) => isThisCell(message.room.game?.open ?? null));
+
+      host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
+      const armed = await picker.next(
+        'room',
+        (message) =>
+          isThisCell(message.room.game?.open ?? null) && message.room.game?.open?.race !== null,
+      );
+      const openedAt = armed.room.game?.open?.race?.openedAt ?? 0;
+
+      picker.socket.send(JSON.stringify({ t: 'buzz', at: openedAt }));
+      await picker.next(
+        'room',
+        (message) =>
+          isThisCell(message.room.game?.open ?? null) &&
+          message.room.game?.open?.race?.winnerSeat === 1,
+      );
+
+      host.socket.send(JSON.stringify({ t: 'judge', correct: true }));
+      await picker.next(
+        'room',
+        (message) =>
+          isThisCell(message.room.game?.open ?? null) && message.room.game?.open?.reveal != null,
+      );
+
+      host.socket.send(JSON.stringify({ t: 'continue' }));
+      await picker.next(
+        'room',
+        (message) =>
+          message.room.game?.open === null &&
+          message.room.game.rounds[0]?.themes[cell.themeIndex]?.questions[cell.questionIndex]
+            ?.played === true,
+      );
+    }
+
+    const view = await picker.next('room', (message) => message.room.game?.roundIndex === 1);
+
+    expect(view.room.game?.rounds[1]?.themes.map((theme) => theme.name)).toEqual(['History']);
+    expect(view.room.game?.open).toBeNull();
+    host.close();
+    picker.close();
+    other.close();
+  });
+});
+
 describe('removing a game', () => {
   it('lets whoever holds the host role close it, and tells everyone', async () => {
     const room = await createRoom({ name: 'Закрити' });

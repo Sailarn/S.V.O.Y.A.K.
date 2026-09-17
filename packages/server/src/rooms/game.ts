@@ -161,11 +161,23 @@ export function judgeAnswer(
   return { winnerSeat, price: boardQuestion.price };
 }
 
+function roundFinished(round: BoardRound | undefined): boolean {
+  return (round?.themes ?? []).every((theme) =>
+    theme.questions.every((question) => question.played),
+  );
+}
+
 /** The host moves on from a decided question back to the board (D-30 — nothing advances by
- *  itself). Refuses while the question is still live: judging comes first. */
+ *  itself, "next question" and "next round" alike). Refuses while the question is still
+ *  live: judging comes first. An emptied round moves straight to the next one — its own
+ *  themes are simply whatever the board now shows, nothing more to announce. The last
+ *  round emptying is the end of the game, a later step; for now it is just left emptied. */
 export function closeQuestion(game: GameRecord): boolean {
   if (!game.open?.reveal) return false;
 
   game.open = null;
+  if (roundFinished(game.rounds[game.roundIndex]) && game.roundIndex + 1 < game.rounds.length) {
+    game.roundIndex += 1;
+  }
   return true;
 }
