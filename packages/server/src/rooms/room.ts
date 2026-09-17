@@ -215,3 +215,9 @@ export function beginPlay(room: RoomRecord, pack: Pack): void {
   if (room.game !== null) return;
   room.game = startGameRecord(pack, [...takenSeats(room)]);
 }
+
+/** Moves points for a seat. Scores live on the room, not the game (D-38) — the board only
+ *  ever needs to know a cell's price, never who holds what. */
+export function addScore(room: RoomRecord, seat: number, delta: number): void {
+  room.scores[seat] = (room.scores[seat] ?? 0) + delta;
+}

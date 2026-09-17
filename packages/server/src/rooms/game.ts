@@ -71,7 +71,7 @@ export function pickQuestion(
     pack.rounds[game.roundIndex]?.themes[cell.themeIndex]?.questions[cell.questionIndex];
   if (!question) return false;
 
-  game.open = { ...cell, prompt: question.prompt, race: null, lockedOut: [] };
+  game.open = { ...cell, prompt: question.prompt, race: null, lockedOut: [], reveal: null };
   return true;
 }
 
@@ -103,8 +103,9 @@ export function clampBuzz(openedAt: number, claimedAt: number, receivedAt: numbe
 }
 
 /** Picks the earliest of the collected buzzes once the collection window has closed,
- *  ignoring anyone locked out in the meantime. A race with no eligible buzz resolves to
- *  nobody, the same for every seat at the table. */
+ *  ignoring anyone locked out in the meantime. A race with no eligible buzz resets to
+ *  unarmed rather than sitting decided-with-nobody — the host simply arms it again for
+ *  whoever is left, the same control either way. */
 export function resolveRace(game: GameRecord, buzzes: Map<number, number>): number | null {
   if (!game.open?.race) return null;
 
@@ -118,6 +119,41 @@ export function resolveRace(game: GameRecord, buzzes: Map<number, number>): numb
     }
   }
 
-  game.open.race.winnerSeat = winner;
+  game.open.race = winner === null ? null : { ...game.open.race, winnerSeat: winner };
   return winner;
+}
+
+/** The host's verdict on whoever the buzzer race gave the floor to. A right answer closes
+ *  the question outright: the cell is spent and the answer revealed. A wrong one shuts
+ *  that seat out of this question and reopens the buzzers for whoever is left — unless
+ *  every seated player has now tried, in which case the question closes anyway, revealed,
+ *  with nobody having answered it. Refuses when there is no winner waiting to be judged.
+ *  Scoring the verdict is the caller's job: scores live on the room, not the game. */
+export function judgeAnswer(
+  game: GameRecord,
+  pack: Pack,
+  seatedSeats: number[],
+  correct: boolean,
+): { winnerSeat: number; price: number } | null {
+  const open = game.open;
+  if (!open?.race || open.race.winnerSeat === null) return null;
+  const winnerSeat = open.race.winnerSeat;
+
+  const boardQuestion =
+    game.rounds[game.roundIndex]?.themes[open.themeIndex]?.questions[open.questionIndex];
+  const question =
+    pack.rounds[game.roundIndex]?.themes[open.themeIndex]?.questions[open.questionIndex];
+  if (!boardQuestion || !question) return null;
+
+  if (!correct) open.lockedOut.push(winnerSeat);
+
+  const everyoneHasTried = seatedSeats.every((seat) => open.lockedOut.includes(seat));
+  if (correct || everyoneHasTried) {
+    open.reveal = { right: question.right, content: question.answerContent };
+    boardQuestion.played = true;
+  } else {
+    open.race = null;
+  }
+
+  return { winnerSeat, price: boardQuestion.price };
 }

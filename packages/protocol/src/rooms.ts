@@ -119,18 +119,31 @@ export interface RaceState {
   winnerSeat: number | null;
 }
 
+/** The right answer, shown to the whole table once the host judges (`reveal`,
+ *  `docs/12-question-engine.md`) — `Question.right` and `Question.answerContent`, kept
+ *  apart because a pack often carries one and leaves the other empty. */
+export interface RevealedAnswer {
+  right: string[];
+  content: ContentItem[];
+}
+
 /** The cell a pick just opened, by its place on the current round's board, and what the
  *  whole table sees while it runs — `Question.prompt`, in pack order (the `showContent`
- *  step, `docs/12-question-engine.md`). Never the answer: that is `reveal`, a later step. */
+ *  step, `docs/12-question-engine.md`). Never the answer up front: that is `reveal`,
+ *  null until the host's verdict closes the question one way or the other. */
 export interface OpenQuestion {
   themeIndex: number;
   questionIndex: number;
   prompt: ContentItem[];
   /** Null until the host arms the buzzers for this question. */
   race: RaceState | null;
-  /** Seats shut out of this question by a false start — a buzz before the buzzers were
-   *  armed, in a room that plays with the penalty. Stays until the question closes. */
+  /** Seats shut out of this question — a false start, or a wrong answer already judged.
+   *  Stays until the question closes. */
   lockedOut: number[];
+  /** Set once the question is decided: a right answer, or every seated player having
+   *  tried. Still `open` after this — the board only comes back once the host moves on
+   *  (a later step, D-30: nothing advances by itself). */
+  reveal: RevealedAnswer | null;
 }
 
 /** The game, as an actor on the server: the board and whose turn it is. Scores live on
@@ -229,6 +242,14 @@ export const Buzz = z.object({
   at: z.number(),
 });
 
+/** The host's verdict on whoever the buzzer race gave the floor to. A right answer closes
+ *  the question outright; a wrong one shuts that seat out and reopens the buzzers for
+ *  whoever is left, unless nobody is left to try. */
+export const JudgeAnswer = z.object({
+  t: z.literal('judge'),
+  correct: z.boolean(),
+});
+
 /** The host sends somebody out of the room. Not a ban: they may come back. */
 export const KickSeat = z.object({
   t: z.literal('kick'),
@@ -263,6 +284,7 @@ export const RoomRemoved = z.object({
 export type PickQuestion = z.infer<typeof PickQuestion>;
 export type ArmBuzzers = z.infer<typeof ArmBuzzers>;
 export type Buzz = z.infer<typeof Buzz>;
+export type JudgeAnswer = z.infer<typeof JudgeAnswer>;
 export type JoinRoom = z.infer<typeof JoinRoom>;
 export type Joined = z.infer<typeof Joined>;
 export type RoomChanged = z.infer<typeof RoomChanged>;

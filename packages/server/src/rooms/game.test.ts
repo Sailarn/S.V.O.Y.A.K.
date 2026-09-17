@@ -6,6 +6,7 @@ import {
   boardFrom,
   clampBuzz,
   gameViewOf,
+  judgeAnswer,
   lockOutFalseStart,
   pickQuestion,
   resolveRace,
@@ -81,6 +82,7 @@ describe('pickQuestion', () => {
       prompt: pack.rounds[0]?.themes[0]?.questions[0]?.prompt,
       race: null,
       lockedOut: [],
+      reveal: null,
     });
   });
 
@@ -211,12 +213,68 @@ describe('resolveRace', () => {
     expect(winner).toBe(1);
   });
 
-  it('resolves to nobody when nothing was buzzed in time', () => {
+  it('resets to unarmed when nothing was buzzed in time, rather than deciding on nobody', () => {
     const game = startGameRecord(pack, [1]);
     pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
     armBuzzers(game);
 
     expect(resolveRace(game, new Map())).toBeNull();
-    expect(game.open?.race?.winnerSeat).toBeNull();
+    expect(game.open?.race).toBeNull();
+  });
+});
+
+describe('judgeAnswer', () => {
+  function raceWonBy(seat: number) {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
+    armBuzzers(game);
+    resolveRace(game, new Map([[seat, 1_000]]));
+    return game;
+  }
+
+  it('refuses when there is no winner waiting to be judged', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
+
+    expect(judgeAnswer(game, pack, [1, 2], true)).toBeNull();
+  });
+
+  it('closes the question on a right answer: the cell is spent and the answer revealed', () => {
+    const game = raceWonBy(2);
+
+    const result = judgeAnswer(game, pack, [1, 2], true);
+
+    expect(result).toEqual({ winnerSeat: 2, price: 100 });
+    expect(game.rounds[0]?.themes[0]?.questions[0]?.played).toBe(true);
+    expect(game.open?.reveal).toEqual({
+      right: pack.rounds[0]?.themes[0]?.questions[0]?.right,
+      content: pack.rounds[0]?.themes[0]?.questions[0]?.answerContent,
+    });
+  });
+
+  it('shuts the seat out and reopens the buzzers on a wrong answer, with others left to try', () => {
+    const game = raceWonBy(2);
+
+    const result = judgeAnswer(game, pack, [1, 2], false);
+
+    expect(result).toEqual({ winnerSeat: 2, price: 100 });
+    expect(game.open?.lockedOut).toEqual([2]);
+    expect(game.open?.race).toBeNull();
+    expect(game.rounds[0]?.themes[0]?.questions[0]?.played).toBe(false);
+    expect(game.open?.reveal).toBeNull();
+  });
+
+  it('closes the question anyway once every seated player has tried and failed', () => {
+    const game = raceWonBy(1);
+    judgeAnswer(game, pack, [1, 2], false);
+    armBuzzers(game);
+    resolveRace(game, new Map([[2, 1_000]]));
+
+    const result = judgeAnswer(game, pack, [1, 2], false);
+
+    expect(result).toEqual({ winnerSeat: 2, price: 100 });
+    expect(game.open?.lockedOut.sort()).toEqual([1, 2]);
+    expect(game.rounds[0]?.themes[0]?.questions[0]?.played).toBe(true);
+    expect(game.open?.reveal).not.toBeNull();
   });
 });

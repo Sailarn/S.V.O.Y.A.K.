@@ -6,6 +6,7 @@ import {
   Joined,
   JoinRefused,
   JoinRoom,
+  JudgeAnswer,
   Kicked,
   KickSeat,
   LeaveRoom,
@@ -60,6 +61,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
   PickQuestion,
   ArmBuzzers,
   Buzz,
+  JudgeAnswer,
 ]);
 export type ClientMessage = z.infer<typeof ClientMessage>;
 

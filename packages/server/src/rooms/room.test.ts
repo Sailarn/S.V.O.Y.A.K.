@@ -4,6 +4,7 @@ import { SAMPLE_PACK_XML } from '@svoyak/siq/testing';
 import { describe, expect, it } from 'vitest';
 import { boardFrom } from './game.ts';
 import {
+  addScore,
   beginPlay,
   createRoom,
   firstFreeSeat,
@@ -167,6 +168,25 @@ describe('the board, once play begins', () => {
 
     expect(viewOf(room).phase).toBe('ended');
     expect(viewOf(room).game).not.toBeNull();
+  });
+});
+
+describe('addScore', () => {
+  it('starts a seat from zero', () => {
+    const room = roomWith([member({ seat: 1 })]);
+
+    addScore(room, 1, 300);
+
+    expect(room.scores[1]).toBe(300);
+  });
+
+  it('adds to whatever the seat already has, including going negative', () => {
+    const room = roomWith([member({ seat: 1 })]);
+    room.scores[1] = 100;
+
+    addScore(room, 1, -300);
+
+    expect(room.scores[1]).toBe(-200);
   });
 });
 

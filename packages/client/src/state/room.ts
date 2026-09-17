@@ -177,6 +177,8 @@ interface RoomState {
   /** A player's press, timestamped against this browser's own guess at the server's
    *  clock (D-07) — the server clamps it, never trusts it outright. */
   buzz: () => void;
+  /** The host's verdict on whoever the race gave the floor to. */
+  judge: (correct: boolean) => void;
 }
 
 /** The room a person is in right now. The server owns the truth; this is the projection
@@ -267,6 +269,10 @@ export const useRoom = create<RoomState>((set, get) => ({
   buzz: () => {
     if (get().role !== 'player') return;
     connection.send({ t: 'buzz', at: Date.now() + connection.getState().offsetMs });
+  },
+
+  judge: (correct) => {
+    if (get().role === 'host') connection.send({ t: 'judge', correct });
   },
 }));
 

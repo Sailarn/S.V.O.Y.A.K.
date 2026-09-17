@@ -2,14 +2,23 @@ import type { JoinRoom, Role, ServerMessage } from '@svoyak/protocol';
 import type { Pack } from '@svoyak/siq';
 import type { WebSocket } from 'ws';
 import { readPack } from '../packs/serve.ts';
-import { armBuzzers, clampBuzz, lockOutFalseStart, pickQuestion, resolveRace } from './game.ts';
 import {
+  armBuzzers,
+  clampBuzz,
+  judgeAnswer,
+  lockOutFalseStart,
+  pickQuestion,
+  resolveRace,
+} from './game.ts';
+import {
+  addScore,
   beginPlay,
   freeRoles,
   holderOf,
   note,
   type RoomRecord,
   startGame,
+  takenSeats,
   viewOf,
 } from './room.ts';
 import { admit, forget, markAway, remember, removeRoom, roomById, say, setReady } from './store.ts';
@@ -253,6 +262,32 @@ export function handleBuzz(socket: WebSocket, at: number): void {
   if (!buzzes || buzzes.has(member.seat)) return;
 
   buzzes.set(member.seat, clampBuzz(open.race.openedAt, at, Date.now()));
+}
+
+/** The host's verdict on whoever the race gave the floor to. Reads the pack for the
+ *  question's price and right answer, the same way `handlePick` reads it for the prompt. */
+export async function handleJudge(socket: WebSocket, correct: boolean): Promise<void> {
+  const presence = present.get(socket);
+  if (presence?.role !== 'host') return;
+
+  const room = roomById(presence.roomId);
+  if (!room || !room.game) return;
+
+  let pack: Pack;
+  try {
+    pack = await readPack(room.packId);
+  } catch {
+    return;
+  }
+
+  const result = judgeAnswer(room.game, pack, [...takenSeats(room)], correct);
+  if (!result) return;
+
+  const delta = correct ? result.price : room.rules.penalty ? -result.price : 0;
+  if (delta !== 0) addScore(room, result.winnerSeat, delta);
+
+  remember(room);
+  broadcast(room);
 }
 
 /** A player marks themselves ready. Nothing waits on it — the host starts when the host

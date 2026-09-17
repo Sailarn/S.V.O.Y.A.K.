@@ -197,6 +197,11 @@
       "won": "You're first",
       "lost": "Too slow",
       "penalty": "False start"
-    }
+    },
+    "judge": {
+      "accept": "Correct ({{value}})",
+      "reject": "Wrong ({{value}})"
+    },
+    "reveal": "Answer"
   }
 }

@@ -38,10 +38,70 @@ function buzzStateFor(race: OpenQuestion['race'], lockedOut: number[], seat: num
   return race.winnerSeat === seat ? 'won' : 'lost';
 }
 
+/** The right answer, shown once the host's verdict has closed the question — everyone
+ *  sees the same reveal at the same time, whether it was earned or the table simply ran
+ *  out of tries. */
+function RevealedAnswer({ packId, reveal }: { packId: string; reveal: OpenQuestion['reveal'] }) {
+  const { t } = useTranslation();
+  if (!reveal) return null;
+
+  return (
+    <div className="flex shrink-0 flex-col items-center gap-2 rounded-md border border-(--cell-border) bg-(--cell-bg) p-3 text-center">
+      <span className="sv-label text-fg-muted">{t('board.reveal')}</span>
+      {reveal.right.map((answer) => (
+        <p key={answer} className="font-display font-bold text-gold-400 text-lg tracking-display">
+          {answer}
+        </p>
+      ))}
+      {reveal.content.map((item, index) => (
+        // A fixed list off the pack, not one a player reorders — the identical case as
+        // the prompt above.
+        // biome-ignore lint/suspicious/noArrayIndexKey: see above.
+        <PromptItem key={index} packId={packId} item={item} />
+      ))}
+    </div>
+  );
+}
+
+/** The host's own accept/reject, shown only while a race has a winner nobody has judged
+ *  yet. The buttons print what they will actually do to the score, including the penalty
+ *  rule's own answer to "wrong costs how much" — never a promise the room's rules would
+ *  break (SIGame's own `JudgePad`). */
+function JudgePad({
+  price,
+  penalty,
+  onJudge,
+}: {
+  price: number;
+  penalty: boolean;
+  onJudge: (correct: boolean) => void;
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <div className="flex shrink-0 gap-2">
+      <button
+        type="button"
+        onClick={() => onJudge(true)}
+        className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1 rounded-md bg-(--cyan-400) font-ui font-bold text-ink-1000 hover:brightness-110"
+      >
+        {t('board.judge.accept', { value: `+${price}` })}
+      </button>
+      <button
+        type="button"
+        onClick={() => onJudge(false)}
+        className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1 rounded-md bg-red-500 font-ui font-bold text-[#FFE3E7] hover:brightness-110"
+      >
+        {t('board.judge.reject', { value: penalty ? `−${price}` : '0' })}
+      </button>
+    </div>
+  );
+}
+
 /** The question, drawn where the board was: a cell just opened, so the table sees what it
- *  hides instead of the board underneath it. `showContent` (the prompt) and `chooseAnswerer
- *  (race)` (the buzzers) both run here; judging and the answer are later engine steps
- *  (`docs/12-question-engine.md`) and arrive with the fields that use them. */
+ *  hides instead of the board underneath it. `showContent` (the prompt), `chooseAnswerer
+ *  (race)` (the buzzers) and the host's verdict all run here; the picker's turn and the
+ *  board's return are the next engine step (`docs/12-question-engine.md`). */
 export function QuestionStage({
   packId,
   category,
@@ -49,10 +109,13 @@ export function QuestionStage({
   prompt,
   race,
   lockedOut,
+  reveal,
   isHost,
   mySeat,
+  penalty,
   onArmBuzzers,
   onBuzz,
+  onJudge,
 }: {
   packId: string;
   category: string;
@@ -60,11 +123,16 @@ export function QuestionStage({
   prompt: OpenQuestion['prompt'];
   race: OpenQuestion['race'];
   lockedOut: number[];
+  reveal: OpenQuestion['reveal'];
   isHost: boolean;
   /** Null for the host and for watchers — neither ever sees a buzzer of their own. */
   mySeat: number | null;
+  /** Whether a wrong answer actually costs the room anything, for the judge pad's own
+   *  labels — never a promise the room's rules would break. */
+  penalty: boolean;
   onArmBuzzers: () => void;
   onBuzz: () => void;
+  onJudge: (correct: boolean) => void;
 }) {
   const { t } = useTranslation();
 
@@ -84,9 +152,10 @@ export function QuestionStage({
           <PromptItem key={index} packId={packId} item={item} />
         ))}
       </div>
-      {/* Nothing advances by itself (D-30): the host's own button is the only way the
-          buzzers ever open. */}
-      {isHost && !race ? (
+      <RevealedAnswer packId={packId} reveal={reveal} />
+      {/* Nothing advances by itself (D-30): the host's own controls are the only way the
+          buzzers open or a verdict lands. */}
+      {isHost && !reveal && !race ? (
         <button
           type="button"
           onClick={onArmBuzzers}
@@ -94,6 +163,9 @@ export function QuestionStage({
         >
           {t('board.armBuzzers')}
         </button>
+      ) : null}
+      {isHost && !reveal && race?.winnerSeat != null ? (
+        <JudgePad price={value} penalty={penalty} onJudge={onJudge} />
       ) : null}
       {mySeat !== null ? (
         <BuzzButton state={buzzStateFor(race, lockedOut, mySeat)} onPress={onBuzz} />

@@ -113,6 +113,25 @@ async function openQuestion(overrides: Partial<CreateRoom> = {}) {
   return players;
 }
 
+/** `openQuestion`, armed and resolved in the other player's favour — deterministically, the
+ *  same trick `the buzzer race` tests use: an exact `openedAt` claim always survives the
+ *  clamp untouched, while a claim far in the future always collapses to "now". */
+async function racedWonByOther(overrides: Partial<CreateRoom> = {}) {
+  const players = await openQuestion(overrides);
+  players.host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
+  const armed = await players.picker.next(
+    'room',
+    (message) => message.room.game?.open != null && message.room.game.open.race !== null,
+  );
+  const openedAt = armed.room.game?.open?.race?.openedAt ?? 0;
+
+  players.other.socket.send(JSON.stringify({ t: 'buzz', at: openedAt }));
+  players.picker.socket.send(JSON.stringify({ t: 'buzz', at: openedAt + 10_000 }));
+  await players.picker.next('room', (message) => message.room.game?.open?.race?.winnerSeat != null);
+
+  return players;
+}
+
 beforeAll(async () => {
   process.env.SVOYAK_DATA_DIR = workspace;
   resetRooms();
@@ -529,6 +548,7 @@ describe('picking a question', () => {
       ],
       race: null,
       lockedOut: [],
+      reveal: null,
     });
     host.close();
     picker.close();
@@ -679,6 +699,112 @@ describe('the buzzer race', () => {
 
     expect(resolved.room.game?.open?.lockedOut).toEqual([]);
     expect(resolved.room.game?.open?.race?.winnerSeat).toBe(2);
+    host.close();
+    picker.close();
+    other.close();
+  });
+});
+
+describe("the host's verdict", () => {
+  it('only the host may judge', async () => {
+    const { host, picker, other } = await racedWonByOther();
+
+    other.socket.send(JSON.stringify({ t: 'judge', correct: true }));
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    host.socket.send(JSON.stringify({ t: 'judge', correct: false }));
+
+    const view = await picker.next(
+      'room',
+      (message) => (message.room.game?.open?.lockedOut.length ?? 0) > 0,
+    );
+
+    // If the unauthorized "correct" verdict had taken effect, the question would already
+    // be closed and revealed — a right verdict always closes it — and the host's own,
+    // later wrong verdict would have nothing left to judge.
+    expect(view.room.game?.open?.lockedOut).toEqual([2]);
+    expect(view.room.game?.open?.reveal).toBeNull();
+    expect(view.room.seats.find((seat) => seat.seat === 2)?.score).toBe(-100);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('scores the winner and reveals the answer on a right verdict', async () => {
+    const { host, picker, other } = await racedWonByOther();
+
+    host.socket.send(JSON.stringify({ t: 'judge', correct: true }));
+    const view = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
+
+    expect(view.room.seats.find((seat) => seat.seat === 2)?.score).toBe(100);
+    expect(view.room.game?.open?.reveal).toEqual({ right: ['Inception'], content: [] });
+    expect(view.room.game?.rounds[0]?.themes[0]?.questions[0]?.played).toBe(true);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('applies the penalty and reopens the buzzers on a wrong verdict, with others left to try', async () => {
+    const { host, picker, other } = await racedWonByOther();
+
+    host.socket.send(JSON.stringify({ t: 'judge', correct: false }));
+    const view = await picker.next(
+      'room',
+      (message) => (message.room.game?.open?.lockedOut.length ?? 0) > 0,
+    );
+
+    expect(view.room.seats.find((seat) => seat.seat === 2)?.score).toBe(-100);
+    expect(view.room.game?.open?.lockedOut).toEqual([2]);
+    expect(view.room.game?.open?.race).toBeNull();
+    expect(view.room.game?.open?.reveal).toBeNull();
+    expect(view.room.game?.rounds[0]?.themes[0]?.questions[0]?.played).toBe(false);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('does not penalize a wrong verdict when the room disables the rule', async () => {
+    const { host, picker, other } = await racedWonByOther({
+      rules: { answerSeconds: 25, falseStart: true, penalty: false, automatic: false },
+    });
+
+    host.socket.send(JSON.stringify({ t: 'judge', correct: false }));
+    const view = await picker.next(
+      'room',
+      (message) => (message.room.game?.open?.lockedOut.length ?? 0) > 0,
+    );
+
+    expect(view.room.seats.find((seat) => seat.seat === 2)?.score).toBe(0);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('closes the question, revealed, once every seated player has tried and failed', async () => {
+    const { host, picker, other } = await racedWonByOther();
+
+    host.socket.send(JSON.stringify({ t: 'judge', correct: false }));
+    await picker.next('room', (message) => (message.room.game?.open?.lockedOut.length ?? 0) > 0);
+
+    host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
+    const armed = await picker.next(
+      'room',
+      (message) =>
+        message.room.game?.open != null &&
+        message.room.game.open.race !== null &&
+        message.room.game.open.lockedOut.length > 0,
+    );
+    const openedAt = armed.room.game?.open?.race?.openedAt ?? 0;
+    picker.socket.send(JSON.stringify({ t: 'buzz', at: openedAt }));
+    // Seat 2 already won once, earlier in this same inbox — `winnerSeat != null` alone
+    // would match that stale broadcast instead of waiting for this second race, which only
+    // the picker (seat 1) can win now that seat 2 is locked out.
+    await picker.next('room', (message) => message.room.game?.open?.race?.winnerSeat === 1);
+
+    host.socket.send(JSON.stringify({ t: 'judge', correct: false }));
+    const view = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
+
+    expect(view.room.game?.open?.lockedOut.slice().sort()).toEqual([1, 2]);
+    expect(view.room.game?.rounds[0]?.themes[0]?.questions[0]?.played).toBe(true);
     host.close();
     picker.close();
     other.close();
