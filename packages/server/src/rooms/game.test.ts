@@ -93,6 +93,23 @@ describe('pickQuestion', () => {
     });
   });
 
+  it('carries the pack lettered options through, when it offers them', () => {
+    const game = startGameRecord(pack, [2]);
+
+    pickQuestion(game, pack, { themeIndex: 1, questionIndex: 2 });
+
+    expect(game.open?.options).toEqual(pack.rounds[0]?.themes[1]?.questions[2]?.options);
+    expect(game.open?.options).not.toBeUndefined();
+  });
+
+  it('leaves options out entirely for a question that has none', () => {
+    const game = startGameRecord(pack, [2]);
+
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 });
+
+    expect(game.open).not.toHaveProperty('options');
+  });
+
   it('refuses a cell that is already played', () => {
     const game = startGameRecord(pack, [2]);
     const question = game.rounds[0]?.themes[0]?.questions[0];

@@ -75,6 +75,7 @@ export function pickQuestion(
   game.open = {
     ...cell,
     prompt: question.prompt,
+    ...(question.options ? { options: question.options } : {}),
     shownAt: now,
     race: null,
     lockedOut: [],

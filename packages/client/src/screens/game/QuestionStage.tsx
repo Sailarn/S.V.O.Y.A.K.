@@ -126,6 +126,50 @@ function buzzStateFor(
   return reveal ? 'won' : 'thinking';
 }
 
+/** The pack's own lettered choices, shown from the moment the question opens — the same
+ *  `showContent` step as the prompt (`docs/12-question-engine.md`), just a second list
+ *  next to it. Nothing here changes how a question is answered: the buzzer race and the
+ *  host's verdict work exactly as they do for a spoken answer, this only supplies the
+ *  choices themselves, which the pack carried all along but nothing displayed. The correct
+ *  one lights up once the host's reveal names it. */
+function AnswerOptions({
+  packId,
+  options,
+  correctLabels,
+}: {
+  packId: string;
+  options: NonNullable<OpenQuestion['options']>;
+  correctLabels: string[];
+}) {
+  return (
+    <div className="grid w-full max-w-2xl grid-cols-1 gap-2 desk:grid-cols-2">
+      {options.map((option) => (
+        <div
+          key={option.label}
+          className={cn(
+            'flex items-center gap-2 rounded-md border px-3 py-2 text-left',
+            correctLabels.includes(option.label)
+              ? 'border-gold-400 bg-[#FFC53D14]'
+              : 'border-line-subtle bg-surface-1',
+          )}
+        >
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-sm bg-surface-3 font-bold text-sm">
+            {option.label}
+          </span>
+          <span className="min-w-0 flex-1">
+            {option.content.map((item, index) => (
+              // The pack's own fixed list of content for this one option, not something a
+              // player reorders — the identical case as the prompt above.
+              // biome-ignore lint/suspicious/noArrayIndexKey: see above.
+              <PromptItem key={index} packId={packId} item={item} />
+            ))}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** The right answer, shown once the host's verdict has closed the question — everyone
  *  sees the same reveal at the same time, whether it was earned or the table simply ran
  *  out of tries. */
@@ -160,6 +204,7 @@ export function QuestionStage({
   category,
   value,
   prompt,
+  options,
   shownAt,
   race,
   lockedOut,
@@ -174,6 +219,9 @@ export function QuestionStage({
   category: string;
   value: number;
   prompt: OpenQuestion['prompt'];
+  /** The pack's own lettered choices, when it offers them instead of leaving the answer
+   *  to be spoken aloud. */
+  options: OpenQuestion['options'];
   /** When this question opened — the one moment every viewer's own video or audio can
    *  seek against, so the same clip lands at roughly the same place for everyone. */
   shownAt: number;
@@ -227,6 +275,9 @@ export function QuestionStage({
           // biome-ignore lint/suspicious/noArrayIndexKey: see above.
           <PromptItem key={index} packId={packId} item={item} syncAt={shownAt} />
         ))}
+        {options ? (
+          <AnswerOptions packId={packId} options={options} correctLabels={reveal?.right ?? []} />
+        ) : null}
       </div>
       <RevealedAnswer packId={packId} reveal={reveal} />
       {mySeat !== null ? (

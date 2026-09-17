@@ -1,4 +1,4 @@
-import type { ContentItem } from '@svoyak/siq';
+import type { AnswerOption, ContentItem } from '@svoyak/siq';
 import { z } from 'zod';
 
 export const ROOMS_PATH = '/api/rooms';
@@ -136,6 +136,11 @@ export interface OpenQuestion {
   themeIndex: number;
   questionIndex: number;
   prompt: ContentItem[];
+  /** Present when the pack offers a lettered choice instead of a spoken answer — shown
+   *  alongside the prompt from the moment the question opens, the same `showContent` step
+   *  (`docs/12-question-engine.md`). Answering it is still the existing buzz-and-judge
+   *  flow; this only supplies the choices themselves, which nothing showed before. */
+  options?: AnswerOption[];
   /** Server time the cell was picked — the one reference every viewer's own media element
    *  seeks against, so a video or clip that autoplays lands at roughly the same point for
    *  everyone regardless of whose connection loaded it fastest. */

@@ -115,6 +115,7 @@ export function GameScreen({
                 category={openTheme.name}
                 value={openQuestion.price}
                 prompt={open.prompt}
+                options={open.options}
                 shownAt={open.shownAt}
                 race={open.race}
                 lockedOut={open.lockedOut}
