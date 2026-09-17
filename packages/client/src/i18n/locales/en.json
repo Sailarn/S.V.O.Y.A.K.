@@ -206,5 +206,13 @@
     },
     "reveal": "Answer",
     "mediaFailed": "This file will not load"
+  },
+  "end": {
+    "badge": "Game over",
+    "title": "Game over",
+    "standings": "Final standings",
+    "questionsPlayed": "{{count}} questions played",
+    "hostNote": "Close the game from the room tools below, whenever you're ready.",
+    "note": "The host ended the game. Thanks for playing!"
   }
 }

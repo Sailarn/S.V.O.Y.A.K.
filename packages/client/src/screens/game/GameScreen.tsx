@@ -9,6 +9,7 @@ import { useIndexable } from '@/lib/useIndexable';
 import { useLayout } from '@/lib/useLayout';
 import { BoardStage } from '@/screens/game/BoardStage';
 import { ChatPanel } from '@/screens/game/ChatPanel';
+import { EndScreen } from '@/screens/game/EndScreen';
 import { LobbyStage } from '@/screens/game/LobbyStage';
 import { PlayersStrip } from '@/screens/game/PlayersStrip';
 import { QuestionStage } from '@/screens/game/QuestionStage';
@@ -52,12 +53,15 @@ export function GameScreen({
 
   const isHost = role === 'host';
   const ready = room.seats.filter((seat) => seat.ready).length;
-  // Waiting gets a state of its own; once a game exists, the bar says where in it we are
-  // instead — the round, not that a round is happening.
-  const stateLabel = room.game
-    ? t('lobby.round', { current: room.game.roundIndex + 1, total: room.game.rounds.length })
-    : t('lobby.waiting');
-  const stateTone = room.game ? 'neutral' : 'warn';
+  // Waiting, playing and ended each get their own bar state — a round number means
+  // nothing once there is no more board left to play.
+  const stateLabel =
+    room.phase === 'ended'
+      ? t('end.badge')
+      : room.game
+        ? t('lobby.round', { current: room.game.roundIndex + 1, total: room.game.rounds.length })
+        : t('lobby.waiting');
+  const stateTone = room.phase === 'ended' ? 'accept' : room.game ? 'neutral' : 'warn';
   // The board and the open question are one box, swapping in place: the cell picked names
   // its own theme and price, which the board already knows and never repeats to the client.
   const open = room.game?.open;
@@ -99,7 +103,13 @@ export function GameScreen({
             in this column may paint over the panel underneath it. */}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden">
           <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-md border border-line-subtle bg-(image:--surface-table) p-3 phone:basis-45">
-            {room.game && open && openTheme && openQuestion ? (
+            {room.phase === 'ended' ? (
+              <EndScreen
+                seats={room.seats}
+                rounds={room.game?.rounds ?? []}
+                role={role ?? 'watcher'}
+              />
+            ) : room.game && open && openTheme && openQuestion ? (
               <QuestionStage
                 packId={room.packId}
                 category={openTheme.name}
