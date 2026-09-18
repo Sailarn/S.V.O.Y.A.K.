@@ -2,6 +2,7 @@ import type { GameView } from '@svoyak/protocol';
 import { useRef } from 'react';
 import { cn } from '@/lib/cn';
 import { useElementSize } from '@/lib/useElementSize';
+import { type FitGroup, useFitGroup, useFitText } from '@/lib/useFitText';
 
 const ROW_GAP = 8;
 
@@ -16,8 +17,66 @@ function themeWidthPercent(cols: number): number {
   return 38;
 }
 
+/** The theme column's own size ceiling — denser boards keep a lower one, the same steps
+ *  the design's own board takes (`Board.jsx`'s `themeMax`), so a short name on a crowded
+ *  round does not blow up to a size nothing else on that board reaches. */
+function themeMaxFontSize(cols: number): number {
+  if (cols >= 9) return 22;
+  if (cols >= 7) return 32;
+  return 60;
+}
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
+}
+
+/** One row's own theme name — sized by `useFitText` against its own real, rendered text
+ *  rather than an estimated characters-per-line, and grouped with every other name in the
+ *  round (`group`) so a short name never reads larger than a long neighbour just because
+ *  it could: the round shares one size, the smallest that fits all of them. Wrapping onto
+ *  a second line, and `line-clamp-2` beyond that, are the fallback for a name so long even
+ *  the group's own floor cannot fit it on one — the last resort, not the usual case. */
+function ThemeNameCell({
+  name,
+  widthPercent,
+  maxFontSize,
+  padding,
+  radius,
+  group,
+}: {
+  name: string;
+  widthPercent: number;
+  maxFontSize: number;
+  padding: number;
+  radius: number;
+  group: FitGroup;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const span = useRef<HTMLSpanElement>(null);
+  useFitText({ box, span, text: name, max: maxFontSize, group });
+
+  return (
+    <div
+      title={name}
+      style={{
+        flex: `0 0 ${widthPercent}%`,
+        maxWidth: `${widthPercent}%`,
+        padding,
+        borderRadius: radius,
+      }}
+      className={cn(
+        'flex min-w-0 items-stretch overflow-hidden text-center',
+        'border border-(--cell-theme-border) bg-(--cell-theme-bg) font-ui font-semibold text-fg',
+        '[text-shadow:0_2px_4px_#05070B80]',
+      )}
+    >
+      <div ref={box} className="flex min-h-0 min-w-0 flex-1 items-center justify-center">
+        <span ref={span} className="line-clamp-2 break-words">
+          {name}
+        </span>
+      </div>
+    </div>
+  );
 }
 
 /** The board, once the host has started: one row per theme, its name pinned to the left,
@@ -52,38 +111,28 @@ export function BoardStage({
   const round = game.rounds[game.roundIndex];
   const container = useRef<HTMLDivElement>(null);
   const { width, height } = useElementSize(container);
+  const themeFit = useFitGroup();
 
   if (!round) return null;
 
   const rows = round.themes.length;
   const cols = round.themes.reduce((max, theme) => Math.max(max, theme.questions.length), 0);
   const themeWidth = themeWidthPercent(cols);
-  const longestThemeName = round.themes.reduce((max, theme) => Math.max(max, theme.name.length), 1);
 
   // Zero before the first measurement — fall back to something legible for that one
   // frame rather than collapsing every cell to nothing.
   const rowHeight = height > 0 ? (height - (rows - 1) * ROW_GAP) / rows : 64;
   const cellWidth = width > 0 ? ((width * (100 - themeWidth)) / 100 - cols * ROW_GAP) / cols : 80;
-  const themeCellWidth = width > 0 ? (width * themeWidth) / 100 : 200;
   const cellShort = Math.min(rowHeight, cellWidth);
 
   // No floor above what a cramped phone genuinely needs — a round with eight columns on
   // a 375px screen has real cells to fill, not a minimum this component insists on.
-  //
-  // The theme name wraps onto two lines at most, so the size that fits it is the smaller
-  // of what the row's height allows for two lines and what the cell's own width allows
-  // for the longest name in the round, at roughly half its length per line — a narrower
-  // browser window shrinks this cell's width long before it ever changes its height, and
-  // the type has to follow the width down, not just the height.
-  const charsPerLine = Math.max(1, Math.ceil(longestThemeName / 2));
-  const themeFontFromHeight = rowHeight / 2.6;
-  const themeFontFromWidth = themeCellWidth / (charsPerLine * 0.58);
-  const themeFontSize = clamp(Math.min(themeFontFromHeight, themeFontFromWidth), 8, 30);
   const priceFontSize = clamp(cellShort * 0.36, 8, 44);
   const cellPadding = clamp(rowHeight * 0.1, 2, 10);
   // A radius that scales down with the cell keeps a small cell a rectangle; a fixed one
   // turns it into a pill the moment the cell itself gets small.
   const cellRadius = clamp(cellShort * 0.09, 2, 6);
+  const themeMax = themeMaxFontSize(cols);
 
   return (
     <div
@@ -97,23 +146,14 @@ export function BoardStage({
           className="flex min-h-0 min-w-0 items-stretch"
           style={{ height: rowHeight, gap: ROW_GAP }}
         >
-          <div
-            title={theme.name}
-            style={{
-              flex: `0 0 ${themeWidth}%`,
-              maxWidth: `${themeWidth}%`,
-              fontSize: themeFontSize,
-              padding: cellPadding,
-              borderRadius: cellRadius,
-            }}
-            className={cn(
-              'flex min-w-0 items-center justify-center overflow-hidden text-center',
-              'border border-(--cell-theme-border) bg-(--cell-theme-bg) font-ui font-semibold text-fg',
-              '[text-shadow:0_2px_4px_#05070B80]',
-            )}
-          >
-            <span className="line-clamp-2 break-words">{theme.name}</span>
-          </div>
+          <ThemeNameCell
+            name={theme.name}
+            widthPercent={themeWidth}
+            maxFontSize={themeMax}
+            padding={cellPadding}
+            radius={cellRadius}
+            group={themeFit}
+          />
           {theme.questions.map((question, questionIndex) => {
             const open =
               game.open?.themeIndex === themeIndex && game.open.questionIndex === questionIndex;
