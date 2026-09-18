@@ -1,15 +1,11 @@
 import type { OpenQuestion } from '@svoyak/protocol';
-import { type CSSProperties, type SyntheticEvent, useState } from 'react';
+import { type SyntheticEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/core/Icon';
 import { cn } from '@/lib/cn';
-import { useCountdown } from '@/lib/useCountdown';
 import { mediaUrl, packEntryOf } from '@/net/packs';
 import { BuzzButton, type BuzzState } from '@/screens/game/BuzzButton';
-
-/** Under this many seconds left, the ring and the number turn the same red the buzzer's
- *  own penalty state uses — the same "running out" cue everywhere it appears. */
-const URGENT_SECONDS = 5;
+import { Lightbox } from '@/screens/inspector/Lightbox';
 
 const VIDEO_CLASS = 'max-h-full max-w-full rounded-md';
 
@@ -41,14 +37,27 @@ function PromptItem({
   packId,
   item,
   syncAt,
+  compact,
+  magnifiable = true,
 }: {
   packId: string;
   item: OpenQuestion['prompt'][number];
   /** When this question opened, for video/audio to catch up to — omitted for the revealed
    *  answer's own media, which has no shared "everyone is watching this live" moment. */
   syncAt?: number;
+  /** An `options` question shares the stage with the choices themselves, so its own image
+   *  sits small, next to them, rather than filling the space the way one with nothing else
+   *  to show does — a tap still opens it full-size (`Lightbox`), so shrinking it costs
+   *  nothing. */
+  compact?: boolean;
+  /** An option's own content sits inside that option's own button already — a second,
+   *  nested button to magnify it would be invalid markup, so an image there is plain,
+   *  the one place this is ever turned off. */
+  magnifiable?: boolean;
 }) {
+  const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
+  const [zoomed, setZoomed] = useState(false);
   const entry = packEntryOf(item);
   const url = entry ? mediaUrl(packId, entry) : item.value;
   const onError = () => setFailed(true);
@@ -59,15 +68,32 @@ function PromptItem({
   if (failed) return <FailedMedia />;
 
   switch (item.kind) {
-    case 'image':
-      return (
-        <img
-          src={url}
-          alt=""
-          onError={onError}
-          className="max-h-full max-w-full rounded-md object-contain"
-        />
+    case 'image': {
+      const sizeClass = cn(
+        'max-h-full max-w-full rounded-md object-contain',
+        compact && 'max-h-28 max-w-28 desk:max-h-40 desk:max-w-40',
       );
+      if (!magnifiable) return <img src={url} alt="" onError={onError} className={sizeClass} />;
+      return (
+        <>
+          <button
+            type="button"
+            aria-label={t('board.options.magnify')}
+            onClick={() => setZoomed(true)}
+            className="cursor-zoom-in"
+          >
+            <img src={url} alt="" onError={onError} className={sizeClass} />
+          </button>
+          {zoomed ? (
+            <Lightbox
+              source={url}
+              alt={t('board.options.magnify')}
+              onClose={() => setZoomed(false)}
+            />
+          ) : null}
+        </>
+      );
+    }
     // The `.siq` format carries no caption track for either kind — there is nothing to
     // point a <track> at yet. Both start themselves: the host or the picker choosing the
     // question is the user gesture that earns it, the same as pressing play by hand would.
@@ -135,45 +161,65 @@ function buzzStateFor(
 }
 
 /** The pack's own lettered choices, shown from the moment the question opens — the same
- *  `showContent` step as the prompt (`docs/12-question-engine.md`), just a second list
- *  next to it. Nothing here changes how a question is answered: the buzzer race and the
- *  host's verdict work exactly as they do for a spoken answer, this only supplies the
- *  choices themselves, which the pack carried all along but nothing displayed. The correct
- *  one lights up once the host's reveal names it. */
+ *  `showContent` step as the prompt (`docs/12-question-engine.md`), just a second list next
+ *  to it. Whoever the buzzer race gave the floor to taps one directly (`select_answer`),
+ *  judged the instant it arrives against the pack's own right answer — the correct one
+ *  lights green, a wrong one red and stays that way for the rest of the question
+ *  (`wrongLabels`), so the next seat to try can see what is already ruled out. Everyone
+ *  else, and everyone once the question is decided, sees the same grid read-only. */
 function AnswerOptions({
   packId,
   options,
   correctLabels,
+  wrongLabels,
+  interactive,
+  onSelect,
 }: {
   packId: string;
   options: NonNullable<OpenQuestion['options']>;
   correctLabels: string[];
+  wrongLabels: string[];
+  /** True only for the seat currently holding the floor, before the question is decided —
+   *  a tap from anyone else does nothing on the server either, this just keeps the button
+   *  from inviting one. */
+  interactive: boolean;
+  onSelect: (label: string) => void;
 }) {
   return (
-    <div className="grid w-full max-w-2xl grid-cols-1 gap-2 desk:grid-cols-2">
-      {options.map((option) => (
-        <div
-          key={option.label}
-          className={cn(
-            'flex items-center gap-2 rounded-md border px-3 py-2 text-left',
-            correctLabels.includes(option.label)
-              ? 'border-gold-400 bg-[#FFC53D14]'
-              : 'border-line-subtle bg-surface-1',
-          )}
-        >
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-sm bg-surface-3 font-bold text-sm">
-            {option.label}
-          </span>
-          <span className="min-w-0 flex-1">
-            {option.content.map((item, index) => (
-              // The pack's own fixed list of content for this one option, not something a
-              // player reorders — the identical case as the prompt above.
-              // biome-ignore lint/suspicious/noArrayIndexKey: see above.
-              <PromptItem key={index} packId={packId} item={item} />
-            ))}
-          </span>
-        </div>
-      ))}
+    <div className="grid w-full max-w-2xl grid-cols-1 gap-2 desk:max-w-none desk:flex-1 desk:grid-cols-2">
+      {options.map((option) => {
+        const isCorrect = correctLabels.includes(option.label);
+        const isWrong = wrongLabels.includes(option.label);
+        return (
+          <button
+            key={option.label}
+            type="button"
+            disabled={!interactive || isWrong}
+            onClick={() => onSelect(option.label)}
+            className={cn(
+              'flex cursor-default items-center gap-2 rounded-md border px-3 py-2 text-left transition-colors',
+              isCorrect
+                ? 'border-green-400 bg-[#35D07E14]'
+                : isWrong
+                  ? 'border-red-400 bg-[#F2445C14]'
+                  : 'border-line-subtle bg-surface-1',
+              interactive && !isWrong && 'cursor-pointer hover:border-line-strong',
+            )}
+          >
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-sm bg-surface-3 font-bold text-sm">
+              {option.label}
+            </span>
+            <span className="min-w-0 flex-1">
+              {option.content.map((item, index) => (
+                // The pack's own fixed list of content for this one option, not something a
+                // player reorders — the identical case as the prompt above.
+                // biome-ignore lint/suspicious/noArrayIndexKey: see above.
+                <PromptItem key={index} packId={packId} item={item} magnifiable={false} />
+              ))}
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -218,11 +264,11 @@ export function QuestionStage({
   race,
   lockedOut,
   falseStarts,
-  answerDeadline,
+  wrongLabels,
   reveal,
   mySeat,
-  answerSeconds,
   onBuzz,
+  onSelectAnswer,
 }: {
   packId: string;
   category: string;
@@ -244,56 +290,65 @@ export function QuestionStage({
   race: OpenQuestion['race'];
   lockedOut: number[];
   falseStarts: number[];
-  /** The one clock for the whole question — waiting for a buzz and a winner being judged
-   *  share it, rather than each getting its own fresh window. */
-  answerDeadline: OpenQuestion['answerDeadline'];
+  /** `options` labels already tried and found wrong — stays lit for the rest of the
+   *  question, even once the buzzers reopen for someone else. */
+  wrongLabels: string[];
   reveal: OpenQuestion['reveal'];
   /** Null for the host and for watchers — neither ever sees a buzzer of their own. */
   mySeat: number | null;
-  /** Only for sizing the ring's own 0–100%; the deadline itself already accounts for it. */
-  answerSeconds: number;
   onBuzz: () => void;
+  /** The seat currently holding the floor taps one of `options` directly, in place of
+   *  answering aloud and waiting on the host's own verdict. */
+  onSelectAnswer: (label: string) => void;
 }) {
-  const countdown = useCountdown(race && !reveal ? answerDeadline : null, answerSeconds * 1000);
-  const urgent = countdown !== null && countdown.secondsLeft <= URGENT_SECONDS;
-  const ringStyle = countdown
-    ? ({
-        '--timer-pct': countdown.pct,
-        '--timer-color': urgent ? 'var(--red-400)' : 'var(--accent)',
-      } as CSSProperties)
-    : undefined;
+  // Only the seat the race gave the floor to, and only before the question is decided —
+  // everyone else sees the same grid, read-only, the same as a tap from them would do
+  // nothing on the server either.
+  const canSelect = mySeat !== null && race?.winnerSeat === mySeat && !reveal;
 
   return (
-    <div
-      className={cn('flex h-full min-h-0 w-full flex-col gap-3', countdown && 'sv-timer-ring')}
-      style={ringStyle}
-    >
+    <div className="flex h-full min-h-0 w-full flex-col gap-3">
       <div className="flex shrink-0 items-center gap-3 border-line-subtle border-b pb-2">
         <span className="flex-1 truncate font-ui font-bold text-fg-secondary text-sm uppercase tracking-wide">
           {category}
         </span>
-        {countdown ? (
-          <span
-            className={cn(
-              'font-mono font-bold text-lg tabular-nums',
-              urgent ? 'text-red-400' : 'text-fg-secondary',
-            )}
-          >
-            {countdown.secondsLeft}
-          </span>
-        ) : null}
         <span className="font-mono font-bold text-2xl text-gold-400 tabular-nums">{value}</span>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 overflow-y-auto p-2 text-center">
-        {prompt.map((item, index) => (
-          // A question's prompt is a fixed list from the pack, not a list a player can
-          // reorder — its own position in that list is a stable key.
-          // biome-ignore lint/suspicious/noArrayIndexKey: see above.
-          <PromptItem key={index} packId={packId} item={item} syncAt={shownAt} />
-        ))}
+      <div
+        className={cn(
+          'flex min-h-0 flex-1 gap-4 overflow-y-auto p-2',
+          options
+            ? 'items-center desk:flex-row phone:flex-col phone:text-center'
+            : 'flex-col items-center justify-center text-center',
+        )}
+      >
         {options ? (
-          <AnswerOptions packId={packId} options={options} correctLabels={reveal?.right ?? []} />
-        ) : null}
+          <>
+            {prompt.length > 0 ? (
+              <div className="flex shrink-0 flex-col items-center gap-3 desk:max-w-[38%]">
+                {prompt.map((item, index) => (
+                  // A question's prompt is a fixed list from the pack, not a list a player
+                  // can reorder — its own position in that list is a stable key.
+                  // biome-ignore lint/suspicious/noArrayIndexKey: see above.
+                  <PromptItem key={index} packId={packId} item={item} syncAt={shownAt} compact />
+                ))}
+              </div>
+            ) : null}
+            <AnswerOptions
+              packId={packId}
+              options={options}
+              correctLabels={reveal?.right ?? []}
+              wrongLabels={wrongLabels}
+              interactive={canSelect}
+              onSelect={onSelectAnswer}
+            />
+          </>
+        ) : (
+          prompt.map((item, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: see above.
+            <PromptItem key={index} packId={packId} item={item} syncAt={shownAt} />
+          ))
+        )}
       </div>
       <RevealedAnswer packId={packId} reveal={reveal} />
       {mySeat !== null && (racesForAnAnswerer(kind) || race?.winnerSeat === mySeat) ? (

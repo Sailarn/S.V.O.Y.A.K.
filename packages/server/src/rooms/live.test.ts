@@ -145,11 +145,12 @@ async function playCellCorrectly(
   players: {
     host: Awaited<ReturnType<typeof connect>>;
     picker: Awaited<ReturnType<typeof connect>>;
+    other: Awaited<ReturnType<typeof connect>>;
   },
   roundIndex: number,
   cell: { themeIndex: number; questionIndex: number },
 ): Promise<void> {
-  const { host, picker } = players;
+  const { host, picker, other } = players;
   // Round and cell together, never the cell alone: two rounds can share the same
   // (themeIndex, questionIndex) pair (the sample pack's final round does, against its own
   // first round), and `next()` rescans the whole inbox on every call — a predicate that
@@ -175,6 +176,26 @@ async function playCellCorrectly(
   // Every seated player answers at once — no race, no single winner to judge, and the
   // question reveals itself once both have a verdict.
   if (kind === 'forAll') {
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, correct: true }));
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 2, correct: true }));
+    await picker.next(
+      'room',
+      (message) => isThisCell(message) && message.room.game?.open?.reveal != null,
+    );
+    host.socket.send(JSON.stringify({ t: 'continue' }));
+    await closed();
+    return;
+  }
+
+  // Both seats stake privately (never on the other's behalf), then the same per-seat
+  // judging forAll uses takes over once staking is done.
+  if (kind === 'stakeAll') {
+    picker.socket.send(JSON.stringify({ t: 'set_stake', amount: 100 }));
+    other.socket.send(JSON.stringify({ t: 'set_stake', amount: 100 }));
+    await picker.next(
+      'room',
+      (message) => isThisCell(message) && message.room.game?.open?.allAnswer != null,
+    );
     host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, correct: true }));
     host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 2, correct: true }));
     await picker.next(
@@ -642,6 +663,7 @@ describe('picking a question', () => {
       race: null,
       lockedOut: [],
       falseStarts: [],
+      wrongLabels: [],
       answerDeadline: null,
       reveal: null,
     });
@@ -945,6 +967,86 @@ describe('a forAll question', () => {
   });
 });
 
+describe('a stakeAll question', () => {
+  it('starts per-seat judging once both seats have staked, scoring each against its own stake', async () => {
+    const { host, picker, other } = await playingRoom();
+    // A seat can only stake up to its own current score, so give the picker one first —
+    // Cinema's first cell (price 100), a plain question.
+    await playCellCorrectly({ host, picker, other }, 0, { themeIndex: 0, questionIndex: 0 });
+    // Music's second cell (price 200) is the sample pack's stakeAll question.
+    picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 1, questionIndex: 1 }));
+    await picker.next('room', (message) => message.room.game?.open?.kind === 'stakeAll');
+
+    picker.socket.send(JSON.stringify({ t: 'set_stake', amount: 100 }));
+    const oneStaked = await picker.next(
+      'room',
+      (message) => Object.keys(message.room.game?.open?.stakeAll?.stakes ?? {}).length === 1,
+    );
+    expect(oneStaked.room.game?.open?.allAnswer).toBeUndefined();
+
+    other.socket.send(JSON.stringify({ t: 'set_stake', amount: 0 }));
+    await picker.next('room', (message) => message.room.game?.open?.allAnswer != null);
+
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, correct: true }));
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 2, correct: false }));
+    // "reveal != null" alone would also match the earlier Cinema cell's own reveal,
+    // already sitting in the inbox from playCellCorrectly above — next() has no cursor.
+    const view = await picker.next(
+      'room',
+      (message) =>
+        message.room.game?.open?.kind === 'stakeAll' && message.room.game.open.reveal != null,
+    );
+
+    expect(view.room.seats.find((seat) => seat.seat === 1)?.score).toBe(200);
+    expect(view.room.seats.find((seat) => seat.seat === 2)?.score).toBe(0);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('always costs the seat its own stake on a wrong answer, whatever the penalty rule', async () => {
+    const { host, picker, other } = await playingRoom({
+      rules: { answerSeconds: 25, falseStart: true, penalty: false, automatic: false },
+    });
+    await playCellCorrectly({ host, picker, other }, 0, { themeIndex: 0, questionIndex: 0 });
+    picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 1, questionIndex: 1 }));
+    await picker.next('room', (message) => message.room.game?.open?.kind === 'stakeAll');
+    picker.socket.send(JSON.stringify({ t: 'set_stake', amount: 100 }));
+    other.socket.send(JSON.stringify({ t: 'set_stake', amount: 0 }));
+    await picker.next('room', (message) => message.room.game?.open?.allAnswer != null);
+
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, correct: false }));
+    const view = await picker.next(
+      'room',
+      (message) => (message.room.game?.open?.allAnswer?.pending.length ?? 2) < 2,
+    );
+
+    // The picker had 100 from the earlier question; staking it all and losing leaves 0,
+    // even though this room plays without the penalty rule.
+    expect(view.room.seats.find((seat) => seat.seat === 1)?.score).toBe(0);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('never lets the host stake on a player behalf', async () => {
+    const { host, picker, other } = await playingRoom();
+    picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 1, questionIndex: 1 }));
+    await picker.next('room', (message) => message.room.game?.open?.kind === 'stakeAll');
+
+    host.socket.send(JSON.stringify({ t: 'set_stake', amount: 300 }));
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    host.socket.send(JSON.stringify({ t: 'give_up' }));
+
+    // If the host's stake had taken effect, seat 1 would already be out of `pending`.
+    const view = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
+    expect(view.room.game?.open?.stakeAll?.pending.slice().sort()).toEqual([1, 2]);
+    host.close();
+    picker.close();
+    other.close();
+  });
+});
+
 describe('the buzzer race', () => {
   it('stays armed however long it takes a human to actually press', async () => {
     const { host, picker, other } = await openQuestion();
@@ -1211,6 +1313,75 @@ describe('a noRisk question', () => {
   });
 });
 
+describe('selecting an answer', () => {
+  /** `playingRoom`, with the picker having won the buzzer race on Music's third cell — the
+   *  sample pack's lettered-options question: A Cello, B Flute, C Drum, right answer A. */
+  async function racedOnOptionsQuestion(overrides: Partial<CreateRoom> = {}) {
+    const players = await playingRoom(overrides);
+    players.host.socket.send(JSON.stringify({ t: 'pick', themeIndex: 1, questionIndex: 2 }));
+    await players.picker.next('room', (message) => message.room.game?.open?.options != null);
+
+    players.host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
+    const armed = await players.picker.next(
+      'room',
+      (message) => message.room.game?.open != null && message.room.game.open.race !== null,
+    );
+    const openedAt = armed.room.game?.open?.race?.openedAt ?? 0;
+    players.picker.socket.send(JSON.stringify({ t: 'buzz', at: openedAt }));
+    await players.picker.next('room', (message) => message.room.game?.open?.race?.winnerSeat === 1);
+    return players;
+  }
+
+  it('judges a right pick automatically, scoring and revealing', async () => {
+    const { host, picker, other } = await racedOnOptionsQuestion();
+
+    picker.socket.send(JSON.stringify({ t: 'select_answer', label: 'A' }));
+    const view = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
+
+    expect(view.room.seats.find((seat) => seat.seat === 1)?.score).toBe(300);
+    expect(view.room.game?.open?.reveal).toEqual({ right: ['A'], content: [] });
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('marks a wrong pick, penalizes it, and reopens the buzzers for whoever is left', async () => {
+    const { host, picker, other } = await racedOnOptionsQuestion();
+
+    picker.socket.send(JSON.stringify({ t: 'select_answer', label: 'B' }));
+    const view = await picker.next(
+      'room',
+      (message) => (message.room.game?.open?.lockedOut.length ?? 0) > 0,
+    );
+
+    expect(view.room.seats.find((seat) => seat.seat === 1)?.score).toBe(-300);
+    expect(view.room.game?.open?.wrongLabels).toEqual(['B']);
+    expect(view.room.game?.open?.race).toBeNull();
+    expect(view.room.game?.open?.reveal).toBeNull();
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('only the seat currently holding the floor may pick', async () => {
+    const { host, picker, other } = await racedOnOptionsQuestion();
+
+    other.socket.send(JSON.stringify({ t: 'select_answer', label: 'B' }));
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    picker.socket.send(JSON.stringify({ t: 'select_answer', label: 'A' }));
+    const view = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
+
+    // If the unauthorized wrong pick had taken effect, seat 2 would already be locked out
+    // and 'B' would already be marked — neither happened, only the picker's own right one.
+    expect(view.room.game?.open?.lockedOut).toEqual([]);
+    expect(view.room.game?.open?.wrongLabels).toEqual([]);
+    expect(view.room.game?.open?.reveal).toEqual({ right: ['A'], content: [] });
+    host.close();
+    picker.close();
+    other.close();
+  });
+});
+
 describe('scores that move, and the next pick', () => {
   // `open === null` alone would match the room's very first broadcast, from before
   // anything was ever picked — every check here also needs something that is only true
@@ -1379,7 +1550,7 @@ describe('round end and the next round', () => {
     const { host, picker, other } = await playingRoom();
 
     for (const cell of FIRST_ROUND_CELLS) {
-      await playCellCorrectly({ host, picker }, 0, cell);
+      await playCellCorrectly({ host, picker, other }, 0, cell);
     }
     const view = await picker.next('room', (message) => message.room.game?.roundIndex === 1);
 
@@ -1396,11 +1567,11 @@ describe('the game ending', () => {
     const { host, picker, other } = await playingRoom();
 
     for (const cell of FIRST_ROUND_CELLS) {
-      await playCellCorrectly({ host, picker }, 0, cell);
+      await playCellCorrectly({ host, picker, other }, 0, cell);
     }
     await picker.next('room', (message) => message.room.game?.roundIndex === 1);
     // The sample pack's final round: one theme, one question.
-    await playCellCorrectly({ host, picker }, 1, { themeIndex: 0, questionIndex: 0 });
+    await playCellCorrectly({ host, picker, other }, 1, { themeIndex: 0, questionIndex: 0 });
 
     const view = await picker.next('room', (message) => message.room.phase === 'ended');
 
@@ -1415,10 +1586,10 @@ describe('the game ending', () => {
     const { host, picker, other } = await playingRoom();
 
     for (const cell of FIRST_ROUND_CELLS) {
-      await playCellCorrectly({ host, picker }, 0, cell);
+      await playCellCorrectly({ host, picker, other }, 0, cell);
     }
     await picker.next('room', (message) => message.room.game?.roundIndex === 1);
-    await playCellCorrectly({ host, picker }, 1, { themeIndex: 0, questionIndex: 0 });
+    await playCellCorrectly({ host, picker, other }, 1, { themeIndex: 0, questionIndex: 0 });
     const view = await picker.next('room', (message) => message.room.phase === 'ended');
 
     const listing = await fetch(`${base}${ROOMS_PATH}/${view.room.roomId}`);

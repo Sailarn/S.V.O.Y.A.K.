@@ -1,5 +1,5 @@
-import type { JoinRoom, Role, ServerMessage } from '@svoyak/protocol';
-import type { Pack } from '@svoyak/siq';
+import type { GameRules, JoinRoom, Role, ServerMessage } from '@svoyak/protocol';
+import type { Pack, QuestionKind } from '@svoyak/siq';
 import type { WebSocket } from 'ws';
 import { readPack } from '../packs/serve.ts';
 import {
@@ -16,6 +16,8 @@ import {
   pickQuestion,
   placeBid,
   resolveRace,
+  selectAnswer,
+  setStake,
 } from './game.ts';
 import {
   addScore,
@@ -276,6 +278,25 @@ export function handlePassBid(socket: WebSocket): void {
   broadcast(room);
 }
 
+/** A player's own private stake for a `stakeAll` question — always their own seat, the
+ *  same "never on someone else's behalf" rule `handleBuzz` already follows (D-52). */
+export function handleSetStake(socket: WebSocket, amount: number): void {
+  const presence = present.get(socket);
+  if (presence?.role !== 'player') return;
+
+  const room = roomById(presence.roomId);
+  if (!room?.game) return;
+
+  const member = room.members.find((entry) => entry.token === presence.token);
+  if (member?.seat === undefined || member.seat === null) return;
+
+  const seatScore = room.scores[member.seat] ?? 0;
+  if (!setStake(room.game, member.seat, amount, seatScore)) return;
+
+  remember(room);
+  broadcast(room);
+}
+
 /** Once the collection window closes, the earliest buzz wins — the same result for
  *  everyone, because it is the server's own record of it, not either phone's. */
 function closeRace(room: RoomRecord): void {
@@ -339,6 +360,23 @@ export function handleBuzz(socket: WebSocket, at: number): void {
   if (buzzes.size === 1) setTimeout(() => closeRace(room), BUZZ_COLLECTION_WINDOW_MS);
 }
 
+/** How a verdict moves the answering seat's score — a noRisk question never costs anything,
+ *  whatever the room's own penalty rule says; a stake question always costs the bid on a
+ *  wrong answer, whatever it says too (D-52) — the whole point of an auction is that the
+ *  bidder risked exactly that amount. Shared by the host's own verdict (`handleJudge`) and
+ *  an `options` question's automatic one (`handleSelectAnswer`) — the same rule decides it
+ *  either way. */
+function verdictDelta(
+  rules: GameRules,
+  kind: QuestionKind | undefined,
+  verdict: { correct: boolean; price: number },
+): number {
+  const noRisk = kind === 'noRisk';
+  const forcedPenalty = kind === 'stake';
+  const costsOnWrong = forcedPenalty || (rules.penalty && !noRisk);
+  return verdict.correct ? verdict.price : costsOnWrong ? -verdict.price : 0;
+}
+
 /** The host's verdict on whoever the race gave the floor to. Reads the pack for the
  *  question's price and right answer, the same way `handlePick` reads it for the prompt. */
 export async function handleJudge(socket: WebSocket, correct: boolean): Promise<void> {
@@ -355,17 +393,44 @@ export async function handleJudge(socket: WebSocket, correct: boolean): Promise<
     return;
   }
 
-  // A noRisk question never costs anything, whatever the room's own penalty rule says; a
-  // stake question always costs the bid on a wrong answer, whatever it says too (D-52) —
-  // the whole point of an auction is that the bidder risked exactly that amount.
   const kind = room.game.open?.kind;
-  const noRisk = kind === 'noRisk';
-  const forcedPenalty = kind === 'stake';
   const result = judgeAnswer(room.game, pack, [...takenSeats(room)], correct);
   if (!result) return;
 
-  const costsOnWrong = forcedPenalty || (room.rules.penalty && !noRisk);
-  const delta = correct ? result.price : costsOnWrong ? -result.price : 0;
+  const delta = verdictDelta(room.rules, kind, { correct, price: result.price });
+  if (delta !== 0) addScore(room, result.winnerSeat, delta);
+
+  remember(room);
+  broadcast(room);
+}
+
+/** The seat the buzzer race gave the floor to taps straight off the pack's own lettered
+ *  `options` instead of answering aloud — always that seat's own pick, the same "never
+ *  anyone else's seat" rule `handleBuzz` already follows. Judged the instant it arrives
+ *  (`selectAnswer`), the same verdict `handleJudge` would reach by the host's hand. */
+export async function handleSelectAnswer(socket: WebSocket, label: string): Promise<void> {
+  const presence = present.get(socket);
+  if (presence?.role !== 'player') return;
+
+  const room = roomById(presence.roomId);
+  if (!room?.game) return;
+
+  const member = room.members.find((entry) => entry.token === presence.token);
+  if (member?.seat === undefined || member.seat === null) return;
+  if (room.game.open?.race?.winnerSeat !== member.seat) return;
+
+  let pack: Pack;
+  try {
+    pack = await readPack(room.packId);
+  } catch {
+    return;
+  }
+
+  const kind = room.game.open.kind;
+  const result = selectAnswer(room.game, pack, [...takenSeats(room)], member.seat, label);
+  if (!result) return;
+
+  const delta = verdictDelta(room.rules, kind, result);
   if (delta !== 0) addScore(room, result.winnerSeat, delta);
 
   remember(room);
@@ -393,10 +458,15 @@ export async function handleJudgeSeat(
     return;
   }
 
+  // A stakeAll question always costs the seat its own staked amount on a wrong answer,
+  // whatever the room's penalty rule says (D-52) — the same forced penalty `stake` uses,
+  // for the same reason: the point of staking is risking exactly what you chose to.
+  const forcedPenalty = room.game.open?.kind === 'stakeAll';
   const result = judgeSeatAnswer(room.game, pack, seat);
   if (!result) return;
 
-  const delta = correct ? result.price : room.rules.penalty ? -result.price : 0;
+  const costsOnWrong = forcedPenalty || room.rules.penalty;
+  const delta = correct ? result.price : costsOnWrong ? -result.price : 0;
   if (delta !== 0) addScore(room, seat, delta);
 
   remember(room);

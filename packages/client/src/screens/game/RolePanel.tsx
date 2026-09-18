@@ -131,6 +131,21 @@ function GameFlowTier({
     );
   }
 
+  // An `options` question judges itself the instant the seat holding the floor taps one
+  // (`select_answer`) — nothing for the host to accept or reject by hand here, just a
+  // "give up" left reachable underneath, the same escape hatch every other stage keeps.
+  if (open.options && open.race?.winnerSeat != null) {
+    const name = room.seats.find((seat) => seat.seat === open.race?.winnerSeat)?.name ?? '';
+    return (
+      <Tier>
+        <span className="sv-label text-fg-muted">{t('board.options.picking', { name })}</span>
+        <Button variant="ghost" size="sm" block onClick={onGiveUp}>
+          {t('board.next')}
+        </Button>
+      </Tier>
+    );
+  }
+
   if (open.race?.winnerSeat != null) {
     const price =
       room.game?.rounds[room.game.roundIndex]?.themes[open.themeIndex]?.questions[

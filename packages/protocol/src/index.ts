@@ -20,8 +20,10 @@ import {
   RemoveRoom,
   RoomChanged,
   RoomRemoved,
+  SelectAnswer,
   SendChat,
   SetReady,
+  SetStake,
   StartGame,
 } from './rooms.ts';
 
@@ -68,9 +70,11 @@ export const ClientMessage = z.discriminatedUnion('t', [
   ChooseAnswerer,
   PlaceBid,
   PassBid,
+  SetStake,
   ArmBuzzers,
   Buzz,
   JudgeAnswer,
+  SelectAnswer,
   JudgeSeat,
   ContinueGame,
   GiveUp,

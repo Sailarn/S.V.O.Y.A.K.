@@ -21,6 +21,8 @@ import {
   handlePick,
   handleReady,
   handleRemoveRoom,
+  handleSelectAnswer,
+  handleSetStake,
   handleStart,
 } from './rooms/live.ts';
 import { packsInUse } from './rooms/store.ts';
@@ -87,9 +89,11 @@ export function createSvoyakServer(): SvoyakServer {
       if (message.t === 'choose_answerer') handleChooseAnswerer(socket, message.seat);
       if (message.t === 'bid') handleBid(socket, message.amount);
       if (message.t === 'pass_bid') handlePassBid(socket);
+      if (message.t === 'set_stake') handleSetStake(socket, message.amount);
       if (message.t === 'arm_buzzers') handleArmBuzzers(socket);
       if (message.t === 'buzz') handleBuzz(socket, message.at);
       if (message.t === 'judge') void handleJudge(socket, message.correct);
+      if (message.t === 'select_answer') void handleSelectAnswer(socket, message.label);
       if (message.t === 'judge_seat') void handleJudgeSeat(socket, message.seat, message.correct);
       if (message.t === 'continue') handleContinue(socket);
       if (message.t === 'give_up') void handleGiveUp(socket);

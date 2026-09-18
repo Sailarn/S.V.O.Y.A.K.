@@ -186,6 +186,10 @@ interface RoomState {
   buzz: () => void;
   /** The host's verdict on whoever the race gave the floor to. */
   judge: (correct: boolean) => void;
+  /** The seat currently holding the floor taps one of the pack's own lettered choices,
+   *  when the question offers them, instead of answering aloud — judged the instant it
+   *  arrives, the same verdict `judge` would reach by the host's hand. */
+  selectAnswer: (label: string) => void;
   /** The host's verdict on one seat of a `forAll` question — every seated player answered
    *  at once, so there is no single floor to judge, one seat at a time instead. */
   judgeSeat: (seat: number, correct: boolean) => void;
@@ -306,6 +310,12 @@ export const useRoom = create<RoomState>((set, get) => ({
 
   judge: (correct) => {
     if (get().role === 'host') connection.send({ t: 'judge', correct });
+  },
+
+  selectAnswer: (label) => {
+    const { role, seat, room } = get();
+    const isWinner = seat !== null && seat === room?.game?.open?.race?.winnerSeat;
+    if (role === 'player' && isWinner) connection.send({ t: 'select_answer', label });
   },
 
   judgeSeat: (seat, correct) => {

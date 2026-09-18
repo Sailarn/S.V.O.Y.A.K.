@@ -155,6 +155,17 @@ export interface AllAnswerState {
   pending: number[];
 }
 
+/** A `stakeAll` question's private stake (D-52): every seated player picks their own share
+ *  of their own score before the content shows, then judging becomes `AllAnswerState`'s own
+ *  shape — the same list, once every seat has staked. */
+export interface StakeAllState {
+  /** Seats that have not yet chosen a stake. The question's own content stays hidden from
+   *  the table until this empties. */
+  pending: number[];
+  /** Each seat's own chosen stake, once submitted. */
+  stakes: Record<number, number>;
+}
+
 /** The cell a pick just opened, by its place on the current round's board, and what the
  *  whole table sees while it runs — `Question.prompt`, in pack order (the `showContent`
  *  step, `docs/12-question-engine.md`). Never the answer up front: that is `reveal`,
@@ -186,6 +197,11 @@ export interface OpenQuestion {
    *  answer — the two look and read differently to the seat itself: a rules violation
    *  against a plain wrong guess. */
   falseStarts: number[];
+  /** Labels from `options` already tried and found wrong (`select_answer`) — stays lit for
+   *  the rest of the question, even once the buzzers reopen for someone else, so whoever
+   *  answers next can see what is already ruled out. Empty for a question with no options
+   *  at all, the same as for one nobody has gotten wrong yet. */
+  wrongLabels: string[];
   /** The room's own `answerSeconds`, as a single deadline for the whole question — set once,
    *  the moment the buzzers are first armed, and never moved after that. It covers both
    *  waiting for a buzz and a winner being judged; a wrong answer that reopens the buzzers
@@ -202,6 +218,9 @@ export interface OpenQuestion {
   /** Present for a `forAll` question for as long as any seat is still unjudged — `race`
    *  stays null the whole time; there is no floor to give, everyone already has it. */
   allAnswer?: AllAnswerState;
+  /** Present for a `stakeAll` question until every seat has staked — `allAnswer` takes over
+   *  from there, for judging, the moment this empties. */
+  stakeAll?: StakeAllState;
   /** Set once the question is decided: a right answer, every seated player having tried,
    *  or the host giving up on it outright. Still `open` after this — the board only comes
    *  back once the host moves on (a later step, D-30: nothing advances by itself). */
@@ -315,6 +334,14 @@ export const PlaceBid = z.object({
  *  suggestion. */
 export const PassBid = z.object({ t: z.literal('pass_bid') });
 
+/** A player's own private stake for a `stakeAll` question — never on someone else's
+ *  behalf (D-52), the same "always the sender's own seat" rule `buzz` already follows.
+ *  Refused for a seat that has already staked, or for more than that seat actually has. */
+export const SetStake = z.object({
+  t: z.literal('set_stake'),
+  amount: z.number().int().min(0),
+});
+
 /** The host's explicit "go" — buzzers open for the currently picked question. Nothing
  *  advances by itself (D-30); host-only, and a no-op once already armed. */
 export const ArmBuzzers = z.object({ t: z.literal('arm_buzzers') });
@@ -332,6 +359,15 @@ export const Buzz = z.object({
 export const JudgeAnswer = z.object({
   t: z.literal('judge'),
   correct: z.boolean(),
+});
+
+/** The seat the buzzer race gave the floor to taps straight off the pack's own lettered
+ *  choices instead of answering aloud — always that seat's own pick, the same "never
+ *  anyone else's seat" rule `buzz` already follows. Judged the instant it arrives, against
+ *  the pack's own right answer: the same verdict `judge` reaches by the host's hand. */
+export const SelectAnswer = z.object({
+  t: z.literal('select_answer'),
+  label: z.string().trim().min(1).max(8),
 });
 
 /** The host's verdict on one seat of a `forAll` question — every seated player answered at
@@ -387,9 +423,11 @@ export type PickQuestion = z.infer<typeof PickQuestion>;
 export type ChooseAnswerer = z.infer<typeof ChooseAnswerer>;
 export type PlaceBid = z.infer<typeof PlaceBid>;
 export type PassBid = z.infer<typeof PassBid>;
+export type SetStake = z.infer<typeof SetStake>;
 export type ArmBuzzers = z.infer<typeof ArmBuzzers>;
 export type Buzz = z.infer<typeof Buzz>;
 export type JudgeAnswer = z.infer<typeof JudgeAnswer>;
+export type SelectAnswer = z.infer<typeof SelectAnswer>;
 export type JudgeSeat = z.infer<typeof JudgeSeat>;
 export type ContinueGame = z.infer<typeof ContinueGame>;
 export type GiveUp = z.infer<typeof GiveUp>;

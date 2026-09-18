@@ -224,6 +224,10 @@
       "judging": "Everyone answered — judge each one",
       "correct": "{{name}} was correct",
       "wrong": "{{name}} was wrong"
+    },
+    "options": {
+      "picking": "{{name}} is choosing an answer",
+      "magnify": "View image full-size"
     }
   },
   "end": {

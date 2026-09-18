@@ -5,8 +5,10 @@ import { Badge } from '@/components/core/Badge';
 import { Icon } from '@/components/core/Icon';
 import { IconButton } from '@/components/core/IconButton';
 import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
+import { cn } from '@/lib/cn';
 import { useIndexable } from '@/lib/useIndexable';
 import { useLayout } from '@/lib/useLayout';
+import { useTimerRing } from '@/lib/useTimerRing';
 import { BoardStage } from '@/screens/game/BoardStage';
 import { ChatPanel } from '@/screens/game/ChatPanel';
 import { EndScreen } from '@/screens/game/EndScreen';
@@ -18,6 +20,10 @@ import { SecretHandoff } from '@/screens/game/SecretHandoff';
 import { StakeAuction } from '@/screens/game/StakeAuction';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
 import { useRoom } from '@/state/room';
+
+/** Under this many seconds left, the stage's own border ring turns the same red the
+ *  buzzer's penalty state uses — the same "running out" cue everywhere it appears. */
+const URGENT_SECONDS = 5;
 
 /** The whole game, from the moment you walk in. Waiting is not a separate screen: the
  *  frame — bar, stage, seats, panel — is already the game's, and only the stage changes
@@ -45,6 +51,7 @@ export function GameScreen({
   const armBuzzers = useRoom((state) => state.armBuzzers);
   const buzz = useRoom((state) => state.buzz);
   const judge = useRoom((state) => state.judge);
+  const selectAnswer = useRoom((state) => state.selectAnswer);
   const judgeSeat = useRoom((state) => state.judgeSeat);
   const continueGame = useRoom((state) => state.continueGame);
   const giveUp = useRoom((state) => state.giveUp);
@@ -75,6 +82,14 @@ export function GameScreen({
     ? room.game?.rounds[room.game.roundIndex]?.themes[open.themeIndex]
     : undefined;
   const openQuestion = open ? openTheme?.questions[open.questionIndex] : undefined;
+  // The stage's own border doubles as the answer clock — a conic-gradient ring drawn
+  // around the card everything else (question, handoff, auction) sits inside, rather than
+  // a number ticking down inside it.
+  const timerStyle = useTimerRing(
+    open?.race && !open.reveal ? open.answerDeadline : null,
+    room.rules.answerSeconds * 1000,
+    URGENT_SECONDS * 1000,
+  );
 
   useEffect(() => {
     document.title = `${room.name} · S.V.O.Y.A.K`;
@@ -108,7 +123,13 @@ export function GameScreen({
         {/* Its own box: on a phone the stage gives way before the seats do, and nothing
             in this column may paint over the panel underneath it. */}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden">
-          <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-md border border-line-subtle bg-(image:--surface-table) p-3 phone:basis-45">
+          <div
+            className={cn(
+              'flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-md border border-line-subtle bg-(image:--surface-table) p-3 phone:basis-45',
+              timerStyle && 'sv-timer-ring',
+            )}
+            style={timerStyle ?? undefined}
+          >
             {room.phase === 'ended' ? (
               <EndScreen
                 seats={room.seats}
@@ -143,11 +164,11 @@ export function GameScreen({
                 race={open.race}
                 lockedOut={open.lockedOut}
                 falseStarts={open.falseStarts}
-                answerDeadline={open.answerDeadline}
+                wrongLabels={open.wrongLabels}
                 reveal={open.reveal}
                 mySeat={mySeat}
-                answerSeconds={room.rules.answerSeconds}
                 onBuzz={buzz}
+                onSelectAnswer={selectAnswer}
               />
             ) : room.game ? (
               <BoardStage

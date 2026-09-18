@@ -114,10 +114,14 @@ export function pickQuestion(
         }
       : {}),
     ...(question.kind === 'forAll' ? { allAnswer: { pending: [...seatedSeats] } } : {}),
+    ...(question.kind === 'stakeAll'
+      ? { stakeAll: { pending: [...seatedSeats], stakes: {} } }
+      : {}),
     shownAt: now,
     race: null,
     lockedOut: [],
     falseStarts: [],
+    wrongLabels: [],
     answerDeadline: null,
     reveal: null,
   };
@@ -216,11 +220,34 @@ export function passBid(
   return true;
 }
 
+/** A seat's own private stake for a `stakeAll` question — any amount from `0` up to the
+ *  greater of its own current score or `0` (D-52): the minimum is always `0`, so there is
+ *  no floor a broke seat cannot reach the way a `stake` auction's board price sometimes is.
+ *  Once every seated seat has staked, judging becomes `AllAnswerState`'s own shape — the
+ *  same list `forAll` already uses, just seeded here instead of at pick time. */
+export function setStake(
+  game: GameRecord,
+  seat: number,
+  amount: number,
+  seatScore: number,
+): boolean {
+  const open = game.open;
+  if (!open?.stakeAll?.pending.includes(seat)) return false;
+  if (amount < 0 || amount > Math.max(seatScore, 0)) return false;
+
+  open.stakeAll.stakes[seat] = amount;
+  open.stakeAll.pending = open.stakeAll.pending.filter((entry) => entry !== seat);
+  if (open.stakeAll.pending.length === 0) {
+    open.allAnswer = { pending: Object.keys(open.stakeAll.stakes).map(Number) };
+  }
+  return true;
+}
+
 /** Kinds that never race for an answerer at all — `secret` and `stake` hand the floor to
- *  one seat directly, `forAll` gives it to everyone at once. `armBuzzers` refuses all
- *  three; each has its own way in instead (`chooseAnswerer`, `placeBid`/`passBid`, or
- *  simply being picked). */
-const NO_RACE_KINDS = new Set(['secret', 'stake', 'forAll']);
+ *  one seat directly, `forAll` and `stakeAll` give it to everyone at once. `armBuzzers`
+ *  refuses all four; each has its own way in instead (`chooseAnswerer`, `placeBid`/
+ *  `passBid`, `setStake`, or simply being picked). */
+const NO_RACE_KINDS = new Set(['secret', 'stake', 'forAll', 'stakeAll']);
 
 /** Arms the buzzers for the open question — the host's explicit "go" (D-30: nothing
  *  advances until the host says so). Refuses when there is no open question, the buzzers
@@ -331,11 +358,43 @@ export function judgeAnswer(
   return { winnerSeat, price };
 }
 
-/** The host's verdict on one seat of a `forAll` question — every seated player answered at
- *  once (`chooseAnswerer(all)`), so there is no single floor to judge; the host works
- *  through them one at a time instead, in whatever order they like. The question closes
- *  and reveals itself the moment the last pending seat gets a verdict. Refuses for a seat
- *  that has already been judged, or isn't part of this question at all. */
+/** The seat the buzzer race gave the floor to taps straight off the pack's own lettered
+ *  `options` instead of answering aloud — judged immediately against the pack's own right
+ *  answer, reaching the exact same outcome `judgeAnswer` would from the host's own hand, so
+ *  it reuses it rather than repeating what a right or wrong verdict does. Refused for a
+ *  question the pack gave no options to, a label it never offered, a seat that is not the
+ *  one currently holding the floor, or once the question is already revealed. A wrong pick
+ *  stays in `wrongLabels` for the rest of the question, so whoever answers next can see
+ *  what is already ruled out. */
+export function selectAnswer(
+  game: GameRecord,
+  pack: Pack,
+  seatedSeats: number[],
+  seat: number,
+  label: string,
+  now = Date.now(),
+): { winnerSeat: number; price: number; correct: boolean } | null {
+  const open = game.open;
+  if (!open?.options?.some((option) => option.label === label)) return null;
+  if (open.race?.winnerSeat !== seat || open.reveal) return null;
+
+  const question =
+    pack.rounds[game.roundIndex]?.themes[open.themeIndex]?.questions[open.questionIndex];
+  if (!question) return null;
+
+  const correct = question.right.includes(label);
+  if (!correct && !open.wrongLabels.includes(label)) open.wrongLabels.push(label);
+
+  const verdict = judgeAnswer(game, pack, seatedSeats, correct, now);
+  return verdict && { ...verdict, correct };
+}
+
+/** The host's verdict on one seat of a `forAll` question, or of a `stakeAll` one once every
+ *  seat has staked — both put everyone in the answering spot at once (`chooseAnswerer(all)`),
+ *  so there is no single floor to judge; the host works through them one at a time instead,
+ *  in whatever order they like. The question closes and reveals itself the moment the last
+ *  pending seat gets a verdict. Refuses for a seat that has already been judged, or isn't
+ *  part of this question at all. */
 export function judgeSeatAnswer(
   game: GameRecord,
   pack: Pack,
@@ -356,7 +415,9 @@ export function judgeSeatAnswer(
     boardQuestion.played = true;
   }
 
-  return { price: boardQuestion.price };
+  // stakeAll scores each seat against its own stake, not the board's shared price.
+  const price = open.kind === 'stakeAll' ? (open.stakeAll?.stakes[seat] ?? 0) : boardQuestion.price;
+  return { price };
 }
 
 /** The host ends the question outright — nobody credited, whichever stage it was in

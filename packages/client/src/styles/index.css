@@ -7,6 +7,23 @@
 
 @import "./theme.css";
 
+/* Registered so the browser tweens it smoothly frame by frame instead of jumping between
+   keyframe values — what actually makes the answer-clock ring below sweep instead of tick. */
+@property --timer-pct {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 100;
+}
+
+@keyframes sv-timer-sweep {
+  from {
+    --timer-pct: 100;
+  }
+  to {
+    --timer-pct: 0;
+  }
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
@@ -86,10 +103,14 @@
   }
 
   /* The answer clock, drawn as the question card's own border rather than a bar off to
-     the side — a conic-gradient ring, masked down to a thin line. `--timer-pct` (0–100,
-     how much time is left) and `--timer-color` are set from JS each tick. */
+     the side — a conic-gradient ring, masked down to a thin line. The sweep itself is this
+     animation (a negative `--timer-delay` starts it already part-way through), so it moves
+     every frame on the compositor rather than in the visible steps a JS-driven percentage
+     would take. `--timer-color` still flips from JS, but only once, when time gets short. */
   .sv-timer-ring {
     position: relative;
+    animation: sv-timer-sweep var(--timer-duration, 0ms) linear forwards;
+    animation-delay: var(--timer-delay, 0ms);
   }
   .sv-timer-ring::before {
     content: '';

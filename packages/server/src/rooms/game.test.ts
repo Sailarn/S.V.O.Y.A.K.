@@ -17,6 +17,8 @@ import {
   pickQuestion,
   placeBid,
   resolveRace,
+  selectAnswer,
+  setStake,
   startGameRecord,
 } from './game.ts';
 
@@ -93,6 +95,7 @@ describe('pickQuestion', () => {
       race: null,
       lockedOut: [],
       falseStarts: [],
+      wrongLabels: [],
       answerDeadline: null,
       reveal: null,
     });
@@ -162,6 +165,22 @@ describe('pickQuestion', () => {
     expect(game.open).not.toHaveProperty('allAnswer');
   });
 
+  it('opens a stakeAll question with every seated seat pending, no stakes yet', () => {
+    const game = startGameRecord(pack, [1, 2, 3]);
+
+    pickQuestion(game, pack, { themeIndex: 1, questionIndex: 1 }, [1, 2, 3]);
+
+    expect(game.open?.stakeAll).toEqual({ pending: [1, 2, 3], stakes: {} });
+  });
+
+  it('leaves stakeAll out entirely for a question that is not stakeAll', () => {
+    const game = startGameRecord(pack, [2]);
+
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [2]);
+
+    expect(game.open).not.toHaveProperty('stakeAll');
+  });
+
   it('refuses a cell that is already played', () => {
     const game = startGameRecord(pack, [2]);
     const question = game.rounds[0]?.themes[0]?.questions[0];
@@ -214,6 +233,14 @@ describe('armBuzzers', () => {
   it('refuses for a forAll question — everyone already has the floor', () => {
     const game = startGameRecord(pack, [1, 2]);
     pickQuestion(game, pack, { themeIndex: 0, questionIndex: 4 }, [1, 2]);
+
+    expect(armBuzzers(game, ANSWER_SECONDS)).toBe(false);
+    expect(game.open?.race).toBeNull();
+  });
+
+  it('refuses for a stakeAll question — staking, then everyone answering, are the way in', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 1, questionIndex: 1 }, [1, 2]);
 
     expect(armBuzzers(game, ANSWER_SECONDS)).toBe(false);
     expect(game.open?.race).toBeNull();
@@ -403,6 +430,72 @@ describe('passBid', () => {
     const game = startGameRecord(pack, [1, 2]);
 
     expect(passBid(game, 1, ANSWER_SECONDS)).toBe(false);
+  });
+});
+
+describe('setStake', () => {
+  // Cinema's second Music cell (price 200) is the sample pack's stakeAll question.
+  function stakeAllGame(seats: number[]) {
+    const game = startGameRecord(pack, seats);
+    pickQuestion(game, pack, { themeIndex: 1, questionIndex: 1 }, seats);
+    return game;
+  }
+
+  it('accepts a stake from zero up to the seat own score', () => {
+    const game = stakeAllGame([1, 2]);
+
+    expect(setStake(game, 1, 300, 500)).toBe(true);
+    expect(game.open?.stakeAll).toEqual({ pending: [2], stakes: { 1: 300 } });
+  });
+
+  it('accepts staking nothing at all', () => {
+    const game = stakeAllGame([1, 2]);
+
+    expect(setStake(game, 1, 0, 500)).toBe(true);
+    expect(game.open?.stakeAll?.stakes[1]).toBe(0);
+  });
+
+  it('refuses a stake above the seat own score', () => {
+    const game = stakeAllGame([1, 2]);
+
+    expect(setStake(game, 1, 600, 500)).toBe(false);
+  });
+
+  it('refuses a negative stake', () => {
+    const game = stakeAllGame([1, 2]);
+
+    expect(setStake(game, 1, -1, 500)).toBe(false);
+  });
+
+  it('refuses a seat that has already staked', () => {
+    const game = stakeAllGame([1, 2]);
+    setStake(game, 1, 100, 500);
+
+    expect(setStake(game, 1, 200, 500)).toBe(false);
+  });
+
+  it('refuses a seat that was never part of this question', () => {
+    const game = stakeAllGame([1, 2]);
+
+    expect(setStake(game, 3, 100, 500)).toBe(false);
+  });
+
+  it('refuses for a question that is not stakeAll', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+
+    expect(setStake(game, 1, 100, 500)).toBe(false);
+  });
+
+  it('starts per-seat judging once every seated seat has staked', () => {
+    const game = stakeAllGame([1, 2]);
+    setStake(game, 1, 100, 500);
+
+    expect(game.open?.allAnswer).toBeUndefined();
+
+    setStake(game, 2, 200, 500);
+
+    expect(game.open?.allAnswer?.pending.slice().sort()).toEqual([1, 2]);
   });
 });
 
@@ -631,6 +724,73 @@ describe('judgeAnswer', () => {
   });
 });
 
+describe('selectAnswer', () => {
+  // Music's third cell (price 300) is the sample pack's lettered-options question:
+  // A Cello, B Flute, C Drum, right answer A.
+  function raceWonBy(seat: number) {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 1, questionIndex: 2 }, [1, 2]);
+    armBuzzers(game, ANSWER_SECONDS, 1_000);
+    resolveRace(game, new Map([[seat, 1_100]]));
+    return game;
+  }
+
+  it('refuses a question the pack gave no options to', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    armBuzzers(game, ANSWER_SECONDS, 1_000);
+    resolveRace(game, new Map([[1, 1_100]]));
+
+    expect(selectAnswer(game, pack, [1, 2], 1, 'A')).toBeNull();
+  });
+
+  it('refuses a label the pack never offered', () => {
+    const game = raceWonBy(1);
+
+    expect(selectAnswer(game, pack, [1, 2], 1, 'Z')).toBeNull();
+    expect(game.open?.wrongLabels).toEqual([]);
+  });
+
+  it('refuses a seat that is not the one currently holding the floor', () => {
+    const game = raceWonBy(1);
+
+    expect(selectAnswer(game, pack, [1, 2], 2, 'A')).toBeNull();
+  });
+
+  it('closes the question and scores it on the right label', () => {
+    const game = raceWonBy(2);
+
+    const result = selectAnswer(game, pack, [1, 2], 2, 'A', 1_200);
+
+    expect(result).toEqual({ winnerSeat: 2, price: 300, correct: true });
+    expect(game.open?.reveal).not.toBeNull();
+    expect(game.rounds[0]?.themes[1]?.questions[2]?.played).toBe(true);
+  });
+
+  it('marks a wrong label and reopens the buzzers, with others left to try', () => {
+    const game = raceWonBy(1);
+
+    const result = selectAnswer(game, pack, [1, 2], 1, 'B', 1_200);
+
+    expect(result).toEqual({ winnerSeat: 1, price: 300, correct: false });
+    expect(game.open?.wrongLabels).toEqual(['B']);
+    expect(game.open?.lockedOut).toEqual([1]);
+    expect(game.open?.race).toBeNull();
+    expect(game.open?.reveal).toBeNull();
+  });
+
+  it('never records the same wrong label twice', () => {
+    const first = raceWonBy(1);
+    selectAnswer(first, pack, [1, 2], 1, 'B', 1_200);
+    armBuzzers(first, ANSWER_SECONDS, 1_300);
+    resolveRace(first, new Map([[2, 1_350]]));
+
+    selectAnswer(first, pack, [1, 2], 2, 'B', 1_400);
+
+    expect(first.open?.wrongLabels).toEqual(['B']);
+  });
+});
+
 describe('judgeSeatAnswer', () => {
   // Cinema's fifth cell (price 500) is the sample pack's forAll question.
   function forAllGame(seats: number[]) {
@@ -686,6 +846,16 @@ describe('judgeSeatAnswer', () => {
     const game = startGameRecord(pack, [1, 2]);
 
     expect(judgeSeatAnswer(game, pack, 1)).toBeNull();
+  });
+
+  it("uses each seat's own stake as its price, once a stakeAll question reaches judging", () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 1, questionIndex: 1 }, [1, 2]);
+    setStake(game, 1, 300, 500);
+    setStake(game, 2, 150, 500);
+
+    expect(judgeSeatAnswer(game, pack, 1)).toEqual({ price: 300 });
+    expect(judgeSeatAnswer(game, pack, 2)).toEqual({ price: 150 });
   });
 });
 
