@@ -102,13 +102,17 @@
     box-shadow: var(--ring-focus);
   }
 
-  /* The answer clock, drawn as the question card's own border rather than a bar off to
-     the side — a conic-gradient ring, masked down to a thin line. The sweep itself is this
-     animation (a negative `--timer-delay` starts it already part-way through), so it moves
-     every frame on the compositor rather than in the visible steps a JS-driven percentage
-     would take. `--timer-color` still flips from JS, but only once, when time gets short. */
+  /* The answer clock, drawn to look like the question card's own border rather than a bar
+     off to the side — a conic-gradient ring, masked down to a thin line, on its own small
+     overlay element absolutely positioned over the card (D-56) rather than applied to the
+     card itself, and keyed by which of the table's two clocks (D-54) it is currently
+     showing: a fresh element every time that switches, so the CSS animation below always
+     starts clean instead of a still-running instance being nudged toward numbers meant
+     for a different clock. The sweep itself is this animation (a negative `--timer-delay`
+     starts it already part-way through), so it moves every frame on the compositor rather
+     than in the visible steps a JS-driven percentage would take. `--timer-color` still
+     flips from JS, but only once, when time gets short. */
   .sv-timer-ring {
-    position: relative;
     animation: sv-timer-sweep var(--timer-duration, 0ms) linear forwards;
     animation-delay: var(--timer-delay, 0ms);
   }
