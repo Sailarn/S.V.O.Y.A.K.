@@ -145,3 +145,12 @@ export class ServerConnection {
 }
 
 export const connection = new ServerConnection();
+
+/** This browser's best guess at the server's current clock — `Date.now()` corrected by
+ *  the offset sampled at connect (D-07). Wherever a countdown compares against a
+ *  server-issued deadline, this is what it should compare against instead of the raw
+ *  local clock, so the same deadline reads the same remaining time on every screen
+ *  regardless of that browser's own clock drift. */
+export function serverNow(): number {
+  return Date.now() + connection.getState().offsetMs;
+}

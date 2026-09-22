@@ -122,6 +122,8 @@ export function pickQuestion(
     lockedOut: [],
     falseStarts: [],
     wrongLabels: [],
+    thinkDeadline: null,
+    pausedAt: null,
     answerDeadline: null,
     reveal: null,
   };
@@ -130,9 +132,10 @@ export function pickQuestion(
 
 /** The picker hands a `secret` question straight to another seat — `chooseAnswerer(pick)`
  *  (`docs/12-question-engine.md`), no buzzer race involved. Puts that seat directly in the
- *  judged-answerer spot a won race would otherwise reach, and starts the same answer
- *  clock `armBuzzers` would. Refuses for any other kind, once already chosen, or for the
- *  picker's own seat — the whole point is handing it to somebody else. */
+ *  judged-answerer spot a won race would otherwise reach, and starts the same personal
+ *  `answerDeadline` a won race would (D-54) — `secret` never touches `thinkDeadline` at
+ *  all, since there is no race to buzz in for. Refuses for any other kind, once already
+ *  chosen, or for the picker's own seat — the whole point is handing it to somebody else. */
 export function chooseAnswerer(
   game: GameRecord,
   seat: number,
@@ -149,7 +152,8 @@ export function chooseAnswerer(
 
 /** Ends a `stake` auction the instant one seat is left in its turn order, putting that
  *  seat in the judged-answerer spot a won buzzer race or a `secret` hand-over otherwise
- *  reaches, and starting the same answer clock `armBuzzers` would. */
+ *  reaches, and starting the same personal `answerDeadline` either would (D-54) — `stake`
+ *  never touches `thinkDeadline` either, the auction itself is the only race. */
 function resolveStakeIfDone(
   stake: StakeState,
   open: OpenQuestion,
@@ -252,14 +256,20 @@ const NO_RACE_KINDS = new Set(['secret', 'stake', 'forAll', 'stakeAll']);
 /** Arms the buzzers for the open question — the host's explicit "go" (D-30: nothing
  *  advances until the host says so). Refuses when there is no open question, the buzzers
  *  are already armed, or the question's own kind never races for an answerer at all
- *  (`NO_RACE_KINDS`). The first arm also starts `answerDeadline`, the one clock for the
- *  whole question; a later re-arm (after a wrong answer) leaves it exactly where it was —
- *  it is not extended just because the buzzers reopened. */
-export function armBuzzers(game: GameRecord, answerSeconds: number, now = Date.now()): boolean {
+ *  (`NO_RACE_KINDS`). The first arm starts `thinkDeadline`, the table's own clock for
+ *  buzzing in; a later re-arm (after a wrong answer, or nobody buzzing in time) pushes it
+ *  forward by exactly how long the buzzers sat closed (`pausedAt`) — that clock is paused
+ *  for the whole gap, not still running against a table nobody could act on (D-54). */
+export function armBuzzers(game: GameRecord, thinkSeconds: number, now = Date.now()): boolean {
   if (!game.open || NO_RACE_KINDS.has(game.open.kind)) return false;
   if (game.open.race !== null) return false;
 
-  game.open.answerDeadline ??= now + answerSeconds * 1000;
+  if (game.open.thinkDeadline === null) {
+    game.open.thinkDeadline = now + thinkSeconds * 1000;
+  } else if (game.open.pausedAt !== null) {
+    game.open.thinkDeadline += now - game.open.pausedAt;
+  }
+  game.open.pausedAt = null;
   game.open.race = { openedAt: now, winnerSeat: null };
   return true;
 }
@@ -285,10 +295,19 @@ export function clampBuzz(openedAt: number, claimedAt: number, receivedAt: numbe
 }
 
 /** Picks the earliest of the collected buzzes once the collection window has closed,
- *  ignoring anyone locked out in the meantime. A race with no eligible buzz resets to
- *  unarmed rather than sitting decided-with-nobody — the host simply arms it again for
- *  whoever is left, the same control either way. */
-export function resolveRace(game: GameRecord, buzzes: Map<number, number>): number | null {
+ *  ignoring anyone locked out in the meantime. Either way, the table's own `thinkDeadline`
+ *  pauses right here (D-54) — nobody is left waiting for a *new* buzz, whether because
+ *  someone just won this one or because the window closed on nobody. A race with no
+ *  eligible buzz resets to unarmed rather than sitting decided-with-nobody — the host
+ *  simply arms it again for whoever is left. A winner gets their own fresh `answerDeadline`
+ *  (`answerSeconds`), the same length whoever they are and however much of `thinkDeadline`
+ *  they had left when they buzzed. */
+export function resolveRace(
+  game: GameRecord,
+  buzzes: Map<number, number>,
+  answerSeconds: number,
+  now = Date.now(),
+): number | null {
   if (!game.open?.race) return null;
 
   let winner: number | null = null;
@@ -301,7 +320,13 @@ export function resolveRace(game: GameRecord, buzzes: Map<number, number>): numb
     }
   }
 
-  game.open.race = winner === null ? null : { ...game.open.race, winnerSeat: winner };
+  game.open.pausedAt = now;
+  if (winner === null) {
+    game.open.race = null;
+  } else {
+    game.open.race = { ...game.open.race, winnerSeat: winner };
+    game.open.answerDeadline = now + answerSeconds * 1000;
+  }
   return winner;
 }
 
@@ -314,18 +339,19 @@ function revealQuestion(game: GameRecord, question: Question): void {
 /** The host's verdict on whoever the race, hand-over or auction gave the floor to. A right
  *  answer closes the question outright: the cell is spent and the answer revealed. A wrong
  *  one shuts that seat out of this question and reopens the buzzers for whoever is left —
- *  unless every seated player has now tried, the question's own answer clock has already
- *  run out, or the kind only ever gives one seat a turn at all (`secret`, `stake` — answered
- *  alone, so a wrong guess ends it exactly like everyone having tried) — in which case the
- *  question closes anyway, revealed, with nobody having answered it. Refuses when there is
- *  no winner waiting to be judged. Scoring the verdict is the caller's job: scores live on
- *  the room, not the game. */
+ *  `thinkDeadline` stays exactly where `resolveRace` paused it when this seat won the race,
+ *  untouched here, so the table's own buzzing-in time never moves just because judging
+ *  took a while (D-54) — unless every seated player has now tried, the table's own clock
+ *  had already run out the moment this seat buzzed, or the kind only ever gives one seat a
+ *  turn at all (`secret`, `stake` — answered alone, so a wrong guess ends it exactly like
+ *  everyone having tried) — in which case the question closes anyway, revealed, with
+ *  nobody having answered it. Refuses when there is no winner waiting to be judged. Scoring
+ *  the verdict is the caller's job: scores live on the room, not the game. */
 export function judgeAnswer(
   game: GameRecord,
   pack: Pack,
   seatedSeats: number[],
   correct: boolean,
-  now = Date.now(),
 ): { winnerSeat: number; price: number } | null {
   const open = game.open;
   if (!open?.race || open.race.winnerSeat === null) return null;
@@ -342,7 +368,11 @@ export function judgeAnswer(
   const answersAlone = open.kind === 'secret' || open.kind === 'stake';
   const everyoneHasTried =
     answersAlone || seatedSeats.every((seat) => open.lockedOut.includes(seat));
-  const timeIsUp = open.answerDeadline !== null && now >= open.answerDeadline;
+  // Whether the table's own clock had already run out at the moment this seat's buzz was
+  // accepted (when `resolveRace` paused it) — not whether `now` (judging can take a while)
+  // is past it, which `thinkDeadline` being paused makes irrelevant.
+  const timeIsUp =
+    open.thinkDeadline !== null && open.pausedAt !== null && open.pausedAt >= open.thinkDeadline;
   if (correct || everyoneHasTried || timeIsUp) {
     revealQuestion(game, question);
     boardQuestion.played = true;
@@ -351,6 +381,7 @@ export function judgeAnswer(
     if (correct) game.pickerSeat = winnerSeat;
   } else {
     open.race = null;
+    open.answerDeadline = null;
   }
 
   const price =
@@ -372,7 +403,6 @@ export function selectAnswer(
   seatedSeats: number[],
   seat: number,
   label: string,
-  now = Date.now(),
 ): { winnerSeat: number; price: number; correct: boolean } | null {
   const open = game.open;
   if (!open?.options?.some((option) => option.label === label)) return null;
@@ -385,7 +415,7 @@ export function selectAnswer(
   const correct = question.right.includes(label);
   if (!correct && !open.wrongLabels.includes(label)) open.wrongLabels.push(label);
 
-  const verdict = judgeAnswer(game, pack, seatedSeats, correct, now);
+  const verdict = judgeAnswer(game, pack, seatedSeats, correct);
   return verdict && { ...verdict, correct };
 }
 

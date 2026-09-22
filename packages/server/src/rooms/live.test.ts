@@ -38,7 +38,13 @@ async function createRoom(overrides: Partial<CreateRoom> = {}): Promise<CreatedR
     name: 'Гра у четвер',
     packId,
     players: 2,
-    rules: { answerSeconds: 25, falseStart: true, penalty: true, automatic: false },
+    rules: {
+      thinkSeconds: 25,
+      answerSeconds: 25,
+      falseStart: true,
+      penalty: true,
+      automatic: false,
+    },
     ...overrides,
   };
   const response = await fetch(`${base}${ROOMS_PATH}`, {
@@ -276,7 +282,13 @@ describe('creating a room', () => {
         name: 'X',
         packId: '0'.repeat(64),
         players: 2,
-        rules: { answerSeconds: 25, falseStart: true, penalty: true, automatic: false },
+        rules: {
+          thinkSeconds: 25,
+          answerSeconds: 25,
+          falseStart: true,
+          penalty: true,
+          automatic: false,
+        },
       }),
     });
 
@@ -664,6 +676,8 @@ describe('picking a question', () => {
       lockedOut: [],
       falseStarts: [],
       wrongLabels: [],
+      thinkDeadline: null,
+      pausedAt: null,
       answerDeadline: null,
       reveal: null,
     });
@@ -872,7 +886,13 @@ describe('a stake question', () => {
 
   it('always costs the bidder the price they won at on a wrong answer, whatever the penalty rule', async () => {
     const { host, picker, other } = await playingRoom({
-      rules: { answerSeconds: 25, falseStart: true, penalty: false, automatic: false },
+      rules: {
+        thinkSeconds: 25,
+        answerSeconds: 25,
+        falseStart: true,
+        penalty: false,
+        automatic: false,
+      },
     });
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 1, questionIndex: 0 }));
     await picker.next('room', (message) => message.room.game?.open?.kind === 'stake');
@@ -1006,7 +1026,13 @@ describe('a stakeAll question', () => {
 
   it('always costs the seat its own stake on a wrong answer, whatever the penalty rule', async () => {
     const { host, picker, other } = await playingRoom({
-      rules: { answerSeconds: 25, falseStart: true, penalty: false, automatic: false },
+      rules: {
+        thinkSeconds: 25,
+        answerSeconds: 25,
+        falseStart: true,
+        penalty: false,
+        automatic: false,
+      },
     });
     await playCellCorrectly({ host, picker, other }, 0, { themeIndex: 0, questionIndex: 0 });
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 1, questionIndex: 1 }));
@@ -1048,6 +1074,22 @@ describe('a stakeAll question', () => {
 });
 
 describe('the buzzer race', () => {
+  it('broadcasts a real think deadline the instant the buzzers are armed', async () => {
+    const { host, picker, other } = await openQuestion();
+
+    host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
+    const armed = await picker.next(
+      'room',
+      (message) => message.room.game?.open != null && message.room.game.open.race !== null,
+    );
+
+    expect(armed.room.game?.open?.thinkDeadline).toEqual(expect.any(Number));
+    expect(armed.room.game?.open?.thinkDeadline).toBeGreaterThan(Date.now());
+    host.close();
+    picker.close();
+    other.close();
+  });
+
   it('stays armed however long it takes a human to actually press', async () => {
     const { host, picker, other } = await openQuestion();
 
@@ -1143,7 +1185,13 @@ describe('the buzzer race', () => {
 
   it('does not lock anyone out when the room plays without the penalty', async () => {
     const { host, picker, other } = await openQuestion({
-      rules: { answerSeconds: 25, falseStart: false, penalty: true, automatic: false },
+      rules: {
+        thinkSeconds: 25,
+        answerSeconds: 25,
+        falseStart: false,
+        penalty: true,
+        automatic: false,
+      },
     });
 
     other.socket.send(JSON.stringify({ t: 'buzz', at: Date.now() }));
@@ -1227,7 +1275,13 @@ describe("the host's verdict", () => {
 
   it('does not penalize a wrong verdict when the room disables the rule', async () => {
     const { host, picker, other } = await racedWonByOther({
-      rules: { answerSeconds: 25, falseStart: true, penalty: false, automatic: false },
+      rules: {
+        thinkSeconds: 25,
+        answerSeconds: 25,
+        falseStart: true,
+        penalty: false,
+        automatic: false,
+      },
     });
 
     host.socket.send(JSON.stringify({ t: 'judge', correct: false }));

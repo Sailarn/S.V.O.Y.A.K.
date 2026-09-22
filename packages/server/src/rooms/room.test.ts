@@ -21,7 +21,7 @@ const REQUEST: CreateRoom = {
   name: 'Гра у четвер',
   packId: 'a'.repeat(64),
   players: 3,
-  rules: { answerSeconds: 25, falseStart: true, penalty: true, automatic: false },
+  rules: { thinkSeconds: 25, answerSeconds: 25, falseStart: true, penalty: true, automatic: false },
 };
 
 const pack = parsePackage(SAMPLE_PACK_XML);

@@ -1,21 +1,9 @@
-import type { PackUploadResult } from '@svoyak/protocol';
+import type { GameRules, PackUploadResult } from '@svoyak/protocol';
 import { create } from 'zustand';
 import { uploadPack } from '@/net/uploadPack';
 
-/** What the host chose before a room exists. Only the few rules the game actually needs
- *  at this point: the rest of SIGame's set arrives with the engine that reads them. */
-export interface GameRules {
-  /** Seconds a player has to answer once they hold the floor. */
-  answerSeconds: number;
-  /** Pressing before the buzzers open costs you the question. */
-  falseStart: boolean;
-  /** A wrong answer subtracts the cell's value. */
-  penalty: boolean;
-  /** The game moves itself instead of waiting for the host to continue (D-30). */
-  automatic: boolean;
-}
-
 export const DEFAULT_RULES: GameRules = {
+  thinkSeconds: 25,
   answerSeconds: 25,
   falseStart: true,
   penalty: true,

@@ -304,7 +304,7 @@ function closeRace(room: RoomRecord): void {
   pendingBuzzes.delete(room.roomId);
 
   if (!room.game) return;
-  resolveRace(room.game, buzzes);
+  resolveRace(room.game, buzzes, room.rules.answerSeconds);
   remember(room);
   broadcast(room);
 }
@@ -320,7 +320,7 @@ export function handleArmBuzzers(socket: WebSocket): void {
 
   const room = roomById(presence.roomId);
   if (!room || !room.game) return;
-  if (!armBuzzers(room.game, room.rules.answerSeconds)) return;
+  if (!armBuzzers(room.game, room.rules.thinkSeconds)) return;
 
   pendingBuzzes.set(room.roomId, new Map());
   remember(room);

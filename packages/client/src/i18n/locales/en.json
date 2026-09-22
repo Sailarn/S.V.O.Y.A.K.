@@ -60,6 +60,8 @@
     "password": "Password",
     "passwordHint": "Optional. Asked of anyone joining by link.",
     "players": "Players",
+    "thinkTime": "Time to buzz in",
+    "thinkTimeHint": "How long the table has to buzz in before the question closes for lack of one.",
     "answerTime": "Answer time",
     "seconds": "s",
     "falseStart": "False start",

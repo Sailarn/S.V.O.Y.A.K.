@@ -16,6 +16,7 @@ import { ScreenTools } from '@/screens/parts/ScreenTools';
 import { isReadyToCreate, PLAYER_LIMITS, useNewGame } from '@/state/newGame';
 import { createRoom, rememberCreatedRoom, useRoom } from '@/state/room';
 
+const THINK_SECONDS = { min: 5, max: 60, step: 5 } as const;
 const ANSWER_SECONDS = { min: 5, max: 60, step: 5 } as const;
 
 /** Screen 2 — New game. Choose a pack, set the rules, create. Whoever creates the game is
@@ -87,6 +88,17 @@ export function NewGameScreen({ onClose }: { onClose: () => void }) {
           step={1}
           aria-label={t('newGame.players')}
           onChange={(event) => state.setPlayers(Number(event.target.value))}
+        />
+      </FormRow>
+      <FormRow label={t('newGame.thinkTime')} hint={t('newGame.thinkTimeHint')}>
+        <Slider
+          value={state.rules.thinkSeconds}
+          min={THINK_SECONDS.min}
+          max={THINK_SECONDS.max}
+          step={THINK_SECONDS.step}
+          suffix={t('newGame.seconds')}
+          aria-label={t('newGame.thinkTime')}
+          onChange={(event) => state.setRule('thinkSeconds', Number(event.target.value))}
         />
       </FormRow>
       <FormRow label={t('newGame.answerTime')}>

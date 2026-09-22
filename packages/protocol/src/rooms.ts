@@ -9,8 +9,18 @@ export const PIN_LENGTH = 6;
 export const Role = z.enum(['host', 'player', 'watcher']);
 export type Role = z.infer<typeof Role>;
 
-/** Only the rules the game needs today. SIGame's full set arrives with the engine. */
+/** Only the rules the game needs today. SIGame's full set arrives with the engine.
+ *  `thinkSeconds` and `answerSeconds` are two separate clocks (D-54): the table's own time
+ *  to produce a buzz, and whoever wins one's own time to answer once they have the floor —
+ *  a seat that buzzes in late still gets the full `answerSeconds`, not whatever happened to
+ *  be left on the table's own clock. */
 export const GameRules = z.object({
+  /** Seconds the table has to buzz in before this attempt at the question closes for lack
+   *  of one — paused whenever somebody currently holds the floor, so it is spent only on
+   *  actual waiting, never on judging or thinking. */
+  thinkSeconds: z.number().int().min(5).max(120),
+  /** Seconds a seat has to answer once it holds the floor — a fresh window every time,
+   *  the same for whoever wins it. */
   answerSeconds: z.number().int().min(5).max(120),
   falseStart: z.boolean(),
   penalty: z.boolean(),
@@ -202,14 +212,29 @@ export interface OpenQuestion {
    *  answers next can see what is already ruled out. Empty for a question with no options
    *  at all, the same as for one nobody has gotten wrong yet. */
   wrongLabels: string[];
-  /** The room's own `answerSeconds`, as a single deadline for the whole question — set once,
-   *  the moment the buzzers are first armed, and never moved after that. It covers both
-   *  waiting for a buzz and a winner being judged; a wrong answer that reopens the buzzers
-   *  does not restart it. Null until armed once. Informational only (D-30: the host still
-   *  judges by hand; nothing here happens automatically when it runs out) except for one
-   *  thing it does gate: a wrong verdict only reopens the buzzers for whoever is left while
-   *  this is still ahead of the clock — past it, the question closes instead, the same as
-   *  if everyone had already tried. */
+  /** The table's own `thinkSeconds` clock — how long it has to produce a buzz before this
+   *  attempt at the question closes for lack of one (D-54). Set on the first arm, and
+   *  pushed forward (never restarted) by however long each pause (`pausedAt`) lasts, so the
+   *  total buzzing-in opportunity a question gets is fixed for its whole life, whichever
+   *  seat ends up spending it. Null until armed once, and always null for `secret`/`stake`
+   *  (handed to one seat directly, no race at all) and `forAll`/`stakeAll` (everyone already
+   *  has the floor). Informational only (D-30: the host still judges by hand) except for
+   *  one thing it gates: a wrong verdict only reopens the buzzers while this is still ahead
+   *  of the clock — past it, the question closes instead, the same as if everyone had
+   *  already tried. */
+  thinkDeadline: number | null;
+  /** Server time `thinkDeadline` paused at — set the instant nobody is left actively
+   *  waiting for a *new* buzz: a seat winning the race, or the collection window closing
+   *  with nobody in it. Cleared, and `thinkDeadline` pushed forward by exactly how long
+   *  this lasted, the moment `armBuzzers` reopens the race. Null the rest of the time. */
+  pausedAt: number | null;
+  /** Whoever currently holds the floor's own `answerSeconds` clock — a fresh window set the
+   *  instant they get it (a won buzz race, a `secret` hand-over, a resolved `stake`
+   *  auction), the same length for every answerer regardless of how much of `thinkDeadline`
+   *  was left when they won it. Unlike `thinkDeadline` this is never extended or paused:
+   *  discarded the moment they are judged, and null again until the next seat gets the
+   *  floor. Null the whole time for `forAll`/`stakeAll` (`judgeSeatAnswer` keeps no clock
+   *  at all). */
   answerDeadline: number | null;
   /** Present for a `stake` question from the moment it is picked until the auction ends —
    *  `race` stays null the whole time; the auction's own winner is what sets it, the same

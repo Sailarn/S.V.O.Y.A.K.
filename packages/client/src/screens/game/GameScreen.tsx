@@ -1,4 +1,4 @@
-import type { RoomView } from '@svoyak/protocol';
+import type { GameRules, OpenQuestion, RoomView } from '@svoyak/protocol';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/core/Badge';
@@ -24,6 +24,28 @@ import { useRoom } from '@/state/room';
 /** Under this many seconds left, the stage's own border ring turns the same red the
  *  buzzer's penalty state uses — the same "running out" cue everywhere it appears. */
 const URGENT_SECONDS = 5;
+
+/** Which of the table's two clocks (D-54) the stage's own ring should show right now, and
+ *  that clock's own full window. Whoever currently holds the floor has their own personal
+ *  `answerDeadline` — a fresh `answerSeconds` every time, so its window is always that same
+ *  fixed length. Nobody holding it yet means the table's shared `thinkDeadline` is the one
+ *  running instead — its own window is measured from when the buzzers were last (re-)armed
+ *  (`race.openedAt`) to the deadline itself, since a re-arm after a pause can have pushed
+ *  that deadline out past the room's own `thinkSeconds`. Neither clock shows once the
+ *  question is decided, or before it has ever been armed at all. */
+function activeTimer(
+  open: OpenQuestion | null | undefined,
+  rules: GameRules,
+): { deadline: number | null; totalMs: number } {
+  if (!open || open.reveal) return { deadline: null, totalMs: 0 };
+  if (open.race?.winnerSeat != null) {
+    return { deadline: open.answerDeadline, totalMs: rules.answerSeconds * 1000 };
+  }
+  if (open.race && open.thinkDeadline !== null) {
+    return { deadline: open.thinkDeadline, totalMs: open.thinkDeadline - open.race.openedAt };
+  }
+  return { deadline: null, totalMs: 0 };
+}
 
 /** The whole game, from the moment you walk in. Waiting is not a separate screen: the
  *  frame — bar, stage, seats, panel — is already the game's, and only the stage changes
@@ -85,11 +107,8 @@ export function GameScreen({
   // The stage's own border doubles as the answer clock — a conic-gradient ring drawn
   // around the card everything else (question, handoff, auction) sits inside, rather than
   // a number ticking down inside it.
-  const timerStyle = useTimerRing(
-    open?.race && !open.reveal ? open.answerDeadline : null,
-    room.rules.answerSeconds * 1000,
-    URGENT_SECONDS * 1000,
-  );
+  const { deadline: timerDeadline, totalMs: timerTotalMs } = activeTimer(open, room.rules);
+  const timerStyle = useTimerRing(timerDeadline, timerTotalMs, URGENT_SECONDS * 1000);
 
   useEffect(() => {
     document.title = `${room.name} · S.V.O.Y.A.K`;
