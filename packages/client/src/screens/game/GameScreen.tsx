@@ -1,5 +1,5 @@
 import type { GameRules, OpenQuestion, RoomView } from '@svoyak/protocol';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/core/Badge';
 import { Icon } from '@/components/core/Icon';
@@ -28,32 +28,24 @@ const URGENT_SECONDS = 5;
  *  that clock's own full window. Whoever currently holds the floor has their own personal
  *  `answerDeadline` — a fresh `answerSeconds` every time, so its window is always that same
  *  fixed length. Nobody holding it yet means the table's shared `thinkDeadline` is the one
- *  running instead — its own window is measured from when the buzzers were last (re-)armed
- *  (`race.openedAt`) to the deadline itself, since a re-arm after a pause can have pushed
- *  that deadline out past the room's own `thinkSeconds`. Neither clock shows once the
- *  question is decided, or before it has ever been armed at all.
- *
- *  `phase` names which clock this is, for no reason the ring's own math needs — only so
- *  the caller can key its element by it (D-56): switching from one clock to the other
- *  hands the ring a new deadline while its CSS animation is already running, which does
- *  not restart it on its own, so the sweep has to be forced to remount instead of merely
- *  re-rendered. */
+ *  running instead, its own window always the room's own fixed `thinkSeconds` — never the
+ *  length of the current armed stretch, which a re-arm after a pause can have pushed
+ *  shorter than the original window: dividing by the stretch's own length would treat every
+ *  re-arm as a fresh 100%, sweeping the ring from full down to the real position instead of
+ *  simply resuming there. Neither clock shows once the question is decided, or before it
+ *  has ever been armed at all. */
 function activeTimer(
   open: OpenQuestion | null | undefined,
   rules: GameRules,
-): { deadline: number | null; totalMs: number; phase: 'think' | 'answer' | null } {
-  if (!open || open.reveal) return { deadline: null, totalMs: 0, phase: null };
+): { deadline: number | null; totalMs: number } {
+  if (!open || open.reveal) return { deadline: null, totalMs: 0 };
   if (open.race?.winnerSeat != null) {
-    return { deadline: open.answerDeadline, totalMs: rules.answerSeconds * 1000, phase: 'answer' };
+    return { deadline: open.answerDeadline, totalMs: rules.answerSeconds * 1000 };
   }
   if (open.race && open.thinkDeadline !== null) {
-    return {
-      deadline: open.thinkDeadline,
-      totalMs: open.thinkDeadline - open.race.openedAt,
-      phase: 'think',
-    };
+    return { deadline: open.thinkDeadline, totalMs: rules.thinkSeconds * 1000 };
   }
-  return { deadline: null, totalMs: 0, phase: null };
+  return { deadline: null, totalMs: 0 };
 }
 
 /** The whole game, from the moment you walk in. Waiting is not a separate screen: the
@@ -115,17 +107,11 @@ export function GameScreen({
   const openQuestion = open ? openTheme?.questions[open.questionIndex] : undefined;
   // The stage's own border doubles as the answer clock — a conic-gradient ring drawn
   // around the card everything else (question, handoff, auction) sits inside, rather than
-  // a number ticking down inside it.
-  const {
-    deadline: timerDeadline,
-    totalMs: timerTotalMs,
-    phase: timerPhase,
-  } = activeTimer(open, room.rules);
-  const timerStyle = useTimerRing(timerDeadline, timerTotalMs, URGENT_SECONDS * 1000);
-  // Forces the ring to remount instead of merely re-rendering whenever it switches which
-  // clock it is showing (D-56) — its own element, not the whole card, so the question
-  // content sitting alongside it never remounts along with it.
-  const timerKey = `${timerPhase}-${timerDeadline}`;
+  // a number ticking down inside it. Its own small overlay element (D-56), not the whole
+  // card, so the question content sitting alongside it is never touched by it.
+  const { deadline: timerDeadline, totalMs: timerTotalMs } = activeTimer(open, room.rules);
+  const timerRef = useRef<HTMLDivElement>(null);
+  useTimerRing(timerRef, timerDeadline, timerTotalMs, URGENT_SECONDS * 1000);
 
   useEffect(() => {
     document.title = `${room.name} · S.V.O.Y.A.K`;
@@ -160,15 +146,11 @@ export function GameScreen({
             in this column may paint over the panel underneath it. */}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden">
           <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-md border border-line-subtle bg-(image:--surface-table) p-3 phone:basis-45">
-            {timerStyle ? (
-              // Keyed by which clock is active (D-56): a fresh element every time it
-              // switches, so its CSS animation always starts clean instead of a still-
-              // running instance being nudged toward numbers meant for a different clock.
+            {timerDeadline !== null ? (
               <div
-                key={timerKey}
+                ref={timerRef}
                 aria-hidden="true"
                 className="sv-timer-ring pointer-events-none absolute inset-0 rounded-md"
-                style={timerStyle}
               />
             ) : null}
             {room.phase === 'ended' ? (
