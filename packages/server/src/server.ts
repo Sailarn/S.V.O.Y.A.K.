@@ -78,6 +78,9 @@ export function createSvoyakServer(): SvoyakServer {
       const message = parseClientMessage(String(raw));
       if (!message) return;
 
+      // A clock-sync probe (D-55) — never tied to a room, so no presence check, just an
+      // immediate echo with the server's own current time.
+      if (message.t === 'ping') send(socket, { t: 'pong', at: Date.now(), echo: message.at });
       if (message.t === 'join') handleJoin(socket, message);
       if (message.t === 'start') void handleStart(socket);
       if (message.t === 'leave') handleLeave(socket);

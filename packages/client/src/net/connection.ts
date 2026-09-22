@@ -9,16 +9,34 @@ export type ConnectionStatus = 'connecting' | 'online' | 'offline';
 
 export const RETRY_SECONDS = 5;
 
+/** How many round trips one clock-sync burst samples, keeping only the one with the
+ *  lowest round-trip time (D-55) — a single sample is exactly what made the old
+ *  `welcome`-only offset visibly disagree between browsers on different network paths. */
+const SYNC_SAMPLES = 5;
+/** A short pause between one round trip finishing and the next one starting, within a
+ *  burst — spread out just enough to sample genuinely different moments rather than
+ *  hammering the socket. */
+const SYNC_SAMPLE_GAP_MS = 150;
+/** A round trip that takes longer than this is a lost cause for this sample, not worth
+ *  waiting on — move on to the next one rather than stalling the whole burst. */
+const PING_TIMEOUT_MS = 2_000;
+/** How often a whole new burst re-runs for the life of a connection, so drift and a
+ *  network path whose latency changes mid-session both get corrected, not just guessed
+ *  once at connect. */
+const RESYNC_INTERVAL_MS = 45_000;
+
 export interface ConnectionState {
   status: ConnectionStatus;
   /** Seconds until the next attempt; only meaningful while offline. */
   retryIn: number;
-  /** Server clock at the moment of the welcome, kept for the buzzer's offset later. */
+  /** Server clock at the moment of the welcome, kept for reference. */
   serverTime: number | null;
-  /** `serverTime` minus this browser's own clock at that same moment (D-07). Added to
-   *  `Date.now()` later, it is this browser's best guess at the server's current clock —
-   *  a single sample taken at connect, not a running estimate; the server still clamps
-   *  whatever a buzz claims, so a rough guess here costs fairness, never safety. */
+  /** This browser's best current guess at the gap between its own clock and the
+   *  server's (D-07, refined by D-55): add it to `Date.now()` to estimate the server's
+   *  clock right now. Seeded from the `welcome` message, then replaced by whichever
+   *  `ping`/`pong` round trip had the lowest latency in each periodic sync burst — never
+   *  trusted for anything the server itself does not also clamp or verify; a bad guess
+   *  here costs fairness and a countdown's own accuracy, never safety. */
   offsetMs: number;
 }
 
@@ -28,6 +46,19 @@ type MessageListener = (message: ServerMessage) => void;
 function socketUrl(): string {
   const scheme = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   return `${scheme}//${window.location.host}${SOCKET_PATH}`;
+}
+
+/** One clock-sync round trip's own estimate (D-55): the server's clock, roughly, at the
+ *  trip's own midpoint, minus this browser's clock at that same midpoint — the classic
+ *  NTP halving, assuming the trip's latency is roughly symmetric in both directions —
+ *  alongside how long the round trip itself took, so the caller can prefer whichever
+ *  sample is least likely to have been slowed by a congested moment. */
+export function syncSample(
+  sentAt: number,
+  serverAt: number,
+  receivedAt: number,
+): { offset: number; rtt: number } {
+  return { offset: serverAt - (sentAt + receivedAt) / 2, rtt: receivedAt - sentAt };
 }
 
 /** Keeps one socket to the server open, and counts down out loud while it is gone:
@@ -45,6 +76,15 @@ export class ServerConnection {
   /** Asked for before the socket was ready — sent the moment it is. */
   private pending: ClientMessage[] = [];
   private countdown: ReturnType<typeof setInterval> | null = null;
+  /** This burst's own best sample so far (lowest RTT wins), and how many round trips are
+   *  still owed before it is applied and the next burst is scheduled. */
+  private syncBest: { offset: number; rtt: number } | null = null;
+  private syncSamplesLeft = 0;
+  /** The send time of whichever `ping` is still awaiting its `pong` — `Pong.echo` is
+   *  matched against this rather than assumed to arrive in order. */
+  private pendingPingAt: number | null = null;
+  private pingTimeout: ReturnType<typeof setTimeout> | null = null;
+  private syncTimer: ReturnType<typeof setTimeout> | null = null;
 
   subscribe(listener: Listener): () => void {
     this.listeners.add(listener);
@@ -94,13 +134,18 @@ export class ServerConnection {
           serverTime: message.serverTime,
           offsetMs: message.serverTime - Date.now(),
         });
+        // The welcome's own offset is only ever a rough starting guess — a real burst,
+        // round-trip corrected, starts right behind it and keeps re-running from here on.
+        this.startSync();
       }
+      if (message.t === 'pong') this.onPong(message.at, message.echo);
       for (const listener of this.messageListeners) listener(message);
     });
 
     socket.addEventListener('close', () => {
       if (this.socket !== socket) return;
       this.socket = null;
+      this.stopSync();
       this.update({ status: 'offline' });
       this.startCountdown();
     });
@@ -116,6 +161,7 @@ export class ServerConnection {
 
   close(): void {
     this.clearCountdown();
+    this.stopSync();
     this.socket?.close();
     this.socket = null;
   }
@@ -138,6 +184,58 @@ export class ServerConnection {
     this.countdown = null;
   }
 
+  /** Starts one clock-sync burst (D-55): `SYNC_SAMPLES` round trips, applying whichever
+   *  had the lowest latency once they are all in (or given up on), then scheduling the
+   *  next burst — a running estimate for the life of the connection, not one guess. */
+  private startSync(): void {
+    this.syncBest = null;
+    this.syncSamplesLeft = SYNC_SAMPLES;
+    this.continueSync();
+  }
+
+  /** Sends the burst's next ping, or — once `syncSamplesLeft` is spent — applies whichever
+   *  sample won and schedules the next burst. Either the next step in the burst or the
+   *  step that ends it; never just "send one more ping". */
+  private continueSync(): void {
+    if (this.syncTimer !== null) clearTimeout(this.syncTimer);
+    if (this.syncSamplesLeft <= 0) {
+      if (this.syncBest) this.update({ offsetMs: this.syncBest.offset });
+      this.syncTimer = setTimeout(() => this.startSync(), RESYNC_INTERVAL_MS);
+      return;
+    }
+
+    this.syncSamplesLeft -= 1;
+    const sentAt = Date.now();
+    this.pendingPingAt = sentAt;
+    this.send({ t: 'ping', at: sentAt });
+
+    if (this.pingTimeout !== null) clearTimeout(this.pingTimeout);
+    this.pingTimeout = setTimeout(() => {
+      // This one round trip is a lost cause — move on rather than stall the whole burst
+      // on a single dropped or unusually slow reply.
+      this.pendingPingAt = null;
+      this.continueSync();
+    }, PING_TIMEOUT_MS);
+  }
+
+  private onPong(serverAt: number, echo: number): void {
+    if (this.pendingPingAt === null || echo !== this.pendingPingAt) return;
+    if (this.pingTimeout !== null) clearTimeout(this.pingTimeout);
+    this.pendingPingAt = null;
+
+    const sample = syncSample(echo, serverAt, Date.now());
+    if (!this.syncBest || sample.rtt < this.syncBest.rtt) this.syncBest = sample;
+    this.syncTimer = setTimeout(() => this.continueSync(), SYNC_SAMPLE_GAP_MS);
+  }
+
+  private stopSync(): void {
+    if (this.syncTimer !== null) clearTimeout(this.syncTimer);
+    if (this.pingTimeout !== null) clearTimeout(this.pingTimeout);
+    this.syncTimer = null;
+    this.pingTimeout = null;
+    this.pendingPingAt = null;
+  }
+
   private update(patch: Partial<ConnectionState>): void {
     this.state = { ...this.state, ...patch };
     for (const listener of this.listeners) listener(this.state);
@@ -147,7 +245,7 @@ export class ServerConnection {
 export const connection = new ServerConnection();
 
 /** This browser's best guess at the server's current clock — `Date.now()` corrected by
- *  the offset sampled at connect (D-07). Wherever a countdown compares against a
+ *  the running offset estimate (D-07, D-55). Wherever a countdown compares against a
  *  server-issued deadline, this is what it should compare against instead of the raw
  *  local clock, so the same deadline reads the same remaining time on every screen
  *  regardless of that browser's own clock drift. */

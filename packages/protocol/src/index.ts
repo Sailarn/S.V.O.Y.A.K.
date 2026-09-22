@@ -40,14 +40,38 @@ export const HealthResponse = z.object({
 });
 export type HealthResponse = z.infer<typeof HealthResponse>;
 
-/** First message on every connection. `serverTime` seeds the clock offset (D-07). */
+/** First message on every connection. `serverTime` seeds the clock offset (D-07), refined
+ *  from here on by `Ping`/`Pong` (D-55). */
 export const Welcome = z.object({
   t: z.literal('welcome'),
   serverTime: z.number(),
 });
 
+/** A client's own periodic clock-sync probe (D-55) — carries its own send time so the
+ *  reply can be matched back to it and a round trip measured. Distinct from the
+ *  transport-level WebSocket ping/pong `server.ts`'s heartbeat already uses to detect a
+ *  dead socket: this one is an application message, carrying a payload, never dropped
+ *  silently. */
+export const Ping = z.object({
+  t: z.literal('ping'),
+  at: z.number(),
+});
+export type Ping = z.infer<typeof Ping>;
+
+/** The server's answer to `Ping`, echoing the client's own send time alongside its own
+ *  current clock — enough for the client to estimate its offset from the server with the
+ *  round trip's own latency corrected for (D-55), rather than assuming, as the one-off
+ *  `welcome` sample does, that the message arrived instantly. */
+export const Pong = z.object({
+  t: z.literal('pong'),
+  at: z.number(),
+  echo: z.number(),
+});
+export type Pong = z.infer<typeof Pong>;
+
 export const ServerMessage = z.discriminatedUnion('t', [
   Welcome,
+  Pong,
   Joined,
   RoomChanged,
   JoinRefused,
@@ -59,6 +83,7 @@ export type ServerMessage = z.infer<typeof ServerMessage>;
 /** What a client may ask for. Everything arriving from a browser is checked against this
  *  before anything acts on it. */
 export const ClientMessage = z.discriminatedUnion('t', [
+  Ping,
   JoinRoom,
   LeaveRoom,
   StartGame,

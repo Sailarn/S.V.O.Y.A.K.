@@ -32,6 +32,29 @@ describe('server', () => {
     expect(parseServerMessage(raw)?.t).toBe('welcome');
   });
 
+  it('answers a clock-sync ping with its own current time and the ping echoed back', async () => {
+    const socket = new WebSocket(`ws://${base}${SOCKET_PATH}`);
+    // Collected from the moment the socket exists, never through a sequence of `once`
+    // calls — a message arriving between two separately-awaited `once`s would otherwise
+    // be missed entirely.
+    const messages: string[] = [];
+    socket.on('message', (data) => messages.push(String(data)));
+    await new Promise<void>((resolve) => socket.once('open', resolve));
+
+    // The welcome every socket opens with is already the first message — wait past it
+    // before sending the ping, so the reply waited for next is genuinely the pong.
+    while (messages.length < 1) await new Promise((resolve) => setTimeout(resolve, 5));
+    const sentAt = Date.now();
+    socket.send(JSON.stringify({ t: 'ping', at: sentAt }));
+    while (messages.length < 2) await new Promise((resolve) => setTimeout(resolve, 5));
+    socket.close();
+
+    const message = parseServerMessage(messages[1] ?? '');
+    expect(message?.t).toBe('pong');
+    expect(message).toMatchObject({ echo: sentAt });
+    expect((message as { at: number }).at).toEqual(expect.any(Number));
+  });
+
   it('refuses sockets on other paths', async () => {
     const socket = new WebSocket(`ws://${base}/elsewhere`);
     await new Promise<void>((resolve) => socket.once('error', () => resolve()));
