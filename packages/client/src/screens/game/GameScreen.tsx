@@ -14,8 +14,8 @@ import { activeTimer } from '@/screens/game/activeTimer';
 import { barState } from '@/screens/game/barState';
 import { ChatPanel } from '@/screens/game/ChatPanel';
 import { GameStage } from '@/screens/game/GameStage';
-import { PlayersStrip } from '@/screens/game/PlayersStrip';
 import { RolePanel } from '@/screens/game/RolePanel';
+import { TableSeats } from '@/screens/game/TableSeats';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
 import { useRoom } from '@/state/room';
 import { useRoomVolume } from '@/state/sound';
@@ -43,7 +43,6 @@ export function GameScreen({
   const mySeat = useRoom((state) => state.seat);
   const start = useRoom((state) => state.start);
   const removeRoom = useRoom((state) => state.removeRoom);
-  const kick = useRoom((state) => state.kick);
   const setReady = useRoom((state) => state.setReady);
   const say = useRoom((state) => state.say);
   const armBuzzers = useRoom((state) => state.armBuzzers);
@@ -61,7 +60,6 @@ export function GameScreen({
   const [chatOpen, setChatOpen] = useState(layout === 'd');
   useIndexable(false);
 
-  const isHost = role === 'host';
   const ready = room.seats.filter((seat) => seat.ready).length;
   const bar = barState(room);
   // The stage's own border doubles as the answer clock — a conic-gradient ring drawn
@@ -117,13 +115,7 @@ export function GameScreen({
             <GameStage room={room} />
           </div>
 
-          <PlayersStrip
-            seats={room.seats}
-            seatCount={room.seatCount}
-            mySeat={mySeat}
-            pickerSeat={room.game?.pickerSeat ?? null}
-            {...(isHost ? { onKick: kick } : {})}
-          />
+          <TableSeats room={room} />
         </div>
 
         {/* Everyone gets the panel, watchers included: chat is not a privilege. */}

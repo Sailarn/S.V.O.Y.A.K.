@@ -52,6 +52,11 @@ export function seatOf(room: RoomRecord, presence: Presence): number | null {
   return room.members.find((member) => member.token === presence.token)?.seat ?? null;
 }
 
+/** The name this person goes by in the room — for feed lines about what they did. */
+export function nameOf(room: RoomRecord, presence: Presence): string {
+  return room.members.find((member) => member.token === presence.token)?.name ?? '';
+}
+
 /** The picker, or the host acting for them — the same as SIGame's own board, where either
  *  hand may touch it. */
 export function isPickerOrHost(room: RoomRecord, presence: Presence): boolean {

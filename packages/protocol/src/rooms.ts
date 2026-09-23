@@ -101,7 +101,11 @@ export type FeedEvent =
   | 'kicked'
   | 'started'
   | 'paused'
-  | 'resumed';
+  | 'resumed'
+  | 'scoreChanged';
+
+/** What an event carries beyond who did it — names and numbers, never a sentence (D-37). */
+export type FeedDetail = { kind: 'score'; subject: string; from: number; to: number };
 
 export interface FeedEntry {
   id: string;
@@ -112,6 +116,7 @@ export interface FeedEntry {
   /** The words, for a chat line. */
   text?: string;
   event?: FeedEvent;
+  detail?: FeedDetail;
 }
 
 /** How much of the feed the room carries. Enough to see what happened while you were

@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import type {
   CreateRoom,
+  FeedDetail,
   FeedEntry,
   FeedEvent,
   Role,
@@ -85,7 +86,7 @@ export function note(
   room: RoomRecord,
   entry:
     | { kind: 'chat'; who: string; text: string }
-    | { kind: 'event'; who: string; event: FeedEvent },
+    | { kind: 'event'; who: string; event: FeedEvent; detail?: FeedDetail },
 ): void {
   // A room read back from an older file has no feed at all.
   room.feed ??= [];
@@ -220,4 +221,33 @@ export function beginPlay(room: RoomRecord, pack: Pack): void {
  *  ever needs to know a cell's price, never who holds what. */
 export function addScore(room: RoomRecord, seat: number, delta: number): void {
   room.scores[seat] = (room.scores[seat] ?? 0) + delta;
+}
+
+/** Who a seat is, by name: whoever sits in it now, or else the nickname bound to it when
+ *  the game began. Null for a seat nobody has ever held. */
+function seatName(room: RoomRecord, seat: number): string | null {
+  const occupant = room.members.find((member) => member.seat === seat);
+  return occupant?.name ?? room.bound[seat] ?? null;
+}
+
+/** The host types a seat's score over (D-63), at any moment, and the feed says so — from
+ *  what, to what, and who changed it. Refuses a seat nobody has ever held, and a score that
+ *  would not change. */
+export function correctScore(
+  room: RoomRecord,
+  change: { seat: number; score: number },
+  hostName: string,
+): boolean {
+  const subject = seatName(room, change.seat);
+  const from = room.scores[change.seat] ?? 0;
+  if (subject === null || from === change.score) return false;
+
+  room.scores[change.seat] = change.score;
+  note(room, {
+    kind: 'event',
+    who: hostName,
+    event: 'scoreChanged',
+    detail: { kind: 'score', subject, from, to: change.score },
+  });
+  return true;
 }

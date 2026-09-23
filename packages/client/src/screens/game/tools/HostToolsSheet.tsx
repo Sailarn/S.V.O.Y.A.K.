@@ -18,7 +18,7 @@ import {
 import { RoundPicker } from '@/screens/game/tools/RoundPicker';
 import { ToolRow } from '@/screens/game/tools/ToolRow';
 import { toolState } from '@/screens/game/tools/toolState';
-import { useBoardEditing } from '@/state/boardEditing';
+import { useHostEditing } from '@/state/hostEditing';
 
 type SheetActions = Pick<
   HostActions,
@@ -54,7 +54,11 @@ function ToolEntry({
     invite: () => copy('link', link),
     pack: actions.onOpenPack,
     board: () => {
-      useBoardEditing.getState().setEditing(true);
+      useHostEditing.getState().setEditing('board');
+      actions.onClose();
+    },
+    scores: () => {
+      useHostEditing.getState().setEditing('scores');
       actions.onClose();
     },
   };

@@ -5,6 +5,7 @@ import { Avatar } from '@/components/core/Avatar';
 import { Icon } from '@/components/core/Icon';
 import { IconButton } from '@/components/core/IconButton';
 import { cn } from '@/lib/cn';
+import { ScoreInput } from '@/screens/game/ScoreInput';
 
 /** Every seat is the same box whether somebody sits in it or not: the strip is a row of
  *  places, and a free one must not be a smaller, quieter thing than a taken one. */
@@ -47,16 +48,23 @@ function Score({ value }: { value: number }) {
   );
 }
 
+/** What only the host can do from the strip: send somebody out, and — while correcting
+ *  scores — type a seat's score over. */
+export interface SeatHostActions {
+  onKick: (seat: number) => void;
+  onScore?: (seat: number, score: number) => void;
+}
+
 function Seat({
   seat,
   mine,
   picking,
-  onKick,
+  host,
 }: {
   seat: SeatView;
   mine: boolean;
   picking: boolean;
-  onKick?: (seat: number) => void;
+  host?: SeatHostActions;
 }) {
   const { t } = useTranslation();
 
@@ -71,7 +79,17 @@ function Seat({
           {seat.boundName}
         </span>
       ) : null}
-      <Score value={seat.score} />
+      {host?.onScore ? (
+        <ScoreInput
+          // A fresh field whenever the score moves under it, so it never shows a stale draft.
+          key={seat.score}
+          name={seat.name}
+          value={seat.score}
+          onChange={(score) => host.onScore?.(seat.seat, score)}
+        />
+      ) : (
+        <Score value={seat.score} />
+      )}
 
       {/* Ready and picking are the same kind of mark — a small badge on the seat, not a
           line of text elsewhere — so both live in one group, in the same corner. */}
@@ -101,14 +119,14 @@ function Seat({
           {t('lobby.away')}
         </span>
       ) : null}
-      {onKick ? (
+      {host ? (
         <IconButton
           icon="x"
           label={t('lobby.kick', { name: seat.name })}
           variant="danger"
           size="sm"
           className="absolute top-1 left-1 opacity-0 transition-opacity focus-visible:opacity-100 group-hover/seat:opacity-100 phone:opacity-100"
-          onClick={() => onKick(seat.seat)}
+          onClick={() => host.onKick(seat.seat)}
         />
       ) : null}
     </Tile>
@@ -136,7 +154,7 @@ export function PlayersStrip({
   seatCount,
   mySeat,
   pickerSeat = null,
-  onKick,
+  host,
 }: {
   seats: SeatView[];
   seatCount: number;
@@ -144,7 +162,8 @@ export function PlayersStrip({
   /** Whose turn it is to choose the next question. Shown as a mark on their seat, not as
    *  a line of text elsewhere. */
   pickerSeat?: number | null;
-  onKick?: (seat: number) => void;
+  /** Present on the host's own screen only. */
+  host?: SeatHostActions;
 }) {
   const taken = new Map(seats.map((seat) => [seat.seat, seat]));
   const all = Array.from({ length: seatCount }, (_, index) => index + 1);
@@ -163,7 +182,7 @@ export function PlayersStrip({
                 seat={seat}
                 mine={seat.seat === mySeat}
                 picking={seat.seat === pickerSeat}
-                {...(onKick ? { onKick } : {})}
+                {...(host ? { host } : {})}
               />
             ) : (
               <EmptySeat number={number} />

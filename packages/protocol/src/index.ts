@@ -28,6 +28,7 @@ import {
   SetCell,
   SetLiveRules,
   SetReady,
+  SetScore,
   SetStake,
   StartGame,
 } from './roomMessages.ts';
@@ -115,6 +116,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
   PauseGame,
   JumpToRound,
   SetCell,
+  SetScore,
 ]);
 export type ClientMessage = z.infer<typeof ClientMessage>;
 

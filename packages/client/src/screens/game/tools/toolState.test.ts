@@ -61,4 +61,14 @@ describe('toolState', () => {
       hintKey: 'tools.items.invite.hint',
     });
   });
+
+  it('corrects scores at any moment of a running game, a question open or not', () => {
+    const open = { ...board, game: { ...game, open: {} as GameView['open'] } };
+
+    expect(toolState('scores', open).unavailableKey).toBeUndefined();
+    expect(toolState('scores', lobby).unavailableKey).toBe('tools.unavailable.notStarted');
+    expect(toolState('scores', { ...board, phase: 'ended' }).unavailableKey).toBe(
+      'tools.unavailable.ended',
+    );
+  });
 });

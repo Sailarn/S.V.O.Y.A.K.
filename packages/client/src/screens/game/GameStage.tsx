@@ -10,7 +10,7 @@ import { SecretHandoff } from '@/screens/game/SecretHandoff';
 import { SecretPricePick } from '@/screens/game/SecretPricePick';
 import { StakeAllStaking } from '@/screens/game/StakeAllStaking';
 import { StakeAuction } from '@/screens/game/StakeAuction';
-import { useBoardEditing } from '@/state/boardEditing';
+import { useHostEditing } from '@/state/hostEditing';
 import { useRoom } from '@/state/room';
 
 /** What fills the table: the lobby before the start, the board between questions, the
@@ -30,14 +30,14 @@ export function GameStage({ room }: { room: RoomView }) {
   const passBid = useRoom((state) => state.passBid);
   const setStake = useRoom((state) => state.setStake);
   const setCell = useRoom((state) => state.setCell);
-  const editingBoard = useBoardEditing((state) => state.editing);
-  const setEditingBoard = useBoardEditing((state) => state.setEditing);
+  const editingBoard = useHostEditing((state) => state.editing === 'board');
+  const setEditing = useHostEditing((state) => state.setEditing);
   // Editing is a board-only mode: a question opening (the picker may still pick) ends it,
   // rather than leaving the host back in it once the question is over.
   const questionOpen = room.game?.open != null;
   useEffect(() => {
-    if (questionOpen) setEditingBoard(false);
-  }, [questionOpen, setEditingBoard]);
+    if (questionOpen && editingBoard) setEditing(null);
+  }, [questionOpen, editingBoard, setEditing]);
 
   const isHost = role === 'host';
   const { game } = room;

@@ -10,6 +10,7 @@ const FEED_ICONS: Partial<Record<FeedEvent, IconName>> = {
   started: 'play',
   paused: 'pause',
   resumed: 'play',
+  scoreChanged: 'coins',
 };
 
 function Line({ entry }: { entry: FeedEntry }) {
@@ -29,7 +30,7 @@ function Line({ entry }: { entry: FeedEntry }) {
   return (
     <p className="flex items-center gap-1.5 text-xs/[1.35] text-fg-muted">
       <Icon name={FEED_ICONS[entry.event ?? 'joined'] ?? 'user'} size={12} />
-      {t(`feed.${entry.event ?? 'joined'}`, { who: entry.who })}
+      {t(`feed.${entry.event ?? 'joined'}`, { who: entry.who, ...entry.detail })}
     </p>
   );
 }

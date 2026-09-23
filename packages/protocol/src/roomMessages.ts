@@ -162,6 +162,13 @@ export const SetCell = z.object({
   played: z.boolean(),
 });
 
+/** The host types a seat's score over, at any moment of the game. Host only. */
+export const SetScore = z.object({
+  t: z.literal('set_score'),
+  seat: z.number().int(),
+  score: z.number().int().min(-1_000_000_000).max(1_000_000_000),
+});
+
 /** The host sends somebody out of the room. Not a ban: they may come back. */
 export const KickSeat = z.object({
   t: z.literal('kick'),
@@ -200,6 +207,7 @@ export type SetLiveRules = z.infer<typeof SetLiveRules>;
 export type PauseGame = z.infer<typeof PauseGame>;
 export type JumpToRound = z.infer<typeof JumpToRound>;
 export type SetCell = z.infer<typeof SetCell>;
+export type SetScore = z.infer<typeof SetScore>;
 export type PlaceBid = z.infer<typeof PlaceBid>;
 export type PassBid = z.infer<typeof PassBid>;
 export type SetStake = z.infer<typeof SetStake>;
