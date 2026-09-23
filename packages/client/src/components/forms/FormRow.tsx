@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
+import { InfoHint } from '@/components/forms/InfoHint';
 import { cn } from '@/lib/cn';
 
 export interface FormRowProps {
   label: ReactNode;
-  /** Small muted note under the label. */
+  /** What the setting does, behind an «i» next to the label. */
   hint?: string;
   /** Use `start` when the field is taller than one line. */
   align?: 'center' | 'start';
@@ -22,9 +23,9 @@ export function FormRow({ label, hint, align = 'center', children, className }: 
         className,
       )}
     >
-      <div className="flex min-w-0 max-w-full flex-1 basis-[130px] flex-col gap-0.5 font-ui text-base font-semibold text-fg">
-        {label}
-        {hint ? <span className="text-xs font-normal text-fg-muted">{hint}</span> : null}
+      <div className="flex min-w-0 max-w-full flex-1 basis-[130px] items-center gap-1 font-ui text-base font-semibold text-fg">
+        <span className="min-w-0">{label}</span>
+        {hint ? <InfoHint text={hint} /> : null}
       </div>
       <div className="min-w-0 flex-2 basis-60">{children}</div>
     </div>

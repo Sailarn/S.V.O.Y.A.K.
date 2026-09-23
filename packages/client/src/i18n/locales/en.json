@@ -385,5 +385,8 @@
       "confirm": "Scores and statistics stay with the seats — only people move.",
       "go": "Move"
     }
+  },
+  "forms": {
+    "about": "What is this?"
   }
 }

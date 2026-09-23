@@ -4,7 +4,9 @@ import { useLayout } from '@/lib/useLayout';
 
 /** The room: navy ground plus one broad glow from above, so the light comes from where
  *  the question appears. Desktop and phone are two arrangements of the same screen,
- *  selected by the class on this root — never by a media query (handoff §4). */
+ *  selected by the class on this root — never by a media query (handoff §4). `overflow-clip`,
+ *  not `hidden`: a hidden overflow can still be scrolled by the browser bringing a focused
+ *  field into view, which shifts the whole screen with no way to scroll it back. */
 export function Screen({ children, className }: { children: ReactNode; className?: string }) {
   const layout = useLayout();
   return (
@@ -12,7 +14,7 @@ export function Screen({ children, className }: { children: ReactNode; className
       className={cn(
         'sv',
         layout === 'p' ? 'sv--p' : 'sv--d',
-        'relative flex h-full min-h-0 flex-col overflow-hidden bg-room bg-(image:--bg-glow) text-fg',
+        'relative flex h-full min-h-0 flex-col overflow-clip bg-room bg-(image:--bg-glow) text-fg',
         className,
       )}
     >
