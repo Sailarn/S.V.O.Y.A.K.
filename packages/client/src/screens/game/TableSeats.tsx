@@ -1,7 +1,8 @@
 import type { RoomView } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
-import { PlayersStrip, type SeatHostActions } from '@/screens/game/PlayersStrip';
+import { PlayersStrip } from '@/screens/game/PlayersStrip';
+import type { SeatHostActions } from '@/screens/game/SeatCard';
 import { seatAnswers } from '@/screens/game/seatAnswers';
 import { useHostEditing } from '@/state/hostEditing';
 import { useRoom } from '@/state/room';
