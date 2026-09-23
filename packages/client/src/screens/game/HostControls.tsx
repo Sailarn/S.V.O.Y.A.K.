@@ -16,6 +16,8 @@ export interface HostActions {
   onJudgeSeat: (seat: number, correct: boolean, multiplier: number) => void;
   onContinue: () => void;
   onGiveUp: () => void;
+  /** Moves the show on to its next card (D-74). */
+  onAdvanceShow: () => void;
   /** Switches sound between every device and watchers' screens only (D-57). */
   onWatchersOnlySound: (on: boolean) => void;
   /** Pauses the game for the players, or lets it run again. */

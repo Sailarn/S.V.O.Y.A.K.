@@ -2,6 +2,7 @@ import type { WebSocket } from 'ws';
 import { pauseGame, resumeGame } from '../game/pause.ts';
 import { note } from '../room.ts';
 import { commit, nameOf, senderOf } from './session.ts';
+import { scheduleShow } from './show.ts';
 
 /** The host pauses the game, or lets it run again, and the feed says which. */
 export function handlePause(socket: WebSocket, paused: boolean): void {
@@ -15,6 +16,8 @@ export function handlePause(socket: WebSocket, paused: boolean): void {
   const who = nameOf(sender.room, sender.presence);
   note(sender.room, { kind: 'event', who, event: paused ? 'paused' : 'resumed' });
   commit(sender.room);
+  // The show's own clock stops with everyone else's, and runs on from where it was.
+  scheduleShow(sender.room);
 }
 
 /** What a player may do only while the game runs. The host acting for them is never

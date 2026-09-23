@@ -3,10 +3,12 @@ import type { WebSocket } from 'ws';
 import { pickQuestion } from '../game/pick.ts';
 import type { GameRecord } from '../game/record.ts';
 import { closeQuestion, gameEnded, jumpToRound } from '../game/rounds.ts';
+import { startRoundShow, startShow } from '../game/show.ts';
 import { giveUpQuestion } from '../game/verdict.ts';
 import { beginPlay, note, startGame, takenSeats } from '../room.ts';
 import { startFinalIfDue } from './final.ts';
 import { commit, isPickerOrHost, nameOf, packOf, senderOf } from './session.ts';
+import { scheduleShow } from './show.ts';
 
 /** The round now on the board, as the feed names it: counted from 1, with its pack name. */
 function roundDetail(game: GameRecord): FeedDetail {
@@ -21,7 +23,8 @@ function roundDetail(game: GameRecord): FeedDetail {
  *  while the pack is still being read is a no-op rather than a second attempt. Reading the
  *  pack is the one thing here that cannot be instant, which is why this waits on it before
  *  touching the room at all: a game that only half-started is worse than one that did not
- *  start yet. */
+ *  start yet. The game opens with the show (D-74), which hands over to the first round —
+ *  its board, or its final — when it is over. */
 export async function handleStart(socket: WebSocket): Promise<void> {
   const sender = senderOf(socket, 'host');
   if (!sender || sender.room.startedAt !== null) return;
@@ -35,8 +38,9 @@ export async function handleStart(socket: WebSocket): Promise<void> {
   startGame(room);
   beginPlay(room, pack);
   note(room, { kind: 'event', who: '', event: 'started' });
+  if (room.game) startShow(room.game);
   commit(room);
-  await startFinalIfDue(room);
+  scheduleShow(room);
 }
 
 /** The picker chooses a cell, or the host chooses one for them — the same as SIGame's own
@@ -72,17 +76,16 @@ export function handleContinue(socket: WebSocket): void {
   if (!sender || !game || !closeQuestion(game)) return;
 
   if (gameEnded(game)) sender.room.endedAt = Date.now();
-  // The last cell of a round moves the board on by itself; the table is told.
-  if (game.roundIndex !== roundBefore) {
+  // The last cell of a round moves the board on by itself; the table is told, and the new
+  // round opens with its own show — which starts a final, or ends a game nobody qualifies
+  // to finish, once it is over.
+  const roundChanged = game.roundIndex !== roundBefore;
+  if (roundChanged) {
     note(sender.room, { kind: 'event', who: '', event: 'roundStarted', detail: roundDetail(game) });
+    startRoundShow(game);
   }
   commit(sender.room);
-  // Played on into a final nobody qualifies for: that is the end of the game.
-  void startFinalIfDue(sender.room).then((started) => {
-    if (started !== 'nobody') return;
-    sender.room.endedAt = Date.now();
-    commit(sender.room);
-  });
+  if (roundChanged) scheduleShow(sender.room);
 }
 
 /** The host ends the question outright — the clock ran out, everyone eligible has tried,
@@ -100,8 +103,8 @@ export async function handleGiveUp(socket: WebSocket): Promise<void> {
   commit(room);
 }
 
-/** The host moves the board to another round. Never once the game has ended — the end
- *  screen is the game's final standings, not a board to go back to. */
+/** The host moves the board to another round, straight to it with no show. Never once the
+ *  game has ended — the end screen is the game's final standings, not a board to go back to. */
 export function handleJumpToRound(socket: WebSocket, roundIndex: number): void {
   const sender = senderOf(socket, 'host');
   const game = sender?.room.game;

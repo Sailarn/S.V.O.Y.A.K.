@@ -190,6 +190,31 @@ export interface FinalView {
   strikers: number[];
 }
 
+/** The show's opening, SIGame's way (D-74): the pack, every theme of the game, the round,
+ *  its themes one by one, then who picks first. */
+export type ShowStep = 'package' | 'gameThemes' | 'round' | 'roundThemes' | 'chooseFirst';
+
+export interface ShowState {
+  step: ShowStep;
+  /** Server time this step began — the round's themes appear one by one from it. */
+  startedAt: number;
+  /** Server time this step moves on by itself; null for one that waits for the host
+   *  (choosing who picks first). The host's «Далі» moves on sooner. */
+  until: number | null;
+  /** Who may pick first, for the host to choose among: the lowest scores, tied. */
+  candidates: number[];
+}
+
+/** What the show says about the pack itself, and every theme it holds. */
+export interface PackIntro {
+  name: string;
+  authors: string[];
+  date?: string;
+  comment?: string;
+  /** Every theme of the game, in pack order, the final's included. */
+  themes: string[];
+}
+
 export interface GameView {
   rounds: BoardRound[];
   roundIndex: number;
@@ -204,4 +229,7 @@ export interface GameView {
   pausedSince: number | null;
   /** Present while the round on the board is a final played SIGame's way (D-73). */
   final: FinalView | null;
+  /** The show's opening while it runs (D-74); null the rest of the game. */
+  show: ShowState | null;
+  intro: PackIntro;
 }

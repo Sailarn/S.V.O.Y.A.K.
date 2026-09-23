@@ -9,6 +9,8 @@ const game: GameView = {
   open: null,
   pausedSince: null,
   final: null,
+  show: null,
+  intro: { name: '', authors: [], themes: [] },
 };
 
 function room(phase: RoomView['phase'], view: GameView | null): Pick<RoomView, 'phase' | 'game'> {

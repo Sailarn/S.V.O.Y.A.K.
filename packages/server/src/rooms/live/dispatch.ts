@@ -31,6 +31,7 @@ import { handleSetLiveRules } from './rules.ts';
 import { handleSetScore } from './scores.ts';
 import { handleMoveSeat } from './seats.ts';
 import { send } from './session.ts';
+import { handleAdvanceShow, handleChooseFirst } from './show.ts';
 import { handleJudge, handleJudgeSeat, handleSelectAnswer } from './verdict.ts';
 
 /** Hands one checked message from a browser to whatever acts on it. Each handler decides
@@ -63,6 +64,8 @@ export function handleMessage(socket: WebSocket, message: ClientMessage): void {
   if (message.t === 'judge') void handleJudge(socket, message);
   if (message.t === 'select_answer') void handleSelectAnswer(socket, message.label);
   if (message.t === 'judge_seat') void handleJudgeSeat(socket, message);
+  if (message.t === 'advance_show') handleAdvanceShow(socket);
+  if (message.t === 'choose_first') handleChooseFirst(socket, message.seat);
   if (message.t === 'continue') handleContinue(socket);
   if (message.t === 'give_up') void handleGiveUp(socket);
   if (message.t === 'set_live_rules') handleSetLiveRules(socket, message.rules);

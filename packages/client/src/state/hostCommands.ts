@@ -34,6 +34,10 @@ export interface HostCommands {
   giveUp: () => void;
   /** Settles a final turn shared by players tied on score (D-73). */
   chooseStriker: (seat: number) => void;
+  /** Moves the show on to its next card sooner than it would by itself (D-74). */
+  advanceShow: () => void;
+  /** Settles who picks first when a round opens with the lowest score tied. */
+  chooseFirst: (seat: number) => void;
 }
 
 /** The host's commands, for the room store to carry. `isHost` is asked at the moment each
@@ -59,5 +63,7 @@ export function hostCommands(isHost: () => boolean): HostCommands {
     continueGame: () => send({ t: 'continue' }),
     giveUp: () => send({ t: 'give_up' }),
     chooseStriker: (seat) => send({ t: 'choose_striker', seat }),
+    advanceShow: () => send({ t: 'advance_show' }),
+    chooseFirst: (seat) => send({ t: 'choose_first', seat }),
   };
 }

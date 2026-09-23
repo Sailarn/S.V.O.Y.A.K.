@@ -41,5 +41,6 @@ export function jumpToRound(game: GameRecord, roundIndex: number): boolean {
     return false;
   }
   game.roundIndex = roundIndex;
+  game.show = null;
   return true;
 }

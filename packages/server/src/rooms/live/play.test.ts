@@ -11,6 +11,7 @@ import {
   playCellCorrectly,
   playingRoom,
   racedWonByOther,
+  skipShow,
   useLiveServer,
 } from './harness.ts';
 
@@ -211,6 +212,7 @@ describe('picking a question', () => {
     await watcher.next('joined');
     host.socket.send(JSON.stringify({ t: 'start' }));
     await watcher.next('room', (message) => message.room.game !== null);
+    skipShow(host);
 
     watcher.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 3 }));
     host.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 1 }));

@@ -68,7 +68,8 @@ export function pickQuestion(
   seatedSeats: number[],
   now = Date.now(),
 ): boolean {
-  if (game.open !== null) return false;
+  // The show's own cards come before any pick (D-74).
+  if (game.open !== null || game.show !== null) return false;
 
   const boardQuestion = boardCellOf(game, cell);
   if (!boardQuestion || boardQuestion.played) return false;

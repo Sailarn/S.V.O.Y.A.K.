@@ -10,12 +10,14 @@ import { LobbyStage } from '@/screens/game/LobbyStage';
 import { QuestionStage } from '@/screens/game/QuestionStage';
 import { SecretHandoff } from '@/screens/game/SecretHandoff';
 import { SecretPricePick } from '@/screens/game/SecretPricePick';
+import { ShowStage } from '@/screens/game/ShowStage';
 import { StakeAllStaking } from '@/screens/game/StakeAllStaking';
 import { StakeAuction } from '@/screens/game/StakeAuction';
 import { useHostEditing } from '@/state/hostEditing';
 import { useRoom } from '@/state/room';
 
-/** What fills the table: the lobby before the start, the board between questions, the
+/** What fills the table: the lobby before the start, the show that opens each round, the
+ *  board between questions, the
  *  question itself (or the hand-over, price, auction or stakes that lead into it) while one
  *  is open, and the final standings once the game is over. Whatever leads into a question
  *  gives way to the question the moment it is decided, so a question the host gave up on
@@ -35,6 +37,7 @@ export function GameStage({ room }: { room: RoomView }) {
   const armBuzzers = useRoom((state) => state.armBuzzers);
   const strikeTheme = useRoom((state) => state.strikeTheme);
   const chooseStriker = useRoom((state) => state.chooseStriker);
+  const chooseFirst = useRoom((state) => state.chooseFirst);
   const setCell = useRoom((state) => state.setCell);
   const editingBoard = useHostEditing((state) => state.editing === 'board');
   const setEditing = useHostEditing((state) => state.setEditing);
@@ -61,6 +64,18 @@ export function GameStage({ room }: { room: RoomView }) {
         players={room.seatCount}
         host={room.host}
         watchers={room.watchers}
+      />
+    );
+  }
+
+  if (game.show) {
+    return (
+      <ShowStage
+        game={game}
+        show={game.show}
+        seats={room.seats}
+        isHost={isHost}
+        onChooseFirst={chooseFirst}
       />
     );
   }

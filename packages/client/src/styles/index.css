@@ -130,6 +130,13 @@
   text-transform: uppercase;
   color: var(--text-muted);
 }
+/* One card of the show coming up in place of the last. */
+@keyframes sv-show-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
 @keyframes sv-pulse {
   0%,
   100% {

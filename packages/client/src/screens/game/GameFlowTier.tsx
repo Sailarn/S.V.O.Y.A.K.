@@ -7,6 +7,7 @@ import { racesForAnAnswerer } from '@/screens/game/buzzState';
 import type { HostActions } from '@/screens/game/HostControls';
 import { JudgePad } from '@/screens/game/JudgePad';
 import { PanelTier } from '@/screens/game/PanelTier';
+import { ShowTier } from '@/screens/game/ShowTier';
 import { seatVerdictAmounts, verdictAmounts } from '@/screens/game/verdictAmounts';
 import { writingState } from '@/screens/game/writing';
 
@@ -121,11 +122,23 @@ export function GameFlowTier({
   room: RoomView;
   actions: Pick<
     HostActions,
-    'onArmBuzzers' | 'onJudge' | 'onJudgeSeat' | 'onContinue' | 'onGiveUp'
+    'onArmBuzzers' | 'onJudge' | 'onJudgeSeat' | 'onContinue' | 'onGiveUp' | 'onAdvanceShow'
   >;
 }) {
   const { t } = useTranslation();
-  const { onArmBuzzers, onJudge, onContinue, onGiveUp } = actions;
+  const { onArmBuzzers, onJudge, onContinue, onGiveUp, onAdvanceShow } = actions;
+  const show = room.game?.show;
+  // Choosing who picks first happens on the stage.
+  if (show) {
+    if (show.step === 'chooseFirst') return null;
+    return (
+      <ShowTier
+        until={show.until}
+        heldAt={room.game?.pausedSince ?? null}
+        onAdvanceShow={onAdvanceShow}
+      />
+    );
+  }
   const open = room.game?.open;
   if (!open) return null;
 

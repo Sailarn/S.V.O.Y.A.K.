@@ -1,4 +1,11 @@
-import type { BoardQuestion, BoardRound, GameView, OpenQuestion } from '@svoyak/protocol';
+import type {
+  BoardQuestion,
+  BoardRound,
+  GameView,
+  OpenQuestion,
+  PackIntro,
+  ShowState,
+} from '@svoyak/protocol';
 import type { Pack, Question } from '@svoyak/siq';
 
 /** The game, held on the server as one actor per room. It is written into the room record
@@ -14,6 +21,10 @@ export interface GameRecord {
   /** SIGame's final once it has started (D-73): stays with the game, so moving between
    *  rounds and back resumes it where it stood. */
   final: FinalState | null;
+  /** The show's opening while it runs (D-74); null the rest of the game. */
+  show: ShowState | null;
+  /** The pack as the show introduces it. */
+  intro: PackIntro;
 }
 
 /** A final played SIGame's way (D-73). `order` holds, per turn, the seats that may take it
@@ -54,6 +65,18 @@ function firstPicker(seatedSeats: number[]): number | null {
 
 /** Builds the game the moment the host starts it. Called once; nothing here reruns for a
  *  room that is already playing. */
+/** What the show says about the pack (D-74): its name, authors, date and comment, and every
+ *  theme of the game in pack order. */
+function introFrom(pack: Pack): PackIntro {
+  return {
+    name: pack.name,
+    authors: pack.authors,
+    ...(pack.date ? { date: pack.date } : {}),
+    ...(pack.comment ? { comment: pack.comment } : {}),
+    themes: pack.rounds.flatMap((round) => round.themes.map((theme) => theme.name)),
+  };
+}
+
 export function startGameRecord(pack: Pack, seatedSeats: number[]): GameRecord {
   return {
     rounds: boardFrom(pack),
@@ -62,6 +85,8 @@ export function startGameRecord(pack: Pack, seatedSeats: number[]): GameRecord {
     open: null,
     pausedSince: null,
     final: null,
+    show: null,
+    intro: introFrom(pack),
   };
 }
 
@@ -76,6 +101,8 @@ export function gameViewOf(game: GameRecord): GameView {
       game.final && game.final.roundIndex === game.roundIndex
         ? { seats: game.final.seats, strikers: game.final.order[game.final.slot] ?? [] }
         : null,
+    show: game.show ?? null,
+    intro: game.intro,
   };
 }
 

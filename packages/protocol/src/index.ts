@@ -1,6 +1,8 @@
 import type { ImportReport, PackSummary } from '@svoyak/siq';
 import { z } from 'zod';
 import {
+  AdvanceShow,
+  ChooseFirst,
   ChooseStriker,
   JumpToRound,
   MoveSeat,
@@ -121,6 +123,8 @@ export const ClientMessage = z.discriminatedUnion('t', [
   SubmitAnswer,
   StrikeTheme,
   ChooseStriker,
+  AdvanceShow,
+  ChooseFirst,
   JudgeSeat,
   ContinueGame,
   GiveUp,

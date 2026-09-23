@@ -1,4 +1,5 @@
 import type { GameRecord } from './record.ts';
+import { holdShow } from './show.ts';
 
 /** The host stops the game for the players (a pause freezes the players only — the host's
  *  own controls never wait). Refuses when it is already paused. */
@@ -18,6 +19,7 @@ export function resumeGame(game: GameRecord, now = Date.now()): boolean {
 
   const pauseMs = now - game.pausedSince;
   game.pausedSince = null;
+  holdShow(game.show, pauseMs);
 
   const open = game.open;
   if (!open) return true;

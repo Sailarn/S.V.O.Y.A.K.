@@ -60,6 +60,17 @@ export const ChooseStriker = z.object({
   seat: z.number().int(),
 });
 
+/** The host moves the show on to its next card sooner than it would by itself. Host only. */
+export const AdvanceShow = z.object({
+  t: z.literal('advance_show'),
+});
+
+/** The host settles who picks first when the round opens with the lowest score tied. */
+export const ChooseFirst = z.object({
+  t: z.literal('choose_first'),
+  seat: z.number().int(),
+});
+
 export type SetLiveRules = z.infer<typeof SetLiveRules>;
 export type PauseGame = z.infer<typeof PauseGame>;
 export type JumpToRound = z.infer<typeof JumpToRound>;
@@ -68,3 +79,5 @@ export type SetScore = z.infer<typeof SetScore>;
 export type MoveSeat = z.infer<typeof MoveSeat>;
 export type SeatChanged = z.infer<typeof SeatChanged>;
 export type ChooseStriker = z.infer<typeof ChooseStriker>;
+export type AdvanceShow = z.infer<typeof AdvanceShow>;
+export type ChooseFirst = z.infer<typeof ChooseFirst>;

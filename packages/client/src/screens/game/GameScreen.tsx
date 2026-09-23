@@ -50,6 +50,7 @@ export function GameScreen({
   const judgeSeat = useRoom((state) => state.judgeSeat);
   const continueGame = useRoom((state) => state.continueGame);
   const giveUp = useRoom((state) => state.giveUp);
+  const advanceShow = useRoom((state) => state.advanceShow);
   const setLiveRules = useRoom((state) => state.setLiveRules);
   const setPaused = useRoom((state) => state.setPaused);
   const jumpToRound = useRoom((state) => state.jumpToRound);
@@ -171,6 +172,7 @@ export function GameScreen({
                   onJudgeSeat: judgeSeat,
                   onContinue: continueGame,
                   onGiveUp: giveUp,
+                  onAdvanceShow: advanceShow,
                   onWatchersOnlySound: (on) => setLiveRules({ watchersOnlySound: on }),
                   onPause: setPaused,
                   onJumpToRound: jumpToRound,

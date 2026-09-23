@@ -97,6 +97,18 @@ export async function connect() {
   return { socket, next, join, close: () => socket.close() };
 }
 
+/** The host presses «Далі» through a round's show and, on a tie for the lowest score, gives
+ *  seat 1 the first pick. Every message after the show is over is ignored, so this is safe
+ *  to send whether a show runs or not; the socket handles them in order, so whatever the
+ *  host sends next finds the board. */
+export function skipShow(host: Awaited<ReturnType<typeof connect>>): void {
+  // The pack, every theme of the game, the round, its themes.
+  for (let card = 0; card < 4; card += 1) {
+    host.socket.send(JSON.stringify({ t: 'advance_show' }));
+  }
+  host.socket.send(JSON.stringify({ t: 'choose_first', seat: 1 }));
+}
+
 /** A room with a host and two seated players, already playing — the starting point for
  *  everything that happens once a game is under way. */
 export async function playingRoom(overrides: Partial<CreateRoom> = {}) {
@@ -112,7 +124,12 @@ export async function playingRoom(overrides: Partial<CreateRoom> = {}) {
   await other.next('joined');
 
   host.socket.send(JSON.stringify({ t: 'start' }));
-  await picker.next('room', (message) => message.room.game !== null);
+  await picker.next('room', (message) => message.room.game != null);
+  skipShow(host);
+  await picker.next(
+    'room',
+    (message) => message.room.game != null && message.room.game.show === null,
+  );
 
   return { room, host, picker, other };
 }
@@ -212,6 +229,7 @@ export async function playCellCorrectly(
           ?.played === true,
     );
 
+  skipShow(host);
   host.socket.send(JSON.stringify({ t: 'pick', ...cell }));
   const opened = await picker.next('room', isThisCell);
   const kind = opened.room.game?.open?.kind;

@@ -56,6 +56,8 @@ describe('gameViewOf', () => {
       open: null,
       pausedSince: null,
       final: null,
+      show: null,
+      intro: game.intro,
     });
   });
 });
