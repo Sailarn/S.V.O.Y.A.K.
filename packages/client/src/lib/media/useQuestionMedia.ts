@@ -44,8 +44,10 @@ export function useQuestionMedia(media: {
   sound: MediaPreference;
   onChoose: (sound: MediaPreference) => void;
   onFailed: () => void;
+  /** The clip has played to its end. */
+  onEnded?: () => void;
 }): { container: (element: HTMLDivElement | null) => void; blocked: Blocked; unblock: () => void } {
-  const { kind, url, className, held, syncAt, sound, onChoose, onFailed } = media;
+  const { kind, url, className, held, syncAt, sound, onChoose, onFailed, onEnded } = media;
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const [blocked, setBlocked] = useState<Blocked>('none');
   const elementRef = useRef<HTMLMediaElement | null>(null);
@@ -57,8 +59,8 @@ export function useQuestionMedia(media: {
   // Waiting for its first start: a clip that loads while held starts once it is let go.
   const waitingToStart = useRef(true);
   const stoppedByHold = useRef(false);
-  const latest = useRef({ onChoose, onFailed, syncAt });
-  latest.current = { onChoose, onFailed, syncAt };
+  const latest = useRef({ onChoose, onFailed, onEnded, syncAt });
+  latest.current = { onChoose, onFailed, onEnded, syncAt };
 
   const applySound = useCallback((element: HTMLMediaElement, next: MediaPreference) => {
     applied.current = next;
@@ -112,6 +114,7 @@ export function useQuestionMedia(media: {
       if (!heldRef.current && waitingToStart.current) start(element);
     };
     const onError = () => latest.current.onFailed();
+    const onClipEnded = () => latest.current.onEnded?.();
 
     element.className = className;
     element.controls = true;
@@ -121,6 +124,7 @@ export function useQuestionMedia(media: {
     element.addEventListener('volumechange', onVolumeChange);
     element.addEventListener('loadedmetadata', onLoaded);
     element.addEventListener('error', onError);
+    element.addEventListener('ended', onClipEnded);
     element.src = url;
     container.appendChild(element);
 
@@ -128,6 +132,7 @@ export function useQuestionMedia(media: {
       element.removeEventListener('volumechange', onVolumeChange);
       element.removeEventListener('loadedmetadata', onLoaded);
       element.removeEventListener('error', onError);
+      element.removeEventListener('ended', onClipEnded);
       elementRef.current = null;
       mediaDeck.release(element);
     };

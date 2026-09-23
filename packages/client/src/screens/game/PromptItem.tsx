@@ -27,6 +27,7 @@ export function PromptItem({
   syncAt,
   compact,
   magnifiable = true,
+  onMediaEnded,
 }: {
   packId: string;
   item: OpenQuestion['prompt'][number];
@@ -42,6 +43,8 @@ export function PromptItem({
    *  nested button to magnify it would be invalid markup, so an image there is plain,
    *  the one place this is ever turned off. */
   magnifiable?: boolean;
+  /** This item's clip has played to its end — for the question's own clips it waits for. */
+  onMediaEnded?: () => void;
 }) {
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
@@ -93,7 +96,14 @@ export function PromptItem({
     case 'audio':
     case 'video':
       return (
-        <QuestionMedia kind={item.kind} url={url} held={held} syncAt={syncAt} onFailed={onError} />
+        <QuestionMedia
+          kind={item.kind}
+          url={url}
+          held={held}
+          syncAt={syncAt}
+          onFailed={onError}
+          {...(onMediaEnded ? { onEnded: onMediaEnded } : {})}
+        />
       );
     // `html` is pack markup nobody's real pack uses yet; shown as plain text rather than
     // trusting a stranger's pack with `dangerouslySetInnerHTML` (D-43).

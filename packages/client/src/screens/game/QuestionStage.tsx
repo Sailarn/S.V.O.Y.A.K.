@@ -3,7 +3,7 @@ import { cn } from '@/lib/cn';
 import { AnswerOptions } from '@/screens/game/AnswerOptions';
 import { BuzzButton } from '@/screens/game/BuzzButton';
 import { buzzStateFor, racesForAnAnswerer } from '@/screens/game/buzzState';
-import { PromptItem } from '@/screens/game/PromptItem';
+import { PromptList } from '@/screens/game/PromptList';
 import { RevealedAnswer } from '@/screens/game/RevealedAnswer';
 
 /** The question, drawn where the board was: a cell just opened, so the table sees what it
@@ -27,6 +27,7 @@ export function QuestionStage({
   mySeat,
   onBuzz,
   onSelectAnswer,
+  onMediaEnded,
 }: {
   packId: string;
   category: string;
@@ -60,6 +61,9 @@ export function QuestionStage({
   /** The seat currently holding the floor taps one of `options` directly, in place of
    *  answering aloud and waiting on the host's own verdict. */
   onSelectAnswer: (label: string) => void;
+  /** Every clip the question waits for has played to its end — only the host's screen
+   *  listens, and opens the buzzers (D-68). */
+  onMediaEnded?: () => void;
 }) {
   // Only the seat the race gave the floor to, and only before the question is decided —
   // everyone else sees the same grid, read-only, the same as a tap from them would do
@@ -86,12 +90,13 @@ export function QuestionStage({
           <>
             {prompt.length > 0 ? (
               <div className="flex shrink-0 flex-col items-center gap-3 desk:max-w-[38%]">
-                {prompt.map((item, index) => (
-                  // A question's prompt is a fixed list from the pack, not a list a player
-                  // can reorder — its own position in that list is a stable key.
-                  // biome-ignore lint/suspicious/noArrayIndexKey: see above.
-                  <PromptItem key={index} packId={packId} item={item} syncAt={shownAt} compact />
-                ))}
+                <PromptList
+                  packId={packId}
+                  prompt={prompt}
+                  shownAt={shownAt}
+                  compact
+                  {...(onMediaEnded ? { onAllMediaEnded: onMediaEnded } : {})}
+                />
               </div>
             ) : null}
             <AnswerOptions
@@ -104,10 +109,12 @@ export function QuestionStage({
             />
           </>
         ) : (
-          prompt.map((item, index) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: see above.
-            <PromptItem key={index} packId={packId} item={item} syncAt={shownAt} />
-          ))
+          <PromptList
+            packId={packId}
+            prompt={prompt}
+            shownAt={shownAt}
+            {...(onMediaEnded ? { onAllMediaEnded: onMediaEnded } : {})}
+          />
         )}
       </div>
       <RevealedAnswer packId={packId} reveal={reveal} />

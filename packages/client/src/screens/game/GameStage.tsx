@@ -1,6 +1,7 @@
 import type { RoomView } from '@svoyak/protocol';
 import { useEffect } from 'react';
 import { answererPrice } from '@/screens/game/answererPrice';
+import { armsAfterMedia } from '@/screens/game/armAfterMedia';
 import { BoardEditor } from '@/screens/game/BoardEditor';
 import { BoardStage, type CellAction } from '@/screens/game/BoardStage';
 import { EndScreen } from '@/screens/game/EndScreen';
@@ -29,6 +30,7 @@ export function GameStage({ room }: { room: RoomView }) {
   const placeBid = useRoom((state) => state.placeBid);
   const passBid = useRoom((state) => state.passBid);
   const setStake = useRoom((state) => state.setStake);
+  const armBuzzers = useRoom((state) => state.armBuzzers);
   const setCell = useRoom((state) => state.setCell);
   const editingBoard = useHostEditing((state) => state.editing === 'board');
   const setEditing = useHostEditing((state) => state.setEditing);
@@ -142,6 +144,13 @@ export function GameStage({ room }: { room: RoomView }) {
       mySeat={mySeat}
       onBuzz={buzz}
       onSelectAnswer={selectAnswer}
+      {...(isHost
+        ? {
+            onMediaEnded: () => {
+              if (armsAfterMedia({ open, paused: game.pausedSince != null })) armBuzzers();
+            },
+          }
+        : {})}
     />
   );
 }

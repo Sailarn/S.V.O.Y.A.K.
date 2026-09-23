@@ -19,12 +19,14 @@ export function QuestionMedia({
   held,
   syncAt,
   onFailed,
+  onEnded,
 }: {
   kind: MediaKind;
   url: string;
   held: boolean;
   syncAt: number | undefined;
   onFailed: () => void;
+  onEnded?: () => void;
 }) {
   const { t } = useTranslation();
   const { sound, choose } = useMediaSound();
@@ -37,6 +39,7 @@ export function QuestionMedia({
     sound,
     onChoose: choose,
     onFailed,
+    ...(onEnded ? { onEnded } : {}),
   });
 
   return (
