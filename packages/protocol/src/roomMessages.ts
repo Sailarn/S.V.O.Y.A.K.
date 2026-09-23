@@ -125,6 +125,14 @@ export const SelectAnswer = z.object({
   label: z.string().trim().min(1).max(8),
 });
 
+/** A player's own typed answer (D-72): everyone's, while an everyone-answers question is
+ *  being written; or the seat holding the floor's, instead of answering aloud. May be sent
+ *  again, replacing the last, until the answer clock runs out. */
+export const SubmitAnswer = z.object({
+  t: z.literal('submit_answer'),
+  text: z.string().trim().max(200),
+});
+
 /** The host's verdict on one seat of a `forAll` question — every seated player answered at
  *  once, so there is no single floor to judge, one seat at a time instead. The question
  *  closes and reveals itself once every seat has one. */
@@ -185,6 +193,7 @@ export type ArmBuzzers = z.infer<typeof ArmBuzzers>;
 export type Buzz = z.infer<typeof Buzz>;
 export type JudgeAnswer = z.infer<typeof JudgeAnswer>;
 export type SelectAnswer = z.infer<typeof SelectAnswer>;
+export type SubmitAnswer = z.infer<typeof SubmitAnswer>;
 export type JudgeSeat = z.infer<typeof JudgeSeat>;
 export type ContinueGame = z.infer<typeof ContinueGame>;
 export type GiveUp = z.infer<typeof GiveUp>;

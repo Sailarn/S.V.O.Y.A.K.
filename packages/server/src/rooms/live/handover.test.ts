@@ -1,7 +1,12 @@
+import type { RoomView } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
-import { playCellCorrectly, playingRoom, useLiveServer } from './harness.ts';
+import { everyoneWrites, playCellCorrectly, playingRoom, useLiveServer } from './harness.ts';
 
 useLiveServer();
+
+function isStakeAll(message: { room: RoomView }): boolean {
+  return message.room.game?.open?.kind === 'stakeAll';
+}
 
 describe('a secret question', () => {
   it('hands the question to another seat, who is then judged normally', async () => {
@@ -241,6 +246,7 @@ describe('a stakeAll question', () => {
 
     other.socket.send(JSON.stringify({ t: 'set_stake', amount: 0 }));
     await picker.next('room', (message) => message.room.game?.open?.allAnswer != null);
+    await everyoneWrites({ host, picker, other }, isStakeAll);
 
     host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, correct: true }));
     host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 2, correct: false }));
@@ -277,6 +283,7 @@ describe('a stakeAll question', () => {
     picker.socket.send(JSON.stringify({ t: 'set_stake', amount: 100 }));
     other.socket.send(JSON.stringify({ t: 'set_stake', amount: 0 }));
     await picker.next('room', (message) => message.room.game?.open?.allAnswer != null);
+    await everyoneWrites({ host, picker, other }, isStakeAll);
 
     host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, correct: false }));
     const view = await picker.next(

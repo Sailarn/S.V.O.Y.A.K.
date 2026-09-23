@@ -2,6 +2,7 @@ import type { RoomView } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { PlayersStrip, type SeatHostActions } from '@/screens/game/PlayersStrip';
+import { seatAnswers } from '@/screens/game/seatAnswers';
 import { useHostEditing } from '@/state/hostEditing';
 import { useRoom } from '@/state/room';
 
@@ -39,6 +40,7 @@ export function TableSeats({ room }: { room: RoomView }) {
         seatCount={room.seatCount}
         mySeat={mySeat}
         pickerSeat={room.game?.pickerSeat ?? null}
+        answers={seatAnswers(room.game?.open)}
         {...(host ? { host } : {})}
       />
     </>

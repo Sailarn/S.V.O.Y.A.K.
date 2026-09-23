@@ -5,7 +5,9 @@ import { Avatar } from '@/components/core/Avatar';
 import { Icon } from '@/components/core/Icon';
 import { IconButton } from '@/components/core/IconButton';
 import { cn } from '@/lib/cn';
+import { AnswerChip } from '@/screens/game/AnswerChip';
 import { ScoreInput } from '@/screens/game/ScoreInput';
+import type { SeatAnswer } from '@/screens/game/seatAnswers';
 
 /** Every seat is the same box whether somebody sits in it or not: the strip is a row of
  *  places, and a free one must not be a smaller, quieter thing than a taken one. */
@@ -60,11 +62,14 @@ function Seat({
   mine,
   picking,
   host,
+  answer,
 }: {
   seat: SeatView;
   mine: boolean;
   picking: boolean;
   host?: SeatHostActions;
+  /** Its answer to the open question, as far as this viewer may see it (D-72). */
+  answer?: SeatAnswer;
 }) {
   const { t } = useTranslation();
 
@@ -90,6 +95,7 @@ function Seat({
       ) : (
         <Score value={seat.score} />
       )}
+      {answer ? <AnswerChip answer={answer} /> : null}
 
       {/* Ready and picking are the same kind of mark — a small badge on the seat, not a
           line of text elsewhere — so both live in one group, in the same corner. */}
@@ -155,6 +161,7 @@ export function PlayersStrip({
   mySeat,
   pickerSeat = null,
   host,
+  answers = {},
 }: {
   seats: SeatView[];
   seatCount: number;
@@ -164,6 +171,8 @@ export function PlayersStrip({
   pickerSeat?: number | null;
   /** Present on the host's own screen only. */
   host?: SeatHostActions;
+  /** Each seat's answer to the open question, as far as this viewer may see it. */
+  answers?: Record<number, SeatAnswer>;
 }) {
   const taken = new Map(seats.map((seat) => [seat.seat, seat]));
   const all = Array.from({ length: seatCount }, (_, index) => index + 1);
@@ -183,6 +192,7 @@ export function PlayersStrip({
                 mine={seat.seat === mySeat}
                 picking={seat.seat === pickerSeat}
                 {...(host ? { host } : {})}
+                {...(answers[seat.seat] ? { answer: answers[seat.seat] } : {})}
               />
             ) : (
               <EmptySeat number={number} />

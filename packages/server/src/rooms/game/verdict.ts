@@ -1,6 +1,7 @@
 import type { BoardQuestion, OpenQuestion } from '@svoyak/protocol';
 import type { Pack, Question } from '@svoyak/siq';
 import { boardCellOf, type GameRecord, liveQuestion, packQuestionOf } from './record.ts';
+import { writingClosed } from './writing.ts';
 
 /** The open question's own cell, both halves: the board's (price, played) and the pack's
  *  (the right answer). Null when either is missing — a pack that no longer matches. */
@@ -113,15 +114,17 @@ export function selectAnswer(
  *  seat has staked — both put everyone in the answering spot at once (`chooseAnswerer(all)`),
  *  so there is no single floor to judge; the host works through them one at a time instead,
  *  in whatever order they like. The question closes and reveals itself the moment the last
- *  pending seat gets a verdict. Refuses for a seat that has already been judged, one that
- *  isn't part of this question at all, or once the question is already decided. */
+ *  pending seat gets a verdict. Waits for everyone's writing to be over (D-72). Refuses for
+ *  a seat that has already been judged, one that isn't part of this question at all, or
+ *  once the question is already decided. */
 export function judgeSeatAnswer(
   game: GameRecord,
   pack: Pack,
-  seat: number,
+  judged: { seat: number; now: number },
 ): { price: number } | null {
+  const { seat, now } = judged;
   const open = liveQuestion(game);
-  if (!open?.allAnswer?.pending.includes(seat)) return null;
+  if (!open?.allAnswer?.pending.includes(seat) || !writingClosed(open, now)) return null;
 
   const cells = cellsOf(game, pack, open);
   if (!cells) return null;

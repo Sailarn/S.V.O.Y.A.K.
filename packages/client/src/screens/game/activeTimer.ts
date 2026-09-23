@@ -28,6 +28,10 @@ export function activeTimer(
   const open = game?.open;
   const frozenAt = game?.pausedSince ?? null;
   if (!open || open.reveal) return NO_CLOCK;
+  // Everyone writing at once: the same answer clock, for the whole table (D-72).
+  if (open.allAnswer && open.answerDeadline !== null) {
+    return { deadline: open.answerDeadline, totalMs: rules.answerSeconds * 1000, frozenAt };
+  }
   if (open.race?.winnerSeat != null) {
     return { deadline: open.answerDeadline, totalMs: rules.answerSeconds * 1000, frozenAt };
   }

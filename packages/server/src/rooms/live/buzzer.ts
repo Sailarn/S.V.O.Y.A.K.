@@ -6,6 +6,7 @@ import {
   lockFalseStart,
   resolveRace,
 } from '../game/race.ts';
+import { openWriting } from '../game/writing.ts';
 import type { RoomRecord } from '../room.ts';
 import { commit, seatOf, senderOf } from './session.ts';
 
@@ -41,6 +42,11 @@ export function handleArmBuzzers(socket: WebSocket): void {
   if (!sender || !game) return;
 
   const { room } = sender;
+  // An everyone-answers question has no race: the same «Далі» starts everyone writing.
+  if (openWriting(game, room.rules.answerSeconds)) {
+    commit(room);
+    return;
+  }
   if (!armBuzzers(game, room.rules.thinkSeconds)) return;
 
   pendingBuzzes.set(room.roomId, new Map());

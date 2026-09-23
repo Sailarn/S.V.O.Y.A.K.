@@ -227,7 +227,8 @@
       "accept": "Right {{value}}",
       "reject": "Wrong {{value}}",
       "multiplier": "multiplier",
-      "aloud": "answering aloud"
+      "aloud": "answering aloud",
+      "noAnswer": "no answer"
     },
     "reveal": "Answer",
     "mediaFailed": "This file will not load",
@@ -269,6 +270,15 @@
     "media": {
       "turnSoundOn": "Turn the sound on",
       "play": "Play"
+    },
+    "write": {
+      "placeholder": "Your answer",
+      "closed": "Time is up",
+      "label": "Answer",
+      "send": "Send",
+      "sent": "Sent: «{{answer}}»",
+      "progress": "Writing answers: {{sent}} of {{total}} sent",
+      "answered": "sent"
     }
   },
   "end": {

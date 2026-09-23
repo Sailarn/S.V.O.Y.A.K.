@@ -19,8 +19,9 @@ export function JudgePad({
   onVerdict,
 }: {
   who?: string;
-  /** What they typed; absent for an answer given aloud. */
-  said?: string;
+  /** What they typed; `null` when they typed nothing in time; absent for an answer given
+   *  aloud. */
+  said?: string | null;
   /** What a right and a wrong verdict are worth at 1×. */
   amounts: { right: number; wrong: number };
   onVerdict: (correct: boolean, multiplier: number) => void;
@@ -36,7 +37,11 @@ export function JudgePad({
         <div className="flex min-w-0 flex-col">
           <span className="truncate font-semibold">{who}</span>
           <span className={said ? 'break-words text-fg' : 'text-fg-muted text-sm'}>
-            {said ? `«${said}»` : t('board.judge.aloud')}
+            {said
+              ? `«${said}»`
+              : said === null
+                ? t('board.judge.noAnswer')
+                : t('board.judge.aloud')}
           </span>
         </div>
       ) : null}

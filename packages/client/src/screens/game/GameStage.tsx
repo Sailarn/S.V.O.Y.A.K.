@@ -25,6 +25,7 @@ export function GameStage({ room }: { room: RoomView }) {
   const pick = useRoom((state) => state.pick);
   const buzz = useRoom((state) => state.buzz);
   const selectAnswer = useRoom((state) => state.selectAnswer);
+  const submitAnswer = useRoom((state) => state.submitAnswer);
   const chooseAnswerer = useRoom((state) => state.chooseAnswerer);
   const choosePrice = useRoom((state) => state.choosePrice);
   const placeBid = useRoom((state) => state.placeBid);
@@ -137,6 +138,7 @@ export function GameStage({ room }: { room: RoomView }) {
       mySeat={mySeat}
       onBuzz={buzz}
       onSelectAnswer={selectAnswer}
+      onSubmitAnswer={submitAnswer}
       {...(isHost
         ? {
             onMediaEnded: () => {

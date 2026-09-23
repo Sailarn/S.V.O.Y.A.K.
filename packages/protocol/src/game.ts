@@ -165,6 +165,14 @@ export interface OpenQuestion {
   /** Present for a `stakeAll` question until every seat has staked — `allAnswer` takes over
    *  from there, for judging, the moment this empties. */
   stakeAll?: StakeAllState;
+  /** What each seat typed as its answer (D-72) — everyone, for an everyone-answers
+   *  question; the seat holding the floor, when it chose to type rather than speak. To
+   *  anyone but the host and that seat, `null` until the seat is judged: it has sent
+   *  something, and nobody may see what yet (D-71). */
+  answers: Record<number, string | null>;
+  /** The verdict on each seat judged so far in this question — public, so every seat's card
+   *  can show right or wrong and what it moved, one by one as the host judges. */
+  verdicts: Record<number, { correct: boolean; delta: number }>;
   /** Set once the question is decided: a right answer, every seated player having tried,
    *  or the host giving up on it outright. Still `open` after this — the board only comes
    *  back once the host moves on (a later step, D-30: nothing advances by itself). */

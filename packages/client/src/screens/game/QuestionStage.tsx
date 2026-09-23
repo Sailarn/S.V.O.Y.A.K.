@@ -1,10 +1,26 @@
 import type { OpenQuestion } from '@svoyak/protocol';
 import { cn } from '@/lib/cn';
+import { AnswerInput } from '@/screens/game/AnswerInput';
 import { AnswerOptions } from '@/screens/game/AnswerOptions';
 import { racesForAnAnswerer } from '@/screens/game/buzzState';
 import { MyBuzzer } from '@/screens/game/MyBuzzer';
 import { PromptList } from '@/screens/game/PromptList';
 import { RevealedAnswer } from '@/screens/game/RevealedAnswer';
+
+/** Whether this seat has a place to type on this question (D-72): every seat taking part
+ *  in an everyone-answers question once writing has opened, or the seat holding the floor
+ *  alone — never for a lettered-options question, answered by a tap instead. The field stays
+ *  shown, locked, once the clock runs out, so the answer sent is still there to read. */
+function writesHere(open: OpenQuestion, seat: number): boolean {
+  if (open.reveal) return false;
+  if (open.allAnswer) {
+    return (
+      open.answerDeadline !== null &&
+      (open.allAnswer.pending.includes(seat) || seat in open.answers)
+    );
+  }
+  return !open.options && open.race?.winnerSeat === seat && open.secretPrice?.chosen !== null;
+}
 
 /** The question, drawn where the board was: a cell just opened, so the table sees what it
  *  hides instead of the board underneath it. Read-only for everyone here — the host's own
@@ -20,6 +36,7 @@ export function QuestionStage({
   mySeat,
   onBuzz,
   onSelectAnswer,
+  onSubmitAnswer,
   onMediaEnded,
 }: {
   packId: string;
@@ -40,6 +57,8 @@ export function QuestionStage({
   /** The seat currently holding the floor taps one of `options` directly, in place of
    *  answering aloud and waiting on the host's own verdict. */
   onSelectAnswer: (label: string) => void;
+  /** This seat's own typed answer (D-72). */
+  onSubmitAnswer: (text: string) => void;
   /** Every clip the question waits for has played to its end — only the host's screen
    *  listens, and opens the buzzers (D-68). */
   onMediaEnded?: () => void;
@@ -98,6 +117,9 @@ export function QuestionStage({
         )}
       </div>
       <RevealedAnswer packId={packId} reveal={reveal} />
+      {mySeat !== null && writesHere(open, mySeat) ? (
+        <AnswerInput open={open} seat={mySeat} onSubmit={onSubmitAnswer} />
+      ) : null}
       {mySeat !== null && (racesForAnAnswerer(kind) || race?.winnerSeat === mySeat) ? (
         <MyBuzzer
           open={open}

@@ -35,6 +35,7 @@ import {
   SetReady,
   SetStake,
   StartGame,
+  SubmitAnswer,
 } from './roomMessages.ts';
 
 export * from './game.ts';
@@ -115,6 +116,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
   Buzz,
   JudgeAnswer,
   SelectAnswer,
+  SubmitAnswer,
   JudgeSeat,
   ContinueGame,
   GiveUp,

@@ -3,6 +3,7 @@ import type { QuestionKind } from '@svoyak/siq';
 import type { WebSocket } from 'ws';
 import type { GameRecord } from '../game/record.ts';
 import { judgeAnswer, judgeSeatAnswer, selectAnswer } from '../game/verdict.ts';
+import { recordVerdict } from '../game/writing.ts';
 import { type RoomRecord, takenSeats } from '../room.ts';
 import { scoreVerdict } from '../scores.ts';
 import { commit, packOf, seatOf, senderOf } from './session.ts';
@@ -45,6 +46,7 @@ function land(
   },
 ): void {
   scoreVerdict(room, verdict);
+  if (room.game) recordVerdict(room.game, verdict);
   commit(room);
 }
 
@@ -113,7 +115,7 @@ export async function handleJudgeSeat(
 
   const kind = room.game.open?.kind;
   const theme = openThemeOf(room.game);
-  const result = judgeSeatAnswer(room.game, pack, seat);
+  const result = judgeSeatAnswer(room.game, pack, { seat, now: Date.now() });
   if (!result) return;
 
   const delta = verdictDelta(room.rules, kind, { correct, price: result.price, multiplier });

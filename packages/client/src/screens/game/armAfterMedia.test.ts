@@ -2,8 +2,17 @@ import type { OpenQuestion } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
 import { armsAfterMedia, playableCount } from '@/screens/game/armAfterMedia.ts';
 
-type Question = Pick<OpenQuestion, 'kind' | 'race' | 'reveal' | 'thinkDeadline'>;
-const waiting: Question = { kind: 'simple', race: null, reveal: null, thinkDeadline: null };
+type Question = Pick<
+  OpenQuestion,
+  'kind' | 'race' | 'reveal' | 'thinkDeadline' | 'allAnswer' | 'answerDeadline'
+>;
+const waiting: Question = {
+  kind: 'simple',
+  race: null,
+  reveal: null,
+  thinkDeadline: null,
+  answerDeadline: null,
+};
 
 describe('playableCount', () => {
   it('counts the clips the question waits for — audio and video the pack does not let run on', () => {
@@ -39,5 +48,14 @@ describe('armsAfterMedia', () => {
     expect(armsAfterMedia({ open: decided, paused: false })).toBe(false);
     expect(armsAfterMedia({ open: waiting, paused: true })).toBe(false);
     expect(armsAfterMedia({ open: { ...waiting, kind: 'secret' }, paused: false })).toBe(false);
+  });
+
+  it("starts everyone's writing on an everyone-answers question, once", () => {
+    const forAll = { ...waiting, kind: 'forAll' as const, allAnswer: { pending: [1, 2] } };
+
+    expect(armsAfterMedia({ open: forAll, paused: false })).toBe(true);
+    expect(armsAfterMedia({ open: { ...forAll, answerDeadline: 9_000 }, paused: false })).toBe(
+      false,
+    );
   });
 });

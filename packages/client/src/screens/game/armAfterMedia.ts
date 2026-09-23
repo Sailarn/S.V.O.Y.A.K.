@@ -9,20 +9,19 @@ export function playableCount(prompt: OpenQuestion['prompt']): number {
   ).length;
 }
 
-/** Whether the question's media having ended opens the buzzers (D-68): only on the
- *  question's first opening — nothing armed, never armed before, not decided, not paused —
- *  and only for a question that races for an answerer at all. Re-arming after a wrong
- *  answer stays the host's own press. */
+/** Whether the question's media having ended starts the question's clock (D-68): opens the
+ *  buzzers on the question's first opening — nothing armed, never armed before — or starts
+ *  everyone's writing on an everyone-answers question (D-72). Never once decided or paused.
+ *  Re-arming after a wrong answer stays the host's own press. */
 export function armsAfterMedia(media: {
-  open: Pick<OpenQuestion, 'kind' | 'race' | 'reveal' | 'thinkDeadline'>;
+  open: Pick<
+    OpenQuestion,
+    'kind' | 'race' | 'reveal' | 'thinkDeadline' | 'allAnswer' | 'answerDeadline'
+  >;
   paused: boolean;
 }): boolean {
   const { open, paused } = media;
-  return (
-    !paused &&
-    racesForAnAnswerer(open.kind) &&
-    open.race === null &&
-    open.reveal === null &&
-    open.thinkDeadline === null
-  );
+  if (paused || open.reveal !== null) return false;
+  if (open.allAnswer) return open.answerDeadline === null;
+  return racesForAnAnswerer(open.kind) && open.race === null && open.thinkDeadline === null;
 }

@@ -18,6 +18,8 @@ describe('pickQuestion', () => {
       lockedOut: [],
       falseStartUntil: {},
       wrongLabels: [],
+      answers: {},
+      verdicts: {},
       thinkDeadline: null,
       pausedAt: null,
       answerDeadline: null,

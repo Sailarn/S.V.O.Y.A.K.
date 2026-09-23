@@ -1,31 +1,67 @@
 import type { RoomView } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
+import { useServerTimeReached } from '@/lib/useServerTimeReached';
+import { serverNow } from '@/net/connection';
 import { racesForAnAnswerer } from '@/screens/game/buzzState';
 import type { HostActions } from '@/screens/game/HostControls';
 import { JudgePad } from '@/screens/game/JudgePad';
 import { PanelTier } from '@/screens/game/PanelTier';
 import { seatVerdictAmounts, verdictAmounts } from '@/screens/game/verdictAmounts';
+import { writingState } from '@/screens/game/writing';
 
-/** A `forAll` or `stakeAll` question's own judging: everyone answered at once, so the host
- *  goes through them one by one (`judgeSeatAnswer`, `docs/12-question-engine.md`) — the
- *  first seat still waiting, on the pad, with who is left after it underneath. The question
- *  reveals itself once nobody is left. */
-function EveryoneJudgeTier({
+/** An everyone-answers question (`forAll`, `stakeAll` once staked, the final), from the
+ *  host's side (D-72): «Далі» starts everyone writing; while they write, who has sent so
+ *  far; once writing is over, the pad goes through the seats one by one — what each wrote,
+ *  or that it wrote nothing — and the question reveals itself once nobody is left. */
+function EveryoneTier({
   room,
   pending,
-  onJudgeSeat,
+  actions,
 }: {
   room: RoomView;
   pending: number[];
-  onJudgeSeat: HostActions['onJudgeSeat'];
+  actions: Pick<HostActions, 'onArmBuzzers' | 'onJudgeSeat' | 'onGiveUp'>;
 }) {
   const { t } = useTranslation();
   const open = room.game?.open;
+  // Re-renders the moment the writing clock runs out, to move on to judging.
+  useServerTimeReached(open?.answerDeadline ?? null);
+  if (!open) return null;
+
+  const state = writingState(open, serverNow());
+  if (state === 'notOpen') {
+    return (
+      <PanelTier>
+        <Button
+          variant="primary"
+          size="xl"
+          block
+          iconEnd="arrow-right"
+          onClick={actions.onArmBuzzers}
+        >
+          {t('board.next')}
+        </Button>
+      </PanelTier>
+    );
+  }
+  if (state === 'writing') {
+    const sent = pending.filter((seat) => seat in open.answers).length;
+    return (
+      <PanelTier>
+        <span className="text-fg-secondary text-sm">
+          {t('board.write.progress', { sent, total: pending.length })}
+        </span>
+        <Button variant="ghost" size="sm" block onClick={actions.onGiveUp}>
+          {t('board.next')}
+        </Button>
+      </PanelTier>
+    );
+  }
+
   const waiting = room.seats.filter((seat) => pending.includes(seat.seat));
   const [current, ...rest] = waiting;
-  if (!open || !current) return null;
-
+  if (!current) return null;
   const boardPrice =
     room.game?.rounds[room.game.roundIndex]?.themes[open.themeIndex]?.questions[open.questionIndex]
       ?.price ?? 0;
@@ -41,8 +77,9 @@ function EveryoneJudgeTier({
       <JudgePad
         key={current.seat}
         who={current.name}
+        said={open.answers[current.seat] ?? null}
         amounts={amounts}
-        onVerdict={(correct, multiplier) => onJudgeSeat(current.seat, correct, multiplier)}
+        onVerdict={(correct, multiplier) => actions.onJudgeSeat(current.seat, correct, multiplier)}
       />
       {rest.length > 0 ? (
         <span className="text-fg-muted text-sm">
@@ -88,7 +125,7 @@ export function GameFlowTier({
   >;
 }) {
   const { t } = useTranslation();
-  const { onArmBuzzers, onJudge, onJudgeSeat, onContinue, onGiveUp } = actions;
+  const { onArmBuzzers, onJudge, onContinue, onGiveUp } = actions;
   const open = room.game?.open;
   if (!open) return null;
 
@@ -103,9 +140,7 @@ export function GameFlowTier({
   }
 
   if (open.allAnswer) {
-    return (
-      <EveryoneJudgeTier room={room} pending={open.allAnswer.pending} onJudgeSeat={onJudgeSeat} />
-    );
+    return <EveryoneTier room={room} pending={open.allAnswer.pending} actions={actions} />;
   }
 
   const answerer = open.race?.winnerSeat ?? null;
@@ -142,6 +177,7 @@ export function GameFlowTier({
         <JudgePad
           key={`${open.themeIndex}-${open.questionIndex}-${answerer}`}
           who={name}
+          {...(open.answers[answerer] ? { said: open.answers[answerer] } : {})}
           amounts={verdictAmounts(open, boardPrice, room.rules.penalty)}
           onVerdict={onJudge}
         />

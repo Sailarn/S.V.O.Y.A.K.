@@ -1,6 +1,12 @@
 import type { CreateRoom } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
-import { openQuestion, playingRoom, racedWonByOther, useLiveServer } from './harness.ts';
+import {
+  everyoneWrites,
+  openQuestion,
+  playingRoom,
+  racedWonByOther,
+  useLiveServer,
+} from './harness.ts';
 
 useLiveServer();
 
@@ -273,6 +279,7 @@ describe('a forAll question', () => {
     // Cinema's fifth cell (price 500) is the sample pack's forAll question.
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 4 }));
     await picker.next('room', (message) => message.room.game?.open?.kind === 'forAll');
+    await everyoneWrites({ host, picker, other });
 
     host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, correct: true }));
     const view = await picker.next(
@@ -291,6 +298,7 @@ describe('a forAll question', () => {
     const { host, picker, other } = await playingRoom();
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 4 }));
     await picker.next('room', (message) => message.room.game?.open?.kind === 'forAll');
+    await everyoneWrites({ host, picker, other });
 
     host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, correct: true }));
     await picker.next(

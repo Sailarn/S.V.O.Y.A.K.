@@ -147,6 +147,34 @@ export async function racedWonByOther(overrides: Partial<CreateRoom> = {}) {
   return players;
 }
 
+type Table = {
+  host: Awaited<ReturnType<typeof connect>>;
+  picker: Awaited<ReturnType<typeof connect>>;
+  other: Awaited<ReturnType<typeof connect>>;
+};
+
+/** An everyone-answers question's writing, the shortest path (D-72): the host opens it, both
+ *  players send an answer, and it waits until the host has both — writing is then over, and
+ *  judging may start. `isThisQuestion` keeps the wait from matching an earlier question's
+ *  broadcast still in the inbox. */
+export async function everyoneWrites(
+  { host, picker, other }: Table,
+  isThisQuestion: (message: Extract<ServerMessage, { t: 'room' }>) => boolean = () => true,
+): Promise<void> {
+  host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
+  await picker.next(
+    'room',
+    (message) => isThisQuestion(message) && message.room.game?.open?.answerDeadline != null,
+  );
+  picker.socket.send(JSON.stringify({ t: 'submit_answer', text: 'Відповідь' }));
+  other.socket.send(JSON.stringify({ t: 'submit_answer', text: 'Відповідь' }));
+  await host.next(
+    'room',
+    (message) =>
+      isThisQuestion(message) && Object.keys(message.room.game?.open?.answers ?? {}).length === 2,
+  );
+}
+
 /** Plays one cell to a close, the shortest path: seat 1 answers correctly, however this
  *  particular kind reaches an answerer — a buzzer race for most kinds, a straight hand-off
  *  for `secret` (to seat 2, since seat 1 — this helper's own answerer — can never be the
@@ -190,6 +218,7 @@ export async function playCellCorrectly(
   // Every seated player answers at once — no race, no single winner to judge, and the
   // question reveals itself once both have a verdict.
   if (kind === 'forAll') {
+    await everyoneWrites(players, isThisCell);
     host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, correct: true }));
     host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 2, correct: true }));
     await picker.next(
@@ -210,6 +239,7 @@ export async function playCellCorrectly(
       'room',
       (message) => isThisCell(message) && message.room.game?.open?.allAnswer != null,
     );
+    await everyoneWrites(players, isThisCell);
     host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, correct: true }));
     host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 2, correct: true }));
     await picker.next(

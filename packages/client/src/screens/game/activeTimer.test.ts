@@ -22,6 +22,8 @@ const unarmed: OpenQuestion = {
   lockedOut: [],
   falseStartUntil: {},
   wrongLabels: [],
+  answers: {},
+  verdicts: {},
   thinkDeadline: null,
   pausedAt: null,
   answerDeadline: null,
@@ -87,6 +89,21 @@ describe('activeTimer', () => {
       deadline: 15_000,
       totalMs: 10_000,
       frozenAt: 9_000,
+    });
+  });
+
+  it("runs everyone's writing clock on an everyone-answers question", () => {
+    const writing = {
+      ...unarmed,
+      kind: 'forAll' as const,
+      allAnswer: { pending: [1, 2] },
+      answerDeadline: 40_000,
+    };
+
+    expect(activeTimer({ open: writing, pausedSince: null }, rules)).toEqual({
+      deadline: 40_000,
+      totalMs: 10_000,
+      frozenAt: null,
     });
   });
 });

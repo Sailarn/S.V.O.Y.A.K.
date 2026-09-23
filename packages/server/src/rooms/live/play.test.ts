@@ -156,6 +156,8 @@ describe('picking a question', () => {
       lockedOut: [],
       falseStartUntil: {},
       wrongLabels: [],
+      answers: {},
+      verdicts: {},
       thinkDeadline: null,
       pausedAt: null,
       answerDeadline: null,

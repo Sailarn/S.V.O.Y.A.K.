@@ -7,11 +7,11 @@ export interface Viewer {
 }
 
 /** Whether this viewer may see what `seat` holds privately — its stake, its typed answer.
- *  The host always may; anyone may once that seat has been judged, or the question is
+ *  The host always may; anyone may once that seat has a verdict, or the question is
  *  decided; a seat may always see its own (D-71). */
 function mayView(open: OpenQuestion, viewer: Viewer, seat: number): boolean {
   if (viewer.host || viewer.seat === seat || open.reveal) return true;
-  return open.allAnswer !== undefined && !open.allAnswer.pending.includes(seat);
+  return open.verdicts[seat] !== undefined;
 }
 
 function visibleEntries<Value>(
@@ -23,14 +23,22 @@ function visibleEntries<Value>(
   ) as Record<number, Value>;
 }
 
-/** The open question as this viewer may see it (D-71): everybody's private stakes are
- *  reduced to what the viewer is allowed. A question with nothing private is handed back
+/** The open question as this viewer may see it (D-71): every seat's private stake and
+ *  typed answer is reduced to what the viewer is allowed — a stake left out, an answer
+ *  kept only as `null` ("sent, not shown"). A question with nothing private is handed back
  *  as it is. */
 export function privateTo(open: OpenQuestion, viewer: Viewer): OpenQuestion {
-  if (!open.stakeAll) return open;
+  const hasAnswers = Object.keys(open.answers).length > 0;
+  if (!open.stakeAll && !hasAnswers) return open;
   const keep = (seat: number) => mayView(open, viewer, seat);
+  const answers = Object.fromEntries(
+    Object.entries(open.answers).map(([seat, text]) => [seat, keep(Number(seat)) ? text : null]),
+  ) as Record<number, string | null>;
   return {
     ...open,
-    stakeAll: { ...open.stakeAll, stakes: visibleEntries(open.stakeAll.stakes, keep) },
+    answers,
+    ...(open.stakeAll
+      ? { stakeAll: { ...open.stakeAll, stakes: visibleEntries(open.stakeAll.stakes, keep) } }
+      : {}),
   };
 }

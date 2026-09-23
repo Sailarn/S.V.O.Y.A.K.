@@ -5,6 +5,7 @@ import { pickQuestion } from './pick.ts';
 import { armBuzzers, resolveRace } from './race.ts';
 import { startGameRecord } from './record.ts';
 import { giveUpQuestion, judgeAnswer, judgeSeatAnswer, selectAnswer } from './verdict.ts';
+import { openWriting, submitAnswer } from './writing.ts';
 
 describe('judgeAnswer', () => {
   function raceWonBy(seat: number) {
@@ -246,16 +247,18 @@ describe('selectAnswer', () => {
 
 describe('judgeSeatAnswer', () => {
   // Cinema's fifth cell (price 500) is the sample pack's forAll question.
+  const AFTER = 1_000 + ANSWER_SECONDS * 1000;
   function forAllGame(seats: number[]) {
     const game = startGameRecord(pack, seats);
     pickQuestion(game, pack, { themeIndex: 0, questionIndex: 4 }, seats);
+    openWriting(game, ANSWER_SECONDS, 1_000);
     return game;
   }
 
   it('judges one seat, removing it from pending without revealing yet', () => {
     const game = forAllGame([1, 2, 3]);
 
-    const result = judgeSeatAnswer(game, pack, 2);
+    const result = judgeSeatAnswer(game, pack, { seat: 2, now: AFTER });
 
     expect(result).toEqual({ price: 500 });
     expect(game.open?.allAnswer?.pending).toEqual([1, 3]);
@@ -265,9 +268,9 @@ describe('judgeSeatAnswer', () => {
 
   it('reveals the answer and spends the cell once the last pending seat is judged', () => {
     const game = forAllGame([1, 2]);
-    judgeSeatAnswer(game, pack, 1);
+    judgeSeatAnswer(game, pack, { seat: 1, now: AFTER });
 
-    const result = judgeSeatAnswer(game, pack, 2);
+    const result = judgeSeatAnswer(game, pack, { seat: 2, now: AFTER });
 
     expect(result).toEqual({ price: 500 });
     expect(game.open?.allAnswer?.pending).toEqual([]);
@@ -275,30 +278,46 @@ describe('judgeSeatAnswer', () => {
     expect(game.rounds[0]?.themes[0]?.questions[4]?.played).toBe(true);
   });
 
+  it('waits until everyone has written: the clock ran out, or everyone sent', () => {
+    const game = forAllGame([1, 2]);
+
+    expect(judgeSeatAnswer(game, pack, { seat: 1, now: 2_000 })).toBeNull();
+    submitAnswer(game, { seat: 1, text: 'Борат', now: 2_000 });
+    submitAnswer(game, { seat: 2, text: 'Брюно', now: 2_000 });
+    expect(judgeSeatAnswer(game, pack, { seat: 1, now: 2_000 })).toEqual({ price: 500 });
+  });
+
+  it('refuses before writing has even opened', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 4 }, [1, 2]);
+
+    expect(judgeSeatAnswer(game, pack, { seat: 1, now: 99_000 })).toBeNull();
+  });
+
   it('refuses a seat that has already been judged', () => {
     const game = forAllGame([1, 2]);
-    judgeSeatAnswer(game, pack, 1);
+    judgeSeatAnswer(game, pack, { seat: 1, now: AFTER });
 
-    expect(judgeSeatAnswer(game, pack, 1)).toBeNull();
+    expect(judgeSeatAnswer(game, pack, { seat: 1, now: AFTER })).toBeNull();
   });
 
   it('refuses a seat that was never part of this question', () => {
     const game = forAllGame([1, 2]);
 
-    expect(judgeSeatAnswer(game, pack, 3)).toBeNull();
+    expect(judgeSeatAnswer(game, pack, { seat: 3, now: AFTER })).toBeNull();
   });
 
   it('refuses for a question that is not forAll', () => {
     const game = startGameRecord(pack, [1, 2]);
     pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
 
-    expect(judgeSeatAnswer(game, pack, 1)).toBeNull();
+    expect(judgeSeatAnswer(game, pack, { seat: 1, now: AFTER })).toBeNull();
   });
 
   it('refuses when there is no open question', () => {
     const game = startGameRecord(pack, [1, 2]);
 
-    expect(judgeSeatAnswer(game, pack, 1)).toBeNull();
+    expect(judgeSeatAnswer(game, pack, { seat: 1, now: AFTER })).toBeNull();
   });
 
   it("uses each seat's own stake as its price, once a stakeAll question reaches judging", () => {
@@ -306,9 +325,10 @@ describe('judgeSeatAnswer', () => {
     pickQuestion(game, pack, { themeIndex: 1, questionIndex: 1 }, [1, 2]);
     setStake(game, 1, 300, 500);
     setStake(game, 2, 150, 500);
+    openWriting(game, ANSWER_SECONDS, 1_000);
 
-    expect(judgeSeatAnswer(game, pack, 1)).toEqual({ price: 300 });
-    expect(judgeSeatAnswer(game, pack, 2)).toEqual({ price: 150 });
+    expect(judgeSeatAnswer(game, pack, { seat: 1, now: AFTER })).toEqual({ price: 300 });
+    expect(judgeSeatAnswer(game, pack, { seat: 2, now: AFTER })).toEqual({ price: 150 });
   });
 });
 
@@ -373,6 +393,6 @@ describe('once the question is decided', () => {
     const game = openCell({ themeIndex: 0, questionIndex: 4 });
     giveUpQuestion(game, pack);
 
-    expect(judgeSeatAnswer(game, pack, 1)).toBeNull();
+    expect(judgeSeatAnswer(game, pack, { seat: 1, now: 99_000 })).toBeNull();
   });
 });
