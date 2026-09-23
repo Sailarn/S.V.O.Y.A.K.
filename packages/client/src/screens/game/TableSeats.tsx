@@ -1,6 +1,7 @@
 import type { RoomView } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
+import { pickTimer } from '@/screens/game/activeTimer';
 import { PlayersStrip } from '@/screens/game/PlayersStrip';
 import type { SeatHostActions } from '@/screens/game/SeatCard';
 import { seatAnswers } from '@/screens/game/seatAnswers';
@@ -41,6 +42,7 @@ export function TableSeats({ room }: { room: RoomView }) {
         seatCount={room.seatCount}
         mySeat={mySeat}
         pickerSeat={room.game?.pickerSeat ?? null}
+        pickClock={pickTimer(room.game)}
         answers={seatAnswers(room.game?.open)}
         finalists={room.game?.final?.seats ?? null}
         {...(host ? { host } : {})}

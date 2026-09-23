@@ -1,4 +1,4 @@
-import type { GameRules, GameView } from '@svoyak/protocol';
+import { type GameRules, type GameView, PICK_SECONDS } from '@svoyak/protocol';
 
 /** One clock for the stage's ring: when it runs out, how long its whole window is, and —
  *  while the host has the game paused — the moment it stands still at. */
@@ -39,4 +39,17 @@ export function activeTimer(
     return { deadline: open.thinkDeadline, totalMs: rules.thinkSeconds * 1000, frozenAt };
   }
   return NO_CLOCK;
+}
+
+/** The picker's own clock (D-75), drawn round their seat while the board waits on them:
+ *  none the rest of the time. A paused game stands it still. */
+export function pickTimer(
+  game: Pick<GameView, 'pickDeadline' | 'pausedSince'> | null | undefined,
+): StageClock {
+  if (game?.pickDeadline == null) return NO_CLOCK;
+  return {
+    deadline: game.pickDeadline,
+    totalMs: PICK_SECONDS * 1000,
+    frozenAt: game.pausedSince ?? null,
+  };
 }

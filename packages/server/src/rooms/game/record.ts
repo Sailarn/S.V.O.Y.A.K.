@@ -25,6 +25,8 @@ export interface GameRecord {
   show: ShowState | null;
   /** The pack as the show introduces it. */
   intro: PackIntro;
+  /** When the picker's turn runs out, while the board waits on them (D-75). */
+  pickDeadline: number | null;
 }
 
 /** A final played SIGame's way (D-73). `order` holds, per turn, the seats that may take it
@@ -87,6 +89,7 @@ export function startGameRecord(pack: Pack, seatedSeats: number[]): GameRecord {
     final: null,
     show: null,
     intro: introFrom(pack),
+    pickDeadline: null,
   };
 }
 
@@ -103,6 +106,7 @@ export function gameViewOf(game: GameRecord): GameView {
         : null,
     show: game.show ?? null,
     intro: game.intro,
+    pickDeadline: game.pickDeadline ?? null,
   };
 }
 

@@ -11,6 +11,7 @@ const game: GameView = {
   final: null,
   show: null,
   intro: { name: '', authors: [], themes: [] },
+  pickDeadline: null,
 };
 type ToolRoom = Pick<RoomView, 'phase' | 'game' | 'rules'>;
 const rules = {

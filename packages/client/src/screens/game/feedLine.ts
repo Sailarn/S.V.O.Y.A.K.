@@ -43,6 +43,11 @@ export function feedLine(entry: FeedEntry): { key: string; params: LineParams } 
         key: 'feed.themeStruck',
         params: { ...params, subject: detail.subject, theme: detail.theme },
       };
+    case 'cell':
+      return {
+        key: 'feed.autoPicked',
+        params: { ...params, theme: detail.theme, price: detail.price },
+      };
     case 'falseStart':
       return detail.on
         ? { key: 'feed.falseStartOn', params: { ...params, seconds: detail.seconds } }

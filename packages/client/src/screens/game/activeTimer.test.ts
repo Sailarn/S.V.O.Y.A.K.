@@ -1,6 +1,6 @@
-import type { GameRules, OpenQuestion } from '@svoyak/protocol';
+import { type GameRules, type OpenQuestion, PICK_SECONDS } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
-import { activeTimer } from '@/screens/game/activeTimer.ts';
+import { activeTimer, pickTimer } from '@/screens/game/activeTimer.ts';
 
 const rules: GameRules = {
   thinkSeconds: 20,
@@ -106,5 +106,23 @@ describe('activeTimer', () => {
       totalMs: 10_000,
       frozenAt: null,
     });
+  });
+});
+
+describe('pickTimer', () => {
+  it('runs the whole pick window while the board waits on the picker', () => {
+    expect(pickTimer({ pickDeadline: 70_000, pausedSince: null })).toEqual({
+      deadline: 70_000,
+      totalMs: PICK_SECONDS * 1000,
+      frozenAt: null,
+    });
+  });
+
+  it('stands still where a pause found it', () => {
+    expect(pickTimer({ pickDeadline: 70_000, pausedSince: 40_000 }).frozenAt).toBe(40_000);
+  });
+
+  it('is no clock at all when nobody is picking', () => {
+    expect(pickTimer({ pickDeadline: null, pausedSince: null }).deadline).toBeNull();
   });
 });

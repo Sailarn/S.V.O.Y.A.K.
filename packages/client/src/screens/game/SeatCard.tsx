@@ -1,17 +1,32 @@
 import type { SeatView } from '@svoyak/protocol';
-import type { ReactNode } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/components/core/Avatar';
 import { Icon } from '@/components/core/Icon';
 import { IconButton } from '@/components/core/IconButton';
 import { cn } from '@/lib/cn';
+import { useTimerRing } from '@/lib/useTimerRing';
 import { AnswerChip } from '@/screens/game/AnswerChip';
+import type { StageClock } from '@/screens/game/activeTimer';
 import { ScoreInput } from '@/screens/game/ScoreInput';
+import { type SeatMark, SeatMarks } from '@/screens/game/SeatMarks';
 import type { SeatAnswer } from '@/screens/game/seatAnswers';
+
+/** The picker's ring turns red for the last seconds, as the answer clock does. */
+const PICK_URGENT_MS = 10_000;
 
 /** Every seat is the same box whether somebody sits in it or not: the strip is a row of
  *  places, and a free one must not be a smaller, quieter thing than a taken one. */
-function Tile({ empty = false, children }: { empty?: boolean; children: ReactNode }) {
+function Tile({
+  empty = false,
+  faded = false,
+  children,
+}: {
+  empty?: boolean;
+  /** Nobody is here right now: the seat is kept, greyed. */
+  faded?: boolean;
+  children: ReactNode;
+}) {
   return (
     <div
       className={cn(
@@ -19,6 +34,7 @@ function Tile({ empty = false, children }: { empty?: boolean; children: ReactNod
         empty
           ? 'border border-dashed border-line bg-surface-1/40 text-fg-muted'
           : 'border border-line bg-(image:--player-bg) shadow-2',
+        faded && 'opacity-60 grayscale',
       )}
     >
       {children}
@@ -50,6 +66,20 @@ function Score({ value }: { value: number }) {
   );
 }
 
+/** The picker's clock, drawn round their seat the same way the answer clock is drawn round
+ *  the stage: it runs down while the board waits on them (D-75). */
+function PickRing({ clock }: { clock: StageClock }) {
+  const ringRef = useRef<HTMLDivElement>(null);
+  useTimerRing(ringRef, clock, PICK_URGENT_MS);
+  return (
+    <div
+      ref={ringRef}
+      aria-hidden="true"
+      className="sv-timer-ring pointer-events-none absolute inset-0 rounded-md"
+    />
+  );
+}
+
 /** What only the host can do from the strip: send somebody out, and — while correcting
  *  scores — type a seat's score over. */
 export interface SeatHostActions {
@@ -60,14 +90,15 @@ export interface SeatHostActions {
 export function SeatCard({
   seat,
   mine,
-  picking,
+  pickClock,
   host,
   answer,
   sittingOut = false,
 }: {
   seat: SeatView;
   mine: boolean;
-  picking: boolean;
+  /** The picker's clock, on the picker's seat while the board waits on them. */
+  pickClock?: StageClock;
   host?: SeatHostActions;
   /** Its answer to the open question, as far as this viewer may see it (D-72). */
   answer?: SeatAnswer;
@@ -75,10 +106,15 @@ export function SeatCard({
   sittingOut?: boolean;
 }) {
   const { t } = useTranslation();
+  const marks: SeatMark[] = [
+    ...(seat.ready ? [{ icon: 'check', tone: 'ready', label: t('seat.ready') } as const] : []),
+    ...(seat.away ? [{ icon: 'wifi-off', tone: 'away', label: t('seat.away') } as const] : []),
+  ];
 
   return (
-    <Tile>
-      <span className={cn('w-13 shrink-0', (seat.away || sittingOut) && 'opacity-50')}>
+    <Tile faded={seat.away}>
+      {pickClock?.deadline != null ? <PickRing clock={pickClock} /> : null}
+      <span className={cn('w-13 shrink-0', sittingOut && 'opacity-50')}>
         <Avatar src={seat.pic} alt={seat.name} size="fluid" {...(mine ? { tone: 'you' } : {})} />
       </span>
       <Name mine={mine}>{seat.name}</Name>
@@ -105,34 +141,7 @@ export function SeatCard({
         </span>
       ) : null}
 
-      {/* Ready and picking are the same kind of mark — a small badge on the seat, not a
-          line of text elsewhere — so both live in one group, in the same corner. */}
-      {picking || seat.ready ? (
-        <div className="absolute top-1 right-1 flex gap-1">
-          {picking ? (
-            <span
-              title={t('board.picks', { name: seat.name })}
-              className="flex size-3.5 items-center justify-center rounded-full bg-gold-400 text-ink-1000"
-            >
-              <Icon name="hand" size={9} />
-            </span>
-          ) : null}
-          {seat.ready ? (
-            <span
-              title={t('lobby.isReady')}
-              className="flex size-3.5 items-center justify-center rounded-full bg-green-400 text-ink-1000"
-            >
-              <Icon name="check" size={10} />
-            </span>
-          ) : null}
-        </div>
-      ) : null}
-      {seat.away ? (
-        <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-ink-600 py-0.5 text-2xs font-bold text-ink-100">
-          <Icon name="wifi-off" size={11} />
-          {t('lobby.away')}
-        </span>
-      ) : null}
+      <SeatMarks marks={marks} />
       {host ? (
         <IconButton
           icon="x"

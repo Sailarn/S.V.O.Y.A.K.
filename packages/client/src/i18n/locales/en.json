@@ -159,7 +159,6 @@
   },
   "lobby": {
     "emptySeat": "Seat {{seat}}",
-    "away": "away",
     "host": "Host",
     "noHost": "No host — somebody has to take it.",
     "watchers": "Watching: {{count}}",
@@ -216,10 +215,10 @@
     },
     "falseStartOn": "{{who}}: a false start locks the button for {{seconds}} s",
     "falseStartOff": "{{who}}: false starts off",
-    "themeStruck": "{{subject}} strikes «{{theme}}»"
+    "themeStruck": "{{subject}} strikes «{{theme}}»",
+    "autoPicked": "{{who}}: time's up — a random question, «{{theme}}» for {{price}}"
   },
   "board": {
-    "picks": "{{name}} is picking",
     "next": "Next",
     "buzz": {
       "locked": "Wait for it",
@@ -405,5 +404,9 @@
       "waiting": "Scores are level: {{names}} — the host chooses who starts"
     },
     "movesOnIn": "Moves on in {{seconds}} s"
+  },
+  "seat": {
+    "ready": "Ready to play",
+    "away": "Not connected — the seat is kept"
   }
 }

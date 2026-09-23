@@ -58,6 +58,7 @@ describe('gameViewOf', () => {
       final: null,
       show: null,
       intro: game.intro,
+      pickDeadline: null,
     });
   });
 });

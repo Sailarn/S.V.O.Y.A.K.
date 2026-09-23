@@ -215,6 +215,10 @@ export interface PackIntro {
   themes: string[];
 }
 
+/** How long the picker has to choose a question before the server chooses one for them,
+ *  at random (D-75). */
+export const PICK_SECONDS = 60;
+
 export interface GameView {
   rounds: BoardRound[];
   roundIndex: number;
@@ -232,4 +236,7 @@ export interface GameView {
   /** The show's opening while it runs (D-74); null the rest of the game. */
   show: ShowState | null;
   intro: PackIntro;
+  /** Server time the picker's turn runs out at, while the board waits on them (D-75): the
+   *  server then picks a question at random. Null the rest of the time. */
+  pickDeadline: number | null;
 }

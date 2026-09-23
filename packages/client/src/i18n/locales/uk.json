@@ -159,7 +159,6 @@
   },
   "lobby": {
     "emptySeat": "Місце {{seat}}",
-    "away": "немає",
     "host": "Ведучий",
     "noHost": "Ведучого немає — хтось має ним стати.",
     "watchers": "Глядачів: {{count}}",
@@ -216,10 +215,10 @@
     },
     "falseStartOn": "{{who}}: фальстарт блокує кнопку на {{seconds}} с",
     "falseStartOff": "{{who}}: фальстарт вимкнено",
-    "themeStruck": "{{subject}} викреслює «{{theme}}»"
+    "themeStruck": "{{subject}} викреслює «{{theme}}»",
+    "autoPicked": "{{who}}: час вийшов — випадкове питання «{{theme}}» за {{price}}"
   },
   "board": {
-    "picks": "Обирає {{name}}",
     "next": "Далі",
     "buzz": {
       "locked": "Зачекайте",
@@ -405,5 +404,9 @@
       "waiting": "Рівні бали: {{names}} — ведучий обирає, хто починає"
     },
     "movesOnIn": "Далі автоматично через {{seconds}} с"
+  },
+  "seat": {
+    "ready": "Готовий(-а) до гри",
+    "away": "Немає зв’язку — місце тримаємо"
   }
 }

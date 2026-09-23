@@ -20,6 +20,7 @@ export function resumeGame(game: GameRecord, now = Date.now()): boolean {
   const pauseMs = now - game.pausedSince;
   game.pausedSince = null;
   holdShow(game.show, pauseMs);
+  if (game.pickDeadline != null) game.pickDeadline += pauseMs;
 
   const open = game.open;
   if (!open) return true;

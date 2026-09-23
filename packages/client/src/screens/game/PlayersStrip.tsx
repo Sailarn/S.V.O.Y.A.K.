@@ -1,4 +1,5 @@
 import type { SeatView } from '@svoyak/protocol';
+import type { StageClock } from '@/screens/game/activeTimer';
 import { EmptySeatCard, SeatCard, type SeatHostActions } from '@/screens/game/SeatCard';
 import type { SeatAnswer } from '@/screens/game/seatAnswers';
 
@@ -9,6 +10,7 @@ export function PlayersStrip({
   seatCount,
   mySeat,
   pickerSeat = null,
+  pickClock,
   host,
   answers = {},
   finalists = null,
@@ -16,9 +18,10 @@ export function PlayersStrip({
   seats: SeatView[];
   seatCount: number;
   mySeat: number | null;
-  /** Whose turn it is to choose the next question. Shown as a mark on their seat, not as
-   *  a line of text elsewhere. */
+  /** Whose turn it is to choose the next question: their seat carries the pick clock. */
   pickerSeat?: number | null;
+  /** The picker's clock while the board waits on them (D-75). */
+  pickClock?: StageClock;
   /** Present on the host's own screen only. */
   host?: SeatHostActions;
   /** Each seat's answer to the open question, as far as this viewer may see it. */
@@ -42,7 +45,7 @@ export function PlayersStrip({
               <SeatCard
                 seat={seat}
                 mine={seat.seat === mySeat}
-                picking={seat.seat === pickerSeat}
+                {...(pickClock && seat.seat === pickerSeat ? { pickClock } : {})}
                 {...(host ? { host } : {})}
                 {...(answers[seat.seat] ? { answer: answers[seat.seat] } : {})}
                 sittingOut={finalists !== null && !finalists.includes(seat.seat)}
