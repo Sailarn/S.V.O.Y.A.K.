@@ -1,0 +1,123 @@
+import type { OpenQuestion, StakeState } from '@svoyak/protocol';
+import { type GameRecord, liveQuestion } from './record.ts';
+
+// The kinds that hand the floor over without a buzzer race: `secret` to one chosen seat,
+// `stake` to an auction's winner, `stakeAll` to everyone once they have staked.
+
+/** The picker hands a `secret` question straight to another seat — `chooseAnswerer(pick)`
+ *  (`docs/12-question-engine.md`), no buzzer race involved. Puts that seat directly in the
+ *  judged-answerer spot a won race would otherwise reach, and starts the same personal
+ *  `answerDeadline` a won race would (D-54) — `secret` never touches `thinkDeadline` at
+ *  all, since there is no race to buzz in for. Refuses for any other kind, once already
+ *  chosen, or for the picker's own seat — the whole point is handing it to somebody else. */
+export function chooseAnswerer(
+  game: GameRecord,
+  seat: number,
+  answerSeconds: number,
+  now = Date.now(),
+): boolean {
+  const open = liveQuestion(game);
+  if (open?.kind !== 'secret') return false;
+  if (open.race !== null || seat === game.pickerSeat) return false;
+
+  open.answerDeadline ??= now + answerSeconds * 1000;
+  open.race = { openedAt: now, winnerSeat: seat };
+  return true;
+}
+
+/** Ends a `stake` auction the instant one seat is left in its turn order, putting that
+ *  seat in the judged-answerer spot a won buzzer race or a `secret` hand-over otherwise
+ *  reaches, and starting the same personal `answerDeadline` either would (D-54) — `stake`
+ *  never touches `thinkDeadline` either, the auction itself is the only race. */
+function resolveStakeIfDone(
+  stake: StakeState,
+  open: OpenQuestion,
+  answerSeconds: number,
+  now: number,
+): void {
+  if (stake.turn.length !== 1) return;
+  open.answerDeadline ??= now + answerSeconds * 1000;
+  open.race = { openedAt: now, winnerSeat: stake.turn[0] as number };
+}
+
+/** Whoever is at the front of a `stake` auction's turn bids — a raise over the current
+ *  high bid (or the pack's own minimum on the picker's opening turn), a multiple of the
+ *  pack's own step, at most its own maximum, and never more than the greater of the
+ *  bidder's own current score or the minimum itself (D-52) — the minimum is always
+ *  biddable, even at a score of zero or below, the same as any other question can send a
+ *  score negative. Betting a seat's entire current score (an all-in) is always accepted
+ *  as a raise regardless of the maximum or step. A bid sends its seat to the back of the
+ *  turn order for another round. */
+export function placeBid(
+  game: GameRecord,
+  seat: number,
+  amount: number,
+  seatScore: number,
+  answerSeconds: number,
+  now = Date.now(),
+): boolean {
+  const open = liveQuestion(game);
+  if (!open?.stake || open.stake.turn[0] !== seat) return false;
+
+  const isAllIn = amount === seatScore && seatScore > (open.stake.highBid ?? -1);
+  if (!isAllIn) {
+    const { minimum, maximum, step } = open.stake;
+    // The minimum is always within reach, whatever a seat's own score already is — bidding
+    // it (or the board's own price) can send a score negative, same as a wrong answer
+    // anywhere else. Only a bid ABOVE the minimum is capped by what the seat actually has.
+    const canAfford = amount <= Math.max(seatScore, minimum);
+    const isLegalRaise =
+      amount >= minimum &&
+      (maximum === null || amount <= maximum) &&
+      canAfford &&
+      amount > (open.stake.highBid ?? -1) &&
+      (amount - minimum) % step === 0;
+    if (!isLegalRaise) return false;
+  }
+
+  open.stake.highBid = amount;
+  open.stake.highBidder = seat;
+  open.stake.turn = [...open.stake.turn.slice(1), seat];
+  resolveStakeIfDone(open.stake, open, answerSeconds, now);
+  return true;
+}
+
+/** Whoever is at the front of a `stake` auction's turn drops out entirely — refused on the
+ *  picker's own opening turn, before anyone has bid: "the picker bids first" is enforced,
+ *  not a suggestion (D-52). */
+export function passBid(
+  game: GameRecord,
+  seat: number,
+  answerSeconds: number,
+  now = Date.now(),
+): boolean {
+  const open = liveQuestion(game);
+  if (!open?.stake || open.stake.turn[0] !== seat || open.stake.highBid === null) return false;
+
+  open.stake.turn = open.stake.turn.slice(1);
+  resolveStakeIfDone(open.stake, open, answerSeconds, now);
+  return true;
+}
+
+/** A seat's own private stake for a `stakeAll` question — any amount from `0` up to the
+ *  greater of its own current score or `0` (D-52): the minimum is always `0`, so there is
+ *  no floor a broke seat cannot reach the way a `stake` auction's board price sometimes is.
+ *  Once every seated seat has staked, judging becomes `AllAnswerState`'s own shape — the
+ *  same list `forAll` already uses, just seeded here instead of at pick time. */
+export function setStake(
+  game: GameRecord,
+  seat: number,
+  amount: number,
+  seatScore: number,
+): boolean {
+  const open = liveQuestion(game);
+  if (!open?.stakeAll?.pending.includes(seat)) return false;
+  if (amount < 0 || amount > Math.max(seatScore, 0)) return false;
+
+  open.stakeAll.stakes[seat] = amount;
+  open.stakeAll.pending = open.stakeAll.pending.filter((entry) => entry !== seat);
+  if (open.stakeAll.pending.length === 0) {
+    open.allAnswer = { pending: Object.keys(open.stakeAll.stakes).map(Number) };
+  }
+  return true;
+}

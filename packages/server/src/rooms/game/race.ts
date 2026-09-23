@@ -1,0 +1,88 @@
+import { type GameRecord, liveQuestion } from './record.ts';
+
+/** Kinds that never race for an answerer at all — `secret` and `stake` hand the floor to
+ *  one seat directly, `forAll` and `stakeAll` give it to everyone at once. `armBuzzers`
+ *  refuses all four; each has its own way in instead (`chooseAnswerer`, `placeBid`/
+ *  `passBid`, `setStake`, or simply being picked). */
+const NO_RACE_KINDS = new Set(['secret', 'stake', 'forAll', 'stakeAll']);
+
+/** Arms the buzzers for the open question — the host's explicit "go" (D-30: nothing
+ *  advances until the host says so). Refuses when there is no open question, it is already
+ *  decided, the buzzers are already armed, or the question's own kind never races for an
+ *  answerer at all (`NO_RACE_KINDS`). The first arm starts `thinkDeadline`, the table's own
+ *  clock for buzzing in; a later re-arm (after a wrong answer, or nobody buzzing in time)
+ *  pushes it forward by exactly how long the buzzers sat closed (`pausedAt`) — that clock is
+ *  paused for the whole gap, not still running against a table nobody could act on (D-54). */
+export function armBuzzers(game: GameRecord, thinkSeconds: number, now = Date.now()): boolean {
+  const open = liveQuestion(game);
+  if (!open || NO_RACE_KINDS.has(open.kind)) return false;
+  if (open.race !== null) return false;
+
+  if (open.thinkDeadline === null) {
+    open.thinkDeadline = now + thinkSeconds * 1000;
+  } else if (open.pausedAt !== null) {
+    open.thinkDeadline += now - open.pausedAt;
+  }
+  open.pausedAt = null;
+  open.race = { openedAt: now, winnerSeat: null };
+  return true;
+}
+
+/** A buzz that arrived before the buzzers were armed: bogus, unless the room plays with a
+ *  false-start penalty, in which case that seat is shut out of this question — and marked
+ *  as a false start specifically, not merely a wrong answer, so the seat's own button can
+ *  say which one happened. Returns whether it changed anything, so the caller only
+ *  broadcasts when it did. */
+export function lockOutFalseStart(game: GameRecord, seat: number): boolean {
+  const open = liveQuestion(game);
+  if (!open || open.race !== null || open.lockedOut.includes(seat)) return false;
+
+  open.lockedOut.push(seat);
+  open.falseStarts.push(seat);
+  return true;
+}
+
+/** Where a buzz's own claimed timestamp lands once it cannot be trusted outright: never
+ *  before the buzzers opened, never after the server received it. This is the plausibility
+ *  clamp D-07 calls for, not the fairness window itself (Q-06, still open). */
+export function clampBuzz(openedAt: number, claimedAt: number, receivedAt: number): number {
+  return Math.min(Math.max(claimedAt, openedAt), receivedAt);
+}
+
+/** Picks the earliest of the collected buzzes once the collection window has closed,
+ *  ignoring anyone locked out in the meantime. Either way, the table's own `thinkDeadline`
+ *  pauses right here (D-54) — nobody is left waiting for a *new* buzz, whether because
+ *  someone just won this one or because the window closed on nobody. A race with no
+ *  eligible buzz resets to unarmed rather than sitting decided-with-nobody — the host
+ *  simply arms it again for whoever is left. A winner gets their own fresh `answerDeadline`
+ *  (`answerSeconds`), the same length whoever they are and however much of `thinkDeadline`
+ *  they had left when they buzzed. A question decided while the window was open (the host
+ *  gave up on it) gives the floor to nobody. */
+export function resolveRace(
+  game: GameRecord,
+  buzzes: Map<number, number>,
+  answerSeconds: number,
+  now = Date.now(),
+): number | null {
+  const open = liveQuestion(game);
+  if (!open?.race) return null;
+
+  let winner: number | null = null;
+  let earliest = Number.POSITIVE_INFINITY;
+  for (const [seat, at] of buzzes) {
+    if (open.lockedOut.includes(seat)) continue;
+    if (at < earliest) {
+      earliest = at;
+      winner = seat;
+    }
+  }
+
+  open.pausedAt = now;
+  if (winner === null) {
+    open.race = null;
+  } else {
+    open.race = { ...open.race, winnerSeat: winner };
+    open.answerDeadline = now + answerSeconds * 1000;
+  }
+  return winner;
+}

@@ -1,0 +1,71 @@
+import type { WebSocket } from 'ws';
+import { armBuzzers, clampBuzz, lockOutFalseStart, resolveRace } from '../game/race.ts';
+import type { RoomRecord } from '../room.ts';
+import { commit, seatOf, senderOf } from './session.ts';
+
+/** ~200–300 ms is D-07's starting guess for the fairness window (Q-06, still open —
+ *  whether it should adapt to observed latency spread is untested). The middle of that
+ *  range, until real phones on cellular say otherwise. */
+const BUZZ_COLLECTION_WINDOW_MS = 250;
+
+/** Buzzes collected during the open window, by room, while the race is live. Never
+ *  persisted: a race that outlives a server restart is a vanishingly rare edge, and
+ *  failing it safe (nobody wins, the host re-arms) costs nothing. */
+const pendingBuzzes = new Map<string, Map<number, number>>();
+
+/** Once the collection window closes, the earliest buzz wins — the same result for
+ *  everyone, because it is the server's own record of it, not either phone's. */
+function closeRace(room: RoomRecord): void {
+  const buzzes = pendingBuzzes.get(room.roomId) ?? new Map<number, number>();
+  pendingBuzzes.delete(room.roomId);
+
+  if (!room.game) return;
+  resolveRace(room.game, buzzes, room.rules.answerSeconds);
+  commit(room);
+}
+
+/** The host's explicit "go" (D-30) — buzzers open for the currently picked question, and
+ *  stay open: nobody is racing yet, so there is nothing to time out. The ~250ms window only
+ *  starts once somebody actually presses (`handleBuzz`) — starting it here instead was the
+ *  bug that made the buzzer feel broken: a human's reaction time alone could outlast the
+ *  window, so the race silently reset to unarmed before a real player ever got to press. */
+export function handleArmBuzzers(socket: WebSocket): void {
+  const sender = senderOf(socket, 'host');
+  const game = sender?.room.game;
+  if (!sender || !game) return;
+
+  const { room } = sender;
+  if (!armBuzzers(game, room.rules.thinkSeconds)) return;
+
+  pendingBuzzes.set(room.roomId, new Map());
+  commit(room);
+}
+
+/** A seated player's press. Before the buzzers are armed it is a false start — shutting
+ *  that seat out of this question when the room plays with the penalty, otherwise ignored.
+ *  Once armed, the first press per seat is recorded, clamped against the plausible range;
+ *  the very first press of the race is also what starts its ~250ms collection window, so
+ *  every other seat gets the same real chance to be caught in it that the first press had. */
+export function handleBuzz(socket: WebSocket, at: number): void {
+  const sender = senderOf(socket, 'player');
+  const game = sender?.room.game;
+  if (!sender || !game?.open) return;
+
+  const { room } = sender;
+  const seat = seatOf(room, sender.presence);
+  if (seat === null) return;
+
+  const { open } = game;
+  if (open.race === null) {
+    if (room.rules.falseStart && lockOutFalseStart(game, seat)) commit(room);
+    return;
+  }
+
+  if (open.race.winnerSeat !== null || open.lockedOut.includes(seat)) return;
+
+  const buzzes = pendingBuzzes.get(room.roomId);
+  if (!buzzes || buzzes.has(seat)) return;
+
+  buzzes.set(seat, clampBuzz(open.race.openedAt, at, Date.now()));
+  if (buzzes.size === 1) setTimeout(() => closeRace(room), BUZZ_COLLECTION_WINDOW_MS);
+}

@@ -1,0 +1,276 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Readable } from 'node:stream';
+import {
+  type CreatedRoom,
+  type CreateRoom,
+  parseServerMessage,
+  ROOMS_PATH,
+  type Role,
+  type RoomList,
+  type ServerMessage,
+} from '@svoyak/protocol';
+import { SAMPLE_PACK_XML } from '@svoyak/siq/testing';
+import { afterAll, beforeAll, expect } from 'vitest';
+import { WebSocket } from 'ws';
+import { importPack } from '../../packs/import.ts';
+import { createSvoyakServer, type SvoyakServer } from '../../server.ts';
+import { resetRooms } from '../store.ts';
+
+const workspace = mkdtempSync(join(tmpdir(), 'svoyak-rooms-'));
+let server: SvoyakServer;
+/** The running server's own address, set once `useLiveServer` has started it. */
+export let base: string;
+/** The sample pack, imported once per test file. */
+export let packId: string;
+
+function buildArchive(): Buffer {
+  const build = mkdtempSync(join(tmpdir(), 'svoyak-build-'));
+  writeFileSync(join(build, 'content.xml'), SAMPLE_PACK_XML);
+  execFileSync('zip', ['-q', '-r', join(build, 'pack.siq'), 'content.xml'], { cwd: build });
+  return readFileSync(join(build, 'pack.siq'));
+}
+
+export async function createRoom(overrides: Partial<CreateRoom> = {}): Promise<CreatedRoom> {
+  const body: CreateRoom = {
+    name: 'Гра у четвер',
+    packId,
+    players: 2,
+    rules: {
+      thinkSeconds: 25,
+      answerSeconds: 25,
+      falseStart: true,
+      penalty: true,
+      automatic: false,
+    },
+    ...overrides,
+  };
+  const response = await fetch(`${base}${ROOMS_PATH}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  expect(response.status).toBe(201);
+  return (await response.json()) as CreatedRoom;
+}
+
+export async function fetchRoomList(): Promise<RoomList> {
+  const response = await fetch(`${base}${ROOMS_PATH}`);
+  return (await response.json()) as RoomList;
+}
+
+/** Opens a socket, skips the welcome, and hands back a reader for what follows. */
+export async function connect() {
+  const socket = new WebSocket(`${base.replace('http', 'ws')}/ws`);
+  const inbox: ServerMessage[] = [];
+  socket.on('message', (raw) => {
+    const message = parseServerMessage(String(raw));
+    if (message) inbox.push(message);
+  });
+  await new Promise((resolve) => socket.once('open', resolve));
+
+  /** Waits for a message of this kind, optionally for one that says something in
+   *  particular — a room's state is broadcast more than once. */
+  const next = async <T extends ServerMessage['t']>(
+    type: T,
+    matches: (message: Extract<ServerMessage, { t: T }>) => boolean = () => true,
+  ) => {
+    for (let attempt = 0; attempt < 100; attempt += 1) {
+      const found = inbox
+        .filter((message): message is Extract<ServerMessage, { t: T }> => message.t === type)
+        .find(matches);
+      if (found) return found;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    throw new Error(`no ${type} arrived`);
+  };
+
+  const join = (roomId: string, role: Role, extra: Record<string, unknown> = {}) =>
+    socket.send(JSON.stringify({ t: 'join', roomId, role, name: 'Оксана', pic: null, ...extra }));
+
+  return { socket, next, join, close: () => socket.close() };
+}
+
+/** A room with a host and two seated players, already playing — the starting point for
+ *  everything that happens once a game is under way. */
+export async function playingRoom(overrides: Partial<CreateRoom> = {}) {
+  const room = await createRoom({ name: 'Гра', players: 3, ...overrides });
+  const host = await connect();
+  host.join(room.roomId, 'host');
+  await host.next('joined');
+  const picker = await connect();
+  picker.join(room.roomId, 'player');
+  await picker.next('joined');
+  const other = await connect();
+  other.join(room.roomId, 'player');
+  await other.next('joined');
+
+  host.socket.send(JSON.stringify({ t: 'start' }));
+  await picker.next('room', (message) => message.room.game !== null);
+
+  return { room, host, picker, other };
+}
+
+/** `playingRoom`, with the picker's own first cell already open — where the buzzer race
+ *  and everything after it starts from. */
+export async function openQuestion(overrides: Partial<CreateRoom> = {}) {
+  const players = await playingRoom(overrides);
+  players.picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 0 }));
+  await players.other.next(
+    'room',
+    (message) => message.room.game != null && message.room.game.open !== null,
+  );
+  return players;
+}
+
+/** `openQuestion`, armed and resolved in the other player's favour — deterministically, the
+ *  same trick `the buzzer race` tests use: an exact `openedAt` claim always survives the
+ *  clamp untouched, while a claim far in the future always collapses to "now". */
+export async function racedWonByOther(overrides: Partial<CreateRoom> = {}) {
+  const players = await openQuestion(overrides);
+  players.host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
+  const armed = await players.picker.next(
+    'room',
+    (message) => message.room.game?.open != null && message.room.game.open.race !== null,
+  );
+  const openedAt = armed.room.game?.open?.race?.openedAt ?? 0;
+
+  players.other.socket.send(JSON.stringify({ t: 'buzz', at: openedAt }));
+  players.picker.socket.send(JSON.stringify({ t: 'buzz', at: openedAt + 10_000 }));
+  await players.picker.next('room', (message) => message.room.game?.open?.race?.winnerSeat != null);
+
+  return players;
+}
+
+/** Plays one cell to a close, the shortest path: seat 1 answers correctly, however this
+ *  particular kind reaches an answerer — a buzzer race for most kinds, a straight hand-off
+ *  for `secret` (to seat 2, since seat 1 — this helper's own answerer — can never be the
+ *  one it is handed to, so it answers instead and stays the picker), an auction for `stake`
+ *  (seat 1 bids the opening minimum, seat 2 immediately passes), both seats judged correct
+ *  at once for `forAll`. Used to walk a whole round (or the game) cell by cell in the tests
+ *  below. Picks through the host rather than whichever seat currently holds `pickerSeat`,
+ *  since a `secret` cell earlier in the same walk can hand that seat to someone else. */
+export async function playCellCorrectly(
+  players: {
+    host: Awaited<ReturnType<typeof connect>>;
+    picker: Awaited<ReturnType<typeof connect>>;
+    other: Awaited<ReturnType<typeof connect>>;
+  },
+  roundIndex: number,
+  cell: { themeIndex: number; questionIndex: number },
+): Promise<void> {
+  const { host, picker, other } = players;
+  // Round and cell together, never the cell alone: two rounds can share the same
+  // (themeIndex, questionIndex) pair (the sample pack's final round does, against its own
+  // first round), and `next()` rescans the whole inbox on every call — a predicate that
+  // only names the cell can match an earlier round's own broadcast for that same cell
+  // instead of waiting for this one.
+  const isThisCell = (message: Extract<ServerMessage, { t: 'room' }>) =>
+    message.room.game?.roundIndex === roundIndex &&
+    message.room.game?.open?.themeIndex === cell.themeIndex &&
+    message.room.game?.open?.questionIndex === cell.questionIndex;
+  const closed = () =>
+    picker.next(
+      'room',
+      (message) =>
+        message.room.game?.open === null &&
+        message.room.game.rounds[roundIndex]?.themes[cell.themeIndex]?.questions[cell.questionIndex]
+          ?.played === true,
+    );
+
+  host.socket.send(JSON.stringify({ t: 'pick', ...cell }));
+  const opened = await picker.next('room', isThisCell);
+  const kind = opened.room.game?.open?.kind;
+
+  // Every seated player answers at once — no race, no single winner to judge, and the
+  // question reveals itself once both have a verdict.
+  if (kind === 'forAll') {
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, correct: true }));
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 2, correct: true }));
+    await picker.next(
+      'room',
+      (message) => isThisCell(message) && message.room.game?.open?.reveal != null,
+    );
+    host.socket.send(JSON.stringify({ t: 'continue' }));
+    await closed();
+    return;
+  }
+
+  // Both seats stake privately (never on the other's behalf), then the same per-seat
+  // judging forAll uses takes over once staking is done.
+  if (kind === 'stakeAll') {
+    picker.socket.send(JSON.stringify({ t: 'set_stake', amount: 100 }));
+    other.socket.send(JSON.stringify({ t: 'set_stake', amount: 100 }));
+    await picker.next(
+      'room',
+      (message) => isThisCell(message) && message.room.game?.open?.allAnswer != null,
+    );
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, correct: true }));
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 2, correct: true }));
+    await picker.next(
+      'room',
+      (message) => isThisCell(message) && message.room.game?.open?.reveal != null,
+    );
+    host.socket.send(JSON.stringify({ t: 'continue' }));
+    await closed();
+    return;
+  }
+
+  const answerer = kind === 'secret' ? 2 : 1;
+  if (kind === 'secret') {
+    host.socket.send(JSON.stringify({ t: 'choose_answerer', seat: 2 }));
+  } else if (kind === 'stake') {
+    const boardPrice =
+      opened.room.game?.rounds[roundIndex]?.themes[cell.themeIndex]?.questions[cell.questionIndex]
+        ?.price ?? 0;
+    host.socket.send(JSON.stringify({ t: 'bid', amount: boardPrice }));
+    await picker.next(
+      'room',
+      (message) => isThisCell(message) && message.room.game?.open?.stake?.highBid != null,
+    );
+    host.socket.send(JSON.stringify({ t: 'pass_bid' }));
+  } else {
+    host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
+    const armed = await picker.next(
+      'room',
+      (message) => isThisCell(message) && message.room.game?.open?.race !== null,
+    );
+    const openedAt = armed.room.game?.open?.race?.openedAt ?? 0;
+    picker.socket.send(JSON.stringify({ t: 'buzz', at: openedAt }));
+  }
+  await picker.next(
+    'room',
+    (message) => isThisCell(message) && message.room.game?.open?.race?.winnerSeat === answerer,
+  );
+
+  host.socket.send(JSON.stringify({ t: 'judge', correct: true }));
+  await picker.next(
+    'room',
+    (message) => isThisCell(message) && message.room.game?.open?.reveal != null,
+  );
+
+  host.socket.send(JSON.stringify({ t: 'continue' }));
+  await closed();
+}
+
+/** Every live test file plays against its own server, with its own data directory and its
+ *  own copy of the sample pack. Called once, at the top of the file. */
+export function useLiveServer(): void {
+  beforeAll(async () => {
+    process.env.SVOYAK_DATA_DIR = workspace;
+    resetRooms();
+    ({ packId } = await importPack('sample.siq', Readable.from(buildArchive())));
+
+    server = createSvoyakServer();
+    await new Promise<void>((resolve) => server.http.listen(0, '127.0.0.1', resolve));
+    base = `http://127.0.0.1:${(server.http.address() as AddressInfo).port}`;
+  });
+
+  afterAll(async () => {
+    await server.close();
+    rmSync(workspace, { recursive: true, force: true });
+  });
+}

@@ -1,0 +1,57 @@
+import { ROOMS_PATH, type RoomList } from '@svoyak/protocol';
+import { describe, expect, it } from 'vitest';
+import { base, createRoom, useLiveServer } from './rooms/live/harness.ts';
+
+useLiveServer();
+
+describe('creating a room', () => {
+  it('answers with a pin and a host key', async () => {
+    const room = await createRoom();
+
+    expect(room.pin).toMatch(/^\d{6}$/);
+    expect(room.roomId).not.toBe('');
+    expect(room.hostKey).not.toBe('');
+  });
+
+  it('refuses a pack the server does not have', async () => {
+    const response = await fetch(`${base}${ROOMS_PATH}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        name: 'X',
+        packId: '0'.repeat(64),
+        players: 2,
+        rules: {
+          thinkSeconds: 25,
+          answerSeconds: 25,
+          falseStart: true,
+          penalty: true,
+          automatic: false,
+        },
+      }),
+    });
+
+    expect(response.status).toBe(404);
+  });
+});
+
+describe('the game list', () => {
+  it('finds a room by part of its name and never leaks the password', async () => {
+    await createRoom({ name: 'Вечір п’ятниці', password: 'secret' });
+
+    const response = await fetch(`${base}${ROOMS_PATH}?q=п’ятниц`);
+    const body = (await response.json()) as RoomList;
+
+    expect(body.rooms.map((room) => room.name)).toContain('Вечір п’ятниці');
+    expect(body.rooms.find((room) => room.name === 'Вечір п’ятниці')?.locked).toBe(true);
+    expect(JSON.stringify(body)).not.toContain('secret');
+  });
+
+  it('finds a room by its pin', async () => {
+    const room = await createRoom({ name: 'За кодом' });
+
+    const response = await fetch(`${base}/api/rooms/by-pin/${room.pin}`);
+
+    expect(await response.json()).toMatchObject({ roomId: room.roomId, name: 'За кодом' });
+  });
+});

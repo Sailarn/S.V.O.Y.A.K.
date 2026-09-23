@@ -1,0 +1,146 @@
+import type { BoardQuestion, OpenQuestion } from '@svoyak/protocol';
+import type { Pack, Question } from '@svoyak/siq';
+import { boardCellOf, type GameRecord, liveQuestion, packQuestionOf } from './record.ts';
+
+/** The open question's own cell, both halves: the board's (price, played) and the pack's
+ *  (the right answer). Null when either is missing — a pack that no longer matches. */
+function cellsOf(
+  game: GameRecord,
+  pack: Pack,
+  open: OpenQuestion,
+): { boardQuestion: BoardQuestion; question: Question } | null {
+  const boardQuestion = boardCellOf(game, open);
+  const question = packQuestionOf(game, pack, open);
+  return boardQuestion && question ? { boardQuestion, question } : null;
+}
+
+/** Decides the question for the whole table: the answer is revealed and the cell spent. */
+function revealAndSpend(
+  open: OpenQuestion,
+  cells: { boardQuestion: BoardQuestion; question: Question },
+): void {
+  open.reveal = { right: cells.question.right, content: cells.question.answerContent };
+  cells.boardQuestion.played = true;
+}
+
+/** The host's verdict on whoever the race, hand-over or auction gave the floor to. A right
+ *  answer closes the question outright: the cell is spent and the answer revealed. A wrong
+ *  one shuts that seat out of this question and reopens the buzzers for whoever is left —
+ *  `thinkDeadline` stays exactly where `resolveRace` paused it when this seat won the race,
+ *  untouched here, so the table's own buzzing-in time never moves just because judging
+ *  took a while (D-54) — unless every seated player has now tried, the table's own clock
+ *  had already run out the moment this seat buzzed, or the kind only ever gives one seat a
+ *  turn at all (`secret`, `stake` — answered alone, so a wrong guess ends it exactly like
+ *  everyone having tried) — in which case the question closes anyway, revealed, with
+ *  nobody having answered it. Refuses when there is no winner waiting to be judged, which
+ *  includes once the question is already decided — a verdict pressed twice scores once.
+ *  Scoring the verdict is the caller's job: scores live on the room, not the game. */
+export function judgeAnswer(
+  game: GameRecord,
+  pack: Pack,
+  seatedSeats: number[],
+  correct: boolean,
+): { winnerSeat: number; price: number } | null {
+  const open = liveQuestion(game);
+  if (!open?.race || open.race.winnerSeat === null) return null;
+  const winnerSeat = open.race.winnerSeat;
+
+  const cells = cellsOf(game, pack, open);
+  if (!cells) return null;
+
+  if (!correct) open.lockedOut.push(winnerSeat);
+
+  const answersAlone = open.kind === 'secret' || open.kind === 'stake';
+  const everyoneHasTried =
+    answersAlone || seatedSeats.every((seat) => open.lockedOut.includes(seat));
+  // Whether the table's own clock had already run out at the moment this seat's buzz was
+  // accepted (when `resolveRace` paused it) — not whether `now` (judging can take a while)
+  // is past it, which `thinkDeadline` being paused makes irrelevant.
+  const timeIsUp =
+    open.thinkDeadline !== null && open.pausedAt !== null && open.pausedAt >= open.thinkDeadline;
+  if (correct || everyoneHasTried || timeIsUp) {
+    revealAndSpend(open, cells);
+    // Whoever answered correctly picks next; a question nobody took leaves the previous
+    // picker's turn untouched.
+    if (correct) game.pickerSeat = winnerSeat;
+  } else {
+    open.race = null;
+    open.answerDeadline = null;
+  }
+
+  const price =
+    open.kind === 'stake' && open.stake?.highBid != null
+      ? open.stake.highBid
+      : cells.boardQuestion.price;
+  return { winnerSeat, price };
+}
+
+/** The seat the buzzer race gave the floor to taps straight off the pack's own lettered
+ *  `options` instead of answering aloud — judged immediately against the pack's own right
+ *  answer, reaching the exact same outcome `judgeAnswer` would from the host's own hand, so
+ *  it reuses it rather than repeating what a right or wrong verdict does. Refused for a
+ *  question the pack gave no options to, a label it never offered, a seat that is not the
+ *  one currently holding the floor, or once the question is already revealed. A wrong pick
+ *  stays in `wrongLabels` for the rest of the question, so whoever answers next can see
+ *  what is already ruled out. */
+export function selectAnswer(
+  game: GameRecord,
+  pack: Pack,
+  seatedSeats: number[],
+  seat: number,
+  label: string,
+): { winnerSeat: number; price: number; correct: boolean } | null {
+  const open = liveQuestion(game);
+  if (!open?.options?.some((option) => option.label === label)) return null;
+  if (open.race?.winnerSeat !== seat) return null;
+
+  const question = packQuestionOf(game, pack, open);
+  if (!question) return null;
+
+  const correct = question.right.includes(label);
+  if (!correct && !open.wrongLabels.includes(label)) open.wrongLabels.push(label);
+
+  const verdict = judgeAnswer(game, pack, seatedSeats, correct);
+  return verdict && { ...verdict, correct };
+}
+
+/** The host's verdict on one seat of a `forAll` question, or of a `stakeAll` one once every
+ *  seat has staked — both put everyone in the answering spot at once (`chooseAnswerer(all)`),
+ *  so there is no single floor to judge; the host works through them one at a time instead,
+ *  in whatever order they like. The question closes and reveals itself the moment the last
+ *  pending seat gets a verdict. Refuses for a seat that has already been judged, one that
+ *  isn't part of this question at all, or once the question is already decided. */
+export function judgeSeatAnswer(
+  game: GameRecord,
+  pack: Pack,
+  seat: number,
+): { price: number } | null {
+  const open = liveQuestion(game);
+  if (!open?.allAnswer?.pending.includes(seat)) return null;
+
+  const cells = cellsOf(game, pack, open);
+  if (!cells) return null;
+
+  open.allAnswer.pending = open.allAnswer.pending.filter((entry) => entry !== seat);
+  if (open.allAnswer.pending.length === 0) revealAndSpend(open, cells);
+
+  // stakeAll scores each seat against its own stake, not the board's shared price.
+  const price =
+    open.kind === 'stakeAll' ? (open.stakeAll?.stakes[seat] ?? 0) : cells.boardQuestion.price;
+  return { price };
+}
+
+/** The host ends the question outright — nobody credited, whichever stage it was in
+ *  (waiting for a buzz, or a winner not yet judged). The same reveal a normal close ends
+ *  with, just reached by the host's own choice instead of the clock or the last seat
+ *  running out. Refuses once the question is already decided, or if there is none open. */
+export function giveUpQuestion(game: GameRecord, pack: Pack): boolean {
+  const open = liveQuestion(game);
+  if (!open) return false;
+
+  const cells = cellsOf(game, pack, open);
+  if (!cells) return false;
+
+  revealAndSpend(open, cells);
+  return true;
+}

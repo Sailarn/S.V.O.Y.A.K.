@@ -1,0 +1,263 @@
+import { describe, expect, it } from 'vitest';
+import { ANSWER_SECONDS, pack, stakeGame } from './fixture.ts';
+import { chooseAnswerer, passBid, placeBid, setStake } from './handover.ts';
+import { pickQuestion } from './pick.ts';
+import { startGameRecord } from './record.ts';
+import { giveUpQuestion } from './verdict.ts';
+
+describe('chooseAnswerer', () => {
+  it('hands the question to another seat, starting the answer clock', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 2 }, [1, 2]);
+
+    expect(chooseAnswerer(game, 2, ANSWER_SECONDS, 1_000)).toBe(true);
+    expect(game.open?.race).toEqual({ openedAt: 1_000, winnerSeat: 2 });
+    expect(game.open?.answerDeadline).toBe(1_000 + ANSWER_SECONDS * 1000);
+  });
+
+  it('refuses to hand it to the picker themselves', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 2 }, [1, 2]);
+
+    expect(chooseAnswerer(game, 1, ANSWER_SECONDS)).toBe(false);
+    expect(game.open?.race).toBeNull();
+  });
+
+  it('refuses for a question that is not secret', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+
+    expect(chooseAnswerer(game, 2, ANSWER_SECONDS)).toBe(false);
+  });
+
+  it('refuses once an answerer is already chosen', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 2 }, [1, 2]);
+    chooseAnswerer(game, 2, ANSWER_SECONDS, 1_000);
+
+    expect(chooseAnswerer(game, 2, ANSWER_SECONDS, 2_000)).toBe(false);
+    expect(game.open?.race?.openedAt).toBe(1_000);
+  });
+
+  it('refuses when there is no open question', () => {
+    const game = startGameRecord(pack, [1, 2]);
+
+    expect(chooseAnswerer(game, 2, ANSWER_SECONDS)).toBe(false);
+  });
+});
+
+describe('placeBid', () => {
+  it("accepts the picker's opening bid at the pack's own minimum", () => {
+    const game = stakeGame([1, 2, 3]);
+
+    expect(placeBid(game, 1, 100, 500, ANSWER_SECONDS, 1_000)).toBe(true);
+    expect(game.open?.stake).toMatchObject({ turn: [2, 3, 1], highBid: 100, highBidder: 1 });
+    // The answer clock starts once the auction resolves, not on the opening bid — two
+    // more seats still have a turn to take.
+    expect(game.open?.answerDeadline).toBeNull();
+  });
+
+  it('refuses out of turn', () => {
+    const game = stakeGame([1, 2, 3]);
+
+    expect(placeBid(game, 2, 100, 500, ANSWER_SECONDS)).toBe(false);
+    expect(game.open?.stake?.highBid).toBeNull();
+  });
+
+  it('refuses a raise that is not a multiple of the pack own step above the minimum', () => {
+    const game = stakeGame([1, 2, 3]);
+    placeBid(game, 1, 100, 500, ANSWER_SECONDS);
+
+    expect(placeBid(game, 2, 150, 500, ANSWER_SECONDS)).toBe(false);
+    expect(game.open?.stake?.highBid).toBe(100);
+  });
+
+  it('refuses a bid that does not exceed the current high bid', () => {
+    const game = stakeGame([1, 2, 3]);
+    placeBid(game, 1, 100, 500, ANSWER_SECONDS);
+
+    expect(placeBid(game, 2, 100, 500, ANSWER_SECONDS)).toBe(false);
+  });
+
+  it('refuses a bid above the pack own maximum', () => {
+    const game = stakeGame([1, 2, 3]);
+    placeBid(game, 1, 100, 5_000, ANSWER_SECONDS);
+
+    expect(placeBid(game, 2, 1_100, 5_000, ANSWER_SECONDS)).toBe(false);
+  });
+
+  it('accepts the minimum even from a seat with nothing to its name', () => {
+    const game = stakeGame([1, 2, 3]);
+
+    expect(placeBid(game, 1, 100, 0, ANSWER_SECONDS)).toBe(true);
+  });
+
+  it('refuses a raise above the minimum that the seat cannot afford', () => {
+    const game = stakeGame([1, 2, 3]);
+
+    expect(placeBid(game, 1, 200, 50, ANSWER_SECONDS)).toBe(false);
+  });
+
+  it("accepts an all-in even below the pack's own minimum", () => {
+    const game = stakeGame([1, 2, 3]);
+
+    expect(placeBid(game, 1, 50, 50, ANSWER_SECONDS)).toBe(true);
+    expect(game.open?.stake?.highBid).toBe(50);
+  });
+
+  it('sends a raise to the back of the turn, giving the rest another chance', () => {
+    const game = stakeGame([1, 2, 3]);
+    placeBid(game, 1, 100, 500, ANSWER_SECONDS);
+
+    placeBid(game, 2, 200, 500, ANSWER_SECONDS);
+
+    expect(game.open?.stake?.turn).toEqual([3, 1, 2]);
+  });
+
+  it('resolves the auction once one seat is left, starting the answer clock', () => {
+    const game = stakeGame([1, 2]);
+    placeBid(game, 1, 100, 500, ANSWER_SECONDS, 1_000);
+
+    passBid(game, 2, ANSWER_SECONDS, 2_000);
+
+    expect(game.open?.stake?.turn).toEqual([1]);
+    expect(game.open?.race).toEqual({ openedAt: 2_000, winnerSeat: 1 });
+    expect(game.open?.answerDeadline).toBe(2_000 + ANSWER_SECONDS * 1000);
+  });
+
+  it('refuses for a question that is not an auction', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+
+    expect(placeBid(game, 1, 100, 500, ANSWER_SECONDS)).toBe(false);
+  });
+});
+
+describe('passBid', () => {
+  it("refuses the picker's own opening turn — nobody may pass before the first bid", () => {
+    const game = stakeGame([1, 2, 3]);
+
+    expect(passBid(game, 1, ANSWER_SECONDS)).toBe(false);
+    expect(game.open?.stake?.turn).toEqual([1, 2, 3]);
+  });
+
+  it('refuses out of turn', () => {
+    const game = stakeGame([1, 2, 3]);
+    placeBid(game, 1, 100, 500, ANSWER_SECONDS);
+
+    expect(passBid(game, 3, ANSWER_SECONDS)).toBe(false);
+  });
+
+  it('drops a seat out of the turn entirely, never letting it bid again', () => {
+    const game = stakeGame([1, 2, 3]);
+    placeBid(game, 1, 100, 500, ANSWER_SECONDS);
+
+    expect(passBid(game, 2, ANSWER_SECONDS)).toBe(true);
+    expect(game.open?.stake?.turn).toEqual([3, 1]);
+  });
+
+  it('refuses when there is no open question', () => {
+    const game = startGameRecord(pack, [1, 2]);
+
+    expect(passBid(game, 1, ANSWER_SECONDS)).toBe(false);
+  });
+});
+
+describe('setStake', () => {
+  // Cinema's second Music cell (price 200) is the sample pack's stakeAll question.
+  function stakeAllGame(seats: number[]) {
+    const game = startGameRecord(pack, seats);
+    pickQuestion(game, pack, { themeIndex: 1, questionIndex: 1 }, seats);
+    return game;
+  }
+
+  it('accepts a stake from zero up to the seat own score', () => {
+    const game = stakeAllGame([1, 2]);
+
+    expect(setStake(game, 1, 300, 500)).toBe(true);
+    expect(game.open?.stakeAll).toEqual({ pending: [2], stakes: { 1: 300 } });
+  });
+
+  it('accepts staking nothing at all', () => {
+    const game = stakeAllGame([1, 2]);
+
+    expect(setStake(game, 1, 0, 500)).toBe(true);
+    expect(game.open?.stakeAll?.stakes[1]).toBe(0);
+  });
+
+  it('refuses a stake above the seat own score', () => {
+    const game = stakeAllGame([1, 2]);
+
+    expect(setStake(game, 1, 600, 500)).toBe(false);
+  });
+
+  it('refuses a negative stake', () => {
+    const game = stakeAllGame([1, 2]);
+
+    expect(setStake(game, 1, -1, 500)).toBe(false);
+  });
+
+  it('refuses a seat that has already staked', () => {
+    const game = stakeAllGame([1, 2]);
+    setStake(game, 1, 100, 500);
+
+    expect(setStake(game, 1, 200, 500)).toBe(false);
+  });
+
+  it('refuses a seat that was never part of this question', () => {
+    const game = stakeAllGame([1, 2]);
+
+    expect(setStake(game, 3, 100, 500)).toBe(false);
+  });
+
+  it('refuses for a question that is not stakeAll', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+
+    expect(setStake(game, 1, 100, 500)).toBe(false);
+  });
+
+  it('starts per-seat judging once every seated seat has staked', () => {
+    const game = stakeAllGame([1, 2]);
+    setStake(game, 1, 100, 500);
+
+    expect(game.open?.allAnswer).toBeUndefined();
+
+    setStake(game, 2, 200, 500);
+
+    expect(game.open?.allAnswer?.pending.slice().sort()).toEqual([1, 2]);
+  });
+});
+
+describe('once the question is decided', () => {
+  function openCell(cell: { themeIndex: number; questionIndex: number }, seats = [1, 2]) {
+    const game = startGameRecord(pack, seats);
+    pickQuestion(game, pack, cell, seats);
+    return game;
+  }
+
+  it('refuses to hand a secret question to anyone', () => {
+    const game = openCell({ themeIndex: 0, questionIndex: 2 });
+    giveUpQuestion(game, pack);
+
+    expect(chooseAnswerer(game, 2, ANSWER_SECONDS)).toBe(false);
+    expect(game.open?.race).toBeNull();
+  });
+
+  it('refuses to bid or pass in the auction', () => {
+    const game = openCell({ themeIndex: 1, questionIndex: 0 });
+    placeBid(game, 1, 100, 0, ANSWER_SECONDS);
+    giveUpQuestion(game, pack);
+
+    expect(placeBid(game, 2, 200, 500, ANSWER_SECONDS)).toBe(false);
+    expect(passBid(game, 2, ANSWER_SECONDS)).toBe(false);
+    expect(game.open?.race).toBeNull();
+  });
+
+  it('refuses a stake', () => {
+    const game = openCell({ themeIndex: 1, questionIndex: 1 });
+    giveUpQuestion(game, pack);
+
+    expect(setStake(game, 1, 0, 0)).toBe(false);
+  });
+});

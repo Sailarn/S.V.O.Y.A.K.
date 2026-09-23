@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest';
+import { ANSWER_SECONDS, pack, THINK_SECONDS } from './fixture.ts';
+import { pickQuestion } from './pick.ts';
+import { armBuzzers, resolveRace } from './race.ts';
+import { startGameRecord } from './record.ts';
+import { closeQuestion, gameEnded } from './rounds.ts';
+import { judgeAnswer } from './verdict.ts';
+
+describe('closeQuestion', () => {
+  it('returns to the board once the question is decided', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    armBuzzers(game, THINK_SECONDS);
+    resolveRace(game, new Map([[1, 1_000]]), ANSWER_SECONDS);
+    judgeAnswer(game, pack, [1, 2], true);
+
+    expect(closeQuestion(game)).toBe(true);
+    expect(game.open).toBeNull();
+  });
+
+  it('refuses while the question is still live', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+
+    expect(closeQuestion(game)).toBe(false);
+    expect(game.open).not.toBeNull();
+  });
+
+  it('refuses when there is no open question at all', () => {
+    const game = startGameRecord(pack, [1, 2]);
+
+    expect(closeQuestion(game)).toBe(false);
+  });
+
+  it('stays on the same round while it still has unplayed cells', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    armBuzzers(game, THINK_SECONDS);
+    resolveRace(game, new Map([[1, 1_000]]), ANSWER_SECONDS);
+    judgeAnswer(game, pack, [1, 2], true);
+
+    closeQuestion(game);
+
+    expect(game.roundIndex).toBe(0);
+  });
+
+  it('advances to the next round once every question in this one is played', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    armBuzzers(game, THINK_SECONDS);
+    resolveRace(game, new Map([[1, 1_000]]), ANSWER_SECONDS);
+    judgeAnswer(game, pack, [1, 2], true);
+    for (const theme of game.rounds[0]?.themes ?? []) {
+      for (const question of theme.questions) question.played = true;
+    }
+
+    closeQuestion(game);
+
+    expect(game.roundIndex).toBe(1);
+  });
+
+  it('leaves the last round in place once its own board is empty too', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    game.roundIndex = game.rounds.length - 1;
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    armBuzzers(game, THINK_SECONDS);
+    resolveRace(game, new Map([[1, 1_000]]), ANSWER_SECONDS);
+    judgeAnswer(game, pack, [1, 2], true);
+
+    closeQuestion(game);
+
+    expect(game.roundIndex).toBe(game.rounds.length - 1);
+  });
+});
+
+describe('gameEnded', () => {
+  it('is false while the current round still has unplayed cells', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    game.roundIndex = game.rounds.length - 1;
+
+    expect(gameEnded(game)).toBe(false);
+  });
+
+  it('is false once a round finishes if it is not the last one', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    for (const theme of game.rounds[0]?.themes ?? []) {
+      for (const question of theme.questions) question.played = true;
+    }
+
+    expect(gameEnded(game)).toBe(false);
+  });
+
+  it('is true once the last round has nothing left to play', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    game.roundIndex = game.rounds.length - 1;
+    for (const theme of game.rounds[game.roundIndex]?.themes ?? []) {
+      for (const question of theme.questions) question.played = true;
+    }
+
+    expect(gameEnded(game)).toBe(true);
+  });
+});

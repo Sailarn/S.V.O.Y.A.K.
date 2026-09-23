@@ -10,7 +10,7 @@ import type {
 } from '@svoyak/protocol';
 import { FEED_KEPT, PIN_LENGTH } from '@svoyak/protocol';
 import type { Pack } from '@svoyak/siq';
-import { type GameRecord, gameViewOf, startGameRecord } from './game.ts';
+import { type GameRecord, gameViewOf, startGameRecord } from './game/record.ts';
 
 /** One person's claim on a place in the room. The token is how they come back to the
  *  same seat from the same browser (D-28). */

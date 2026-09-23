@@ -1,0 +1,75 @@
+import type { WebSocket } from 'ws';
+import { pickQuestion } from '../game/pick.ts';
+import { closeQuestion, gameEnded } from '../game/rounds.ts';
+import { giveUpQuestion } from '../game/verdict.ts';
+import { beginPlay, note, startGame, takenSeats } from '../room.ts';
+import { commit, isPickerOrHost, packOf, senderOf } from './session.ts';
+
+/** Only the host starts the game, whoever else asks, and only once — a second `start`
+ *  while the pack is still being read is a no-op rather than a second attempt. Reading the
+ *  pack is the one thing here that cannot be instant, which is why this waits on it before
+ *  touching the room at all: a game that only half-started is worse than one that did not
+ *  start yet. */
+export async function handleStart(socket: WebSocket): Promise<void> {
+  const sender = senderOf(socket, 'host');
+  if (!sender || sender.room.startedAt !== null) return;
+
+  const { room } = sender;
+  // The pack cannot be read right now — nothing to build the board from. The host sees
+  // nothing change and can try again.
+  const pack = await packOf(room);
+  if (!pack) return;
+
+  startGame(room);
+  beginPlay(room, pack);
+  note(room, { kind: 'event', who: '', event: 'started' });
+  commit(room);
+}
+
+/** The picker chooses a cell, or the host chooses one for them — the same as SIGame's own
+ *  board, where either hand may touch it. Anyone else's pick is silently ignored, and so is
+ *  one aimed at a cell that is already played or already open. Reads the pack for the
+ *  question's own prompt, the same way `handleStart` reads it for the board. */
+export async function handlePick(
+  socket: WebSocket,
+  themeIndex: number,
+  questionIndex: number,
+): Promise<void> {
+  const sender = senderOf(socket);
+  if (!sender?.room.game || !isPickerOrHost(sender.room, sender.presence)) return;
+
+  const { room } = sender;
+  const pack = await packOf(room);
+  if (!pack || !room.game) return;
+
+  if (!pickQuestion(room.game, pack, { themeIndex, questionIndex }, [...takenSeats(room)])) return;
+  commit(room);
+}
+
+/** The host moves on from a decided question back to the board (D-30). Refused while the
+ *  question is still live — judging comes first. Closing the last question of the last
+ *  round is what ends the game (`gameEnded`): the room stays exactly as it is, just marked
+ *  so the end screen takes over (`phaseOf`) instead of the board. */
+export function handleContinue(socket: WebSocket): void {
+  const sender = senderOf(socket, 'host');
+  const game = sender?.room.game;
+  if (!sender || !game || !closeQuestion(game)) return;
+
+  if (gameEnded(game)) sender.room.endedAt = Date.now();
+  commit(sender.room);
+}
+
+/** The host ends the question outright — the clock ran out, everyone eligible has tried,
+ *  or the host simply chooses to move on. Reads the pack for the right answer, the same
+ *  way `handleJudge` does. */
+export async function handleGiveUp(socket: WebSocket): Promise<void> {
+  const sender = senderOf(socket, 'host');
+  if (!sender?.room.game) return;
+
+  const { room } = sender;
+  const pack = await packOf(room);
+  if (!pack || !room.game) return;
+
+  if (!giveUpQuestion(room.game, pack)) return;
+  commit(room);
+}

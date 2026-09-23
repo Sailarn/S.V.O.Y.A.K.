@@ -2,7 +2,7 @@ import { type CreateRoom, FEED_KEPT } from '@svoyak/protocol';
 import { parsePackage } from '@svoyak/siq';
 import { SAMPLE_PACK_XML } from '@svoyak/siq/testing';
 import { describe, expect, it } from 'vitest';
-import { boardFrom } from './game.ts';
+import { boardFrom } from './game/record.ts';
 import {
   addScore,
   beginPlay,
