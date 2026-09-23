@@ -102,7 +102,7 @@ export function pickQuestion(
       : {}),
     ...(question.kind === 'forAll' ? { allAnswer: { pending: [...seatedSeats] } } : {}),
     ...(question.kind === 'stakeAll'
-      ? { stakeAll: { pending: [...seatedSeats], stakes: {} } }
+      ? { stakeAll: { seats: [...seatedSeats], pending: [...seatedSeats], stakes: {} } }
       : {}),
     shownAt: now,
     race: null,

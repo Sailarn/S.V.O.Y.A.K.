@@ -146,7 +146,7 @@ export function setStake(
   open.stakeAll.stakes[seat] = amount;
   open.stakeAll.pending = open.stakeAll.pending.filter((entry) => entry !== seat);
   if (open.stakeAll.pending.length === 0) {
-    open.allAnswer = { pending: Object.keys(open.stakeAll.stakes).map(Number) };
+    open.allAnswer = { pending: [...open.stakeAll.seats] };
   }
   return true;
 }

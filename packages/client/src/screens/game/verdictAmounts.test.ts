@@ -54,7 +54,7 @@ describe('seatVerdictAmounts', () => {
   it("plays an everyone-stakes question for each seat's own stake, always at risk", () => {
     const stakeAll = {
       kind: 'stakeAll' as const,
-      stakeAll: { pending: [], stakes: { 1: 700, 2: 0 } },
+      stakeAll: { seats: [1, 2], pending: [], stakes: { 1: 700, 2: 0 } },
     };
 
     expect(seatVerdictAmounts(stakeAll, { seat: 1, boardPrice: 500, penalty: false })).toEqual({

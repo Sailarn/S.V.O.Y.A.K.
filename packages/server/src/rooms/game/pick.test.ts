@@ -94,7 +94,7 @@ describe('pickQuestion', () => {
 
     pickQuestion(game, pack, { themeIndex: 1, questionIndex: 1 }, [1, 2, 3]);
 
-    expect(game.open?.stakeAll).toEqual({ pending: [1, 2, 3], stakes: {} });
+    expect(game.open?.stakeAll).toEqual({ seats: [1, 2, 3], pending: [1, 2, 3], stakes: {} });
   });
 
   it('leaves stakeAll out entirely for a question that is not stakeAll', () => {

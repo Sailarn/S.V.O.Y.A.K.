@@ -2,7 +2,8 @@ import type { Role, ServerMessage } from '@svoyak/protocol';
 import type { Pack } from '@svoyak/siq';
 import type { WebSocket } from 'ws';
 import { readPack } from '../../packs/serve.ts';
-import { type RoomRecord, viewOf } from '../room.ts';
+import type { Viewer } from '../game/privacy.ts';
+import { type RoomRecord, viewFor } from '../room.ts';
 import { remember, roomById } from '../store.ts';
 
 /** Who is on the other end of a socket, once they have been let in. */
@@ -18,12 +19,26 @@ export function send(socket: WebSocket, message: ServerMessage): void {
   socket.send(JSON.stringify(message));
 }
 
-/** Everyone in a room sees the same room, so a change is told to all of them at once. */
+/** How this person sees the room: as the host, or from their own seat (D-71). */
+export function viewerOf(room: RoomRecord, presence: Presence): Viewer {
+  return { host: presence.role === 'host', seat: seatOf(room, presence) };
+}
+
+/** A change is told to everyone in the room at once — each in the view they may see, which
+ *  differs only in what the seats hold privately, so one payload is built per viewer. */
 export function broadcast(room: RoomRecord): void {
-  const message: ServerMessage = { t: 'room', room: viewOf(room) };
-  const payload = JSON.stringify(message);
+  const payloads = new Map<string, string>();
   for (const [socket, presence] of present) {
-    if (presence.roomId === room.roomId) socket.send(payload);
+    if (presence.roomId !== room.roomId) continue;
+    const viewer = viewerOf(room, presence);
+    const key = `${viewer.host}:${viewer.seat}`;
+    let payload = payloads.get(key);
+    if (payload === undefined) {
+      const message: ServerMessage = { t: 'room', room: viewFor(room, viewer) };
+      payload = JSON.stringify(message);
+      payloads.set(key, payload);
+    }
+    socket.send(payload);
   }
 }
 

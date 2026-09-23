@@ -1,8 +1,8 @@
 import type { JoinRoom, Role } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
-import { freeRoles, holderOf, type RoomRecord, viewOf } from '../room.ts';
+import { freeRoles, holderOf, type RoomRecord, viewFor } from '../room.ts';
 import { admit, forget, roomById } from '../store.ts';
-import { broadcast, present, send } from './session.ts';
+import { broadcast, present, send, viewerOf } from './session.ts';
 
 function mayTakeRole(room: RoomRecord, role: Role): boolean {
   return freeRoles(room).includes(role);
@@ -83,18 +83,19 @@ export function handleJoin(socket: WebSocket, request: JoinRoom): void {
     return;
   }
 
-  present.set(socket, {
+  const presence = {
     roomId: room.roomId,
     token: admission.member.token,
     role: admission.member.role,
-  });
+  };
+  present.set(socket, presence);
 
   send(socket, {
     t: 'joined',
     role: admission.member.role,
     seat: admission.member.seat,
     token: admission.member.token,
-    room: viewOf(room),
+    room: viewFor(room, viewerOf(room, presence)),
   });
   broadcast(room);
 }

@@ -255,7 +255,7 @@ describe('setStake', () => {
     const game = stakeAllGame([1, 2]);
 
     expect(setStake(game, 1, 300, 500)).toBe(true);
-    expect(game.open?.stakeAll).toEqual({ pending: [2], stakes: { 1: 300 } });
+    expect(game.open?.stakeAll).toEqual({ seats: [1, 2], pending: [2], stakes: { 1: 300 } });
   });
 
   it('accepts staking nothing at all', () => {

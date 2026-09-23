@@ -309,3 +309,28 @@ describe('a stakeAll question', () => {
     other.close();
   });
 });
+
+describe('what a player may see of the others', () => {
+  it("never sends a player another seat's stake before the host judges it", async () => {
+    const { host, picker, other } = await playingRoom();
+    // Music's second cell (price 200) is the sample pack's stakeAll question.
+    host.socket.send(JSON.stringify({ t: 'pick', themeIndex: 1, questionIndex: 1 }));
+    await other.next('room', (message) => message.room.game?.open?.kind === 'stakeAll');
+
+    picker.socket.send(JSON.stringify({ t: 'set_stake', amount: 0 }));
+    const hostView = await host.next(
+      'room',
+      (message) => message.room.game?.open?.stakeAll?.stakes[1] !== undefined,
+    );
+    other.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
+    const otherView = await other.next('room', (message) =>
+      message.room.feed.some((entry) => entry.text === 'settled'),
+    );
+
+    expect(hostView.room.game?.open?.stakeAll?.stakes).toEqual({ 1: 0 });
+    expect(otherView.room.game?.open?.stakeAll?.stakes).toEqual({});
+    host.close();
+    picker.close();
+    other.close();
+  });
+});

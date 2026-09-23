@@ -58,9 +58,7 @@ export function StakeAllStaking({
   onStake: (amount: number) => void;
 }) {
   const { t } = useTranslation();
-  const staking = seats.filter(
-    (seat) => stakeAll.pending.includes(seat.seat) || seat.seat in stakeAll.stakes,
-  );
+  const staking = seats.filter((seat) => stakeAll.seats.includes(seat.seat));
   const mine = seats.find((seat) => seat.seat === mySeat);
   const iAmPending = mine !== undefined && stakeAll.pending.includes(mine.seat);
 

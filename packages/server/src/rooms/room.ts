@@ -11,6 +11,7 @@ import type {
 } from '@svoyak/protocol';
 import { FEED_KEPT, PIN_LENGTH } from '@svoyak/protocol';
 import type { Pack } from '@svoyak/siq';
+import { privateTo, type Viewer } from './game/privacy.ts';
 import { type GameRecord, gameViewOf, startGameRecord } from './game/record.ts';
 
 /** One person's claim on a place in the room. The token is how they come back to the
@@ -158,6 +159,16 @@ export function viewOf(room: RoomRecord): RoomView {
     feed: room.feed ?? [],
     game: room.game ? gameViewOf(room.game) : null,
   };
+}
+
+/** The room as one viewer may see it (D-71): the same for everybody, except what each seat
+ *  holds privately in the open question, which only the host, that seat, and — once judged —
+ *  the table get to see. */
+export function viewFor(room: RoomRecord, viewer: Viewer): RoomView {
+  const view = viewOf(room);
+  const open = view.game?.open;
+  if (!view.game || !open) return view;
+  return { ...view, game: { ...view.game, open: privateTo(open, viewer) } };
 }
 
 /** Which roles a newcomer could still take. The host slot is free the moment its holder

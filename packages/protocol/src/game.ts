@@ -82,10 +82,14 @@ export interface AllAnswerState {
  *  of their own score before the content shows, then judging becomes `AllAnswerState`'s own
  *  shape — the same list, once every seat has staked. */
 export interface StakeAllState {
+  /** Every seat taking part, whether or not it has staked yet — public, so who has staked
+   *  never depends on seeing the stakes, which stay private until judged (D-71). */
+  seats: number[];
   /** Seats that have not yet chosen a stake. The question's own content stays hidden from
    *  the table until this empties. */
   pending: number[];
-  /** Each seat's own chosen stake, once submitted. */
+  /** Each seat's own chosen stake, once submitted — to anyone but the host and that seat,
+   *  only once the seat has been judged. */
   stakes: Record<number, number>;
 }
 
