@@ -281,3 +281,29 @@ export function moveSeat(
   });
   return displaced ? [moving.token, displaced.token] : [moving.token];
 }
+
+/** A verdict moves the answerer's score, and the feed records it with everything the
+ *  table may want to check afterwards: the score before, the change, and which question it
+ *  was (D-66). Recorded even when nothing moves — a no-risk miss is still a verdict. */
+export function scoreVerdict(
+  room: RoomRecord,
+  verdict: { seat: number; correct: boolean; delta: number; theme: string; price: number },
+): void {
+  const before = room.scores[verdict.seat] ?? 0;
+  const subject = seatName(room, verdict.seat) ?? '';
+  if (verdict.delta !== 0) addScore(room, verdict.seat, verdict.delta);
+  note(room, {
+    kind: 'event',
+    who: subject,
+    event: 'verdict',
+    detail: {
+      kind: 'verdict',
+      subject,
+      outcome: verdict.correct ? 'right' : 'wrong',
+      before,
+      delta: verdict.delta,
+      theme: verdict.theme,
+      price: verdict.price,
+    },
+  });
+}

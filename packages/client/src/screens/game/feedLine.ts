@@ -1,25 +1,44 @@
 import type { FeedEntry } from '@svoyak/protocol';
 
+type LineParams = Record<string, string | number>;
+
+/** A score change as the table reads it: `+300`, `−400` with a real minus, or `0`. */
+export function signed(amount: number): string {
+  if (amount > 0) return `+${amount}`;
+  return amount < 0 ? `−${Math.abs(amount)}` : '0';
+}
+
 /** Which translation a room event reads as, and what goes into it. The entry carries names
  *  and numbers only; the sentence is each reader's own language (D-37). */
-export function feedLine(entry: FeedEntry): {
-  key: string;
-  params: Record<string, string | number>;
-} {
-  const params: Record<string, string | number> = { who: entry.who };
+export function feedLine(entry: FeedEntry): { key: string; params: LineParams } {
+  const params: LineParams = { who: entry.who };
   const detail = entry.detail;
 
-  if (detail?.kind === 'score') {
-    return {
-      key: 'feed.scoreChanged',
-      params: { ...params, subject: detail.subject, from: detail.from, to: detail.to },
-    };
+  switch (detail?.kind) {
+    case 'verdict':
+      return {
+        key: 'feed.verdict',
+        params: { ...params, subject: detail.subject, change: signed(detail.delta) },
+      };
+    case 'score':
+      return {
+        key: 'feed.scoreChanged',
+        params: { ...params, subject: detail.subject, from: detail.from, to: detail.to },
+      };
+    case 'seats': {
+      const seats = { ...params, subject: detail.subject, from: detail.from, to: detail.to };
+      return detail.other === null
+        ? { key: 'feed.seatMoved', params: seats }
+        : { key: 'feed.seatsSwapped', params: { ...seats, other: detail.other } };
+    }
+    case 'round':
+      return {
+        key: `feed.${entry.event ?? 'roundStarted'}`,
+        params: { ...params, number: detail.number, name: detail.name },
+      };
+    case 'switch':
+      return { key: detail.on ? 'feed.mediaSoundOn' : 'feed.mediaSoundOff', params };
+    default:
+      return { key: `feed.${entry.event ?? 'joined'}`, params };
   }
-  if (detail?.kind === 'seats') {
-    const seats = { ...params, subject: detail.subject, from: detail.from, to: detail.to };
-    return detail.other === null
-      ? { key: 'feed.seatMoved', params: seats }
-      : { key: 'feed.seatsSwapped', params: { ...seats, other: detail.other } };
-  }
-  return { key: `feed.${entry.event ?? 'joined'}`, params };
 }

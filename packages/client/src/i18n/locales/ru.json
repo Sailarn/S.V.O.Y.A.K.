@@ -193,7 +193,17 @@
     "resumed": "{{who}} продолжил(а) игру",
     "scoreChanged": "{{who}}: {{subject}} {{from}} → {{to}}",
     "seatsSwapped": "{{who}}: {{subject}} ⇄ {{other}} (места {{from}} и {{to}})",
-    "seatMoved": "{{who}}: {{subject}} → место {{to}}"
+    "seatMoved": "{{who}}: {{subject}} → место {{to}}",
+    "verdict": "{{subject}} {{change}}",
+    "roundStarted": "Раунд {{number}} «{{name}}» начался",
+    "roundJumped": "{{who}} перешёл(-ла) к раунду {{number}} «{{name}}»",
+    "mediaSoundOn": "{{who}}: звук медиа только у зрителей",
+    "mediaSoundOff": "{{who}}: звук медиа у всех",
+    "info": {
+      "open": "Откуда эти баллы",
+      "right": "Засчитано",
+      "wrong": "Не засчитано"
+    }
   },
   "board": {
     "picks": "Выбирает {{name}}",

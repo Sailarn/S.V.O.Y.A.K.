@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import {
+  FIRST_ROUND_CELLS,
+  playCellCorrectly,
+  playingRoom,
+  racedWonByOther,
+  useLiveServer,
+} from './harness.ts';
+
+useLiveServer();
+
+describe('the feed tells what happened', () => {
+  it('records a right verdict: who, the change, the score before, the theme and the price', async () => {
+    const { host, picker, other } = await racedWonByOther();
+
+    host.socket.send(JSON.stringify({ t: 'judge', correct: true }));
+    const view = await picker.next('room', (message) =>
+      message.room.feed.some((entry) => entry.event === 'verdict'),
+    );
+
+    expect(view.room.feed.find((entry) => entry.event === 'verdict')?.detail).toEqual({
+      kind: 'verdict',
+      subject: 'Оксана',
+      outcome: 'right',
+      before: 0,
+      delta: 100,
+      theme: 'Cinema',
+      price: 100,
+    });
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('records a wrong verdict with what it cost', async () => {
+    const { host, picker, other } = await racedWonByOther();
+
+    host.socket.send(JSON.stringify({ t: 'judge', correct: false }));
+    const view = await picker.next('room', (message) =>
+      message.room.feed.some((entry) => entry.event === 'verdict'),
+    );
+
+    expect(view.room.feed.find((entry) => entry.event === 'verdict')?.detail).toMatchObject({
+      outcome: 'wrong',
+      delta: -100,
+    });
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('says so when the host moves the board to another round', async () => {
+    const { host, picker, other } = await playingRoom();
+
+    host.socket.send(JSON.stringify({ t: 'jump_to_round', roundIndex: 1 }));
+    const view = await picker.next('room', (message) =>
+      message.room.feed.some((entry) => entry.event === 'roundJumped'),
+    );
+
+    expect(view.room.feed.find((entry) => entry.event === 'roundJumped')?.detail).toEqual({
+      kind: 'round',
+      number: 2,
+      name: 'FINAL',
+    });
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('says so when a round runs out and the next one starts', async () => {
+    const players = await playingRoom();
+    for (const cell of FIRST_ROUND_CELLS) await playCellCorrectly(players, 0, cell);
+
+    const view = await players.picker.next('room', (message) =>
+      message.room.feed.some((entry) => entry.event === 'roundStarted'),
+    );
+
+    expect(view.room.feed.find((entry) => entry.event === 'roundStarted')?.detail).toEqual({
+      kind: 'round',
+      number: 2,
+      name: 'FINAL',
+    });
+    players.host.close();
+    players.picker.close();
+    players.other.close();
+  });
+
+  it("says so when the host switches media sound to watchers' screens only", async () => {
+    const { host, picker, other } = await playingRoom();
+
+    host.socket.send(JSON.stringify({ t: 'set_live_rules', rules: { watchersOnlySound: true } }));
+    const view = await picker.next('room', (message) =>
+      message.room.feed.some((entry) => entry.event === 'mediaSoundChanged'),
+    );
+
+    expect(view.room.feed.find((entry) => entry.event === 'mediaSoundChanged')?.detail).toEqual({
+      kind: 'switch',
+      on: true,
+    });
+    host.close();
+    picker.close();
+    other.close();
+  });
+});

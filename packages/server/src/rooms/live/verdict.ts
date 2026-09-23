@@ -1,8 +1,9 @@
 import type { GameRules } from '@svoyak/protocol';
 import type { QuestionKind } from '@svoyak/siq';
 import type { WebSocket } from 'ws';
+import type { GameRecord } from '../game/record.ts';
 import { judgeAnswer, judgeSeatAnswer, selectAnswer } from '../game/verdict.ts';
-import { addScore, takenSeats } from '../room.ts';
+import { type RoomRecord, scoreVerdict, takenSeats } from '../room.ts';
 import { commit, packOf, seatOf, senderOf } from './session.ts';
 
 /** How a verdict moves the answering seat's score — a noRisk question never costs anything,
@@ -22,6 +23,21 @@ function verdictDelta(
   return verdict.correct ? verdict.price : costsOnWrong ? -verdict.price : 0;
 }
 
+/** The name of the open question's theme, for the feed's record of the verdict. */
+function openThemeOf(game: GameRecord): string {
+  const open = game.open;
+  return open ? (game.rounds[game.roundIndex]?.themes[open.themeIndex]?.name ?? '') : '';
+}
+
+/** Scores a verdict and records it in the feed — the one way every verdict here lands. */
+function land(
+  room: RoomRecord,
+  verdict: { seat: number; correct: boolean; delta: number; price: number; theme: string },
+): void {
+  scoreVerdict(room, verdict);
+  commit(room);
+}
+
 /** The host's verdict on whoever the race gave the floor to. Reads the pack for the
  *  question's price and right answer, the same way `handlePick` reads it for the prompt. */
 export async function handleJudge(socket: WebSocket, correct: boolean): Promise<void> {
@@ -33,12 +49,12 @@ export async function handleJudge(socket: WebSocket, correct: boolean): Promise<
   if (!pack || !room.game) return;
 
   const kind = room.game.open?.kind;
+  const theme = openThemeOf(room.game);
   const result = judgeAnswer(room.game, pack, [...takenSeats(room)], correct);
   if (!result) return;
 
   const delta = verdictDelta(room.rules, kind, { correct, price: result.price });
-  if (delta !== 0) addScore(room, result.winnerSeat, delta);
-  commit(room);
+  land(room, { seat: result.winnerSeat, correct, delta, price: result.price, theme });
 }
 
 /** The seat the buzzer race gave the floor to taps straight off the pack's own lettered
@@ -57,12 +73,13 @@ export async function handleSelectAnswer(socket: WebSocket, label: string): Prom
   if (!pack || !room.game?.open) return;
 
   const kind = room.game.open.kind;
+  const theme = openThemeOf(room.game);
   const result = selectAnswer(room.game, pack, [...takenSeats(room)], seat, label);
   if (!result) return;
 
   const delta = verdictDelta(room.rules, kind, result);
-  if (delta !== 0) addScore(room, result.winnerSeat, delta);
-  commit(room);
+  const { correct, price } = result;
+  land(room, { seat: result.winnerSeat, correct, delta, price, theme });
 }
 
 /** The host's verdict on one seat of a `forAll` question — every seated player answered at
@@ -81,10 +98,10 @@ export async function handleJudgeSeat(
   if (!pack || !room.game) return;
 
   const kind = room.game.open?.kind;
+  const theme = openThemeOf(room.game);
   const result = judgeSeatAnswer(room.game, pack, seat);
   if (!result) return;
 
   const delta = verdictDelta(room.rules, kind, { correct, price: result.price });
-  if (delta !== 0) addScore(room, seat, delta);
-  commit(room);
+  land(room, { seat, correct, delta, price: result.price, theme });
 }

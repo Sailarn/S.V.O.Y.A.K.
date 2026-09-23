@@ -1,9 +1,20 @@
+import type { FeedDetail } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
 import { pickQuestion } from '../game/pick.ts';
+import type { GameRecord } from '../game/record.ts';
 import { closeQuestion, gameEnded, jumpToRound } from '../game/rounds.ts';
 import { giveUpQuestion } from '../game/verdict.ts';
 import { beginPlay, note, startGame, takenSeats } from '../room.ts';
-import { commit, isPickerOrHost, packOf, senderOf } from './session.ts';
+import { commit, isPickerOrHost, nameOf, packOf, senderOf } from './session.ts';
+
+/** The round now on the board, as the feed names it: counted from 1, with its pack name. */
+function roundDetail(game: GameRecord): FeedDetail {
+  return {
+    kind: 'round',
+    number: game.roundIndex + 1,
+    name: game.rounds[game.roundIndex]?.name ?? '',
+  };
+}
 
 /** Only the host starts the game, whoever else asks, and only once — a second `start`
  *  while the pack is still being read is a no-op rather than a second attempt. Reading the
@@ -53,9 +64,14 @@ export async function handlePick(
 export function handleContinue(socket: WebSocket): void {
   const sender = senderOf(socket, 'host');
   const game = sender?.room.game;
+  const roundBefore = game?.roundIndex;
   if (!sender || !game || !closeQuestion(game)) return;
 
   if (gameEnded(game)) sender.room.endedAt = Date.now();
+  // The last cell of a round moves the board on by itself; the table is told.
+  if (game.roundIndex !== roundBefore) {
+    note(sender.room, { kind: 'event', who: '', event: 'roundStarted', detail: roundDetail(game) });
+  }
   commit(sender.room);
 }
 
@@ -82,5 +98,7 @@ export function handleJumpToRound(socket: WebSocket, roundIndex: number): void {
   if (!sender || !game || sender.room.endedAt !== null) return;
 
   if (!jumpToRound(game, roundIndex)) return;
+  const who = nameOf(sender.room, sender.presence);
+  note(sender.room, { kind: 'event', who, event: 'roundJumped', detail: roundDetail(game) });
   commit(sender.room);
 }

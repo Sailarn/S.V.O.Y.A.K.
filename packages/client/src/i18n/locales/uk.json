@@ -193,7 +193,17 @@
     "resumed": "{{who}} продовжив(-ла) гру",
     "scoreChanged": "{{who}}: {{subject}} {{from}} → {{to}}",
     "seatsSwapped": "{{who}}: {{subject}} ⇄ {{other}} (місця {{from}} і {{to}})",
-    "seatMoved": "{{who}}: {{subject}} → місце {{to}}"
+    "seatMoved": "{{who}}: {{subject}} → місце {{to}}",
+    "verdict": "{{subject}} {{change}}",
+    "roundStarted": "Раунд {{number}} «{{name}}» почався",
+    "roundJumped": "{{who}} перейшов(-ла) до раунду {{number}} «{{name}}»",
+    "mediaSoundOn": "{{who}}: звук медіа лише в глядачів",
+    "mediaSoundOff": "{{who}}: звук медіа в усіх",
+    "info": {
+      "open": "Звідки ці бали",
+      "right": "Зараховано",
+      "wrong": "Не зараховано"
+    }
   },
   "board": {
     "picks": "Обирає {{name}}",

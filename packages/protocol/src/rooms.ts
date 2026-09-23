@@ -103,11 +103,30 @@ export type FeedEvent =
   | 'paused'
   | 'resumed'
   | 'scoreChanged'
-  | 'seatsChanged';
+  | 'seatsChanged'
+  | 'verdict'
+  | 'roundStarted'
+  | 'roundJumped'
+  | 'mediaSoundChanged';
 
 /** What an event carries beyond who did it — names and numbers, never a sentence (D-37). */
 export type FeedDetail =
+  /** A verdict on `subject`'s answer: what it did to their score (`delta`, possibly 0),
+   *  from what (`before`), and which question it was. */
+  | {
+      kind: 'verdict';
+      subject: string;
+      outcome: 'right' | 'wrong';
+      before: number;
+      delta: number;
+      theme: string;
+      price: number;
+    }
   | { kind: 'score'; subject: string; from: number; to: number }
+  /** A round, counted from 1, and its name in the pack. */
+  | { kind: 'round'; number: number; name: string }
+  /** A room switch the host flipped, and where it now stands. */
+  | { kind: 'switch'; on: boolean }
   /** `subject` moved from seat `from` to seat `to`; `other`, when somebody sat there,
    *  went the other way. */
   | { kind: 'seats'; subject: string; other: string | null; from: number; to: number };

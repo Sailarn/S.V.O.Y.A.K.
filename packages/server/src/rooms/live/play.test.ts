@@ -5,6 +5,7 @@ import {
   base,
   connect,
   createRoom,
+  FIRST_ROUND_CELLS,
   fetchRoomList,
   openQuestion,
   playCellCorrectly,
@@ -396,17 +397,6 @@ describe('giving up on a question', () => {
 });
 
 // The sample pack's first round: five Cinema prices, then three Music ones.
-const FIRST_ROUND_CELLS = [
-  { themeIndex: 0, questionIndex: 0 },
-  { themeIndex: 0, questionIndex: 1 },
-  { themeIndex: 0, questionIndex: 2 },
-  { themeIndex: 0, questionIndex: 3 },
-  { themeIndex: 0, questionIndex: 4 },
-  { themeIndex: 1, questionIndex: 0 },
-  { themeIndex: 1, questionIndex: 1 },
-  { themeIndex: 1, questionIndex: 2 },
-];
-
 describe('round end and the next round', () => {
   it('moves to the next round once every question in this one is played', async () => {
     const { host, picker, other } = await playingRoom();

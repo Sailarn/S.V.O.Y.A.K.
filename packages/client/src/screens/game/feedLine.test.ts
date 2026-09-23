@@ -42,4 +42,50 @@ describe('feedLine', () => {
       params: { who: 'Богдан', subject: 'Оксана', from: 1, to: 3 },
     });
   });
+
+  it('reads a verdict as the answerer and the signed change', () => {
+    const verdict = (delta: number): FeedEntry => ({
+      ...base,
+      who: 'Дмитро',
+      event: 'verdict',
+      detail: {
+        kind: 'verdict',
+        subject: 'Дмитро',
+        outcome: delta > 0 ? 'right' : 'wrong',
+        before: 0,
+        delta,
+        theme: 'Кіно',
+        price: 300,
+      },
+    });
+
+    expect(feedLine(verdict(300))).toEqual({
+      key: 'feed.verdict',
+      params: { who: 'Дмитро', subject: 'Дмитро', change: '+300' },
+    });
+    expect(feedLine(verdict(-400)).params.change).toBe('−400');
+    expect(feedLine(verdict(0)).params.change).toBe('0');
+  });
+
+  it('names the round that started, or that the host moved to', () => {
+    const round = { kind: 'round' as const, number: 2, name: 'FINAL' };
+
+    expect(feedLine({ ...base, who: '', event: 'roundStarted', detail: round })).toEqual({
+      key: 'feed.roundStarted',
+      params: { who: '', number: 2, name: 'FINAL' },
+    });
+    expect(feedLine({ ...base, event: 'roundJumped', detail: round }).key).toBe('feed.roundJumped');
+  });
+
+  it('says which way the host switched media sound', () => {
+    const on: FeedEntry = {
+      ...base,
+      event: 'mediaSoundChanged',
+      detail: { kind: 'switch', on: true },
+    };
+    const off: FeedEntry = { ...on, detail: { kind: 'switch', on: false } };
+
+    expect(feedLine(on).key).toBe('feed.mediaSoundOn');
+    expect(feedLine(off).key).toBe('feed.mediaSoundOff');
+  });
 });

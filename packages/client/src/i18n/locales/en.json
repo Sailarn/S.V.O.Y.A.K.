@@ -193,7 +193,17 @@
     "resumed": "{{who}} resumed the game",
     "scoreChanged": "{{who}}: {{subject}} {{from}} → {{to}}",
     "seatsSwapped": "{{who}}: {{subject}} ⇄ {{other}} (seats {{from}} and {{to}})",
-    "seatMoved": "{{who}}: {{subject}} → seat {{to}}"
+    "seatMoved": "{{who}}: {{subject}} → seat {{to}}",
+    "verdict": "{{subject}} {{change}}",
+    "roundStarted": "Round {{number}} «{{name}}» started",
+    "roundJumped": "{{who}} moved to round {{number}} «{{name}}»",
+    "mediaSoundOn": "{{who}}: media sound on watchers only",
+    "mediaSoundOff": "{{who}}: media sound for everyone",
+    "info": {
+      "open": "Where these points came from",
+      "right": "Accepted",
+      "wrong": "Not accepted"
+    }
   },
   "board": {
     "picks": "{{name}} is picking",

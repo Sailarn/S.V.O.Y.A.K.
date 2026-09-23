@@ -283,3 +283,15 @@ export function useLiveServer(): void {
     rmSync(workspace, { recursive: true, force: true });
   });
 }
+
+/** Every cell of the sample pack's first round, in board order. */
+export const FIRST_ROUND_CELLS = [
+  { themeIndex: 0, questionIndex: 0 },
+  { themeIndex: 0, questionIndex: 1 },
+  { themeIndex: 0, questionIndex: 2 },
+  { themeIndex: 0, questionIndex: 3 },
+  { themeIndex: 0, questionIndex: 4 },
+  { themeIndex: 1, questionIndex: 0 },
+  { themeIndex: 1, questionIndex: 1 },
+  { themeIndex: 1, questionIndex: 2 },
+];

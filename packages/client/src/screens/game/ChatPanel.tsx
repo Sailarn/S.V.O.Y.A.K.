@@ -5,6 +5,7 @@ import { Icon, type IconName } from '@/components/core/Icon';
 import { IconButton } from '@/components/core/IconButton';
 import { cn } from '@/lib/cn';
 import { feedLine } from '@/screens/game/feedLine';
+import { VerdictInfo } from '@/screens/game/VerdictInfo';
 
 /** The room's own lines each carry their kind's glyph; anything about a person is a person. */
 const FEED_ICONS: Partial<Record<FeedEvent, IconName>> = {
@@ -13,7 +14,16 @@ const FEED_ICONS: Partial<Record<FeedEvent, IconName>> = {
   resumed: 'play',
   scoreChanged: 'coins',
   seatsChanged: 'users',
+  roundStarted: 'arrow-right',
+  roundJumped: 'arrow-right',
+  mediaSoundChanged: 'volume-2',
 };
+
+/** A verdict wears its outcome; everything else its kind's glyph. */
+function lineIcon(entry: FeedEntry): IconName {
+  if (entry.detail?.kind === 'verdict') return entry.detail.outcome === 'right' ? 'check' : 'x';
+  return FEED_ICONS[entry.event ?? 'joined'] ?? 'user';
+}
 
 function Line({ entry }: { entry: FeedEntry }) {
   const { t } = useTranslation();
@@ -30,10 +40,18 @@ function Line({ entry }: { entry: FeedEntry }) {
   // The room's own lines are built here, from pieces: the same event reads in three
   // languages at the same table (D-37).
   const line = feedLine(entry);
+  const verdict = entry.detail?.kind === 'verdict' ? entry.detail : null;
   return (
-    <p className="flex items-center gap-1.5 text-xs/[1.35] text-fg-muted">
-      <Icon name={FEED_ICONS[entry.event ?? 'joined'] ?? 'user'} size={12} />
-      {t(line.key, line.params)}
+    <p
+      className={cn(
+        'flex items-center gap-1.5 text-xs/[1.35] text-fg-muted',
+        verdict?.outcome === 'right' && 'text-green-300',
+        verdict?.outcome === 'wrong' && 'text-red-300',
+      )}
+    >
+      <Icon name={lineIcon(entry)} size={12} />
+      <span className="min-w-0 flex-1">{t(line.key, line.params)}</span>
+      {verdict ? <VerdictInfo verdict={verdict} /> : null}
     </p>
   );
 }
