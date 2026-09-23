@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/core/Badge';
 import { Icon } from '@/components/core/Icon';
 import { IconButton } from '@/components/core/IconButton';
-import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
+import { Logo } from '@/components/Logo';
+import { BarSpacer, Screen, ScreenBar } from '@/components/Screen';
 import { usePreloadRound } from '@/lib/preloadRound';
 import { useIndexable } from '@/lib/useIndexable';
 import { useLayout } from '@/lib/useLayout';
@@ -99,7 +100,7 @@ export function GameScreen({
   return (
     <Screen>
       <ScreenBar>
-        <Wordmark>S.V.O.Y.A.K</Wordmark>
+        <Logo size="bar" />
         {/* Which round this is matters just as much on a phone as on the desk — it stays
             a real label on both, not a dot with the number hidden in a tooltip. */}
         <Badge tone={bar.tone} {...(room.game ? {} : { dot: true })}>

@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router';
 import { Avatar } from '@/components/core/Avatar';
 import { Button } from '@/components/core/Button';
 import { Icon } from '@/components/core/Icon';
+import { Logo } from '@/components/Logo';
 import { Menu, MenuButton } from '@/components/menu/MenuButton';
-import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
+import { BarSpacer, Screen, ScreenBar } from '@/components/Screen';
 import { connection } from '@/net/connection';
 import { ROUTES } from '@/routes';
 import { ConnectionBadge } from '@/screens/parts/ConnectionBadge';
@@ -26,7 +27,7 @@ export function EntryScreen() {
   return (
     <Screen>
       <ScreenBar>
-        <Wordmark>S.V.O.Y.A.K</Wordmark>
+        <Logo size="bar" />
         <BarSpacer />
         <ScreenTools />
         <button
@@ -41,9 +42,7 @@ export function EntryScreen() {
       </ScreenBar>
 
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 overflow-y-auto p-6 phone:justify-start phone:gap-5 phone:p-4 phone:pt-14">
-        <div className="text-center font-display leading-none font-extrabold tracking-[0.01em] text-ink-000 desk:text-[68px] phone:text-[32px]">
-          S.V.O.Y.A.K
-        </div>
+        <Logo size="hero" />
 
         {offline ? (
           <div className="flex w-full max-w-100 items-start gap-3 rounded-lg border border-[#F2445C59] bg-[#F2445C0F] p-3 text-red-300">
