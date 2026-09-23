@@ -2,20 +2,25 @@ import type { RoomView } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { IconButton } from '@/components/core/IconButton';
+import { racesForAnAnswerer } from '@/screens/game/buzzState';
 import type { HostActions } from '@/screens/game/HostControls';
 import { PanelTier } from '@/screens/game/PanelTier';
+import { verdictAmounts } from '@/screens/game/verdictAmounts';
 
-/** A `forAll` question's own judging: everyone answered at once, so there is no single
- *  floor to hand a verdict to — the host works through whoever is still `pending`, one seat
- *  at a time, and the question reveals itself once the list empties (`judgeSeatAnswer`,
- *  `docs/12-question-engine.md`). */
-function ForAllJudgeTier({
+/** A `forAll` or `stakeAll` question's own judging: everyone answered at once, so there is
+ *  no single floor to hand a verdict to — the host works through whoever is still
+ *  `pending`, one seat at a time, and the question reveals itself once the list empties
+ *  (`judgeSeatAnswer`, `docs/12-question-engine.md`). For `stakeAll` each row also shows
+ *  what that seat staked — hidden from the other players, never from the host. */
+function EveryoneJudgeTier({
   seats,
   pending,
+  stakes,
   onJudgeSeat,
 }: {
   seats: RoomView['seats'];
   pending: number[];
+  stakes: Record<number, number> | undefined;
   onJudgeSeat: (seat: number, correct: boolean) => void;
 }) {
   const { t } = useTranslation();
@@ -28,6 +33,11 @@ function ForAllJudgeTier({
         {rows.map((seat) => (
           <div key={seat.seat} className="flex items-center gap-2">
             <span className="min-w-0 flex-1 truncate font-semibold text-sm">{seat.name}</span>
+            {stakes ? (
+              <span className="shrink-0 text-fg-muted text-sm tabular-nums">
+                {t('board.stakeAll.stakeOf', { amount: stakes[seat.seat] ?? 0 })}
+              </span>
+            ) : null}
             <IconButton
               icon="check"
               label={t('board.forAll.correct', { name: seat.name })}
@@ -45,6 +55,19 @@ function ForAllJudgeTier({
           </div>
         ))}
       </div>
+    </PanelTier>
+  );
+}
+
+/** The host's way out of a question nobody is going to answer — "Далі", quietly, under
+ *  whatever else is happening. */
+function GiveUpTier({ onGiveUp }: { onGiveUp: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <PanelTier>
+      <Button variant="ghost" size="sm" block onClick={onGiveUp}>
+        {t('board.next')}
+      </Button>
     </PanelTier>
   );
 }
@@ -85,21 +108,30 @@ export function GameFlowTier({
     );
   }
 
-  if (open.kind === 'forAll' && open.allAnswer) {
+  if (open.allAnswer) {
     return (
-      <ForAllJudgeTier
+      <EveryoneJudgeTier
         seats={room.seats}
         pending={open.allAnswer.pending}
+        stakes={open.kind === 'stakeAll' ? open.stakeAll?.stakes : undefined}
         onJudgeSeat={onJudgeSeat}
       />
     );
   }
 
+  const answerer = open.race?.winnerSeat ?? null;
+  // A hand-over, a price, an auction or everyone's stakes: the table itself is acting on
+  // the main stage, so there is nothing to arm or judge here — only giving up stays
+  // reachable, for somebody who never answers.
+  const tableIsActing =
+    (!racesForAnAnswerer(open.kind) && answerer === null) || open.secretPrice?.chosen === null;
+  if (tableIsActing) return <GiveUpTier onGiveUp={onGiveUp} />;
+
   // An `options` question judges itself the instant the seat holding the floor taps one
   // (`select_answer`) — nothing for the host to accept or reject by hand here, just a
   // "give up" left reachable underneath, the same escape hatch every other stage keeps.
-  if (open.options && open.race?.winnerSeat != null) {
-    const name = room.seats.find((seat) => seat.seat === open.race?.winnerSeat)?.name ?? '';
+  if (open.options && answerer !== null) {
+    const name = room.seats.find((seat) => seat.seat === answerer)?.name ?? '';
     return (
       <PanelTier>
         <span className="sv-label text-fg-muted">{t('board.options.picking', { name })}</span>
@@ -110,23 +142,20 @@ export function GameFlowTier({
     );
   }
 
-  if (open.race?.winnerSeat != null) {
-    const price =
+  if (answerer !== null) {
+    const boardPrice =
       room.game?.rounds[room.game.roundIndex]?.themes[open.themeIndex]?.questions[
         open.questionIndex
       ]?.price ?? 0;
-    // noRisk never costs anything, whatever the room's own penalty rule says
-    // (docs/12-question-engine.md) — the button says so up front rather than surprising
-    // whoever presses reject.
-    const costsNothing = !room.rules.penalty || open.kind === 'noRisk';
+    const { right, wrong } = verdictAmounts(open, boardPrice, room.rules.penalty);
     return (
       <PanelTier>
         <div className="flex gap-2">
           <Button variant="accept" size="lg" block onClick={() => onJudge(true)}>
-            {t('board.judge.accept', { value: `+${price}` })}
+            {t('board.judge.accept', { value: `+${right}` })}
           </Button>
           <Button variant="reject" size="lg" block onClick={() => onJudge(false)}>
-            {t('board.judge.reject', { value: costsNothing ? '0' : `−${price}` })}
+            {t('board.judge.reject', { value: wrong === 0 ? '0' : `−${wrong}` })}
           </Button>
         </div>
         <Button variant="ghost" size="sm" block onClick={onGiveUp}>
@@ -137,10 +166,6 @@ export function GameFlowTier({
   }
 
   if (!open.race) {
-    // A secret question is answered by choosing a seat on the main stage itself
-    // (SecretHandoff), the same "touching the board, not a button in this panel"
-    // principle picking a cell already follows — nothing to arm here.
-    if (open.kind === 'secret') return null;
     return (
       <PanelTier>
         <Button variant="primary" size="xl" block iconEnd="arrow-right" onClick={onArmBuzzers}>
@@ -151,11 +176,5 @@ export function GameFlowTier({
   }
 
   // Armed, waiting for a buzz: nothing to judge yet, but the host can still stop waiting.
-  return (
-    <PanelTier>
-      <Button variant="ghost" size="sm" block onClick={onGiveUp}>
-        {t('board.next')}
-      </Button>
-    </PanelTier>
-  );
+  return <GiveUpTier onGiveUp={onGiveUp} />;
 }

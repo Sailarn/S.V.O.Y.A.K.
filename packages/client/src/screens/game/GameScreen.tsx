@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/core/Badge';
 import { Icon } from '@/components/core/Icon';
 import { IconButton } from '@/components/core/IconButton';
+import { VolumeControl } from '@/components/core/VolumeControl';
 import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
+import { usePreloadRound } from '@/lib/preloadRound';
 import { useIndexable } from '@/lib/useIndexable';
 import { useLayout } from '@/lib/useLayout';
 import { useTimerRing } from '@/lib/useTimerRing';
@@ -15,6 +17,7 @@ import { PlayersStrip } from '@/screens/game/PlayersStrip';
 import { RolePanel } from '@/screens/game/RolePanel';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
 import { useRoom } from '@/state/room';
+import { useRoomVolume } from '@/state/sound';
 
 /** Under this many seconds left, the stage's own border ring turns the same red the
  *  buzzer's penalty state uses — the same "running out" cue everywhere it appears. */
@@ -47,6 +50,8 @@ export function GameScreen({
   const judgeSeat = useRoom((state) => state.judgeSeat);
   const continueGame = useRoom((state) => state.continueGame);
   const giveUp = useRoom((state) => state.giveUp);
+  const setLiveRules = useRoom((state) => state.setLiveRules);
+  const volume = useRoomVolume();
   // The panel and the chat are optional, not hidden: collapsed, each leaves its own
   // labelled way back in the same place. Open on a desk, out of the way on a phone.
   const [panelOpen, setPanelOpen] = useState(true);
@@ -71,6 +76,7 @@ export function GameScreen({
   // card, so the question content sitting alongside it is never touched by it.
   const { deadline: timerDeadline, totalMs: timerTotalMs } = activeTimer(open, room.rules);
   const timerRef = useRef<HTMLDivElement>(null);
+  usePreloadRound(room.game ? room.packId : null, room.game?.roundIndex ?? null);
   useTimerRing(timerRef, timerDeadline, timerTotalMs, URGENT_SECONDS * 1000);
 
   useEffect(() => {
@@ -90,6 +96,7 @@ export function GameScreen({
           {stateLabel}
         </Badge>
         <BarSpacer />
+        <VolumeControl level={volume.level} onChange={volume.setLevel} />
         <ScreenTools />
         <IconButton
           icon="log-out"
@@ -159,6 +166,7 @@ export function GameScreen({
                   onJudgeSeat: judgeSeat,
                   onContinue: continueGame,
                   onGiveUp: giveUp,
+                  onWatchersOnlySound: (on) => setLiveRules({ watchersOnlySound: on }),
                 }}
               >
                 <ChatPanel

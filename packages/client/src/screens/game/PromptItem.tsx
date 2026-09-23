@@ -3,8 +3,10 @@ import { type SyntheticEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/core/Icon';
 import { cn } from '@/lib/cn';
+import { useMediaVolume } from '@/lib/useMediaVolume';
 import { mediaUrl, packEntryOf } from '@/net/packs';
 import { Lightbox } from '@/screens/inspector/Lightbox';
+import { useRoomVolume } from '@/state/sound';
 
 const VIDEO_CLASS = 'max-h-full max-w-full rounded-md';
 
@@ -57,6 +59,9 @@ export function PromptItem({
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
   const [zoomed, setZoomed] = useState(false);
+  // Every clip on this device plays at its own room volume (D-57) — silent when the room
+  // keeps sound on watchers' screens only, until whoever holds it turns it back on.
+  const mediaRef = useMediaVolume(useRoomVolume().level);
   const entry = packEntryOf(item);
   const url = entry ? mediaUrl(packId, entry) : item.value;
   const onError = () => setFailed(true);
@@ -100,6 +105,7 @@ export function PromptItem({
       return (
         // biome-ignore lint/a11y/useMediaCaption: see above.
         <audio
+          ref={mediaRef}
           controls
           autoPlay
           src={url}
@@ -112,6 +118,7 @@ export function PromptItem({
       return (
         // biome-ignore lint/a11y/useMediaCaption: see above.
         <video
+          ref={mediaRef}
           controls
           autoPlay
           src={url}

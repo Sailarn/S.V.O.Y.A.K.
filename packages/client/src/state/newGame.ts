@@ -8,6 +8,7 @@ export const DEFAULT_RULES: GameRules = {
   falseStart: true,
   penalty: true,
   automatic: false,
+  watchersOnlySound: false,
 };
 
 export const PLAYER_LIMITS = { min: 2, max: 10, default: 4 } as const;

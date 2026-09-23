@@ -45,7 +45,9 @@
     "volumeOn": "sound",
     "volumeMuted": "muted",
     "soundOff": "Sound is off",
-    "soundLevel": "Sound · {{level}}%"
+    "soundLevel": "Sound · {{level}}%",
+    "volumeLevel": "Sound · {{level}}%",
+    "volumeOff": "Sound off"
   },
   "newGame": {
     "title": "New game",
@@ -103,7 +105,9 @@
     "warnFailed": "Could not download: {{url}} — {{reason}}",
     "fetchedCount": "Pulled into the pack from the internet: {{count}}",
     "knownFile": "The server already has this pack — uploaded as “{{name}}”.",
-    "knownQuestions": "The same questions as “{{name}}”, in a different file."
+    "knownQuestions": "The same questions as “{{name}}”, in a different file.",
+    "watchersOnlySound": "Sound only on watchers' screens",
+    "watchersOnlySoundHint": "for a game around a TV: host and players start muted until they turn their own sound on; can be changed during the game"
   },
   "inspector": {
     "title": "Pack",
@@ -211,7 +215,10 @@
     "secret": {
       "title": "Cat in the bag",
       "handsOver": "{{name}} hands this question to someone else",
-      "choose": "Choose who answers"
+      "choose": "Choose who answers",
+      "priceTitle": "What is it worth?",
+      "priceChoosing": "{{name}} chooses the price",
+      "playFor": "Play for {{amount}}"
     },
     "stake": {
       "title": "Auction",
@@ -230,6 +237,16 @@
     "options": {
       "picking": "{{name}} is choosing an answer",
       "magnify": "View image full-size"
+    },
+    "stakeAll": {
+      "title": "All in",
+      "staking": "Everyone stakes part of their score — the question shows once everyone has staked",
+      "yourStake": "Your stake",
+      "place": "Stake {{amount}}",
+      "allIn": "All in ({{amount}})",
+      "staked": "{{name}} — staked",
+      "thinking": "{{name}} — thinking",
+      "stakeOf": "stake {{amount}}"
     }
   },
   "end": {

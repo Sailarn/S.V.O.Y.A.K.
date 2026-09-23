@@ -50,5 +50,6 @@ describe('racesForAnAnswerer', () => {
     expect(racesForAnAnswerer('secret')).toBe(false);
     expect(racesForAnAnswerer('stake')).toBe(false);
     expect(racesForAnAnswerer('forAll')).toBe(false);
+    expect(racesForAnAnswerer('stakeAll')).toBe(false);
   });
 });

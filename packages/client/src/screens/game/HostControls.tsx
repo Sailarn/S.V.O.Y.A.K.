@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { IconButton } from '@/components/core/IconButton';
+import { Switch } from '@/components/forms/Switch';
 import { useCopy } from '@/lib/useCopy';
 import { roomRoute } from '@/routes';
 import { GameFlowTier } from '@/screens/game/GameFlowTier';
@@ -18,6 +19,8 @@ export interface HostActions {
   onJudgeSeat: (seat: number, correct: boolean) => void;
   onContinue: () => void;
   onGiveUp: () => void;
+  /** Switches sound between every device and watchers' screens only (D-57). */
+  onWatchersOnlySound: (on: boolean) => void;
 }
 
 function StartTier({
@@ -104,6 +107,11 @@ export function HostControls({
           )}
         </div>
         {confirming ? <span className="text-sm text-red-300">{t('lobby.removeSure')}</span> : null}
+        <Switch
+          checked={room.rules.watchersOnlySound}
+          label={t('newGame.watchersOnlySound')}
+          onChange={actions.onWatchersOnlySound}
+        />
       </PanelTier>
     </>
   );

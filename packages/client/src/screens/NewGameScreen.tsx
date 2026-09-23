@@ -135,6 +135,13 @@ export function NewGameScreen({ onClose }: { onClose: () => void }) {
           onChange={(checked) => state.setRule('automatic', checked)}
         />
       </FormRow>
+      <FormRow label={t('newGame.watchersOnlySound')} hint={t('newGame.watchersOnlySoundHint')}>
+        <Switch
+          checked={state.rules.watchersOnlySound}
+          label={state.rules.watchersOnlySound ? t('newGame.on') : t('newGame.off')}
+          onChange={(checked) => state.setRule('watchersOnlySound', checked)}
+        />
+      </FormRow>
       <p className="text-sm text-fg-muted">{t('newGame.moreRulesLater')}</p>
     </div>
   );

@@ -1,4 +1,4 @@
-import type { JoinRefusedReason, Role, RoomView } from '@svoyak/protocol';
+import type { JoinRefusedReason, LiveRules, Role, RoomView } from '@svoyak/protocol';
 import { create } from 'zustand';
 import { connection } from '@/net/connection';
 import { useAccount } from '@/state/account';
@@ -43,6 +43,13 @@ interface RoomState {
   /** The picker, or the host acting for them, hands a `secret` question to another seat —
    *  the same "only sent when it could work" gate as `pick`. */
   chooseAnswerer: (seat: number) => void;
+  /** Whoever a `secret` question was handed to, or the host acting for them, names its
+   *  price from the range the pack allows (D-58). */
+  choosePrice: (amount: number) => void;
+  /** A player's own private stake for a `stakeAll` question — never on anyone's behalf. */
+  setStake: (amount: number) => void;
+  /** The host changes a rule that may change mid-game (D-57). */
+  setLiveRules: (rules: Partial<LiveRules>) => void;
   /** Whoever a `stake` auction's turn belongs to, or the host acting for them, bids. */
   placeBid: (amount: number) => void;
   /** Whoever a `stake` auction's turn belongs to, or the host acting for them, drops out. */
@@ -153,6 +160,22 @@ export const useRoom = create<RoomState>((set, get) => ({
     const { role, seat, room } = get();
     const isPicker = seat !== null && seat === room?.game?.pickerSeat;
     if (role === 'host' || isPicker) connection.send({ t: 'choose_answerer', seat: seatToChoose });
+  },
+
+  choosePrice: (amount) => {
+    const { role, seat, room } = get();
+    const isAnswerer = seat !== null && seat === room?.game?.open?.race?.winnerSeat;
+    if (role === 'host' || isAnswerer) connection.send({ t: 'choose_price', amount });
+  },
+
+  setStake: (amount) => {
+    const { role, seat, room } = get();
+    const isPending = seat !== null && room?.game?.open?.stakeAll?.pending.includes(seat) === true;
+    if (role === 'player' && isPending) connection.send({ t: 'set_stake', amount });
+  },
+
+  setLiveRules: (rules) => {
+    if (get().role === 'host') connection.send({ t: 'set_live_rules', rules });
   },
 
   placeBid: (amount) => {

@@ -1,12 +1,12 @@
 import type { OpenQuestion } from '@svoyak/protocol';
 import type { BuzzState } from '@/screens/game/BuzzButton';
 
-/** Kinds where a buzzer race decides who gets the floor — `secret`, `stake` and `forAll`
- *  all reach it some other way (a hand-over, an auction, or simply everyone at once), so
- *  nobody there ever had a race to lose and no seat but a `secret`/`stake` winner sees a
- *  buzzer of its own at all. */
+/** Kinds where a buzzer race decides who gets the floor — `secret`, `stake`, `forAll` and
+ *  `stakeAll` all reach it some other way (a hand-over, an auction, or simply everyone at
+ *  once), so nobody there ever had a race to lose and no seat but a `secret`/`stake` winner
+ *  sees a buzzer of its own at all. */
 export function racesForAnAnswerer(kind: OpenQuestion['kind']): boolean {
-  return kind !== 'secret' && kind !== 'stake' && kind !== 'forAll';
+  return kind !== 'secret' && kind !== 'stake' && kind !== 'forAll' && kind !== 'stakeAll';
 }
 
 /** What a seated player's own buzzer shows, from the pieces the server already sends. A

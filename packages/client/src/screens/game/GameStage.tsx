@@ -1,15 +1,20 @@
 import type { RoomView } from '@svoyak/protocol';
+import { answererPrice } from '@/screens/game/answererPrice';
 import { BoardStage } from '@/screens/game/BoardStage';
 import { EndScreen } from '@/screens/game/EndScreen';
 import { LobbyStage } from '@/screens/game/LobbyStage';
 import { QuestionStage } from '@/screens/game/QuestionStage';
 import { SecretHandoff } from '@/screens/game/SecretHandoff';
+import { SecretPricePick } from '@/screens/game/SecretPricePick';
+import { StakeAllStaking } from '@/screens/game/StakeAllStaking';
 import { StakeAuction } from '@/screens/game/StakeAuction';
 import { useRoom } from '@/state/room';
 
 /** What fills the table: the lobby before the start, the board between questions, the
- *  question itself (or the hand-over or auction that leads into it) while one is open, and
- *  the final standings once the game is over. */
+ *  question itself (or the hand-over, price, auction or stakes that lead into it) while one
+ *  is open, and the final standings once the game is over. Whatever leads into a question
+ *  gives way to the question the moment it is decided, so a question the host gave up on
+ *  shows its answer rather than the step it was stopped at. */
 export function GameStage({ room }: { room: RoomView }) {
   const role = useRoom((state) => state.role);
   const mySeat = useRoom((state) => state.seat);
@@ -17,42 +22,95 @@ export function GameStage({ room }: { room: RoomView }) {
   const buzz = useRoom((state) => state.buzz);
   const selectAnswer = useRoom((state) => state.selectAnswer);
   const chooseAnswerer = useRoom((state) => state.chooseAnswerer);
+  const choosePrice = useRoom((state) => state.choosePrice);
   const placeBid = useRoom((state) => state.placeBid);
   const passBid = useRoom((state) => state.passBid);
+  const setStake = useRoom((state) => state.setStake);
 
   const isHost = role === 'host';
-  const ready = room.seats.filter((seat) => seat.ready).length;
+  const { game } = room;
+
+  if (room.phase === 'ended') {
+    return <EndScreen seats={room.seats} rounds={game?.rounds ?? []} role={role ?? 'watcher'} />;
+  }
+
+  if (!game) {
+    return (
+      <LobbyStage
+        roomId={room.roomId}
+        pin={room.pin}
+        ready={room.seats.filter((seat) => seat.ready).length}
+        players={room.seatCount}
+        host={room.host}
+        watchers={room.watchers}
+      />
+    );
+  }
+
+  const isPicker = mySeat !== null && mySeat === game.pickerSeat;
   // The board and the open question are one box, swapping in place: the cell picked names
   // its own theme and price, which the board already knows and never repeats to the client.
-  const open = room.game?.open;
-  const openTheme = open
-    ? room.game?.rounds[room.game.roundIndex]?.themes[open.themeIndex]
-    : undefined;
+  const open = game.open;
+  const openTheme = open ? game.rounds[game.roundIndex]?.themes[open.themeIndex] : undefined;
   const openQuestion = open ? openTheme?.questions[open.questionIndex] : undefined;
+  if (!open || !openTheme || !openQuestion) {
+    return <BoardStage game={game} mayPick={isHost || isPicker} onPick={pick} />;
+  }
 
-  return room.phase === 'ended' ? (
-    <EndScreen seats={room.seats} rounds={room.game?.rounds ?? []} role={role ?? 'watcher'} />
-  ) : room.game && open?.kind === 'secret' && open.race === null ? (
-    <SecretHandoff
-      pickerSeat={room.game.pickerSeat}
-      seats={room.seats}
-      canChoose={isHost || (mySeat !== null && mySeat === room.game.pickerSeat)}
-      onChoose={chooseAnswerer}
-    />
-  ) : room.game && open?.kind === 'stake' && open.stake && open.race === null ? (
-    <StakeAuction
-      seats={room.seats}
-      stake={open.stake}
-      mySeat={mySeat}
-      isHost={isHost}
-      onBid={placeBid}
-      onPass={passBid}
-    />
-  ) : room.game && open && openTheme && openQuestion ? (
+  const undecided = open.reveal === null;
+  const answerer = open.race?.winnerSeat ?? null;
+
+  if (undecided && open.kind === 'secret' && open.race === null) {
+    return (
+      <SecretHandoff
+        pickerSeat={game.pickerSeat}
+        seats={room.seats}
+        canChoose={isHost || isPicker}
+        onChoose={chooseAnswerer}
+      />
+    );
+  }
+
+  if (undecided && open.secretPrice?.chosen === null && answerer !== null) {
+    return (
+      <SecretPricePick
+        price={open.secretPrice}
+        answererName={room.seats.find((seat) => seat.seat === answerer)?.name ?? ''}
+        canChoose={isHost || mySeat === answerer}
+        onChoose={choosePrice}
+      />
+    );
+  }
+
+  if (undecided && open.stake && open.race === null) {
+    return (
+      <StakeAuction
+        seats={room.seats}
+        stake={open.stake}
+        mySeat={mySeat}
+        isHost={isHost}
+        onBid={placeBid}
+        onPass={passBid}
+      />
+    );
+  }
+
+  if (undecided && open.stakeAll && open.stakeAll.pending.length > 0) {
+    return (
+      <StakeAllStaking
+        seats={room.seats}
+        stakeAll={open.stakeAll}
+        mySeat={mySeat}
+        onStake={setStake}
+      />
+    );
+  }
+
+  return (
     <QuestionStage
       packId={room.packId}
       category={openTheme.name}
-      value={openQuestion.price}
+      value={answererPrice(open, openQuestion.price)}
       kind={open.kind}
       prompt={open.prompt}
       options={open.options}
@@ -65,21 +123,6 @@ export function GameStage({ room }: { room: RoomView }) {
       mySeat={mySeat}
       onBuzz={buzz}
       onSelectAnswer={selectAnswer}
-    />
-  ) : room.game ? (
-    <BoardStage
-      game={room.game}
-      mayPick={isHost || (mySeat !== null && mySeat === room.game.pickerSeat)}
-      onPick={pick}
-    />
-  ) : (
-    <LobbyStage
-      roomId={room.roomId}
-      pin={room.pin}
-      ready={ready}
-      players={room.seatCount}
-      host={room.host}
-      watchers={room.watchers}
     />
   );
 }
