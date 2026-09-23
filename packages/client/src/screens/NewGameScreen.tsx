@@ -10,11 +10,13 @@ import { Switch } from '@/components/forms/Switch';
 import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
 import { useIndexable } from '@/lib/useIndexable';
 import { useLayout } from '@/lib/useLayout';
+import { createRoom } from '@/net/rooms';
 import { roomRoute } from '@/routes';
 import { PackPanel } from '@/screens/parts/PackPanel';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
 import { isReadyToCreate, PLAYER_LIMITS, useNewGame } from '@/state/newGame';
-import { createRoom, rememberCreatedRoom, useRoom } from '@/state/room';
+import { useRoom } from '@/state/room';
+import { rememberCreatedRoom } from '@/state/roomMemory';
 
 const THINK_SECONDS = { min: 5, max: 60, step: 5 } as const;
 const ANSWER_SECONDS = { min: 5, max: 60, step: 5 } as const;

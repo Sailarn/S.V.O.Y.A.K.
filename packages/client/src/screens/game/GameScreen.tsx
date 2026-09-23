@@ -1,4 +1,4 @@
-import type { GameRules, OpenQuestion, RoomView } from '@svoyak/protocol';
+import type { RoomView } from '@svoyak/protocol';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/core/Badge';
@@ -8,45 +8,17 @@ import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
 import { useIndexable } from '@/lib/useIndexable';
 import { useLayout } from '@/lib/useLayout';
 import { useTimerRing } from '@/lib/useTimerRing';
-import { BoardStage } from '@/screens/game/BoardStage';
+import { activeTimer } from '@/screens/game/activeTimer';
 import { ChatPanel } from '@/screens/game/ChatPanel';
-import { EndScreen } from '@/screens/game/EndScreen';
-import { LobbyStage } from '@/screens/game/LobbyStage';
+import { GameStage } from '@/screens/game/GameStage';
 import { PlayersStrip } from '@/screens/game/PlayersStrip';
-import { QuestionStage } from '@/screens/game/QuestionStage';
 import { RolePanel } from '@/screens/game/RolePanel';
-import { SecretHandoff } from '@/screens/game/SecretHandoff';
-import { StakeAuction } from '@/screens/game/StakeAuction';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
 import { useRoom } from '@/state/room';
 
 /** Under this many seconds left, the stage's own border ring turns the same red the
  *  buzzer's penalty state uses — the same "running out" cue everywhere it appears. */
 const URGENT_SECONDS = 5;
-
-/** Which of the table's two clocks (D-54) the stage's own ring should show right now, and
- *  that clock's own full window. Whoever currently holds the floor has their own personal
- *  `answerDeadline` — a fresh `answerSeconds` every time, so its window is always that same
- *  fixed length. Nobody holding it yet means the table's shared `thinkDeadline` is the one
- *  running instead, its own window always the room's own fixed `thinkSeconds` — never the
- *  length of the current armed stretch, which a re-arm after a pause can have pushed
- *  shorter than the original window: dividing by the stretch's own length would treat every
- *  re-arm as a fresh 100%, sweeping the ring from full down to the real position instead of
- *  simply resuming there. Neither clock shows once the question is decided, or before it
- *  has ever been armed at all. */
-function activeTimer(
-  open: OpenQuestion | null | undefined,
-  rules: GameRules,
-): { deadline: number | null; totalMs: number } {
-  if (!open || open.reveal) return { deadline: null, totalMs: 0 };
-  if (open.race?.winnerSeat != null) {
-    return { deadline: open.answerDeadline, totalMs: rules.answerSeconds * 1000 };
-  }
-  if (open.race && open.thinkDeadline !== null) {
-    return { deadline: open.thinkDeadline, totalMs: rules.thinkSeconds * 1000 };
-  }
-  return { deadline: null, totalMs: 0 };
-}
 
 /** The whole game, from the moment you walk in. Waiting is not a separate screen: the
  *  frame — bar, stage, seats, panel — is already the game's, and only the stage changes
@@ -70,17 +42,11 @@ export function GameScreen({
   const kick = useRoom((state) => state.kick);
   const setReady = useRoom((state) => state.setReady);
   const say = useRoom((state) => state.say);
-  const pick = useRoom((state) => state.pick);
   const armBuzzers = useRoom((state) => state.armBuzzers);
-  const buzz = useRoom((state) => state.buzz);
   const judge = useRoom((state) => state.judge);
-  const selectAnswer = useRoom((state) => state.selectAnswer);
   const judgeSeat = useRoom((state) => state.judgeSeat);
   const continueGame = useRoom((state) => state.continueGame);
   const giveUp = useRoom((state) => state.giveUp);
-  const chooseAnswerer = useRoom((state) => state.chooseAnswerer);
-  const placeBid = useRoom((state) => state.placeBid);
-  const passBid = useRoom((state) => state.passBid);
   // The panel and the chat are optional, not hidden: collapsed, each leaves its own
   // labelled way back in the same place. Open on a desk, out of the way on a phone.
   const [panelOpen, setPanelOpen] = useState(true);
@@ -98,13 +64,7 @@ export function GameScreen({
         ? t('lobby.round', { current: room.game.roundIndex + 1, total: room.game.rounds.length })
         : t('lobby.waiting');
   const stateTone = room.phase === 'ended' ? 'accept' : room.game ? 'neutral' : 'warn';
-  // The board and the open question are one box, swapping in place: the cell picked names
-  // its own theme and price, which the board already knows and never repeats to the client.
   const open = room.game?.open;
-  const openTheme = open
-    ? room.game?.rounds[room.game.roundIndex]?.themes[open.themeIndex]
-    : undefined;
-  const openQuestion = open ? openTheme?.questions[open.questionIndex] : undefined;
   // The stage's own border doubles as the answer clock — a conic-gradient ring drawn
   // around the card everything else (question, handoff, auction) sits inside, rather than
   // a number ticking down inside it. Its own small overlay element (D-56), not the whole
@@ -153,62 +113,7 @@ export function GameScreen({
                 className="sv-timer-ring pointer-events-none absolute inset-0 rounded-md"
               />
             ) : null}
-            {room.phase === 'ended' ? (
-              <EndScreen
-                seats={room.seats}
-                rounds={room.game?.rounds ?? []}
-                role={role ?? 'watcher'}
-              />
-            ) : room.game && open?.kind === 'secret' && open.race === null ? (
-              <SecretHandoff
-                pickerSeat={room.game.pickerSeat}
-                seats={room.seats}
-                canChoose={isHost || (mySeat !== null && mySeat === room.game.pickerSeat)}
-                onChoose={chooseAnswerer}
-              />
-            ) : room.game && open?.kind === 'stake' && open.stake && open.race === null ? (
-              <StakeAuction
-                seats={room.seats}
-                stake={open.stake}
-                mySeat={mySeat}
-                isHost={isHost}
-                onBid={placeBid}
-                onPass={passBid}
-              />
-            ) : room.game && open && openTheme && openQuestion ? (
-              <QuestionStage
-                packId={room.packId}
-                category={openTheme.name}
-                value={openQuestion.price}
-                kind={open.kind}
-                prompt={open.prompt}
-                options={open.options}
-                shownAt={open.shownAt}
-                race={open.race}
-                lockedOut={open.lockedOut}
-                falseStarts={open.falseStarts}
-                wrongLabels={open.wrongLabels}
-                reveal={open.reveal}
-                mySeat={mySeat}
-                onBuzz={buzz}
-                onSelectAnswer={selectAnswer}
-              />
-            ) : room.game ? (
-              <BoardStage
-                game={room.game}
-                mayPick={isHost || (mySeat !== null && mySeat === room.game.pickerSeat)}
-                onPick={pick}
-              />
-            ) : (
-              <LobbyStage
-                roomId={room.roomId}
-                pin={room.pin}
-                ready={ready}
-                players={room.seatCount}
-                host={room.host}
-                watchers={room.watchers}
-              />
-            )}
+            <GameStage room={room} />
           </div>
 
           <PlayersStrip
@@ -244,15 +149,17 @@ export function GameScreen({
                 role={role ?? 'watcher'}
                 seat={mySeat}
                 ready={ready}
-                onStart={start}
-                onRemove={removeRoom}
-                onOpenPack={() => onOpenPack(room.packId)}
                 onReady={setReady}
-                onArmBuzzers={armBuzzers}
-                onJudge={judge}
-                onJudgeSeat={judgeSeat}
-                onContinue={continueGame}
-                onGiveUp={giveUp}
+                hostActions={{
+                  onStart: start,
+                  onRemove: removeRoom,
+                  onOpenPack: () => onOpenPack(room.packId),
+                  onArmBuzzers: armBuzzers,
+                  onJudge: judge,
+                  onJudgeSeat: judgeSeat,
+                  onContinue: continueGame,
+                  onGiveUp: giveUp,
+                }}
               >
                 <ChatPanel
                   feed={room.feed}

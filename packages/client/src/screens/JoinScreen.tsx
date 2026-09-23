@@ -9,8 +9,9 @@ import { IconButton } from '@/components/core/IconButton';
 import { Input } from '@/components/forms/Input';
 import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
 import { useIndexable } from '@/lib/useIndexable';
+import { fetchRoom, findRoomByPin } from '@/net/rooms';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
-import { fetchRoom, findRoomByPin, useRoom } from '@/state/room';
+import { useRoom } from '@/state/room';
 
 const ROLE_ICON = { host: 'users', player: 'keyboard', watcher: 'image' } as const;
 

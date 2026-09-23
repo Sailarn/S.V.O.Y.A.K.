@@ -1,7 +1,7 @@
 import type { RoomListing } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
 import { continueOffer } from '@/state/continue.ts';
-import type { RoomMemory } from '@/state/room.ts';
+import type { RoomMemory } from '@/state/roomMemory.ts';
 
 const memory: RoomMemory = {
   roomId: 'room-1',

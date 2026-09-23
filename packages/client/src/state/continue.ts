@@ -1,6 +1,7 @@
 import type { RoomListing } from '@svoyak/protocol';
 import { useEffect, useState } from 'react';
-import { fetchRoom, forgetLastGame, type RoomMemory, readLastGame } from '@/state/room';
+import { fetchRoom } from '@/net/rooms';
+import { forgetLastGame, type RoomMemory, readLastGame } from '@/state/roomMemory';
 
 /** One game, offered on the menu: the last one this browser was in, as the server sees it
  *  right now. */

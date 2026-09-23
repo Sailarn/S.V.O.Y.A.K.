@@ -11,7 +11,8 @@ import { ProfileScreen } from '@/screens/ProfileScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
 import { useAccount } from '@/state/account';
 import { useNavigation } from '@/state/navigation';
-import { roomToRejoin, useRoom } from '@/state/room';
+import { useRoom } from '@/state/room';
+import { roomToRejoin } from '@/state/roomMemory';
 
 function ProfileRoute({ mode }: { mode: 'first' | 'edit' }) {
   const navigate = useNavigate();

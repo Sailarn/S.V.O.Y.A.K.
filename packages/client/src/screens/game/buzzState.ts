@@ -1,0 +1,30 @@
+import type { OpenQuestion } from '@svoyak/protocol';
+import type { BuzzState } from '@/screens/game/BuzzButton';
+
+/** Kinds where a buzzer race decides who gets the floor — `secret`, `stake` and `forAll`
+ *  all reach it some other way (a hand-over, an auction, or simply everyone at once), so
+ *  nobody there ever had a race to lose and no seat but a `secret`/`stake` winner sees a
+ *  buzzer of its own at all. */
+export function racesForAnAnswerer(kind: OpenQuestion['kind']): boolean {
+  return kind !== 'secret' && kind !== 'stake' && kind !== 'forAll';
+}
+
+/** What a seated player's own buzzer shows, from the pieces the server already sends. A
+ *  false start (pressed before the buzzers opened) and a wrong answer (pressed, answered,
+ *  judged) both shut a seat out of the rest of this question, but they are not the same
+ *  thing to the seat itself, so they read differently. Winning the race and being judged
+ *  correct are not the same moment either — `thinking` covers the gap between them. A
+ *  question the host gave up on while the buzzers sat armed is decided, so nobody's buzzer
+ *  invites a press any more. */
+export function buzzStateFor(
+  question: Pick<OpenQuestion, 'race' | 'lockedOut' | 'falseStarts' | 'reveal'>,
+  seat: number,
+): BuzzState {
+  const { race, lockedOut, falseStarts, reveal } = question;
+  if (falseStarts.includes(seat)) return 'penalty';
+  if (lockedOut.includes(seat)) return 'wrong';
+  if (!race) return 'locked';
+  if (race.winnerSeat === null) return reveal ? 'locked' : 'armed';
+  if (race.winnerSeat !== seat) return 'lost';
+  return reveal ? 'won' : 'thinking';
+}
