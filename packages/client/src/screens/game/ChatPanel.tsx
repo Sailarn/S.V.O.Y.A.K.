@@ -5,6 +5,7 @@ import { Icon, type IconName } from '@/components/core/Icon';
 import { IconButton } from '@/components/core/IconButton';
 import { cn } from '@/lib/cn';
 import { feedLine } from '@/screens/game/feedLine';
+import { UnreadBadge } from '@/screens/game/UnreadBadge';
 import { VerdictInfo } from '@/screens/game/VerdictInfo';
 
 /** The room's own lines each carry their kind's glyph; anything about a person is a person. */
@@ -65,25 +66,23 @@ export function ChatPanel({
   open,
   onToggle,
   onSay,
+  unread,
+  fullScreen = false,
 }: {
   feed: FeedEntry[];
   open: boolean;
+  /** What people said that has not been read — kept by the game screen (`useChatUnread`),
+   *  so it outlives the chat being folded away. */
+  unread: number;
   onToggle: () => void;
   onSay: (text: string) => void;
+  /** On a phone the open chat takes the whole screen — the table is not where a player
+   *  reads and types — and closes back to its launcher. */
+  fullScreen?: boolean;
 }) {
   const { t } = useTranslation();
   const [text, setText] = useState('');
-  // Only people raise the badge. Somebody joining or their phone dropping is worth a line
-  // in the feed and nothing more — a number on the launcher means somebody spoke.
-  const said = feed.filter((entry) => entry.kind === 'chat').length;
-  const [seen, setSeen] = useState(said);
   const bottom = useRef<HTMLDivElement>(null);
-
-  const unread = open ? 0 : Math.max(0, said - seen);
-
-  useEffect(() => {
-    if (open) setSeen(said);
-  }, [open, said]);
 
   useEffect(() => {
     if (open) bottom.current?.scrollIntoView({ block: 'end' });
@@ -98,22 +97,18 @@ export function ChatPanel({
       >
         <Icon name="message-square" size={16} />
         {t('chat.title')}
-        {unread > 0 ? (
-          <span className="flex h-4.5 min-w-4.5 items-center justify-center rounded-xs bg-accent px-1.5 font-mono text-2xs font-bold text-ink-1000">
-            {unread}
-          </span>
-        ) : null}
+        <UnreadBadge count={unread} />
       </button>
     );
   }
 
-  return (
+  const chat = (
     <section className="flex min-h-30 flex-1 flex-col overflow-hidden rounded-md border border-line-subtle bg-surface-1">
       <header className="flex shrink-0 items-center gap-2 border-b border-line-subtle px-3 py-2 text-fg-secondary">
         <Icon name="message-square" size={14} />
         <span className="sv-label flex-1">{t('chat.title')}</span>
         <IconButton
-          icon="chevron-down"
+          icon={fullScreen ? 'x' : 'chevron-down'}
           label={t('chat.collapse')}
           variant="quiet"
           size="sm"
@@ -153,5 +148,17 @@ export function ChatPanel({
         <IconButton icon="send" label={t('chat.send')} variant="solid" size="sm" type="submit" />
       </form>
     </section>
+  );
+
+  return fullScreen ? (
+    <div
+      role="dialog"
+      aria-label={t('chat.title')}
+      className="fixed inset-0 z-40 flex flex-col bg-room p-2"
+    >
+      {chat}
+    </div>
+  ) : (
+    chat
   );
 }

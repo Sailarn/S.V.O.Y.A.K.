@@ -12,9 +12,11 @@ import { useTimerRing } from '@/lib/useTimerRing';
 import { activeTimer } from '@/screens/game/activeTimer';
 import { barState } from '@/screens/game/barState';
 import { ChatPanel } from '@/screens/game/ChatPanel';
+import { useChatUnread } from '@/screens/game/chatUnread';
 import { GameStage } from '@/screens/game/GameStage';
 import { RolePanel } from '@/screens/game/RolePanel';
 import { TableSeats } from '@/screens/game/TableSeats';
+import { UnreadBadge } from '@/screens/game/UnreadBadge';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
 import { useRoom } from '@/state/room';
 
@@ -54,8 +56,25 @@ export function GameScreen({
   const moveSeat = useRoom((state) => state.moveSeat);
   // The panel and the chat are optional, not hidden: collapsed, each leaves its own
   // labelled way back in the same place. Open on a desk, out of the way on a phone.
-  const [panelOpen, setPanelOpen] = useState(true);
-  const [chatOpen, setChatOpen] = useState(layout === 'd');
+  const phone = layout === 'p';
+  // On a phone the stage comes first: once the game is on, a player's or watcher's panel —
+  // seats, controls, chat — starts folded under it. The host's stays open: the judge pad
+  // and «Далі» live there. Before the start it is open for the ready button, and folds by
+  // itself when the game starts, unless its owner has already opened or closed it.
+  const started = room.game !== null;
+  const [panelOpen, setPanelOpen] = useState(() => !phone || role === 'host' || !started);
+  const panelTouched = useRef(false);
+  const togglePanel = (open: boolean) => {
+    panelTouched.current = true;
+    setPanelOpen(open);
+  };
+  useEffect(() => {
+    if (started && phone && role !== 'host' && !panelTouched.current) setPanelOpen(false);
+  }, [started, phone, role]);
+  const [chatOpen, setChatOpen] = useState(!phone);
+  // Kept here, not in the chat: it has to keep counting while the chat — or the whole
+  // panel — is folded, and show on whichever launcher is on screen.
+  const unread = useChatUnread(room.feed, panelOpen && chatOpen);
   useIndexable(false);
 
   const ready = room.seats.filter((seat) => seat.ready).length;
@@ -112,14 +131,14 @@ export function GameScreen({
             <GameStage room={room} />
           </div>
 
-          <TableSeats room={room} />
+          {phone ? null : <TableSeats room={room} />}
         </div>
 
         {/* Everyone gets the panel, watchers included: chat is not a privilege. */}
         <aside
           className={
             panelOpen
-              ? 'flex min-h-0 shrink-0 flex-col gap-2 desk:w-85 phone:max-h-[55%]'
+              ? 'flex min-h-0 shrink-0 flex-col gap-2 desk:w-85 phone:max-h-[60%] phone:overflow-y-auto'
               : 'flex shrink-0 gap-2'
           }
         >
@@ -127,13 +146,16 @@ export function GameScreen({
             <>
               <button
                 type="button"
-                onClick={() => setPanelOpen(false)}
+                onClick={() => togglePanel(false)}
                 className="sv-label flex min-h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-sm border border-line-subtle text-fg-muted hover:border-line-strong hover:bg-white/6 hover:text-fg phone:min-h-11"
               >
                 <Icon name={layout === 'd' ? 'chevron-right' : 'chevron-down'} size={14} />
                 {t('lobby.collapsePanel')}
               </button>
 
+              {/* On a phone the seats fold away with the panel: the stage is what a player
+                  needs in hand — the board, the media, the buzzer. */}
+              {phone ? <TableSeats room={room} /> : null}
               <RolePanel
                 room={room}
                 role={role ?? 'watcher'}
@@ -161,19 +183,22 @@ export function GameScreen({
                   open={chatOpen}
                   onToggle={() => setChatOpen((open) => !open)}
                   onSay={say}
+                  unread={unread}
+                  fullScreen={phone}
                 />
               </RolePanel>
             </>
           ) : (
             <button
               type="button"
-              onClick={() => setPanelOpen(true)}
+              onClick={() => togglePanel(true)}
               className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-line bg-surface-1 px-2 text-fg-secondary hover:border-line-strong hover:bg-surface-2 hover:text-fg desk:w-11 desk:flex-col"
             >
               <Icon name={layout === 'd' ? 'chevron-left' : 'chevron-up'} size={16} />
               <span className={layout === 'd' ? 'sv-label [writing-mode:vertical-rl]' : 'sv-label'}>
                 {t('lobby.panel')}
               </span>
+              <UnreadBadge count={unread} />
             </button>
           )}
         </aside>
