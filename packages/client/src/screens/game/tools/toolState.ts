@@ -35,7 +35,10 @@ export function toolState(id: ToolId, room: ToolRoom): ToolState {
   if (id === 'pause') state.switchedOn = paused;
   if (id === 'mediaSound') state.switchedOn = room.rules.watchersOnlySound;
 
-  const blocker = GAME_TOOLS.has(id) ? gameToolBlocker(id, room) : undefined;
+  // People can be put in their seats any time before the end, the lobby included.
+  const seatsBlocker =
+    id === 'seats' && room.phase === 'ended' ? 'tools.unavailable.ended' : undefined;
+  const blocker = GAME_TOOLS.has(id) ? gameToolBlocker(id, room) : seatsBlocker;
   if (blocker) state.unavailableKey = blocker;
   return state;
 }

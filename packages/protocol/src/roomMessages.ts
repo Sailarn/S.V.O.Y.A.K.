@@ -169,6 +169,20 @@ export const SetScore = z.object({
   score: z.number().int().min(-1_000_000_000).max(1_000_000_000),
 });
 
+/** The host moves whoever sits in seat `from` to seat `to`; whoever sat there, if
+ *  anybody, moves the other way. Seats keep their scores. Host only. */
+export const MoveSeat = z.object({
+  t: z.literal('move_seat'),
+  from: z.number().int(),
+  to: z.number().int(),
+});
+
+/** Sent to a person the host just moved: this is the seat they sit in now. */
+export const SeatChanged = z.object({
+  t: z.literal('seat'),
+  seat: z.number().int(),
+});
+
 /** The host sends somebody out of the room. Not a ban: they may come back. */
 export const KickSeat = z.object({
   t: z.literal('kick'),
@@ -208,6 +222,8 @@ export type PauseGame = z.infer<typeof PauseGame>;
 export type JumpToRound = z.infer<typeof JumpToRound>;
 export type SetCell = z.infer<typeof SetCell>;
 export type SetScore = z.infer<typeof SetScore>;
+export type MoveSeat = z.infer<typeof MoveSeat>;
+export type SeatChanged = z.infer<typeof SeatChanged>;
 export type PlaceBid = z.infer<typeof PlaceBid>;
 export type PassBid = z.infer<typeof PassBid>;
 export type SetStake = z.infer<typeof SetStake>;

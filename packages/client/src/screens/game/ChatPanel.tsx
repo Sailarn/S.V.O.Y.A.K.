@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '@/components/core/Icon';
 import { IconButton } from '@/components/core/IconButton';
 import { cn } from '@/lib/cn';
+import { feedLine } from '@/screens/game/feedLine';
 
 /** The room's own lines each carry their kind's glyph; anything about a person is a person. */
 const FEED_ICONS: Partial<Record<FeedEvent, IconName>> = {
@@ -11,6 +12,7 @@ const FEED_ICONS: Partial<Record<FeedEvent, IconName>> = {
   paused: 'pause',
   resumed: 'play',
   scoreChanged: 'coins',
+  seatsChanged: 'users',
 };
 
 function Line({ entry }: { entry: FeedEntry }) {
@@ -27,10 +29,11 @@ function Line({ entry }: { entry: FeedEntry }) {
 
   // The room's own lines are built here, from pieces: the same event reads in three
   // languages at the same table (D-37).
+  const line = feedLine(entry);
   return (
     <p className="flex items-center gap-1.5 text-xs/[1.35] text-fg-muted">
       <Icon name={FEED_ICONS[entry.event ?? 'joined'] ?? 'user'} size={12} />
-      {t(`feed.${entry.event ?? 'joined'}`, { who: entry.who, ...entry.detail })}
+      {t(line.key, line.params)}
     </p>
   );
 }

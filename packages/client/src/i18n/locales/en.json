@@ -193,7 +193,9 @@
     "started": "The game began",
     "paused": "{{who}} paused the game",
     "resumed": "{{who}} resumed the game",
-    "scoreChanged": "{{who}}: {{subject}} {{from}} → {{to}}"
+    "scoreChanged": "{{who}}: {{subject}} {{from}} → {{to}}",
+    "seatsSwapped": "{{who}}: {{subject}} ⇄ {{other}} (seats {{from}} and {{to}})",
+    "seatMoved": "{{who}}: {{subject}} → seat {{to}}"
   },
   "board": {
     "picks": "{{name}} is picking",
@@ -303,6 +305,10 @@
       "scores": {
         "title": "Change scores",
         "hint": "Edit the scores right in the players' seats"
+      },
+      "seats": {
+        "title": "Seats",
+        "hint": "Move a person or swap two — scores stay with their seats"
       }
     },
     "back": "Back",
@@ -327,6 +333,15 @@
     "scores": {
       "editing": "Scores: type the new number in a player's seat — Enter keeps it, Esc cancels",
       "field": "Score: {{name}}"
+    },
+    "seats": {
+      "pickPerson": "Who moves?",
+      "pickTarget": "Where does {{name}} go?",
+      "empty": "Empty seat",
+      "confirmSwap": "Swap {{name}} and {{other}}?",
+      "confirmMove": "Move {{name}} to seat {{seat}}?",
+      "confirm": "Scores and statistics stay with the seats — only people move.",
+      "go": "Move"
     }
   }
 }

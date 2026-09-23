@@ -16,6 +16,7 @@ import {
   Kicked,
   KickSeat,
   LeaveRoom,
+  MoveSeat,
   PassBid,
   PauseGame,
   PickQuestion,
@@ -23,6 +24,7 @@ import {
   RemoveRoom,
   RoomChanged,
   RoomRemoved,
+  SeatChanged,
   SelectAnswer,
   SendChat,
   SetCell,
@@ -85,6 +87,7 @@ export const ServerMessage = z.discriminatedUnion('t', [
   JoinRefused,
   RoomRemoved,
   Kicked,
+  SeatChanged,
 ]);
 export type ServerMessage = z.infer<typeof ServerMessage>;
 
@@ -117,6 +120,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
   JumpToRound,
   SetCell,
   SetScore,
+  MoveSeat,
 ]);
 export type ClientMessage = z.infer<typeof ClientMessage>;
 

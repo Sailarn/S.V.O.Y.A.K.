@@ -71,4 +71,11 @@ describe('toolState', () => {
       'tools.unavailable.ended',
     );
   });
+
+  it('moves people between seats from the lobby on, until the end', () => {
+    expect(toolState('seats', lobby).unavailableKey).toBeUndefined();
+    expect(toolState('seats', { ...board, phase: 'ended' }).unavailableKey).toBe(
+      'tools.unavailable.ended',
+    );
+  });
 });

@@ -16,13 +16,14 @@ import {
   type ToolView,
 } from '@/screens/game/tools/hostTools';
 import { RoundPicker } from '@/screens/game/tools/RoundPicker';
+import { SeatMover } from '@/screens/game/tools/SeatMover';
 import { ToolRow } from '@/screens/game/tools/ToolRow';
 import { toolState } from '@/screens/game/tools/toolState';
 import { useHostEditing } from '@/state/hostEditing';
 
 type SheetActions = Pick<
   HostActions,
-  'onRemove' | 'onOpenPack' | 'onWatchersOnlySound' | 'onPause' | 'onJumpToRound'
+  'onRemove' | 'onOpenPack' | 'onWatchersOnlySound' | 'onPause' | 'onJumpToRound' | 'onMoveSeat'
 >;
 
 type ToolActions = SheetActions & {
@@ -103,6 +104,21 @@ export function HostToolsSheet({
   const [view, setView] = useState<ToolView | null>(null);
   const [confirming, setConfirming] = useState<ToolId | null>(null);
   const open = (id: ToolId) => (opensView(id) ? setView(id) : setConfirming(id));
+
+  if (view === 'seats') {
+    return (
+      <Sheet title={t('tools.items.seats.title')} onClose={onClose} onBack={() => setView(null)}>
+        <SeatMover
+          seats={room.seats}
+          seatCount={room.seatCount}
+          onMove={(from, to) => {
+            actions.onMoveSeat(from, to);
+            onClose();
+          }}
+        />
+      </Sheet>
+    );
+  }
 
   if (view === 'round' && room.game) {
     return (

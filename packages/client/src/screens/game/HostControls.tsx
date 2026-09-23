@@ -22,6 +22,8 @@ export interface HostActions {
   onPause: (paused: boolean) => void;
   /** Moves the board to another round, back or forth. */
   onJumpToRound: (roundIndex: number) => void;
+  /** Moves whoever sits in one seat to another; whoever sat there moves back. */
+  onMoveSeat: (from: number, to: number) => void;
 }
 
 function StartTier({

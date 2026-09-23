@@ -102,10 +102,15 @@ export type FeedEvent =
   | 'started'
   | 'paused'
   | 'resumed'
-  | 'scoreChanged';
+  | 'scoreChanged'
+  | 'seatsChanged';
 
 /** What an event carries beyond who did it — names and numbers, never a sentence (D-37). */
-export type FeedDetail = { kind: 'score'; subject: string; from: number; to: number };
+export type FeedDetail =
+  | { kind: 'score'; subject: string; from: number; to: number }
+  /** `subject` moved from seat `from` to seat `to`; `other`, when somebody sat there,
+   *  went the other way. */
+  | { kind: 'seats'; subject: string; other: string | null; from: number; to: number };
 
 export interface FeedEntry {
   id: string;

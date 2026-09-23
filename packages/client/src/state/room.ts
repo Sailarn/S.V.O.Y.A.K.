@@ -58,6 +58,8 @@ interface RoomState {
   setCell: (themeIndex: number, questionIndex: number, played: boolean) => void;
   /** The host types a seat's score over. */
   setScore: (seat: number, score: number) => void;
+  /** The host moves whoever sits in one seat to another; whoever sat there moves back. */
+  moveSeat: (from: number, to: number) => void;
   /** Whoever a `stake` auction's turn belongs to, or the host acting for them, bids. */
   placeBid: (amount: number) => void;
   /** Whoever a `stake` auction's turn belongs to, or the host acting for them, drops out. */
@@ -194,6 +196,10 @@ export const useRoom = create<RoomState>((set, get) => ({
     if (get().role === 'host') connection.send({ t: 'jump_to_round', roundIndex });
   },
 
+  moveSeat: (from, to) => {
+    if (get().role === 'host') connection.send({ t: 'move_seat', from, to });
+  },
+
   setScore: (seat, score) => {
     if (get().role === 'host') connection.send({ t: 'set_score', seat, score });
   },
@@ -301,6 +307,11 @@ connection.onMessage((message) => {
       seat: null,
       kickedFromRoomId: message.roomId,
     });
+  }
+
+  if (message.t === 'seat') {
+    // The host moved this person: from now on they play from this seat.
+    useRoom.setState({ seat: message.seat });
   }
 
   if (message.t === 'join_refused') {
