@@ -5,9 +5,10 @@ import { Button } from '@/components/core/Button';
 import { IconButton } from '@/components/core/IconButton';
 import { Input } from '@/components/forms/Input';
 import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
-import { pictureFromFile } from '@/lib/picture';
+import { type Area, pictureFromArea } from '@/lib/picture';
 import { useIndexable } from '@/lib/useIndexable';
 import { ConnectionBadge } from '@/screens/parts/ConnectionBadge';
+import { PhotoCropper } from '@/screens/parts/PhotoCropper';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
 import { NAME_MAX_LENGTH, useAccount } from '@/state/account';
 
@@ -22,6 +23,8 @@ export function ProfileScreen({ mode, onDone }: { mode: 'first' | 'edit'; onDone
   const [name, setName] = useState(account?.name ?? '');
   const [pic, setPic] = useState<string | null>(account?.pic ?? null);
   const [pictureError, setPictureError] = useState(false);
+  // The photo just picked, while its owner chooses which part of it to keep.
+  const [cropping, setCropping] = useState<File | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   useIndexable(false);
@@ -29,10 +32,10 @@ export function ProfileScreen({ mode, onDone }: { mode: 'first' | 'edit'; onDone
   const first = mode === 'first';
   const ready = name.trim() !== '';
 
-  async function pickPicture(file: File | undefined) {
-    if (!file) return;
+  async function keepPhoto(photo: Blob, area: Area) {
+    setCropping(null);
     try {
-      setPic(await pictureFromFile(file));
+      setPic(await pictureFromArea(photo, area));
       setPictureError(false);
     } catch {
       setPictureError(true);
@@ -111,10 +114,17 @@ export function ProfileScreen({ mode, onDone }: { mode: 'first' | 'edit'; onDone
             accept="image/*"
             hidden
             onChange={(event) => {
-              void pickPicture(event.target.files?.[0]);
+              setCropping(event.target.files?.[0] ?? null);
               event.target.value = '';
             }}
           />
+          {cropping ? (
+            <PhotoCropper
+              photo={cropping}
+              onUse={(area) => void keepPhoto(cropping, area)}
+              onCancel={() => setCropping(null)}
+            />
+          ) : null}
         </div>
 
         <form

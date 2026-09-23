@@ -21,7 +21,13 @@
     "name": "Name",
     "namePlaceholder": "Alex",
     "next": "Next",
-    "save": "Save"
+    "save": "Save",
+    "crop": {
+      "title": "Frame your photo",
+      "use": "Use it",
+      "cancel": "Cancel",
+      "zoom": "Zoom"
+    }
   },
   "menu": {
     "newGame": "New game",
