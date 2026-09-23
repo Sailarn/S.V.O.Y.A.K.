@@ -158,7 +158,6 @@
     "watchers": "Watching: {{count}}",
     "start": "Start the game",
     "leave": "Leave the game",
-    "remove": "Remove the game",
     "removeSure": "Remove this game for everyone?",
     "removeYes": "Remove",
     "removeNo": "No",
@@ -173,7 +172,6 @@
     "isReady": "Ready",
     "imReady": "I'm ready",
     "notReady": "Not ready yet",
-    "roomTools": "room",
     "collapsePanel": "Collapse the panel",
     "panel": "Panel",
     "round": "Round {{current}} of {{total}}"
@@ -256,5 +254,35 @@
     "questionsPlayed": "{{count}} questions played",
     "hostNote": "Close the game from the room tools below, whenever you're ready.",
     "note": "The host ended the game. Thanks for playing!"
+  },
+  "tools": {
+    "open": "Host tools",
+    "title": "Tools",
+    "note": "For the host. Anything dangerous asks first.",
+    "sections": {
+      "game": "Game",
+      "settings": "Game settings",
+      "room": "Room",
+      "danger": "Danger zone"
+    },
+    "items": {
+      "mediaSound": {
+        "title": "Media sound on watchers only",
+        "hint": "Everyone else starts muted and turns it on themselves, on the player"
+      },
+      "invite": {
+        "title": "Invite",
+        "hint": "Copy the link to this game"
+      },
+      "pack": {
+        "title": "Look inside the pack",
+        "hint": "Questions and answers, for your eyes only"
+      },
+      "delete": {
+        "title": "Remove the game",
+        "hint": "For everyone, for good",
+        "confirm": "The game closes for every player and watcher. It cannot be brought back."
+      }
+    }
   }
 }

@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/core/IconButton';
+import { useEscapeKey } from '@/lib/useEscapeKey';
 
 /** A picture at the size it really is, over everything else. Escape, a click outside, or
  *  the corner button closes it. */
@@ -15,13 +15,7 @@ export function Lightbox({
 }) {
   const { t } = useTranslation();
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useEscapeKey(onClose);
 
   return (
     <div

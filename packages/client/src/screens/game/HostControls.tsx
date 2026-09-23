@@ -2,12 +2,9 @@ import type { RoomView } from '@svoyak/protocol';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
-import { IconButton } from '@/components/core/IconButton';
-import { Switch } from '@/components/forms/Switch';
-import { useCopy } from '@/lib/useCopy';
-import { roomRoute } from '@/routes';
 import { GameFlowTier } from '@/screens/game/GameFlowTier';
 import { PanelTier } from '@/screens/game/PanelTier';
+import { HostToolsSheet } from '@/screens/game/tools/HostToolsSheet';
 
 /** Everything the host's side panel can ask the room to do. */
 export interface HostActions {
@@ -47,7 +44,7 @@ function StartTier({
 }
 
 /** What the host can do: start the game (or, once it has, drive the open question forward),
- *  invite, look inside the pack, and close the game. */
+ *  and everything else from the tools menu. */
 export function HostControls({
   room,
   ready,
@@ -58,8 +55,7 @@ export function HostControls({
   actions: HostActions;
 }) {
   const { t } = useTranslation();
-  const { copied, copy } = useCopy();
-  const [confirming, setConfirming] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
 
   return (
     <>
@@ -70,49 +66,13 @@ export function HostControls({
       )}
 
       <PanelTier>
-        <span className="sv-label">{t('lobby.roomTools')}</span>
-        <div className="flex flex-wrap gap-1">
-          <IconButton
-            icon="eye"
-            label={t('inspector.open')}
-            reveal
-            hintSide="up"
-            onClick={actions.onOpenPack}
-          />
-          <IconButton
-            icon={copied === 'link' ? 'check' : 'user-plus'}
-            label={copied === 'link' ? t('lobby.copied') : t('lobby.invite')}
-            reveal
-            hintSide="up"
-            onClick={() => copy('link', `${window.location.origin}${roomRoute(room.roomId)}`)}
-          />
-          {confirming ? (
-            <>
-              <Button variant="danger" size="sm" icon="x" onClick={actions.onRemove}>
-                {t('lobby.removeYes')}
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => setConfirming(false)}>
-                {t('lobby.removeNo')}
-              </Button>
-            </>
-          ) : (
-            <IconButton
-              icon="x"
-              label={t('lobby.remove')}
-              variant="danger"
-              reveal
-              hintSide="up"
-              onClick={() => setConfirming(true)}
-            />
-          )}
-        </div>
-        {confirming ? <span className="text-sm text-red-300">{t('lobby.removeSure')}</span> : null}
-        <Switch
-          checked={room.rules.watchersOnlySound}
-          label={t('newGame.watchersOnlySound')}
-          onChange={actions.onWatchersOnlySound}
-        />
+        <Button variant="secondary" block icon="hammer" onClick={() => setToolsOpen(true)}>
+          {t('tools.open')}
+        </Button>
       </PanelTier>
+      {toolsOpen ? (
+        <HostToolsSheet room={room} actions={actions} onClose={() => setToolsOpen(false)} />
+      ) : null}
     </>
   );
 }
