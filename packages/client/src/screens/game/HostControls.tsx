@@ -20,6 +20,8 @@ export interface HostActions {
   onWatchersOnlySound: (on: boolean) => void;
   /** Pauses the game for the players, or lets it run again. */
   onPause: (paused: boolean) => void;
+  /** Moves the board to another round, back or forth. */
+  onJumpToRound: (roundIndex: number) => void;
 }
 
 function StartTier({

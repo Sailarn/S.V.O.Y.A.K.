@@ -10,12 +10,15 @@ export function Sheet({
   title,
   note,
   onClose,
+  onBack,
   children,
 }: {
   title: string;
   /** One line under the title, when the sheet needs to say what it is for. */
   note?: string;
   onClose: () => void;
+  /** A second-level view of the same sheet goes back to the first one with this. */
+  onBack?: () => void;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -31,6 +34,14 @@ export function Sheet({
       />
       <div className="absolute flex flex-col gap-3 border border-line-strong bg-surface-1 p-4 shadow-2 desk:top-0 desk:right-0 desk:bottom-0 desk:w-95 desk:rounded-l-lg desk:border-r-0 phone:inset-0">
         <div className="flex items-center gap-2">
+          {onBack ? (
+            <IconButton
+              icon="arrow-left"
+              label={t('tools.back')}
+              variant="quiet"
+              onClick={onBack}
+            />
+          ) : null}
           <span className="flex-1 font-bold font-display text-lg tracking-display">{title}</span>
           <IconButton icon="x" label={t('inspector.close')} variant="quiet" onClick={onClose} />
         </div>

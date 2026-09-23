@@ -10,71 +10,72 @@ import type { HostActions } from '@/screens/game/HostControls';
 import {
   CONFIRMED_TOOLS,
   HOST_TOOLS,
+  opensView,
   TOOL_ICONS,
   type ToolId,
+  type ToolView,
 } from '@/screens/game/tools/hostTools';
+import { RoundPicker } from '@/screens/game/tools/RoundPicker';
 import { ToolRow } from '@/screens/game/tools/ToolRow';
+import { toolState } from '@/screens/game/tools/toolState';
 
-type ToolActions = Pick<HostActions, 'onRemove' | 'onOpenPack' | 'onWatchersOnlySound' | 'onPause'>;
+type ToolActions = Pick<
+  HostActions,
+  'onRemove' | 'onOpenPack' | 'onWatchersOnlySound' | 'onPause' | 'onJumpToRound'
+>;
 
-/** One tool of the menu, drawn as its row: what pressing it does, and what the row says
- *  about the tool's current state. */
+/** One tool of the menu, drawn as its row. Tools that confirm first or open a view of
+ *  their own are handed back to the sheet (`onOpen`); the rest act at once. */
 function ToolEntry({
   id,
   room,
   actions,
-  onConfirm,
+  onOpen,
 }: {
   id: ToolId;
   room: RoomView;
   actions: ToolActions;
-  onConfirm: (id: ToolId) => void;
+  onOpen: (id: ToolId) => void;
 }) {
   const { t } = useTranslation();
   const { copied, failed, copy } = useCopy();
   const link = `${window.location.origin}${roomRoute(room.roomId)}`;
+  const state = toolState(id, room);
 
-  const paused = room.game?.pausedSince != null;
-  const run: Record<ToolId, () => void> = {
-    pause: () => actions.onPause(!paused),
-    mediaSound: () => actions.onWatchersOnlySound(!room.rules.watchersOnlySound),
+  const actNow: Partial<Record<ToolId, () => void>> = {
+    pause: () => actions.onPause(!state.switchedOn),
+    mediaSound: () => actions.onWatchersOnlySound(!state.switchedOn),
     invite: () => copy('link', link),
     pack: actions.onOpenPack,
-    delete: () => onConfirm('delete'),
   };
+  const handsBack = CONFIRMED_TOOLS.has(id) || opensView(id);
   // A plain-http address on the LAN is not allowed the clipboard, so the link itself is
   // shown for copying by hand.
-  const hint =
-    id === 'invite' && copied === 'link'
-      ? t('lobby.copied')
-      : id === 'invite' && failed === 'link'
-        ? link
-        : t(`tools.items.${id}.hint`);
-  const switchedOn = id === 'mediaSound' ? room.rules.watchersOnlySound : paused;
-  const trailing =
-    id === 'mediaSound' || id === 'pause' ? (
-      <Badge tone={switchedOn ? 'accept' : 'neutral'}>
-        {switchedOn ? t('newGame.on') : t('newGame.off')}
-      </Badge>
-    ) : undefined;
-  // The pause row says what pressing it does now: pause a running game, resume a paused one.
-  const title =
-    id === 'pause' && paused ? t('tools.items.pause.resume') : t(`tools.items.${id}.title`);
+  const copyHint = copied === 'link' ? t('lobby.copied') : failed === 'link' ? link : null;
+  const hint = (id === 'invite' ? copyHint : null) ?? t(state.unavailableKey ?? state.hintKey);
 
   return (
     <ToolRow
       icon={TOOL_ICONS[id]}
-      title={title}
+      title={t(state.titleKey)}
       hint={hint}
       danger={CONFIRMED_TOOLS.has(id)}
-      trailing={trailing}
-      onClick={() => (CONFIRMED_TOOLS.has(id) ? onConfirm(id) : run[id]())}
+      disabled={state.unavailableKey !== undefined}
+      trailing={
+        state.switchedOn === undefined ? undefined : (
+          <Badge tone={state.switchedOn ? 'accept' : 'neutral'}>
+            {state.switchedOn ? t('newGame.on') : t('newGame.off')}
+          </Badge>
+        )
+      }
+      onClick={() => (handsBack ? onOpen(id) : actNow[id]?.())}
     />
   );
 }
 
 /** The host's tools (handoff: «Ще» / the danger zone), in the sections `HOST_TOOLS` lays
- *  out. Anything that cannot be taken back asks first; there is no undo. */
+ *  out, with a second level for tools that need one. Anything that cannot be taken back
+ *  asks first; there is no undo. */
 export function HostToolsSheet({
   room,
   actions,
@@ -85,7 +86,23 @@ export function HostToolsSheet({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const [view, setView] = useState<ToolView | null>(null);
   const [confirming, setConfirming] = useState<ToolId | null>(null);
+  const open = (id: ToolId) => (opensView(id) ? setView(id) : setConfirming(id));
+
+  if (view === 'round' && room.game) {
+    return (
+      <Sheet title={t('tools.items.round.title')} onClose={onClose} onBack={() => setView(null)}>
+        <RoundPicker
+          game={room.game}
+          onJump={(roundIndex) => {
+            actions.onJumpToRound(roundIndex);
+            onClose();
+          }}
+        />
+      </Sheet>
+    );
+  }
 
   return (
     <Sheet title={t('tools.title')} note={t('tools.note')} onClose={onClose}>
@@ -93,7 +110,7 @@ export function HostToolsSheet({
         <section key={section.id} className="flex flex-col gap-1.5">
           <span className="sv-label">{t(`tools.sections.${section.id}`)}</span>
           {section.tools.map((id) => (
-            <ToolEntry key={id} id={id} room={room} actions={actions} onConfirm={setConfirming} />
+            <ToolEntry key={id} id={id} room={room} actions={actions} onOpen={open} />
           ))}
         </section>
       ))}

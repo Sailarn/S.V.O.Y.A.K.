@@ -146,6 +146,13 @@ export const PauseGame = z.object({
   paused: z.boolean(),
 });
 
+/** The host moves the board to another round, back or forth, the final included. Only
+ *  from the board — refused while a question is open. Host only. */
+export const JumpToRound = z.object({
+  t: z.literal('jump_to_round'),
+  roundIndex: z.number().int().min(0),
+});
+
 /** The host sends somebody out of the room. Not a ban: they may come back. */
 export const KickSeat = z.object({
   t: z.literal('kick'),
@@ -182,6 +189,7 @@ export type ChooseAnswerer = z.infer<typeof ChooseAnswerer>;
 export type ChoosePrice = z.infer<typeof ChoosePrice>;
 export type SetLiveRules = z.infer<typeof SetLiveRules>;
 export type PauseGame = z.infer<typeof PauseGame>;
+export type JumpToRound = z.infer<typeof JumpToRound>;
 export type PlaceBid = z.infer<typeof PlaceBid>;
 export type PassBid = z.infer<typeof PassBid>;
 export type SetStake = z.infer<typeof SetStake>;

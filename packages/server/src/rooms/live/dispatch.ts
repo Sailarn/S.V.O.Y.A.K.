@@ -17,7 +17,13 @@ import {
   handleRemoveRoom,
 } from './membership.ts';
 import { handlePause, isFrozenMove } from './pause.ts';
-import { handleContinue, handleGiveUp, handlePick, handleStart } from './play.ts';
+import {
+  handleContinue,
+  handleGiveUp,
+  handleJumpToRound,
+  handlePick,
+  handleStart,
+} from './play.ts';
 import { handleSetLiveRules } from './rules.ts';
 import { send } from './session.ts';
 import { handleJudge, handleJudgeSeat, handleSelectAnswer } from './verdict.ts';
@@ -53,4 +59,5 @@ export function handleMessage(socket: WebSocket, message: ClientMessage): void {
   if (message.t === 'give_up') void handleGiveUp(socket);
   if (message.t === 'set_live_rules') handleSetLiveRules(socket, message.rules);
   if (message.t === 'pause') handlePause(socket, message.paused);
+  if (message.t === 'jump_to_round') handleJumpToRound(socket, message.roundIndex);
 }

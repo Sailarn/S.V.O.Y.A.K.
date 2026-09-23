@@ -3,7 +3,7 @@ import { ANSWER_SECONDS, pack, THINK_SECONDS } from './fixture.ts';
 import { pickQuestion } from './pick.ts';
 import { armBuzzers, resolveRace } from './race.ts';
 import { startGameRecord } from './record.ts';
-import { closeQuestion, gameEnded } from './rounds.ts';
+import { closeQuestion, gameEnded, jumpToRound } from './rounds.ts';
 import { judgeAnswer } from './verdict.ts';
 
 describe('closeQuestion', () => {
@@ -98,5 +98,40 @@ describe('gameEnded', () => {
     }
 
     expect(gameEnded(game)).toBe(true);
+  });
+});
+
+describe('jumpToRound', () => {
+  it('moves the board to another round, the final included', () => {
+    const game = startGameRecord(pack, [1, 2]);
+
+    expect(jumpToRound(game, 1)).toBe(true);
+    expect(game.roundIndex).toBe(1);
+  });
+
+  it('goes back to an earlier round with its board exactly as it was left', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    const firstRound = game.rounds[0];
+    if (firstRound?.themes[0]?.questions[0]) firstRound.themes[0].questions[0].played = true;
+    jumpToRound(game, 1);
+
+    expect(jumpToRound(game, 0)).toBe(true);
+    expect(game.rounds[0]?.themes[0]?.questions[0]?.played).toBe(true);
+  });
+
+  it('refuses while a question is open', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+
+    expect(jumpToRound(game, 1)).toBe(false);
+    expect(game.roundIndex).toBe(0);
+  });
+
+  it('refuses a round the pack does not have, or the one already on the board', () => {
+    const game = startGameRecord(pack, [1, 2]);
+
+    expect(jumpToRound(game, 5)).toBe(false);
+    expect(jumpToRound(game, -1)).toBe(false);
+    expect(jumpToRound(game, 0)).toBe(false);
   });
 });

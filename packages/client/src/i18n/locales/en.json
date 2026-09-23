@@ -290,7 +290,26 @@
         "title": "Pause",
         "resume": "Resume the game",
         "hint": "The players wait: clock, buzzer and media stop. You don't."
+      },
+      "round": {
+        "title": "Go to round",
+        "hint": "Skip or go back — each board stays as it was"
       }
+    },
+    "back": "Back",
+    "unavailable": {
+      "notStarted": "Available once the game starts",
+      "questionOpen": "Close the question first — «Next»",
+      "ended": "The game is over"
+    },
+    "rounds": {
+      "round": "Round {{number}} · {{name}}",
+      "final": "Final · {{name}}",
+      "progress": "{{played}} of {{total}} played",
+      "current": "Now",
+      "confirmTitle": "Go to «{{name}}»?",
+      "confirm": "That round's board opens for everyone. This one stays as it is — you can come back.",
+      "go": "Go"
     }
   }
 }

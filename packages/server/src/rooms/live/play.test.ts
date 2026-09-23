@@ -461,3 +461,38 @@ describe('the game ending', () => {
     other.close();
   });
 });
+
+describe('going to another round', () => {
+  it('lets the host move the board to the final and back', async () => {
+    const { host, picker, other } = await playingRoom();
+
+    host.socket.send(JSON.stringify({ t: 'jump_to_round', roundIndex: 1 }));
+    await picker.next('room', (message) => message.room.game?.roundIndex === 1);
+    host.socket.send(JSON.stringify({ t: 'jump_to_round', roundIndex: 0 }));
+    // The room began on round 0 too, so wait for a line said after the jump back.
+    host.socket.send(JSON.stringify({ t: 'chat', text: 'back' }));
+    const back = await picker.next('room', (message) =>
+      message.room.feed.some((entry) => entry.text === 'back'),
+    );
+
+    expect(back.room.game?.roundIndex).toBe(0);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('ignores a player asking to change the round', async () => {
+    const { host, picker, other } = await playingRoom();
+
+    picker.socket.send(JSON.stringify({ t: 'jump_to_round', roundIndex: 1 }));
+    host.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
+    const view = await other.next('room', (message) =>
+      message.room.feed.some((entry) => entry.text === 'settled'),
+    );
+
+    expect(view.room.game?.roundIndex).toBe(0);
+    host.close();
+    picker.close();
+    other.close();
+  });
+});

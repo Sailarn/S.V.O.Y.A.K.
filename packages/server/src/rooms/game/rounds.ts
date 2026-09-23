@@ -29,3 +29,17 @@ export function closeQuestion(game: GameRecord): boolean {
   }
   return true;
 }
+
+/** The host moves the board to another round — forward to skip, back to undo a jump made
+ *  by mistake, the final included. Each round keeps its board exactly as it was left, so
+ *  going back and forth loses nothing. Only from the board: with a question open, the host
+ *  finishes it first ("Далі"), so nothing half-played is ever left behind. Refuses a round
+ *  the pack does not have, or the one already on the board. */
+export function jumpToRound(game: GameRecord, roundIndex: number): boolean {
+  if (game.open !== null) return false;
+  if (roundIndex < 0 || roundIndex >= game.rounds.length || roundIndex === game.roundIndex) {
+    return false;
+  }
+  game.roundIndex = roundIndex;
+  return true;
+}

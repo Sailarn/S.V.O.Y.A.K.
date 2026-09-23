@@ -52,6 +52,8 @@ interface RoomState {
   setLiveRules: (rules: Partial<LiveRules>) => void;
   /** The host pauses the game for the players, or lets it run again. */
   setPaused: (paused: boolean) => void;
+  /** The host moves the board to another round, back or forth. */
+  jumpToRound: (roundIndex: number) => void;
   /** Whoever a `stake` auction's turn belongs to, or the host acting for them, bids. */
   placeBid: (amount: number) => void;
   /** Whoever a `stake` auction's turn belongs to, or the host acting for them, drops out. */
@@ -182,6 +184,10 @@ export const useRoom = create<RoomState>((set, get) => ({
 
   setPaused: (paused) => {
     if (get().role === 'host') connection.send({ t: 'pause', paused });
+  },
+
+  jumpToRound: (roundIndex) => {
+    if (get().role === 'host') connection.send({ t: 'jump_to_round', roundIndex });
   },
 
   placeBid: (amount) => {

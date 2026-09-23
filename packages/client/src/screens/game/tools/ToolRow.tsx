@@ -9,6 +9,7 @@ export function ToolRow({
   title,
   hint,
   danger = false,
+  disabled = false,
   trailing,
   onClick,
 }: {
@@ -16,16 +17,21 @@ export function ToolRow({
   title: string;
   hint: string;
   danger?: boolean;
+  /** Not reachable right now; the hint says why. */
+  disabled?: boolean;
   trailing?: ReactNode;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
+      disabled={disabled}
       onClick={onClick}
       className={cn(
         'flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md border border-line-subtle bg-sunken px-3 py-2 text-left text-fg-secondary hover:text-fg',
         danger ? 'hover:border-red-400' : 'hover:border-accent',
+        disabled &&
+          'cursor-not-allowed opacity-50 hover:border-line-subtle hover:text-fg-secondary',
       )}
     >
       <span className={cn('flex shrink-0', danger && 'text-red-300')}>

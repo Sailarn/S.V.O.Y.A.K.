@@ -53,6 +53,7 @@ export function GameScreen({
   const giveUp = useRoom((state) => state.giveUp);
   const setLiveRules = useRoom((state) => state.setLiveRules);
   const setPaused = useRoom((state) => state.setPaused);
+  const jumpToRound = useRoom((state) => state.jumpToRound);
   const volume = useRoomVolume();
   // The panel and the chat are optional, not hidden: collapsed, each leaves its own
   // labelled way back in the same place. Open on a desk, out of the way on a phone.
@@ -161,6 +162,7 @@ export function GameScreen({
                   onGiveUp: giveUp,
                   onWatchersOnlySound: (on) => setLiveRules({ watchersOnlySound: on }),
                   onPause: setPaused,
+                  onJumpToRound: jumpToRound,
                 }}
               >
                 <ChatPanel

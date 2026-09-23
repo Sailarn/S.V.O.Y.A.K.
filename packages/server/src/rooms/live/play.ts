@@ -1,6 +1,6 @@
 import type { WebSocket } from 'ws';
 import { pickQuestion } from '../game/pick.ts';
-import { closeQuestion, gameEnded } from '../game/rounds.ts';
+import { closeQuestion, gameEnded, jumpToRound } from '../game/rounds.ts';
 import { giveUpQuestion } from '../game/verdict.ts';
 import { beginPlay, note, startGame, takenSeats } from '../room.ts';
 import { commit, isPickerOrHost, packOf, senderOf } from './session.ts';
@@ -72,4 +72,15 @@ export async function handleGiveUp(socket: WebSocket): Promise<void> {
 
   if (!giveUpQuestion(room.game, pack)) return;
   commit(room);
+}
+
+/** The host moves the board to another round. Never once the game has ended — the end
+ *  screen is the game's final standings, not a board to go back to. */
+export function handleJumpToRound(socket: WebSocket, roundIndex: number): void {
+  const sender = senderOf(socket, 'host');
+  const game = sender?.room.game;
+  if (!sender || !game || sender.room.endedAt !== null) return;
+
+  if (!jumpToRound(game, roundIndex)) return;
+  commit(sender.room);
 }

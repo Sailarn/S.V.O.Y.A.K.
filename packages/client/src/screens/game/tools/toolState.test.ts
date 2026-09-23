@@ -1,0 +1,57 @@
+import type { GameView, RoomView } from '@svoyak/protocol';
+import { describe, expect, it } from 'vitest';
+import { toolState } from '@/screens/game/tools/toolState.ts';
+
+const game: GameView = { rounds: [], roundIndex: 0, pickerSeat: 1, open: null, pausedSince: null };
+type ToolRoom = Pick<RoomView, 'phase' | 'game' | 'rules'>;
+const rules = {
+  thinkSeconds: 25,
+  answerSeconds: 25,
+  falseStart: true,
+  penalty: true,
+  automatic: false,
+  watchersOnlySound: false,
+};
+const lobby: ToolRoom = { phase: 'lobby', game: null, rules };
+const board: ToolRoom = { phase: 'playing', game, rules };
+
+describe('toolState', () => {
+  it('keeps the game tools for once the game has started', () => {
+    expect(toolState('pause', lobby).unavailableKey).toBe('tools.unavailable.notStarted');
+    expect(toolState('round', lobby).unavailableKey).toBe('tools.unavailable.notStarted');
+  });
+
+  it('offers to resume a paused game, switched on', () => {
+    const paused = { ...board, game: { ...game, pausedSince: 1_000 } };
+
+    expect(toolState('pause', paused)).toEqual({
+      titleKey: 'tools.items.pause.resume',
+      hintKey: 'tools.items.pause.hint',
+      switchedOn: true,
+    });
+  });
+
+  it('refuses to change the round while a question is open, or once the game is over', () => {
+    const open = { ...board, game: { ...game, open: {} as GameView['open'] } };
+
+    expect(toolState('round', open).unavailableKey).toBe('tools.unavailable.questionOpen');
+    expect(toolState('round', { ...board, phase: 'ended' }).unavailableKey).toBe(
+      'tools.unavailable.ended',
+    );
+    expect(toolState('round', board).unavailableKey).toBeUndefined();
+  });
+
+  it("shows the media switch's own position", () => {
+    const quiet = { ...board, rules: { ...rules, watchersOnlySound: true } };
+
+    expect(toolState('mediaSound', quiet).switchedOn).toBe(true);
+    expect(toolState('mediaSound', board).switchedOn).toBe(false);
+  });
+
+  it('leaves the room tools always within reach', () => {
+    expect(toolState('invite', lobby)).toEqual({
+      titleKey: 'tools.items.invite.title',
+      hintKey: 'tools.items.invite.hint',
+    });
+  });
+});
