@@ -54,6 +54,8 @@ interface RoomState {
   setPaused: (paused: boolean) => void;
   /** The host moves the board to another round, back or forth. */
   jumpToRound: (roundIndex: number) => void;
+  /** The host takes a cell off the board, or puts a played one back. */
+  setCell: (themeIndex: number, questionIndex: number, played: boolean) => void;
   /** Whoever a `stake` auction's turn belongs to, or the host acting for them, bids. */
   placeBid: (amount: number) => void;
   /** Whoever a `stake` auction's turn belongs to, or the host acting for them, drops out. */
@@ -188,6 +190,11 @@ export const useRoom = create<RoomState>((set, get) => ({
 
   jumpToRound: (roundIndex) => {
     if (get().role === 'host') connection.send({ t: 'jump_to_round', roundIndex });
+  },
+
+  setCell: (themeIndex, questionIndex, played) => {
+    if (get().role === 'host')
+      connection.send({ t: 'set_cell', themeIndex, questionIndex, played });
   },
 
   placeBid: (amount) => {

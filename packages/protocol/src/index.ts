@@ -25,6 +25,7 @@ import {
   RoomRemoved,
   SelectAnswer,
   SendChat,
+  SetCell,
   SetLiveRules,
   SetReady,
   SetStake,
@@ -113,6 +114,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
   SetLiveRules,
   PauseGame,
   JumpToRound,
+  SetCell,
 ]);
 export type ClientMessage = z.infer<typeof ClientMessage>;
 

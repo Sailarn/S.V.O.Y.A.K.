@@ -79,6 +79,16 @@ function ThemeNameCell({
   );
 }
 
+/** What touching a cell does on this screen: nothing, open it (the picker, or the host for
+ *  them), or — the host's board editing — take it off the board or put it back. */
+export type CellAction =
+  | { kind: 'none' }
+  | { kind: 'pick'; onPick: (themeIndex: number, questionIndex: number) => void }
+  | {
+      kind: 'edit';
+      onSetPlayed: (themeIndex: number, questionIndex: number, played: boolean) => void;
+    };
+
 /** The board, once the host has started: one row per theme, its name pinned to the left,
  *  a cell per price running the rest of the row — a table, the way SIGame's own board is
  *  shaped, not a grid of columns. A played cell keeps its place and goes blank rather than
@@ -96,18 +106,9 @@ function ThemeNameCell({
  *
  *  A cell can be clicked open by the picker, or by the host acting for them — the server
  *  is the one that actually decides, this only offers the click to whoever might be
- *  allowed to make it. Showing what is behind an open cell is a later engine step
- *  (`docs/12-question-engine.md`) — this only marks which one it is. */
-export function BoardStage({
-  game,
-  mayPick,
-  onPick,
-}: {
-  game: GameView;
-  /** True for the picker themselves, or for the host acting on their behalf. */
-  mayPick: boolean;
-  onPick: (themeIndex: number, questionIndex: number) => void;
-}) {
+ *  allowed to make it. While the host edits the board, every cell answers a tap: a played
+ *  one shows its price again, outlined, to be put back; an unplayed one is taken off. */
+export function BoardStage({ game, cellAction }: { game: GameView; cellAction: CellAction }) {
   const round = game.rounds[game.roundIndex];
   const container = useRef<HTMLDivElement>(null);
   const { width, height } = useElementSize(container);
@@ -142,7 +143,9 @@ export function BoardStage({
     >
       {round.themes.map((theme, themeIndex) => (
         <div
-          key={theme.name}
+          // A pack's own fixed rows; two themes may share a name.
+          // biome-ignore lint/suspicious/noArrayIndexKey: see above.
+          key={themeIndex}
           className="flex min-h-0 min-w-0 items-stretch"
           style={{ height: rowHeight, gap: ROW_GAP }}
         >
@@ -157,15 +160,24 @@ export function BoardStage({
           {theme.questions.map((question, questionIndex) => {
             const open =
               game.open?.themeIndex === themeIndex && game.open.questionIndex === questionIndex;
-            const clickable = mayPick && !question.played && game.open === null;
+            const editing = cellAction.kind === 'edit';
+            const onClick =
+              cellAction.kind === 'edit'
+                ? () => cellAction.onSetPlayed(themeIndex, questionIndex, !question.played)
+                : cellAction.kind === 'pick' && !question.played && game.open === null
+                  ? () => cellAction.onPick(themeIndex, questionIndex)
+                  : undefined;
+            const showsPrice = !question.played || editing;
             return (
               // A picker's board is a pointer/touch surface, the same as SIGame's own —
               // there is no keyboard path through it to support yet.
               // biome-ignore lint/a11y/useKeyWithClickEvents: see above.
               // biome-ignore lint/a11y/noStaticElementInteractions: see above.
               <div
-                key={`${theme.name}-${question.price}`}
-                onClick={clickable ? () => onPick(themeIndex, questionIndex) : undefined}
+                // A theme's own fixed cells; two of them may share a price (pack 4 does).
+                // biome-ignore lint/suspicious/noArrayIndexKey: see above.
+                key={questionIndex}
+                onClick={onClick}
                 style={{
                   flex: `0 0 ${cellWidth}px`,
                   maxWidth: cellWidth,
@@ -175,15 +187,15 @@ export function BoardStage({
                 className={cn(
                   'flex min-w-0 items-center justify-center border font-mono font-bold tabular-nums',
                   '[text-shadow:0_2px_4px_#05070B80]',
-                  clickable &&
+                  onClick &&
                     'cursor-pointer hover:border-(--cell-border-hover) hover:bg-(--cell-bg-hover)',
                   open && 'border-accent',
-                  question.played
-                    ? 'border-transparent bg-transparent'
-                    : 'border-(--cell-border) bg-(--cell-bg) text-gold-400',
+                  question.played && editing && 'border-dashed border-line text-fg-muted',
+                  question.played && !editing && 'border-transparent bg-transparent',
+                  !question.played && 'border-(--cell-border) bg-(--cell-bg) text-gold-400',
                 )}
               >
-                {question.played ? '' : question.price}
+                {showsPrice ? question.price : ''}
               </div>
             );
           })}

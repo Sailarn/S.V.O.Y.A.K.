@@ -294,6 +294,10 @@
       "round": {
         "title": "Go to round",
         "hint": "Skip or go back — each board stays as it was"
+      },
+      "board": {
+        "title": "Edit the board",
+        "hint": "Put a played question back or take one off — scores stay as they are"
       }
     },
     "back": "Back",
@@ -310,6 +314,10 @@
       "confirmTitle": "Go to «{{name}}»?",
       "confirm": "That round's board opens for everyone. This one stays as it is — you can come back.",
       "go": "Go"
+    },
+    "board": {
+      "editing": "Editing the board: tap a cell to put it back or take it off",
+      "done": "Done"
     }
   }
 }

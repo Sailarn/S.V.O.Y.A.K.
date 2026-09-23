@@ -41,6 +41,13 @@ describe('toolState', () => {
     expect(toolState('round', board).unavailableKey).toBeUndefined();
   });
 
+  it('edits the board on the same terms as changing the round', () => {
+    const open = { ...board, game: { ...game, open: {} as GameView['open'] } };
+
+    expect(toolState('board', open).unavailableKey).toBe('tools.unavailable.questionOpen');
+    expect(toolState('board', board).unavailableKey).toBeUndefined();
+  });
+
   it("shows the media switch's own position", () => {
     const quiet = { ...board, rules: { ...rules, watchersOnlySound: true } };
 

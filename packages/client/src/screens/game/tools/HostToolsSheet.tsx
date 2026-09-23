@@ -18,11 +18,17 @@ import {
 import { RoundPicker } from '@/screens/game/tools/RoundPicker';
 import { ToolRow } from '@/screens/game/tools/ToolRow';
 import { toolState } from '@/screens/game/tools/toolState';
+import { useBoardEditing } from '@/state/boardEditing';
 
-type ToolActions = Pick<
+type SheetActions = Pick<
   HostActions,
   'onRemove' | 'onOpenPack' | 'onWatchersOnlySound' | 'onPause' | 'onJumpToRound'
 >;
+
+type ToolActions = SheetActions & {
+  /** Closes the sheet — for a tool whose work happens on the stage itself. */
+  onClose: () => void;
+};
 
 /** One tool of the menu, drawn as its row. Tools that confirm first or open a view of
  *  their own are handed back to the sheet (`onOpen`); the rest act at once. */
@@ -47,6 +53,10 @@ function ToolEntry({
     mediaSound: () => actions.onWatchersOnlySound(!state.switchedOn),
     invite: () => copy('link', link),
     pack: actions.onOpenPack,
+    board: () => {
+      useBoardEditing.getState().setEditing(true);
+      actions.onClose();
+    },
   };
   const handsBack = CONFIRMED_TOOLS.has(id) || opensView(id);
   // A plain-http address on the LAN is not allowed the clipboard, so the link itself is
@@ -82,7 +92,7 @@ export function HostToolsSheet({
   onClose,
 }: {
   room: RoomView;
-  actions: ToolActions;
+  actions: SheetActions;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -110,7 +120,13 @@ export function HostToolsSheet({
         <section key={section.id} className="flex flex-col gap-1.5">
           <span className="sv-label">{t(`tools.sections.${section.id}`)}</span>
           {section.tools.map((id) => (
-            <ToolEntry key={id} id={id} room={room} actions={actions} onOpen={open} />
+            <ToolEntry
+              key={id}
+              id={id}
+              room={room}
+              actions={{ ...actions, onClose }}
+              onOpen={open}
+            />
           ))}
         </section>
       ))}

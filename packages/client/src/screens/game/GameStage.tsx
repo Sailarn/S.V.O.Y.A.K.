@@ -1,6 +1,8 @@
 import type { RoomView } from '@svoyak/protocol';
+import { useEffect } from 'react';
 import { answererPrice } from '@/screens/game/answererPrice';
-import { BoardStage } from '@/screens/game/BoardStage';
+import { BoardEditor } from '@/screens/game/BoardEditor';
+import { BoardStage, type CellAction } from '@/screens/game/BoardStage';
 import { EndScreen } from '@/screens/game/EndScreen';
 import { LobbyStage } from '@/screens/game/LobbyStage';
 import { QuestionStage } from '@/screens/game/QuestionStage';
@@ -8,6 +10,7 @@ import { SecretHandoff } from '@/screens/game/SecretHandoff';
 import { SecretPricePick } from '@/screens/game/SecretPricePick';
 import { StakeAllStaking } from '@/screens/game/StakeAllStaking';
 import { StakeAuction } from '@/screens/game/StakeAuction';
+import { useBoardEditing } from '@/state/boardEditing';
 import { useRoom } from '@/state/room';
 
 /** What fills the table: the lobby before the start, the board between questions, the
@@ -26,6 +29,15 @@ export function GameStage({ room }: { room: RoomView }) {
   const placeBid = useRoom((state) => state.placeBid);
   const passBid = useRoom((state) => state.passBid);
   const setStake = useRoom((state) => state.setStake);
+  const setCell = useRoom((state) => state.setCell);
+  const editingBoard = useBoardEditing((state) => state.editing);
+  const setEditingBoard = useBoardEditing((state) => state.setEditing);
+  // Editing is a board-only mode: a question opening (the picker may still pick) ends it,
+  // rather than leaving the host back in it once the question is over.
+  const questionOpen = room.game?.open != null;
+  useEffect(() => {
+    if (questionOpen) setEditingBoard(false);
+  }, [questionOpen, setEditingBoard]);
 
   const isHost = role === 'host';
   const { game } = room;
@@ -57,7 +69,10 @@ export function GameStage({ room }: { room: RoomView }) {
   const openTheme = open ? game.rounds[game.roundIndex]?.themes[open.themeIndex] : undefined;
   const openQuestion = open ? openTheme?.questions[open.questionIndex] : undefined;
   if (!open || !openTheme || !openQuestion) {
-    return <BoardStage game={game} mayPick={isHost || isPicker} onPick={pick} />;
+    if (isHost && editingBoard) return <BoardEditor game={game} onSetCell={setCell} />;
+    const cellAction: CellAction =
+      isHost || isPicker ? { kind: 'pick', onPick: pick } : { kind: 'none' };
+    return <BoardStage game={game} cellAction={cellAction} />;
   }
 
   const undecided = open.reveal === null;

@@ -153,6 +153,15 @@ export const JumpToRound = z.object({
   roundIndex: z.number().int().min(0),
 });
 
+/** The host edits the current round's board: `played: true` takes a cell off it,
+ *  `false` puts a played one back. Scores stay as they are. Only from the board. Host only. */
+export const SetCell = z.object({
+  t: z.literal('set_cell'),
+  themeIndex: z.number().int().min(0),
+  questionIndex: z.number().int().min(0),
+  played: z.boolean(),
+});
+
 /** The host sends somebody out of the room. Not a ban: they may come back. */
 export const KickSeat = z.object({
   t: z.literal('kick'),
@@ -190,6 +199,7 @@ export type ChoosePrice = z.infer<typeof ChoosePrice>;
 export type SetLiveRules = z.infer<typeof SetLiveRules>;
 export type PauseGame = z.infer<typeof PauseGame>;
 export type JumpToRound = z.infer<typeof JumpToRound>;
+export type SetCell = z.infer<typeof SetCell>;
 export type PlaceBid = z.infer<typeof PlaceBid>;
 export type PassBid = z.infer<typeof PassBid>;
 export type SetStake = z.infer<typeof SetStake>;

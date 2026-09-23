@@ -1,5 +1,6 @@
 import type { ClientMessage } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
+import { handleSetCell } from './board.ts';
 import { handleArmBuzzers, handleBuzz } from './buzzer.ts';
 import {
   handleBid,
@@ -60,4 +61,8 @@ export function handleMessage(socket: WebSocket, message: ClientMessage): void {
   if (message.t === 'set_live_rules') handleSetLiveRules(socket, message.rules);
   if (message.t === 'pause') handlePause(socket, message.paused);
   if (message.t === 'jump_to_round') handleJumpToRound(socket, message.roundIndex);
+  if (message.t === 'set_cell') {
+    const { themeIndex, questionIndex, played } = message;
+    handleSetCell(socket, { themeIndex, questionIndex }, played);
+  }
 }

@@ -15,14 +15,14 @@ type ToolRoom = Pick<RoomView, 'phase' | 'game' | 'rules'>;
 /** Why a game tool cannot be used right now, if it cannot. */
 function gameToolBlocker(id: ToolId, room: ToolRoom): string | undefined {
   if (!room.game) return 'tools.unavailable.notStarted';
-  if (id !== 'round') return undefined;
+  if (id === 'pause') return undefined;
   if (room.phase === 'ended') return 'tools.unavailable.ended';
   // Only from the board: a question half-played is finished first, with «Далі».
   if (room.game.open !== null) return 'tools.unavailable.questionOpen';
   return undefined;
 }
 
-const GAME_TOOLS: ReadonlySet<ToolId> = new Set(['pause', 'round']);
+const GAME_TOOLS: ReadonlySet<ToolId> = new Set(['pause', 'round', 'board']);
 
 export function toolState(id: ToolId, room: ToolRoom): ToolState {
   const paused = room.game?.pausedSince != null;
