@@ -56,6 +56,8 @@ interface RoomState extends HostCommands {
   /** This player's own typed answer (D-72) — while everyone writes, or instead of
    *  answering aloud when they hold the floor. */
   submitAnswer: (text: string) => void;
+  /** A finalist strikes a theme on their own turn — or the host does, for them (D-73). */
+  strikeTheme: (themeIndex: number) => void;
   /** The seat currently holding the floor taps one of the pack's own lettered choices,
    *  when the question offers them, instead of answering aloud — judged the instant it
    *  arrives, the same verdict `judge` would reach by the host's hand. */
@@ -169,6 +171,13 @@ export const useRoom = create<RoomState>((set, get) => ({
   buzz: () => {
     if (get().role !== 'player') return;
     connection.send({ t: 'buzz', at: Date.now() + connection.getState().offsetMs });
+  },
+
+  strikeTheme: (themeIndex) => {
+    const { role, seat, room } = get();
+    const strikers = room?.game?.final?.strikers ?? [];
+    const myTurn = seat !== null && strikers.length === 1 && strikers[0] === seat;
+    if (role === 'host' || myTurn) connection.send({ t: 'strike_theme', themeIndex });
   },
 
   submitAnswer: (text) => {

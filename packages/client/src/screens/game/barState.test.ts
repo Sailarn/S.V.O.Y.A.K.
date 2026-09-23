@@ -2,7 +2,14 @@ import type { GameView, RoomView } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
 import { barState } from '@/screens/game/barState.ts';
 
-const game: GameView = { rounds: [], roundIndex: 1, pickerSeat: 1, open: null, pausedSince: null };
+const game: GameView = {
+  rounds: [],
+  roundIndex: 1,
+  pickerSeat: 1,
+  open: null,
+  pausedSince: null,
+  final: null,
+};
 
 function room(phase: RoomView['phase'], view: GameView | null): Pick<RoomView, 'phase' | 'game'> {
   return { phase, game: view };

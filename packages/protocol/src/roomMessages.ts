@@ -133,6 +133,13 @@ export const SubmitAnswer = z.object({
   text: z.string().trim().max(200),
 });
 
+/** A finalist strikes a theme off the final's board on their own turn — or the host does,
+ *  for whoever has it (D-73). */
+export const StrikeTheme = z.object({
+  t: z.literal('strike_theme'),
+  themeIndex: z.number().int().min(0),
+});
+
 /** The host's verdict on one seat of a `forAll` question — every seated player answered at
  *  once, so there is no single floor to judge, one seat at a time instead. The question
  *  closes and reveals itself once every seat has one. */
@@ -194,6 +201,7 @@ export type Buzz = z.infer<typeof Buzz>;
 export type JudgeAnswer = z.infer<typeof JudgeAnswer>;
 export type SelectAnswer = z.infer<typeof SelectAnswer>;
 export type SubmitAnswer = z.infer<typeof SubmitAnswer>;
+export type StrikeTheme = z.infer<typeof StrikeTheme>;
 export type JudgeSeat = z.infer<typeof JudgeSeat>;
 export type ContinueGame = z.infer<typeof ContinueGame>;
 export type GiveUp = z.infer<typeof GiveUp>;

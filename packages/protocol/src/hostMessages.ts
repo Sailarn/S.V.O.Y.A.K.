@@ -54,6 +54,12 @@ export const SeatChanged = z.object({
   seat: z.number().int(),
 });
 
+/** The host settles a final turn shared by players tied on score: this seat strikes now. */
+export const ChooseStriker = z.object({
+  t: z.literal('choose_striker'),
+  seat: z.number().int(),
+});
+
 export type SetLiveRules = z.infer<typeof SetLiveRules>;
 export type PauseGame = z.infer<typeof PauseGame>;
 export type JumpToRound = z.infer<typeof JumpToRound>;
@@ -61,3 +67,4 @@ export type SetCell = z.infer<typeof SetCell>;
 export type SetScore = z.infer<typeof SetScore>;
 export type MoveSeat = z.infer<typeof MoveSeat>;
 export type SeatChanged = z.infer<typeof SeatChanged>;
+export type ChooseStriker = z.infer<typeof ChooseStriker>;

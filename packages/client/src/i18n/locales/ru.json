@@ -106,7 +106,9 @@
     "knownQuestions": "Те же вопросы, что и в пакете «{{name}}» — это другой файл.",
     "watchersOnlySound": "Звук только на экранах зрителей",
     "watchersOnlySoundHint": "для игры у телевизора: ведущий и игроки без звука, пока не включат себе сами; можно поменять во время игры",
-    "falseStartSeconds": "Блокировка кнопки"
+    "falseStartSeconds": "Блокировка кнопки",
+    "finalForEveryone": "Финал для всех",
+    "finalForEveryoneHint": "иначе в финале играют только те, у кого больше нуля"
   },
   "inspector": {
     "title": "Пакет",
@@ -207,7 +209,8 @@
       "multiplier": "множитель {{multiplier}}×"
     },
     "falseStartOn": "{{who}}: фальстарт блокирует кнопку на {{seconds}} с",
-    "falseStartOff": "{{who}}: фальстарт выключен"
+    "falseStartOff": "{{who}}: фальстарт выключен",
+    "themeStruck": "{{subject}} вычёркивает «{{theme}}»"
   },
   "board": {
     "picks": "Выбирает {{name}}",
@@ -279,6 +282,13 @@
       "sent": "Отправлено: «{{answer}}»",
       "progress": "Пишут ответы: отправили {{sent}} из {{total}}",
       "answered": "отправлено"
+    },
+    "final": {
+      "title": "Финал",
+      "strikes": "Тему вычёркивает {{name}}",
+      "tied": "Равные очки: {{names}} — ведущий выбирает, кто вычёркивает",
+      "nobody": "В финале никто не играет — ни у кого нет очков больше нуля",
+      "sittingOut": "не играет финал"
     }
   },
   "end": {

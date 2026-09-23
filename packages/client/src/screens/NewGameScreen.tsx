@@ -148,6 +148,13 @@ export function NewGameScreen({ onClose }: { onClose: () => void }) {
           onChange={(checked) => state.setRule('automatic', checked)}
         />
       </FormRow>
+      <FormRow label={t('newGame.finalForEveryone')} hint={t('newGame.finalForEveryoneHint')}>
+        <Switch
+          checked={state.rules.finalForEveryone}
+          label={state.rules.finalForEveryone ? t('newGame.on') : t('newGame.off')}
+          onChange={(checked) => state.setRule('finalForEveryone', checked)}
+        />
+      </FormRow>
       <FormRow label={t('newGame.watchersOnlySound')} hint={t('newGame.watchersOnlySoundHint')}>
         <Switch
           checked={state.rules.watchersOnlySound}

@@ -106,7 +106,9 @@
     "knownQuestions": "The same questions as “{{name}}”, in a different file.",
     "watchersOnlySound": "Sound only on watchers' screens",
     "watchersOnlySoundHint": "for a game around a TV: host and players start muted until they turn their own sound on; can be changed during the game",
-    "falseStartSeconds": "Button lock"
+    "falseStartSeconds": "Button lock",
+    "finalForEveryone": "Final for everyone",
+    "finalForEveryoneHint": "otherwise only players above zero play the final"
   },
   "inspector": {
     "title": "Pack",
@@ -207,7 +209,8 @@
       "multiplier": "{{multiplier}}× multiplier"
     },
     "falseStartOn": "{{who}}: a false start locks the button for {{seconds}} s",
-    "falseStartOff": "{{who}}: false starts off"
+    "falseStartOff": "{{who}}: false starts off",
+    "themeStruck": "{{subject}} strikes «{{theme}}»"
   },
   "board": {
     "picks": "{{name}} is picking",
@@ -279,6 +282,13 @@
       "sent": "Sent: «{{answer}}»",
       "progress": "Writing answers: {{sent}} of {{total}} sent",
       "answered": "sent"
+    },
+    "final": {
+      "title": "Final",
+      "strikes": "{{name}} strikes a theme",
+      "tied": "Tied: {{names}} — the host picks who strikes",
+      "nobody": "Nobody plays the final — nobody has more than zero",
+      "sittingOut": "sits out the final"
     }
   },
   "end": {

@@ -5,6 +5,7 @@ import type { GameRecord } from '../game/record.ts';
 import { closeQuestion, gameEnded, jumpToRound } from '../game/rounds.ts';
 import { giveUpQuestion } from '../game/verdict.ts';
 import { beginPlay, note, startGame, takenSeats } from '../room.ts';
+import { startFinalIfDue } from './final.ts';
 import { commit, isPickerOrHost, nameOf, packOf, senderOf } from './session.ts';
 
 /** The round now on the board, as the feed names it: counted from 1, with its pack name. */
@@ -35,6 +36,7 @@ export async function handleStart(socket: WebSocket): Promise<void> {
   beginPlay(room, pack);
   note(room, { kind: 'event', who: '', event: 'started' });
   commit(room);
+  await startFinalIfDue(room);
 }
 
 /** The picker chooses a cell, or the host chooses one for them — the same as SIGame's own
@@ -50,6 +52,8 @@ export async function handlePick(
   if (!sender?.room.game || !isPickerOrHost(sender.room, sender.presence)) return;
 
   const { room } = sender;
+  // A final played SIGame's way opens its one question by striking, never by a pick.
+  if (room.game?.rounds[room.game.roundIndex]?.kind === 'final') return;
   const pack = await packOf(room);
   if (!pack || !room.game) return;
 
@@ -73,6 +77,12 @@ export function handleContinue(socket: WebSocket): void {
     note(sender.room, { kind: 'event', who: '', event: 'roundStarted', detail: roundDetail(game) });
   }
   commit(sender.room);
+  // Played on into a final nobody qualifies for: that is the end of the game.
+  void startFinalIfDue(sender.room).then((started) => {
+    if (started !== 'nobody') return;
+    sender.room.endedAt = Date.now();
+    commit(sender.room);
+  });
 }
 
 /** The host ends the question outright — the clock ran out, everyone eligible has tried,
@@ -101,4 +111,5 @@ export function handleJumpToRound(socket: WebSocket, roundIndex: number): void {
   const who = nameOf(sender.room, sender.presence);
   note(sender.room, { kind: 'event', who, event: 'roundJumped', detail: roundDetail(game) });
   commit(sender.room);
+  void startFinalIfDue(sender.room);
 }

@@ -5,6 +5,7 @@ import { armsAfterMedia } from '@/screens/game/armAfterMedia';
 import { BoardEditor } from '@/screens/game/BoardEditor';
 import { BoardStage, type CellAction } from '@/screens/game/BoardStage';
 import { EndScreen } from '@/screens/game/EndScreen';
+import { FinalStage } from '@/screens/game/FinalStage';
 import { LobbyStage } from '@/screens/game/LobbyStage';
 import { QuestionStage } from '@/screens/game/QuestionStage';
 import { SecretHandoff } from '@/screens/game/SecretHandoff';
@@ -32,6 +33,8 @@ export function GameStage({ room }: { room: RoomView }) {
   const passBid = useRoom((state) => state.passBid);
   const setStake = useRoom((state) => state.setStake);
   const armBuzzers = useRoom((state) => state.armBuzzers);
+  const strikeTheme = useRoom((state) => state.strikeTheme);
+  const chooseStriker = useRoom((state) => state.chooseStriker);
   const setCell = useRoom((state) => state.setCell);
   const editingBoard = useHostEditing((state) => state.editing === 'board');
   const setEditing = useHostEditing((state) => state.setEditing);
@@ -71,6 +74,19 @@ export function GameStage({ room }: { room: RoomView }) {
   const open = game.open;
   const openTheme = open ? game.rounds[game.roundIndex]?.themes[open.themeIndex] : undefined;
   const openQuestion = open ? openTheme?.questions[open.questionIndex] : undefined;
+  if (!open && game.rounds[game.roundIndex]?.kind === 'final') {
+    return (
+      <FinalStage
+        game={game}
+        seats={room.seats}
+        mySeat={actingSeat}
+        isHost={isHost}
+        onStrike={strikeTheme}
+        onChooseStriker={chooseStriker}
+      />
+    );
+  }
+
   if (!open || !openTheme || !openQuestion) {
     if (isHost && editingBoard) return <BoardEditor game={game} onSetCell={setCell} />;
     const cellAction: CellAction =

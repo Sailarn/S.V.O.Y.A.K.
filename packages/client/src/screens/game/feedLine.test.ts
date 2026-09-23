@@ -104,4 +104,18 @@ describe('feedLine', () => {
     });
     expect(feedLine(off).key).toBe('feed.falseStartOff');
   });
+
+  it('names who struck which final theme', () => {
+    const entry: FeedEntry = {
+      ...base,
+      who: 'Оксана',
+      event: 'themeStruck',
+      detail: { kind: 'strike', subject: 'Оксана', theme: 'Шоу' },
+    };
+
+    expect(feedLine(entry)).toEqual({
+      key: 'feed.themeStruck',
+      params: { who: 'Оксана', subject: 'Оксана', theme: 'Шоу' },
+    });
+  });
 });

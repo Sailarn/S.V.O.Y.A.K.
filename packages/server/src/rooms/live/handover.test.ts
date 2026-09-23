@@ -192,6 +192,7 @@ describe('a stake question', () => {
         penalty: false,
         automatic: false,
         watchersOnlySound: false,
+        finalForEveryone: false,
       },
     });
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 1, questionIndex: 0 }));
@@ -275,6 +276,7 @@ describe('a stakeAll question', () => {
         penalty: false,
         automatic: false,
         watchersOnlySound: false,
+        finalForEveryone: false,
       },
     });
     await playCellCorrectly({ host, picker, other }, 0, { themeIndex: 0, questionIndex: 0 });

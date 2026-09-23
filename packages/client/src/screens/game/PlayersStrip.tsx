@@ -63,6 +63,7 @@ function Seat({
   picking,
   host,
   answer,
+  sittingOut = false,
 }: {
   seat: SeatView;
   mine: boolean;
@@ -70,12 +71,14 @@ function Seat({
   host?: SeatHostActions;
   /** Its answer to the open question, as far as this viewer may see it (D-72). */
   answer?: SeatAnswer;
+  /** The final is on and this seat is not in it (D-73): still here, greyed and labelled. */
+  sittingOut?: boolean;
 }) {
   const { t } = useTranslation();
 
   return (
     <Tile>
-      <span className={cn('w-13 shrink-0', seat.away && 'opacity-50')}>
+      <span className={cn('w-13 shrink-0', (seat.away || sittingOut) && 'opacity-50')}>
         <Avatar src={seat.pic} alt={seat.name} size="fluid" {...(mine ? { tone: 'you' } : {})} />
       </span>
       <Name mine={mine}>{seat.name}</Name>
@@ -96,6 +99,11 @@ function Seat({
         <Score value={seat.score} />
       )}
       {answer ? <AnswerChip answer={answer} /> : null}
+      {sittingOut ? (
+        <span className="w-full truncate text-center text-2xs text-fg-muted">
+          {t('board.final.sittingOut')}
+        </span>
+      ) : null}
 
       {/* Ready and picking are the same kind of mark — a small badge on the seat, not a
           line of text elsewhere — so both live in one group, in the same corner. */}
@@ -162,6 +170,7 @@ export function PlayersStrip({
   pickerSeat = null,
   host,
   answers = {},
+  finalists = null,
 }: {
   seats: SeatView[];
   seatCount: number;
@@ -173,6 +182,8 @@ export function PlayersStrip({
   host?: SeatHostActions;
   /** Each seat's answer to the open question, as far as this viewer may see it. */
   answers?: Record<number, SeatAnswer>;
+  /** Who plays the final while it is on; null the rest of the game. */
+  finalists?: number[] | null;
 }) {
   const taken = new Map(seats.map((seat) => [seat.seat, seat]));
   const all = Array.from({ length: seatCount }, (_, index) => index + 1);
@@ -193,6 +204,7 @@ export function PlayersStrip({
                 picking={seat.seat === pickerSeat}
                 {...(host ? { host } : {})}
                 {...(answers[seat.seat] ? { answer: answers[seat.seat] } : {})}
+                sittingOut={finalists !== null && !finalists.includes(seat.seat)}
               />
             ) : (
               <EmptySeat number={number} />

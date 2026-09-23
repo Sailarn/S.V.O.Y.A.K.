@@ -31,6 +31,9 @@ export const GameRules = z.object({
   /** Only the watcher role plays sound by default; host and players start muted (D-57).
    *  Any device that touches its own volume keeps it from then on, whatever this says. */
   watchersOnlySound: z.boolean(),
+  /** A final played SIGame's way (D-73) takes only players with a score above zero; on,
+   *  every seated player plays it. Set before the start. */
+  finalForEveryone: z.boolean(),
 });
 export type GameRules = z.infer<typeof GameRules>;
 
@@ -115,7 +118,8 @@ export type FeedEvent =
   | 'roundStarted'
   | 'roundJumped'
   | 'mediaSoundChanged'
-  | 'falseStartChanged';
+  | 'falseStartChanged'
+  | 'themeStruck';
 
 /** What an event carries beyond who did it — names and numbers, never a sentence (D-37). */
 export type FeedDetail =
@@ -139,6 +143,8 @@ export type FeedDetail =
   | { kind: 'switch'; on: boolean }
   /** The false-start rule as the host just set it. */
   | { kind: 'falseStart'; on: boolean; seconds: number }
+  /** A final theme struck off, and by whom. */
+  | { kind: 'strike'; subject: string; theme: string }
   /** `subject` moved from seat `from` to seat `to`; `other`, when somebody sat there,
    *  went the other way. */
   | { kind: 'seats'; subject: string; other: string | null; from: number; to: number };

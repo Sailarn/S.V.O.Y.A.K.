@@ -32,6 +32,8 @@ export interface HostCommands {
   /** The host ends the question outright, crediting nobody — the clock ran out, everyone
    *  eligible has tried, or the host simply chooses to move on. */
   giveUp: () => void;
+  /** Settles a final turn shared by players tied on score (D-73). */
+  chooseStriker: (seat: number) => void;
 }
 
 /** The host's commands, for the room store to carry. `isHost` is asked at the moment each
@@ -56,5 +58,6 @@ export function hostCommands(isHost: () => boolean): HostCommands {
     judgeSeat: (seat, correct, multiplier) => send({ t: 'judge_seat', seat, correct, multiplier }),
     continueGame: () => send({ t: 'continue' }),
     giveUp: () => send({ t: 'give_up' }),
+    chooseStriker: (seat) => send({ t: 'choose_striker', seat }),
   };
 }

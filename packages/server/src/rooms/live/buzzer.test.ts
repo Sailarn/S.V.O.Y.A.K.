@@ -106,6 +106,7 @@ describe('the buzzer race', () => {
         penalty: true,
         automatic: false,
         watchersOnlySound: false,
+        finalForEveryone: false,
       },
     });
 
@@ -144,6 +145,7 @@ describe('the buzzer race', () => {
         penalty: true,
         automatic: false,
         watchersOnlySound: false,
+        finalForEveryone: false,
       },
     });
 

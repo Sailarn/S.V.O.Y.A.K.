@@ -29,6 +29,7 @@ const PLAYER_MOVES: ReadonlySet<string> = new Set([
   'buzz',
   'select_answer',
   'submit_answer',
+  'strike_theme',
 ]);
 
 /** Whether this move is one the pause holds back: a player's own move, sent while the

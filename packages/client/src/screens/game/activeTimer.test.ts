@@ -10,6 +10,7 @@ const rules: GameRules = {
   penalty: true,
   automatic: false,
   watchersOnlySound: false,
+  finalForEveryone: false,
 };
 
 const unarmed: OpenQuestion = {

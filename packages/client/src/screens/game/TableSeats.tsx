@@ -41,6 +41,7 @@ export function TableSeats({ room }: { room: RoomView }) {
         mySeat={mySeat}
         pickerSeat={room.game?.pickerSeat ?? null}
         answers={seatAnswers(room.game?.open)}
+        finalists={room.game?.final?.seats ?? null}
         {...(host ? { host } : {})}
       />
     </>

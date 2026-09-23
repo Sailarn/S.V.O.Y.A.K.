@@ -29,6 +29,7 @@ describe('creating a room', () => {
           penalty: true,
           automatic: false,
           watchersOnlySound: false,
+          finalForEveryone: false,
         },
       }),
     });

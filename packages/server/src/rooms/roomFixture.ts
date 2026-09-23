@@ -14,6 +14,7 @@ export const REQUEST: CreateRoom = {
     penalty: true,
     automatic: false,
     watchersOnlySound: false,
+    finalForEveryone: false,
   },
 };
 

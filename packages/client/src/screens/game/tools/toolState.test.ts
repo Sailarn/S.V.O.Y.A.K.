@@ -2,7 +2,14 @@ import type { GameView, RoomView } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
 import { toolState } from '@/screens/game/tools/toolState.ts';
 
-const game: GameView = { rounds: [], roundIndex: 0, pickerSeat: 1, open: null, pausedSince: null };
+const game: GameView = {
+  rounds: [],
+  roundIndex: 0,
+  pickerSeat: 1,
+  open: null,
+  pausedSince: null,
+  final: null,
+};
 type ToolRoom = Pick<RoomView, 'phase' | 'game' | 'rules'>;
 const rules = {
   thinkSeconds: 25,
@@ -12,6 +19,7 @@ const rules = {
   penalty: true,
   automatic: false,
   watchersOnlySound: false,
+  finalForEveryone: false,
 };
 const lobby: ToolRoom = { phase: 'lobby', game: null, rules };
 const board: ToolRoom = { phase: 'playing', game, rules };

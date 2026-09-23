@@ -11,6 +11,18 @@ export interface GameRecord {
   open: OpenQuestion | null;
   /** Server time the host paused at; null while the game runs. */
   pausedSince: number | null;
+  /** SIGame's final once it has started (D-73): stays with the game, so moving between
+   *  rounds and back resumes it where it stood. */
+  final: FinalState | null;
+}
+
+/** A final played SIGame's way (D-73). `order` holds, per turn, the seats that may take it
+ *  — one, or several tied on score until the host settles which; `slot` is the turn now. */
+export interface FinalState {
+  roundIndex: number;
+  seats: number[];
+  order: number[][];
+  slot: number;
 }
 
 /** A cell by its place on the current round's board. */
@@ -49,6 +61,7 @@ export function startGameRecord(pack: Pack, seatedSeats: number[]): GameRecord {
     pickerSeat: firstPicker(seatedSeats),
     open: null,
     pausedSince: null,
+    final: null,
   };
 }
 
@@ -59,6 +72,10 @@ export function gameViewOf(game: GameRecord): GameView {
     pickerSeat: game.pickerSeat,
     open: game.open,
     pausedSince: game.pausedSince ?? null,
+    final:
+      game.final && game.final.roundIndex === game.roundIndex
+        ? { seats: game.final.seats, strikers: game.final.order[game.final.slot] ?? [] }
+        : null,
   };
 }
 

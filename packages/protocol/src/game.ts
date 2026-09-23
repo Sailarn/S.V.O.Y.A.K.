@@ -183,6 +183,13 @@ export interface OpenQuestion {
  *  `RoomView.seats`, not duplicated here. The buzzer race is a later engine step and
  *  arrives with the fields that use it (D-38 — no schema versioning is owed before v1, so
  *  this grows in place rather than all at once). */
+/** SIGame's final, while it is on the board (D-73): who plays it, and whose turn it is to
+ *  strike a theme — more than one seat when they are tied, for the host to settle. */
+export interface FinalView {
+  seats: number[];
+  strikers: number[];
+}
+
 export interface GameView {
   rounds: BoardRound[];
   roundIndex: number;
@@ -195,4 +202,6 @@ export interface GameView {
    *  players only — their clocks stop and their moves are ignored; the host keeps every
    *  control. */
   pausedSince: number | null;
+  /** Present while the round on the board is a final played SIGame's way (D-73). */
+  final: FinalView | null;
 }

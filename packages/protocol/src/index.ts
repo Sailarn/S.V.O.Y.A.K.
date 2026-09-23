@@ -1,6 +1,7 @@
 import type { ImportReport, PackSummary } from '@svoyak/siq';
 import { z } from 'zod';
 import {
+  ChooseStriker,
   JumpToRound,
   MoveSeat,
   PauseGame,
@@ -35,6 +36,7 @@ import {
   SetReady,
   SetStake,
   StartGame,
+  StrikeTheme,
   SubmitAnswer,
 } from './roomMessages.ts';
 
@@ -117,6 +119,8 @@ export const ClientMessage = z.discriminatedUnion('t', [
   JudgeAnswer,
   SelectAnswer,
   SubmitAnswer,
+  StrikeTheme,
+  ChooseStriker,
   JudgeSeat,
   ContinueGame,
   GiveUp,
