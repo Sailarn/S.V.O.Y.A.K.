@@ -133,7 +133,7 @@ export function GameStage({ room }: { room: RoomView }) {
       value={answererPrice(open, openQuestion.price)}
       open={open}
       paused={frozen}
-      falseStartMs={room.rules.falseStartSeconds * 1000}
+      falseStart={{ on: room.rules.falseStart, ms: room.rules.falseStartSeconds * 1000 }}
       mySeat={mySeat}
       onBuzz={buzz}
       onSelectAnswer={selectAnswer}

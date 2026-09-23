@@ -6,6 +6,7 @@ import { serverNow } from '@/net/connection';
 
 export type BuzzState =
   | 'locked'
+  | 'early'
   | 'armed'
   | 'pressed'
   | 'thinking'
@@ -16,6 +17,9 @@ export type BuzzState =
 
 const TONE: Record<BuzzState, string> = {
   locked: 'bg-surface-3 text-fg-secondary cursor-not-allowed',
+  // Not open yet, but pressable: the room plays with false starts, and pressing now is one.
+  // It reads as waiting — the same grey — so nobody mistakes it for the signal.
+  early: 'bg-surface-3 text-fg-secondary cursor-pointer active:translate-y-1',
   armed: 'bg-gold-400 text-ink-1000 cursor-pointer hover:bg-gold-300 active:translate-y-1',
   pressed: 'translate-y-1 cursor-default bg-(--gold-600) text-ink-1000',
   // Won the race, the host has not judged yet — a holding state, neither win nor loss.
@@ -32,6 +36,7 @@ const TONE: Record<BuzzState, string> = {
 
 const ICON: Record<BuzzState, IconName> = {
   locked: 'lock',
+  early: 'hourglass',
   armed: 'zap',
   pressed: 'zap',
   thinking: 'zap',
@@ -91,7 +96,7 @@ export function BuzzButton({
   return (
     <button
       type="button"
-      disabled={state !== 'armed'}
+      disabled={state !== 'armed' && state !== 'early'}
       onClick={onPress}
       className={cn(
         'relative flex min-h-16 w-full shrink-0 items-center justify-center gap-2 overflow-hidden rounded-lg font-ui font-bold text-md shadow-2 transition-transform',

@@ -15,23 +15,30 @@ export function racesForAnAnswerer(kind: OpenQuestion['kind']): boolean {
  *  (D-69) — `now` decides whether that lock still runs. Winning the race and being judged
  *  correct are not the same moment either — `thinking` covers the gap between them. A
  *  question the host gave up on while the buzzers sat armed is decided, and a paused game
- *  waits for the host, so in neither case does a buzzer invite a press. */
+ *  waits for the host, so in neither case does a buzzer invite a press. Before the signal,
+ *  a room that plays with false starts leaves the button pressable (`early`) — that press is
+ *  the false start. */
 export function buzzStateFor(
   question: Pick<OpenQuestion, 'race' | 'lockedOut' | 'falseStartUntil' | 'reveal'> & {
     /** The server's clock right now, to tell a running false-start lock from a spent one. */
     now: number;
     /** The host has the game paused: nothing may be pressed, whatever else is true. */
     paused?: boolean;
+    /** The room plays with false starts: pressing before the signal is allowed, and is
+     *  exactly what earns the lock (D-69). */
+    falseStart?: boolean;
   },
   seat: number,
 ): BuzzState {
-  const { race, lockedOut, falseStartUntil, reveal, now, paused = false } = question;
+  const { race, lockedOut, falseStartUntil, reveal, now } = question;
+  const { paused = false, falseStart = false } = question;
   if (lockedOut.includes(seat)) return 'wrong';
   if (race?.winnerSeat != null) {
     if (race.winnerSeat !== seat) return 'lost';
     return reveal ? 'won' : 'thinking';
   }
   if ((falseStartUntil[seat] ?? 0) > now) return 'penalty';
-  if (!race) return 'locked';
-  return reveal || paused ? 'locked' : 'armed';
+  if (reveal || paused) return 'locked';
+  if (!race) return falseStart ? 'early' : 'locked';
+  return 'armed';
 }

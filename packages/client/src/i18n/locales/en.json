@@ -219,7 +219,8 @@
       "won": "Correct!",
       "lost": "Too slow",
       "wrong": "Wrong answer",
-      "penalty": "False start"
+      "penalty": "False start",
+      "early": "Wait for the signal"
     },
     "judge": {
       "accept": "Correct ({{value}})",

@@ -10,27 +10,31 @@ export function MyBuzzer({
   open,
   seat,
   paused,
-  falseStartMs,
+  falseStart,
   onBuzz,
 }: {
   open: OpenQuestion;
   seat: number;
   paused: boolean;
-  /** The room's whole lock, for drawing how much of it is left. */
-  falseStartMs: number;
+  /** The room's false-start rule: whether early presses count, and the whole lock, for
+   *  drawing how much of it is left. */
+  falseStart: { on: boolean; ms: number };
   onBuzz: () => void;
 }) {
   const lockUntil = open.falseStartUntil[seat] ?? null;
   // Re-renders when the lock runs out; the state itself is read from the clock right now.
   useServerTimeReached(lockUntil);
-  const state = buzzStateFor({ ...open, paused, now: serverNow() }, seat);
+  const state = buzzStateFor(
+    { ...open, paused, falseStart: falseStart.on, now: serverNow() },
+    seat,
+  );
 
   return (
     <BuzzButton
       state={state}
       onPress={onBuzz}
       {...(state === 'penalty' && lockUntil !== null
-        ? { lock: { until: lockUntil, totalMs: falseStartMs } }
+        ? { lock: { until: lockUntil, totalMs: falseStart.ms } }
         : {})}
     />
   );

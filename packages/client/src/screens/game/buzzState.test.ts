@@ -8,8 +8,19 @@ const armed = { ...unarmed, race: { openedAt: 1_000, winnerSeat: null } };
 const wonBySeatOne = { ...unarmed, race: { openedAt: 1_000, winnerSeat: 1 } };
 
 describe('buzzStateFor', () => {
-  it('is locked until the host arms the buzzers', () => {
+  it('is locked until the host arms the buzzers, when the room plays without false starts', () => {
     expect(buzzStateFor(unarmed, 1)).toBe('locked');
+  });
+
+  it('can be pressed early when the room plays with false starts — that press is the false start', () => {
+    expect(buzzStateFor({ ...unarmed, falseStart: true }, 1)).toBe('early');
+  });
+
+  it('is never pressable early while the host has paused, or once the question is decided', () => {
+    const reveal = { right: ['x'], content: [] };
+
+    expect(buzzStateFor({ ...unarmed, falseStart: true, paused: true }, 1)).toBe('locked');
+    expect(buzzStateFor({ ...unarmed, falseStart: true, reveal }, 1)).toBe('locked');
   });
 
   it('is armed while nobody has won the race yet', () => {

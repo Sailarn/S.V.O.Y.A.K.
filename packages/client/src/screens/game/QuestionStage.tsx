@@ -16,7 +16,7 @@ export function QuestionStage({
   value,
   open,
   paused,
-  falseStartMs,
+  falseStart,
   mySeat,
   onBuzz,
   onSelectAnswer,
@@ -32,8 +32,8 @@ export function QuestionStage({
   open: OpenQuestion;
   /** The host has paused the game: this seat's buzzer and choices wait for them. */
   paused: boolean;
-  /** The room's false-start lock, in milliseconds (D-69). */
-  falseStartMs: number;
+  /** The room's false-start rule (D-69): whether early presses count, and the lock's length. */
+  falseStart: { on: boolean; ms: number };
   /** Null for the host and for watchers — neither ever sees a buzzer of their own. */
   mySeat: number | null;
   onBuzz: () => void;
@@ -103,7 +103,7 @@ export function QuestionStage({
           open={open}
           seat={mySeat}
           paused={paused}
-          falseStartMs={falseStartMs}
+          falseStart={falseStart}
           onBuzz={onBuzz}
         />
       ) : null}
