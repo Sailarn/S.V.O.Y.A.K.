@@ -1,18 +1,33 @@
 import { describe, expect, it } from 'vitest';
-import { ANSWER_SECONDS, pack, stakeGame } from './fixture.ts';
-import { chooseAnswerer, passBid, placeBid, setStake } from './handover.ts';
+import {
+  ANSWER_SECONDS,
+  handedSecret,
+  pack,
+  packWithSecretPrice,
+  SECRET_CELL,
+  stakeGame,
+} from './fixture.ts';
+import { chooseAnswerer, chooseSecretPrice, passBid, placeBid, setStake } from './handover.ts';
 import { pickQuestion } from './pick.ts';
 import { startGameRecord } from './record.ts';
 import { giveUpQuestion } from './verdict.ts';
 
 describe('chooseAnswerer', () => {
-  it('hands the question to another seat, starting the answer clock', () => {
-    const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 2 }, [1, 2]);
+  it('hands the question to another seat, starting the answer clock once its price is fixed', () => {
+    const fixed = packWithSecretPrice(undefined);
+    const game = startGameRecord(fixed, [1, 2]);
+    pickQuestion(game, fixed, SECRET_CELL, [1, 2]);
 
     expect(chooseAnswerer(game, 2, ANSWER_SECONDS, 1_000)).toBe(true);
     expect(game.open?.race).toEqual({ openedAt: 1_000, winnerSeat: 2 });
     expect(game.open?.answerDeadline).toBe(1_000 + ANSWER_SECONDS * 1000);
+  });
+
+  it('leaves the answer clock for later while the price is still to be chosen', () => {
+    const game = handedSecret();
+
+    expect(game.open?.race).toEqual({ openedAt: 1_000, winnerSeat: 2 });
+    expect(game.open?.answerDeadline).toBeNull();
   });
 
   it('refuses to hand it to the picker themselves', () => {
@@ -43,6 +58,71 @@ describe('chooseAnswerer', () => {
     const game = startGameRecord(pack, [1, 2]);
 
     expect(chooseAnswerer(game, 2, ANSWER_SECONDS)).toBe(false);
+  });
+});
+
+describe('chooseSecretPrice', () => {
+  it("lets the answerer take the round's lowest price", () => {
+    const game = handedSecret();
+
+    expect(chooseSecretPrice(game, 100, ANSWER_SECONDS, 2_000)).toBe(true);
+    expect(game.open?.secretPrice?.chosen).toBe(100);
+    expect(game.open?.answerDeadline).toBe(2_000 + ANSWER_SECONDS * 1000);
+  });
+
+  it("lets the answerer take the round's highest price", () => {
+    const game = handedSecret();
+
+    expect(chooseSecretPrice(game, 500, ANSWER_SECONDS)).toBe(true);
+  });
+
+  it("refuses anything between the round's lowest and highest", () => {
+    const game = handedSecret();
+
+    expect(chooseSecretPrice(game, 300, ANSWER_SECONDS)).toBe(false);
+    expect(game.open?.secretPrice?.chosen).toBeNull();
+  });
+
+  it('allows any amount in a range with no step', () => {
+    const game = handedSecret(packWithSecretPrice({ minimum: 500, maximum: 1000, step: 0 }));
+
+    expect(chooseSecretPrice(game, 730, ANSWER_SECONDS)).toBe(true);
+  });
+
+  it('allows the minimum plus whole steps, or the maximum itself', () => {
+    const stepped = packWithSecretPrice({ minimum: 100, maximum: 450, step: 100 });
+
+    expect(chooseSecretPrice(handedSecret(stepped), 300, ANSWER_SECONDS)).toBe(true);
+    expect(chooseSecretPrice(handedSecret(stepped), 450, ANSWER_SECONDS)).toBe(true);
+    expect(chooseSecretPrice(handedSecret(stepped), 250, ANSWER_SECONDS)).toBe(false);
+  });
+
+  it('refuses an amount outside the range', () => {
+    const game = handedSecret(packWithSecretPrice({ minimum: 500, maximum: 1000, step: 0 }));
+
+    expect(chooseSecretPrice(game, 400, ANSWER_SECONDS)).toBe(false);
+    expect(chooseSecretPrice(game, 1100, ANSWER_SECONDS)).toBe(false);
+  });
+
+  it('refuses a second choice', () => {
+    const game = handedSecret();
+    chooseSecretPrice(game, 100, ANSWER_SECONDS);
+
+    expect(chooseSecretPrice(game, 500, ANSWER_SECONDS)).toBe(false);
+    expect(game.open?.secretPrice?.chosen).toBe(100);
+  });
+
+  it('refuses before the question has been handed to anyone', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickQuestion(game, pack, SECRET_CELL, [1, 2]);
+
+    expect(chooseSecretPrice(game, 100, ANSWER_SECONDS)).toBe(false);
+  });
+
+  it('refuses for a price the pack already fixed', () => {
+    const game = handedSecret(packWithSecretPrice({ minimum: 700, maximum: 700, step: 0 }));
+
+    expect(chooseSecretPrice(game, 700, ANSWER_SECONDS)).toBe(false);
   });
 });
 

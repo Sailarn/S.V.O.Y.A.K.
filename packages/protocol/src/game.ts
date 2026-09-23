@@ -55,6 +55,21 @@ export interface StakeState {
   step: number;
 }
 
+/** What a `secret` question is worth (D-58), SIGame's own reading of the pack's price: a
+ *  fixed amount decided the moment the cell is picked, or a choice the answerer makes right
+ *  after the hand-over — any amount from `minimum` to `maximum` that is the minimum plus a
+ *  whole number of `step`s or the maximum itself (`step` 0: any amount at all). "The round's
+ *  lowest or highest price" is the same shape with `step` set to the whole distance
+ *  between the two, so only the ends are allowed. */
+export interface SecretPriceState {
+  minimum: number;
+  maximum: number;
+  step: number;
+  /** Null until the answerer (or the host, for them) chooses — the question's own content
+   *  and the answer clock both wait for it. */
+  chosen: number | null;
+}
+
 /** A `forAll` question's simultaneous answer (`docs/12-question-engine.md`): every seated
  *  player answers at once, out loud, and the host works through them one at a time —
  *  `chooseAnswerer(all)`, no race, no turn order. */
@@ -138,6 +153,8 @@ export interface OpenQuestion {
    *  `race` stays null the whole time; the auction's own winner is what sets it, the same
    *  spot a won buzzer race or a `secret` hand-over reaches. */
   stake?: StakeState;
+  /** Present for a `secret` question from the moment it is picked. */
+  secretPrice?: SecretPriceState;
   /** Present for a `forAll` question for as long as any seat is still unjudged — `race`
    *  stays null the whole time; there is no floor to give, everyone already has it. */
   allAnswer?: AllAnswerState;

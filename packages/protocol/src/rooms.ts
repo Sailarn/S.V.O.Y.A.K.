@@ -25,8 +25,16 @@ export const GameRules = z.object({
   falseStart: z.boolean(),
   penalty: z.boolean(),
   automatic: z.boolean(),
+  /** Only the watcher role plays sound by default; host and players start muted (D-57).
+   *  Any device that touches its own volume keeps it from then on, whatever this says. */
+  watchersOnlySound: z.boolean(),
 });
 export type GameRules = z.infer<typeof GameRules>;
+
+/** The rules the host may change while the game is running (D-57). Everything else in
+ *  `GameRules` is set before the start and stays as it was. */
+export const LiveRules = GameRules.pick({ watchersOnlySound: true });
+export type LiveRules = z.infer<typeof LiveRules>;
 
 export const CreateRoom = z.object({
   name: z.string().trim().min(1).max(60),

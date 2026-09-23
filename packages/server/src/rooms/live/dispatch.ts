@@ -1,7 +1,13 @@
 import type { ClientMessage } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
 import { handleArmBuzzers, handleBuzz } from './buzzer.ts';
-import { handleBid, handleChooseAnswerer, handlePassBid, handleSetStake } from './handover.ts';
+import {
+  handleBid,
+  handleChooseAnswerer,
+  handleChoosePrice,
+  handlePassBid,
+  handleSetStake,
+} from './handover.ts';
 import { handleJoin } from './join.ts';
 import {
   handleChat,
@@ -11,6 +17,7 @@ import {
   handleRemoveRoom,
 } from './membership.ts';
 import { handleContinue, handleGiveUp, handlePick, handleStart } from './play.ts';
+import { handleSetLiveRules } from './rules.ts';
 import { send } from './session.ts';
 import { handleJudge, handleJudgeSeat, handleSelectAnswer } from './verdict.ts';
 
@@ -29,6 +36,7 @@ export function handleMessage(socket: WebSocket, message: ClientMessage): void {
   if (message.t === 'chat') handleChat(socket, message.text);
   if (message.t === 'pick') void handlePick(socket, message.themeIndex, message.questionIndex);
   if (message.t === 'choose_answerer') handleChooseAnswerer(socket, message.seat);
+  if (message.t === 'choose_price') handleChoosePrice(socket, message.amount);
   if (message.t === 'bid') handleBid(socket, message.amount);
   if (message.t === 'pass_bid') handlePassBid(socket);
   if (message.t === 'set_stake') handleSetStake(socket, message.amount);
@@ -39,4 +47,5 @@ export function handleMessage(socket: WebSocket, message: ClientMessage): void {
   if (message.t === 'judge_seat') void handleJudgeSeat(socket, message.seat, message.correct);
   if (message.t === 'continue') handleContinue(socket);
   if (message.t === 'give_up') void handleGiveUp(socket);
+  if (message.t === 'set_live_rules') handleSetLiveRules(socket, message.rules);
 }

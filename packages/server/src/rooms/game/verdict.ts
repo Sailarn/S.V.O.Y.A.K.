@@ -23,6 +23,13 @@ function revealAndSpend(
   cells.boardQuestion.played = true;
 }
 
+/** What the seat holding the floor plays for: the bid it won a `stake` auction at, the
+ *  price it chose for a `secret` question (D-58), or otherwise the board's own. */
+function answererPrice(open: OpenQuestion, boardPrice: number): number {
+  if (open.kind === 'stake' && open.stake?.highBid != null) return open.stake.highBid;
+  return open.secretPrice?.chosen ?? boardPrice;
+}
+
 /** The host's verdict on whoever the race, hand-over or auction gave the floor to. A right
  *  answer closes the question outright: the cell is spent and the answer revealed. A wrong
  *  one shuts that seat out of this question and reopens the buzzers for whoever is left —
@@ -33,7 +40,8 @@ function revealAndSpend(
  *  turn at all (`secret`, `stake` — answered alone, so a wrong guess ends it exactly like
  *  everyone having tried) — in which case the question closes anyway, revealed, with
  *  nobody having answered it. Refuses when there is no winner waiting to be judged, which
- *  includes once the question is already decided — a verdict pressed twice scores once.
+ *  includes a `secret` question whose price is still to be chosen, and once the question
+ *  is already decided — a verdict pressed twice scores once.
  *  Scoring the verdict is the caller's job: scores live on the room, not the game. */
 export function judgeAnswer(
   game: GameRecord,
@@ -43,6 +51,7 @@ export function judgeAnswer(
 ): { winnerSeat: number; price: number } | null {
   const open = liveQuestion(game);
   if (!open?.race || open.race.winnerSeat === null) return null;
+  if (open.secretPrice?.chosen === null) return null;
   const winnerSeat = open.race.winnerSeat;
 
   const cells = cellsOf(game, pack, open);
@@ -68,11 +77,7 @@ export function judgeAnswer(
     open.answerDeadline = null;
   }
 
-  const price =
-    open.kind === 'stake' && open.stake?.highBid != null
-      ? open.stake.highBid
-      : cells.boardQuestion.price;
-  return { winnerSeat, price };
+  return { winnerSeat, price: answererPrice(open, cells.boardQuestion.price) };
 }
 
 /** The seat the buzzer race gave the floor to taps straight off the pack's own lettered

@@ -4,6 +4,7 @@ import {
   ArmBuzzers,
   Buzz,
   ChooseAnswerer,
+  ChoosePrice,
   ContinueGame,
   GiveUp,
   Joined,
@@ -22,6 +23,7 @@ import {
   RoomRemoved,
   SelectAnswer,
   SendChat,
+  SetLiveRules,
   SetReady,
   SetStake,
   StartGame,
@@ -95,6 +97,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
   SendChat,
   PickQuestion,
   ChooseAnswerer,
+  ChoosePrice,
   PlaceBid,
   PassBid,
   SetStake,
@@ -105,6 +108,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
   JudgeSeat,
   ContinueGame,
   GiveUp,
+  SetLiveRules,
 ]);
 export type ClientMessage = z.infer<typeof ClientMessage>;
 

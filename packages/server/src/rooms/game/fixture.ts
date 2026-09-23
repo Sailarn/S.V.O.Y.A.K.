@@ -1,5 +1,6 @@
-import { parsePackage } from '@svoyak/siq';
+import { type Pack, type PriceRange, parsePackage } from '@svoyak/siq';
 import { SAMPLE_PACK_XML } from '@svoyak/siq/testing';
+import { chooseAnswerer } from './handover.ts';
 import { pickQuestion } from './pick.ts';
 import { startGameRecord } from './record.ts';
 
@@ -12,5 +13,30 @@ export const THINK_SECONDS = 25;
 export function stakeGame(seats: number[]) {
   const game = startGameRecord(pack, seats);
   pickQuestion(game, pack, { themeIndex: 1, questionIndex: 0 }, seats);
+  return game;
+}
+
+/** The sample pack's secret question (Cinema, 300) sits in a round priced 100–500, and
+ *  asks for SIGame's "the round's lowest or highest" price. */
+export const SECRET_CELL = { themeIndex: 0, questionIndex: 2 };
+
+/** The sample pack with its secret question's own price range swapped for `price` —
+ *  `undefined` for a pack that names no price at all. */
+export function packWithSecretPrice(price: PriceRange | undefined): Pack {
+  const edited = structuredClone(pack);
+  const question = edited.rounds[0]?.themes[0]?.questions[2];
+  if (question?.secret) {
+    if (price === undefined) delete question.secret.price;
+    else question.secret.price = price;
+  }
+  return edited;
+}
+
+/** The secret question, picked and handed from seat 1 to seat 2 — its price still to be
+ *  chosen, unless `secretPack` fixes it. */
+export function handedSecret(secretPack: Pack = pack) {
+  const game = startGameRecord(secretPack, [1, 2]);
+  pickQuestion(game, secretPack, SECRET_CELL, [1, 2]);
+  chooseAnswerer(game, 2, ANSWER_SECONDS, 1_000);
   return game;
 }

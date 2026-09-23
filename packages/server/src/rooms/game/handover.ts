@@ -1,4 +1,4 @@
-import type { OpenQuestion, StakeState } from '@svoyak/protocol';
+import type { OpenQuestion, SecretPriceState, StakeState } from '@svoyak/protocol';
 import { type GameRecord, liveQuestion } from './record.ts';
 
 // The kinds that hand the floor over without a buzzer race: `secret` to one chosen seat,
@@ -7,9 +7,11 @@ import { type GameRecord, liveQuestion } from './record.ts';
 /** The picker hands a `secret` question straight to another seat — `chooseAnswerer(pick)`
  *  (`docs/12-question-engine.md`), no buzzer race involved. Puts that seat directly in the
  *  judged-answerer spot a won race would otherwise reach, and starts the same personal
- *  `answerDeadline` a won race would (D-54) — `secret` never touches `thinkDeadline` at
- *  all, since there is no race to buzz in for. Refuses for any other kind, once already
- *  chosen, or for the picker's own seat — the whole point is handing it to somebody else. */
+ *  `answerDeadline` a won race would (D-54) once the question's price is settled — a price
+ *  still to be chosen (D-58) starts it from `chooseSecretPrice` instead. `secret` never
+ *  touches `thinkDeadline` at all, since there is no race to buzz in for. Refuses for any
+ *  other kind, once already chosen, or for the picker's own seat — the whole point is
+ *  handing it to somebody else. */
 export function chooseAnswerer(
   game: GameRecord,
   seat: number,
@@ -20,8 +22,35 @@ export function chooseAnswerer(
   if (open?.kind !== 'secret') return false;
   if (open.race !== null || seat === game.pickerSeat) return false;
 
-  open.answerDeadline ??= now + answerSeconds * 1000;
+  if (open.secretPrice?.chosen !== null) open.answerDeadline ??= now + answerSeconds * 1000;
   open.race = { openedAt: now, winnerSeat: seat };
+  return true;
+}
+
+function isAllowedPrice(price: SecretPriceState, amount: number): boolean {
+  if (amount < price.minimum || amount > price.maximum) return false;
+  return (
+    price.step === 0 || amount === price.maximum || (amount - price.minimum) % price.step === 0
+  );
+}
+
+/** Whoever a `secret` question was handed to names its price, from the range the pack
+ *  allows (D-58) — the question's own content, and the answerer's clock, start here.
+ *  Refuses before the hand-over, once a price is settled (chosen, or fixed by the pack),
+ *  and for an amount the range does not allow. Who may ask is checked by the caller. */
+export function chooseSecretPrice(
+  game: GameRecord,
+  amount: number,
+  answerSeconds: number,
+  now = Date.now(),
+): boolean {
+  const open = liveQuestion(game);
+  const price = open?.secretPrice;
+  if (!open || !price || price.chosen !== null || open.race?.winnerSeat == null) return false;
+  if (!isAllowedPrice(price, amount)) return false;
+
+  price.chosen = amount;
+  open.answerDeadline = now + answerSeconds * 1000;
   return true;
 }
 

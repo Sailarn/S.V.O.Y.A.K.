@@ -16,12 +16,20 @@ describe('a secret question', () => {
       (message) => message.room.game?.open?.race?.winnerSeat != null,
     );
     expect(chosen.room.game?.open?.race?.winnerSeat).toBe(2);
-    expect(chosen.room.game?.open?.answerDeadline).not.toBeNull();
+    expect(chosen.room.game?.open?.answerDeadline).toBeNull();
+
+    // The round runs 100–500 and the pack asks for its lowest or highest: seat 2 takes 500.
+    other.socket.send(JSON.stringify({ t: 'choose_price', amount: 500 }));
+    const priced = await picker.next(
+      'room',
+      (message) => message.room.game?.open?.secretPrice?.chosen != null,
+    );
+    expect(priced.room.game?.open?.answerDeadline).not.toBeNull();
 
     host.socket.send(JSON.stringify({ t: 'judge', correct: true }));
     const view = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
 
-    expect(view.room.seats.find((seat) => seat.seat === 2)?.score).toBe(300);
+    expect(view.room.seats.find((seat) => seat.seat === 2)?.score).toBe(500);
     host.close();
     picker.close();
     other.close();
@@ -33,6 +41,8 @@ describe('a secret question', () => {
     await picker.next('room', (message) => message.room.game?.open?.kind === 'secret');
     host.socket.send(JSON.stringify({ t: 'choose_answerer', seat: 2 }));
     await picker.next('room', (message) => message.room.game?.open?.race?.winnerSeat != null);
+    host.socket.send(JSON.stringify({ t: 'choose_price', amount: 100 }));
+    await picker.next('room', (message) => message.room.game?.open?.secretPrice?.chosen != null);
 
     host.socket.send(JSON.stringify({ t: 'judge', correct: false }));
     const view = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
@@ -40,6 +50,27 @@ describe('a secret question', () => {
     // Only the chosen seat is ever locked out — seat 1 never got a turn to try.
     expect(view.room.game?.open?.lockedOut).toEqual([2]);
     expect(view.room.game?.rounds[0]?.themes[0]?.questions[2]?.played).toBe(true);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('refuses a price named by anyone but the answerer or the host', async () => {
+    const { host, picker, other } = await playingRoom();
+    picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 2 }));
+    await picker.next('room', (message) => message.room.game?.open?.kind === 'secret');
+    host.socket.send(JSON.stringify({ t: 'choose_answerer', seat: 2 }));
+    await picker.next('room', (message) => message.room.game?.open?.race?.winnerSeat != null);
+
+    // A refusal broadcasts nothing, so the answerer's own later choice is the one that lands.
+    picker.socket.send(JSON.stringify({ t: 'choose_price', amount: 100 }));
+    other.socket.send(JSON.stringify({ t: 'choose_price', amount: 500 }));
+    const view = await picker.next(
+      'room',
+      (message) => message.room.game?.open?.secretPrice?.chosen != null,
+    );
+
+    expect(view.room.game?.open?.secretPrice?.chosen).toBe(500);
     host.close();
     picker.close();
     other.close();
@@ -154,6 +185,7 @@ describe('a stake question', () => {
         falseStart: true,
         penalty: false,
         automatic: false,
+        watchersOnlySound: false,
       },
     });
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 1, questionIndex: 0 }));
@@ -234,6 +266,7 @@ describe('a stakeAll question', () => {
         falseStart: true,
         penalty: false,
         automatic: false,
+        watchersOnlySound: false,
       },
     });
     await playCellCorrectly({ host, picker, other }, 0, { themeIndex: 0, questionIndex: 0 });

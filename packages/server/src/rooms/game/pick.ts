@@ -1,3 +1,4 @@
+import type { BoardRound, SecretPriceState } from '@svoyak/protocol';
 import type { Pack, PriceRange } from '@svoyak/siq';
 import { boardCellOf, type Cell, type GameRecord, packQuestionOf } from './record.ts';
 
@@ -24,6 +25,36 @@ function stakeRange(
     maximum: range && range.maximum > 0 ? range.maximum : null,
     step: range && range.step > 0 ? range.step : boardPrice,
   };
+}
+
+function fixedPrice(price: number): SecretPriceState {
+  return { minimum: price, maximum: price, step: 0, chosen: price };
+}
+
+/** A `secret` question's price, read exactly the way SIGame reads it (D-58). A maximum of
+ *  0 means "the round's own lowest or highest positive price" — a range whose step is the
+ *  whole distance between them, so only the two ends are allowed. A pack that names no
+ *  price keeps the board's own. */
+function secretPriceFrom(
+  range: PriceRange | undefined,
+  round: BoardRound | undefined,
+  boardPrice: number,
+): SecretPriceState {
+  if (!range) return fixedPrice(boardPrice);
+
+  if (range.maximum === 0) {
+    const prices = (round?.themes ?? [])
+      .flatMap((theme) => theme.questions.map((question) => question.price))
+      .filter((price) => price > 0);
+    if (prices.length === 0) return fixedPrice(boardPrice);
+    const lowest = Math.min(...prices);
+    const highest = Math.max(...prices);
+    if (lowest === highest) return fixedPrice(lowest);
+    return { minimum: lowest, maximum: highest, step: highest - lowest, chosen: null };
+  }
+
+  if (range.minimum === range.maximum) return fixedPrice(range.minimum);
+  return { minimum: range.minimum, maximum: range.maximum, step: range.step, chosen: null };
 }
 
 /** Opens a cell for the whole table, carrying the question's own prompt off the pack — the
@@ -58,6 +89,15 @@ export function pickQuestion(
             highBidder: null,
             ...stakeRange(question.stake, boardQuestion.price),
           },
+        }
+      : {}),
+    ...(question.kind === 'secret'
+      ? {
+          secretPrice: secretPriceFrom(
+            question.secret?.price,
+            game.rounds[game.roundIndex],
+            boardQuestion.price,
+          ),
         }
       : {}),
     ...(question.kind === 'forAll' ? { allAnswer: { pending: [...seatedSeats] } } : {}),

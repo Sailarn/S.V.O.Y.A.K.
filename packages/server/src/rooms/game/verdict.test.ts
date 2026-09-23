@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ANSWER_SECONDS, pack, stakeGame, THINK_SECONDS } from './fixture.ts';
-import { chooseAnswerer, passBid, placeBid, setStake } from './handover.ts';
+import { ANSWER_SECONDS, handedSecret, pack, stakeGame, THINK_SECONDS } from './fixture.ts';
+import { chooseAnswerer, chooseSecretPrice, passBid, placeBid, setStake } from './handover.ts';
 import { pickQuestion } from './pick.ts';
 import { armBuzzers, resolveRace } from './race.ts';
 import { startGameRecord } from './record.ts';
@@ -128,14 +128,29 @@ describe('judgeAnswer', () => {
     const game = startGameRecord(pack, [1, 2, 3]);
     pickQuestion(game, pack, { themeIndex: 0, questionIndex: 2 }, [1, 2, 3]);
     chooseAnswerer(game, 2, ANSWER_SECONDS, 1_000);
+    chooseSecretPrice(game, 500, ANSWER_SECONDS);
 
     const result = judgeAnswer(game, pack, [1, 2, 3], false);
 
-    expect(result).toEqual({ winnerSeat: 2, price: 300 });
+    expect(result).toEqual({ winnerSeat: 2, price: 500 });
     // Seats 1 and 3 never got a turn — only the chosen seat ever answers a secret question.
     expect(game.open?.lockedOut).toEqual([2]);
     expect(game.open?.reveal).not.toBeNull();
     expect(game.rounds[0]?.themes[0]?.questions[2]?.played).toBe(true);
+  });
+
+  it('refuses to judge a secret question before its price is chosen', () => {
+    const game = handedSecret();
+
+    expect(judgeAnswer(game, pack, [1, 2], true)).toBeNull();
+    expect(game.open?.reveal).toBeNull();
+  });
+
+  it("uses a secret question's chosen price, not the board price", () => {
+    const game = handedSecret();
+    chooseSecretPrice(game, 100, ANSWER_SECONDS);
+
+    expect(judgeAnswer(game, pack, [1, 2], true)).toEqual({ winnerSeat: 2, price: 100 });
   });
 
   it('closes a stake question on a wrong answer instead of reopening it, crediting the price it was won at', () => {

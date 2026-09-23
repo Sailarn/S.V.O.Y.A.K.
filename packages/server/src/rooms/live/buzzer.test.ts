@@ -121,6 +121,7 @@ describe('the buzzer race', () => {
         falseStart: false,
         penalty: true,
         automatic: false,
+        watchersOnlySound: false,
       },
     });
 

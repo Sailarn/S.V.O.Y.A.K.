@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PIN_LENGTH, Role, type RoomView } from './rooms.ts';
+import { LiveRules, PIN_LENGTH, Role, type RoomView } from './rooms.ts';
 
 /** Sent once a socket has been let into a room. */
 export const Joined = z.object({
@@ -56,6 +56,14 @@ export const PickQuestion = z.object({
 export const ChooseAnswerer = z.object({
   t: z.literal('choose_answerer'),
   seat: z.number().int(),
+});
+
+/** Whoever a `secret` question was handed to, or the host acting for them, names its price
+ *  from the range the pack allows (D-58). Refused for anyone else, once already chosen, or
+ *  for an amount the range does not allow. */
+export const ChoosePrice = z.object({
+  t: z.literal('choose_price'),
+  amount: z.number().int().min(0),
 });
 
 /** Whoever is at the front of a `stake` auction's turn, or the host acting for them, bids
@@ -125,6 +133,12 @@ export const ContinueGame = z.object({ t: z.literal('continue') });
  *  the answer without crediting anyone; refused once the question is already decided. */
 export const GiveUp = z.object({ t: z.literal('give_up') });
 
+/** The host changes a rule that may change mid-game (`LiveRules`, D-57). Host only. */
+export const SetLiveRules = z.object({
+  t: z.literal('set_live_rules'),
+  rules: LiveRules.partial(),
+});
+
 /** The host sends somebody out of the room. Not a ban: they may come back. */
 export const KickSeat = z.object({
   t: z.literal('kick'),
@@ -158,6 +172,8 @@ export const RoomRemoved = z.object({
 
 export type PickQuestion = z.infer<typeof PickQuestion>;
 export type ChooseAnswerer = z.infer<typeof ChooseAnswerer>;
+export type ChoosePrice = z.infer<typeof ChoosePrice>;
+export type SetLiveRules = z.infer<typeof SetLiveRules>;
 export type PlaceBid = z.infer<typeof PlaceBid>;
 export type PassBid = z.infer<typeof PassBid>;
 export type SetStake = z.infer<typeof SetStake>;

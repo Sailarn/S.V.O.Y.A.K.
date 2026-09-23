@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pack } from './fixture.ts';
+import { pack, packWithSecretPrice, SECRET_CELL } from './fixture.ts';
 import { pickQuestion } from './pick.ts';
 import { startGameRecord } from './record.ts';
 
@@ -127,5 +127,50 @@ describe('pickQuestion', () => {
 
     expect(pickQuestion(game, pack, { themeIndex: 0, questionIndex: 1 }, [2])).toBe(false);
     expect(game.open).toMatchObject({ themeIndex: 0, questionIndex: 0 });
+  });
+
+  describe('a secret question price', () => {
+    function secretPriceFor(secretPack: typeof pack) {
+      const game = startGameRecord(secretPack, [1, 2]);
+      pickQuestion(game, secretPack, SECRET_CELL, [1, 2]);
+      return game.open?.secretPrice;
+    }
+
+    it("offers the round's own lowest or highest price when the pack says 0 to 0", () => {
+      expect(secretPriceFor(pack)).toEqual({ minimum: 100, maximum: 500, step: 400, chosen: null });
+    });
+
+    it("carries the pack's own range through, to be chosen", () => {
+      const ranged = packWithSecretPrice({ minimum: 500, maximum: 1000, step: 0 });
+
+      expect(secretPriceFor(ranged)).toEqual({
+        minimum: 500,
+        maximum: 1000,
+        step: 0,
+        chosen: null,
+      });
+    });
+
+    it('fixes a price the pack names exactly', () => {
+      const fixed = packWithSecretPrice({ minimum: 700, maximum: 700, step: 0 });
+
+      expect(secretPriceFor(fixed)).toEqual({ minimum: 700, maximum: 700, step: 0, chosen: 700 });
+    });
+
+    it('keeps the board price when the pack names no price at all', () => {
+      expect(secretPriceFor(packWithSecretPrice(undefined))).toEqual({
+        minimum: 300,
+        maximum: 300,
+        step: 0,
+        chosen: 300,
+      });
+    });
+
+    it('leaves it out entirely for a question that is not secret', () => {
+      const game = startGameRecord(pack, [1, 2]);
+      pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+
+      expect(game.open).not.toHaveProperty('secretPrice');
+    });
   });
 });

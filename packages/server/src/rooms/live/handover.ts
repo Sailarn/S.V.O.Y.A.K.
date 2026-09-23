@@ -1,5 +1,11 @@
 import type { WebSocket } from 'ws';
-import { chooseAnswerer, passBid, placeBid, setStake } from '../game/handover.ts';
+import {
+  chooseAnswerer,
+  chooseSecretPrice,
+  passBid,
+  placeBid,
+  setStake,
+} from '../game/handover.ts';
 import type { RoomRecord } from '../room.ts';
 import { commit, isPickerOrHost, type Presence, seatOf, senderOf } from './session.ts';
 
@@ -13,6 +19,21 @@ export function handleChooseAnswerer(socket: WebSocket, seat: number): void {
   const { room } = sender;
   if (!room.members.some((entry) => entry.seat === seat)) return;
   if (!chooseAnswerer(game, seat, room.rules.answerSeconds)) return;
+  commit(room);
+}
+
+/** Whoever a `secret` question was handed to names its price, or the host does for them
+ *  (D-58) — never anyone else, the picker included. */
+export function handleChoosePrice(socket: WebSocket, amount: number): void {
+  const sender = senderOf(socket);
+  const game = sender?.room.game;
+  if (!sender || !game) return;
+
+  const { room, presence } = sender;
+  const answerer = game.open?.race?.winnerSeat;
+  if (presence.role !== 'host' && (answerer == null || seatOf(room, presence) !== answerer)) return;
+
+  if (!chooseSecretPrice(game, amount, room.rules.answerSeconds)) return;
   commit(room);
 }
 

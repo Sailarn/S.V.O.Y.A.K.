@@ -45,6 +45,7 @@ export async function createRoom(overrides: Partial<CreateRoom> = {}): Promise<C
       falseStart: true,
       penalty: true,
       automatic: false,
+      watchersOnlySound: false,
     },
     ...overrides,
   };
@@ -222,6 +223,14 @@ export async function playCellCorrectly(
   const answerer = kind === 'secret' ? 2 : 1;
   if (kind === 'secret') {
     host.socket.send(JSON.stringify({ t: 'choose_answerer', seat: 2 }));
+    const handed = await picker.next(
+      'room',
+      (message) => isThisCell(message) && message.room.game?.open?.race?.winnerSeat === 2,
+    );
+    const price = handed.room.game?.open?.secretPrice;
+    if (price?.chosen === null) {
+      host.socket.send(JSON.stringify({ t: 'choose_price', amount: price.maximum }));
+    }
   } else if (kind === 'stake') {
     const boardPrice =
       opened.room.game?.rounds[roundIndex]?.themes[cell.themeIndex]?.questions[cell.questionIndex]
