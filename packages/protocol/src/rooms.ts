@@ -93,7 +93,15 @@ export interface SeatView {
 
 /** What happened in the room. The entry carries its pieces, never a finished sentence:
  *  three people in the same room may be reading three different languages (D-37). */
-export type FeedEvent = 'joined' | 'left' | 'away' | 'back' | 'kicked' | 'started';
+export type FeedEvent =
+  | 'joined'
+  | 'left'
+  | 'away'
+  | 'back'
+  | 'kicked'
+  | 'started'
+  | 'paused'
+  | 'resumed';
 
 export interface FeedEntry {
   id: string;

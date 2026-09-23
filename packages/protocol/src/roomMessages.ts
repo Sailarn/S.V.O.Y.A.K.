@@ -139,6 +139,13 @@ export const SetLiveRules = z.object({
   rules: LiveRules.partial(),
 });
 
+/** The host pauses the game, or lets it run again. A pause freezes the players only:
+ *  their clocks stop and their moves are ignored until it ends. Host only. */
+export const PauseGame = z.object({
+  t: z.literal('pause'),
+  paused: z.boolean(),
+});
+
 /** The host sends somebody out of the room. Not a ban: they may come back. */
 export const KickSeat = z.object({
   t: z.literal('kick'),
@@ -174,6 +181,7 @@ export type PickQuestion = z.infer<typeof PickQuestion>;
 export type ChooseAnswerer = z.infer<typeof ChooseAnswerer>;
 export type ChoosePrice = z.infer<typeof ChoosePrice>;
 export type SetLiveRules = z.infer<typeof SetLiveRules>;
+export type PauseGame = z.infer<typeof PauseGame>;
 export type PlaceBid = z.infer<typeof PlaceBid>;
 export type PassBid = z.infer<typeof PassBid>;
 export type SetStake = z.infer<typeof SetStake>;

@@ -47,7 +47,10 @@ export function GameStage({ room }: { room: RoomView }) {
     );
   }
 
-  const isPicker = mySeat !== null && mySeat === game.pickerSeat;
+  // A pause freezes the players only: every control of theirs goes quiet, the host's stay.
+  const frozen = game.pausedSince != null && !isHost;
+  const isPicker = mySeat !== null && mySeat === game.pickerSeat && !frozen;
+  const actingSeat = frozen ? null : mySeat;
   // The board and the open question are one box, swapping in place: the cell picked names
   // its own theme and price, which the board already knows and never repeats to the client.
   const open = game.open;
@@ -76,7 +79,7 @@ export function GameStage({ room }: { room: RoomView }) {
       <SecretPricePick
         price={open.secretPrice}
         answererName={room.seats.find((seat) => seat.seat === answerer)?.name ?? ''}
-        canChoose={isHost || mySeat === answerer}
+        canChoose={isHost || (actingSeat !== null && actingSeat === answerer)}
         onChoose={choosePrice}
       />
     );
@@ -87,7 +90,7 @@ export function GameStage({ room }: { room: RoomView }) {
       <StakeAuction
         seats={room.seats}
         stake={open.stake}
-        mySeat={mySeat}
+        mySeat={actingSeat}
         isHost={isHost}
         onBid={placeBid}
         onPass={passBid}
@@ -100,7 +103,7 @@ export function GameStage({ room }: { room: RoomView }) {
       <StakeAllStaking
         seats={room.seats}
         stakeAll={open.stakeAll}
-        mySeat={mySeat}
+        mySeat={actingSeat}
         onStake={setStake}
       />
     );
@@ -120,6 +123,7 @@ export function GameStage({ room }: { room: RoomView }) {
       falseStarts={open.falseStarts}
       wrongLabels={open.wrongLabels}
       reveal={open.reveal}
+      paused={frozen}
       mySeat={mySeat}
       onBuzz={buzz}
       onSelectAnswer={selectAnswer}

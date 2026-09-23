@@ -15,7 +15,7 @@ import {
 } from '@/screens/game/tools/hostTools';
 import { ToolRow } from '@/screens/game/tools/ToolRow';
 
-type ToolActions = Pick<HostActions, 'onRemove' | 'onOpenPack' | 'onWatchersOnlySound'>;
+type ToolActions = Pick<HostActions, 'onRemove' | 'onOpenPack' | 'onWatchersOnlySound' | 'onPause'>;
 
 /** One tool of the menu, drawn as its row: what pressing it does, and what the row says
  *  about the tool's current state. */
@@ -34,7 +34,9 @@ function ToolEntry({
   const { copied, failed, copy } = useCopy();
   const link = `${window.location.origin}${roomRoute(room.roomId)}`;
 
+  const paused = room.game?.pausedSince != null;
   const run: Record<ToolId, () => void> = {
+    pause: () => actions.onPause(!paused),
     mediaSound: () => actions.onWatchersOnlySound(!room.rules.watchersOnlySound),
     invite: () => copy('link', link),
     pack: actions.onOpenPack,
@@ -48,17 +50,21 @@ function ToolEntry({
       : id === 'invite' && failed === 'link'
         ? link
         : t(`tools.items.${id}.hint`);
+  const switchedOn = id === 'mediaSound' ? room.rules.watchersOnlySound : paused;
   const trailing =
-    id === 'mediaSound' ? (
-      <Badge tone={room.rules.watchersOnlySound ? 'accept' : 'neutral'}>
-        {room.rules.watchersOnlySound ? t('newGame.on') : t('newGame.off')}
+    id === 'mediaSound' || id === 'pause' ? (
+      <Badge tone={switchedOn ? 'accept' : 'neutral'}>
+        {switchedOn ? t('newGame.on') : t('newGame.off')}
       </Badge>
     ) : undefined;
+  // The pause row says what pressing it does now: pause a running game, resume a paused one.
+  const title =
+    id === 'pause' && paused ? t('tools.items.pause.resume') : t(`tools.items.${id}.title`);
 
   return (
     <ToolRow
       icon={TOOL_ICONS[id]}
-      title={t(`tools.items.${id}.title`)}
+      title={title}
       hint={hint}
       danger={CONFIRMED_TOOLS.has(id)}
       trailing={trailing}

@@ -3,9 +3,10 @@ import { type SyntheticEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/core/Icon';
 import { cn } from '@/lib/cn';
-import { useMediaVolume } from '@/lib/useMediaVolume';
+import { useQuestionMedia } from '@/lib/useQuestionMedia';
 import { mediaUrl, packEntryOf } from '@/net/packs';
 import { Lightbox } from '@/screens/inspector/Lightbox';
+import { useRoom } from '@/state/room';
 import { useRoomVolume } from '@/state/sound';
 
 const VIDEO_CLASS = 'max-h-full max-w-full rounded-md';
@@ -60,8 +61,10 @@ export function PromptItem({
   const [failed, setFailed] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   // Every clip on this device plays at its own room volume (D-57) — silent when the room
-  // keeps sound on watchers' screens only, until whoever holds it turns it back on.
-  const mediaRef = useMediaVolume(useRoomVolume().level);
+  // keeps sound on watchers' screens only, until whoever holds it turns it back on — and
+  // stops while the host has the game paused.
+  const paused = useRoom((state) => state.room?.game?.pausedSince != null);
+  const mediaRef = useQuestionMedia({ level: useRoomVolume().level, paused });
   const entry = packEntryOf(item);
   const url = entry ? mediaUrl(packId, entry) : item.value;
   const onError = () => setFailed(true);

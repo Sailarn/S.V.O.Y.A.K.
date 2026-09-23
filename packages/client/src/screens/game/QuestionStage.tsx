@@ -23,6 +23,7 @@ export function QuestionStage({
   falseStarts,
   wrongLabels,
   reveal,
+  paused,
   mySeat,
   onBuzz,
   onSelectAnswer,
@@ -51,6 +52,8 @@ export function QuestionStage({
    *  question, even once the buzzers reopen for someone else. */
   wrongLabels: string[];
   reveal: OpenQuestion['reveal'];
+  /** The host has paused the game: this seat's buzzer and choices wait for them. */
+  paused: boolean;
   /** Null for the host and for watchers — neither ever sees a buzzer of their own. */
   mySeat: number | null;
   onBuzz: () => void;
@@ -61,7 +64,7 @@ export function QuestionStage({
   // Only the seat the race gave the floor to, and only before the question is decided —
   // everyone else sees the same grid, read-only, the same as a tap from them would do
   // nothing on the server either.
-  const canSelect = mySeat !== null && race?.winnerSeat === mySeat && !reveal;
+  const canSelect = mySeat !== null && race?.winnerSeat === mySeat && !reveal && !paused;
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col gap-3">
@@ -110,7 +113,7 @@ export function QuestionStage({
       <RevealedAnswer packId={packId} reveal={reveal} />
       {mySeat !== null && (racesForAnAnswerer(kind) || race?.winnerSeat === mySeat) ? (
         <BuzzButton
-          state={buzzStateFor({ race, lockedOut, falseStarts, reveal }, mySeat)}
+          state={buzzStateFor({ race, lockedOut, falseStarts, reveal, paused }, mySeat)}
           onPress={onBuzz}
         />
       ) : null}

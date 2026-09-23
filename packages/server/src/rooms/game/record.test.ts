@@ -54,6 +54,7 @@ describe('gameViewOf', () => {
       roundIndex: 0,
       pickerSeat: 2,
       open: null,
+      pausedSince: null,
     });
   });
 });

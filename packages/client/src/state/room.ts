@@ -50,6 +50,8 @@ interface RoomState {
   setStake: (amount: number) => void;
   /** The host changes a rule that may change mid-game (D-57). */
   setLiveRules: (rules: Partial<LiveRules>) => void;
+  /** The host pauses the game for the players, or lets it run again. */
+  setPaused: (paused: boolean) => void;
   /** Whoever a `stake` auction's turn belongs to, or the host acting for them, bids. */
   placeBid: (amount: number) => void;
   /** Whoever a `stake` auction's turn belongs to, or the host acting for them, drops out. */
@@ -176,6 +178,10 @@ export const useRoom = create<RoomState>((set, get) => ({
 
   setLiveRules: (rules) => {
     if (get().role === 'host') connection.send({ t: 'set_live_rules', rules });
+  },
+
+  setPaused: (paused) => {
+    if (get().role === 'host') connection.send({ t: 'pause', paused });
   },
 
   placeBid: (amount) => {

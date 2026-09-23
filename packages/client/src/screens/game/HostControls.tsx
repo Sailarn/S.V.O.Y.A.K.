@@ -18,6 +18,8 @@ export interface HostActions {
   onGiveUp: () => void;
   /** Switches sound between every device and watchers' screens only (D-57). */
   onWatchersOnlySound: (on: boolean) => void;
+  /** Pauses the game for the players, or lets it run again. */
+  onPause: (paused: boolean) => void;
 }
 
 function StartTier({

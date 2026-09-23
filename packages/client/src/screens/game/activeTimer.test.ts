@@ -40,24 +40,52 @@ const held: OpenQuestion = {
 
 describe('activeTimer', () => {
   it('shows nothing with no question open', () => {
-    expect(activeTimer(null, rules)).toEqual({ deadline: null, totalMs: 0 });
+    expect(activeTimer({ open: null, pausedSince: null }, rules)).toEqual({
+      deadline: null,
+      totalMs: 0,
+      frozenAt: null,
+    });
   });
 
   it('shows nothing before the buzzers are ever armed', () => {
-    expect(activeTimer(unarmed, rules)).toEqual({ deadline: null, totalMs: 0 });
+    expect(activeTimer({ open: unarmed, pausedSince: null }, rules)).toEqual({
+      deadline: null,
+      totalMs: 0,
+      frozenAt: null,
+    });
   });
 
   it("runs the table's own think clock while the buzzers are armed", () => {
-    expect(activeTimer(armed, rules)).toEqual({ deadline: 21_000, totalMs: 20_000 });
+    expect(activeTimer({ open: armed, pausedSince: null }, rules)).toEqual({
+      deadline: 21_000,
+      totalMs: 20_000,
+      frozenAt: null,
+    });
   });
 
   it("runs the answerer's own clock once somebody holds the floor", () => {
-    expect(activeTimer(held, rules)).toEqual({ deadline: 15_000, totalMs: 10_000 });
+    expect(activeTimer({ open: held, pausedSince: null }, rules)).toEqual({
+      deadline: 15_000,
+      totalMs: 10_000,
+      frozenAt: null,
+    });
   });
 
   it('shows nothing once the question is decided', () => {
     const decided = { ...held, reveal: { right: ['Inception'], content: [] } };
 
-    expect(activeTimer(decided, rules)).toEqual({ deadline: null, totalMs: 0 });
+    expect(activeTimer({ open: decided, pausedSince: null }, rules)).toEqual({
+      deadline: null,
+      totalMs: 0,
+      frozenAt: null,
+    });
+  });
+
+  it('stands still at the moment the host paused', () => {
+    expect(activeTimer({ open: held, pausedSince: 9_000 }, rules)).toEqual({
+      deadline: 15_000,
+      totalMs: 10_000,
+      frozenAt: 9_000,
+    });
   });
 });

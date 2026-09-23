@@ -1,0 +1,28 @@
+import type { GameRecord } from './record.ts';
+
+/** The host stops the game for the players (a pause freezes the players only — the host's
+ *  own controls never wait). Refuses when it is already paused. */
+export function pauseGame(game: GameRecord, now = Date.now()): boolean {
+  if (game.pausedSince != null) return false;
+  game.pausedSince = now;
+  return true;
+}
+
+/** The game runs again, every clock exactly where the pause stopped it: whichever clock
+ *  was actually running — the table's think clock (unless the race had already paused it,
+ *  `pausedAt`) and the answerer's own — moves on by the length of the pause, and so does
+ *  the moment media syncs against, so a clip picks up where it stopped rather than jumping
+ *  ahead. Refuses when the game is not paused. */
+export function resumeGame(game: GameRecord, now = Date.now()): boolean {
+  if (game.pausedSince == null) return false;
+
+  const pauseMs = now - game.pausedSince;
+  game.pausedSince = null;
+
+  const open = game.open;
+  if (!open) return true;
+  if (open.thinkDeadline !== null && open.pausedAt === null) open.thinkDeadline += pauseMs;
+  if (open.answerDeadline !== null) open.answerDeadline += pauseMs;
+  open.shownAt += pauseMs;
+  return true;
+}

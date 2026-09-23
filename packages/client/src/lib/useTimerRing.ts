@@ -1,5 +1,6 @@
 import { type RefObject, useLayoutEffect } from 'react';
 import { serverNow } from '@/net/connection';
+import type { StageClock } from '@/screens/game/activeTimer';
 
 /** Drives the answer clock's border ring by writing its own CSS custom properties
  *  straight to the element, every frame, via `requestAnimationFrame` — not a CSS
@@ -18,35 +19,43 @@ import { serverNow } from '@/net/connection';
  *
  *  `deadline` is a server timestamp, so every comparison against it goes through
  *  `serverNow()` rather than the raw local clock (D-07) — otherwise the host's own ring and
- *  a player's, on two browsers with clocks that do not agree, would visibly disagree too. */
+ *  a player's, on two browsers with clocks that do not agree, would visibly disagree too.
+ *  A clock the host has paused (`frozenAt`) is drawn once, greyed, where it stopped. */
 export function useTimerRing(
   ref: RefObject<HTMLElement | null>,
-  deadline: number | null,
-  totalMs: number,
+  clock: StageClock,
   urgentMs: number,
 ): void {
+  const { deadline, totalMs, frozenAt } = clock;
+
   useLayoutEffect(() => {
     const element = ref.current;
     if (!element || deadline === null) return;
 
     let frame = 0;
-    let lastUrgent: boolean | null = null;
+    let lastColor: string | null = null;
 
     const tick = () => {
-      const remainingMs = Math.max(0, deadline - serverNow());
+      const remainingMs = Math.max(0, deadline - (frozenAt ?? serverNow()));
       const pct = totalMs > 0 ? (remainingMs / totalMs) * 100 : 0;
       element.style.setProperty('--timer-pct', String(pct));
 
-      const urgent = remainingMs <= urgentMs;
-      if (urgent !== lastUrgent) {
-        element.style.setProperty('--timer-color', urgent ? 'var(--red-400)' : 'var(--accent)');
-        lastUrgent = urgent;
+      const color =
+        frozenAt !== null
+          ? 'var(--text-muted)'
+          : remainingMs <= urgentMs
+            ? 'var(--red-400)'
+            : 'var(--accent)';
+      if (color !== lastColor) {
+        element.style.setProperty('--timer-color', color);
+        lastColor = color;
       }
 
-      if (remainingMs > 0) frame = requestAnimationFrame(tick);
+      // A paused clock is drawn once and left standing.
+      if (remainingMs > 0 && frozenAt === null) frame = requestAnimationFrame(tick);
     };
 
     tick();
     return () => cancelAnimationFrame(frame);
-  }, [ref, deadline, totalMs, urgentMs]);
+  }, [ref, deadline, totalMs, frozenAt, urgentMs]);
 }

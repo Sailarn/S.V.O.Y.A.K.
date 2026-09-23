@@ -40,6 +40,19 @@ describe('buzzStateFor', () => {
   });
 });
 
+describe('buzzStateFor while the host has paused', () => {
+  it('is locked instead of armed', () => {
+    expect(buzzStateFor({ ...armed, paused: true }, 1)).toBe('locked');
+  });
+
+  it('still says a seat was shut out, and who is thinking', () => {
+    expect(buzzStateFor({ ...armed, lockedOut: [1], falseStarts: [1], paused: true }, 1)).toBe(
+      'penalty',
+    );
+    expect(buzzStateFor({ ...wonBySeatOne, paused: true }, 1)).toBe('thinking');
+  });
+});
+
 describe('racesForAnAnswerer', () => {
   it('races for the kinds nobody is handed the floor in', () => {
     expect(racesForAnAnswerer('simple')).toBe(true);

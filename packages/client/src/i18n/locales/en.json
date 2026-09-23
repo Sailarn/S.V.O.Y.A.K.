@@ -174,7 +174,8 @@
     "notReady": "Not ready yet",
     "collapsePanel": "Collapse the panel",
     "panel": "Panel",
-    "round": "Round {{current}} of {{total}}"
+    "round": "Round {{current}} of {{total}}",
+    "paused": "Paused"
   },
   "chat": {
     "title": "Chat and events",
@@ -189,7 +190,9 @@
     "away": "{{who}} dropped — the seat is held",
     "back": "{{who}} is back",
     "kicked": "{{who}} was removed",
-    "started": "The game began"
+    "started": "The game began",
+    "paused": "{{who}} paused the game",
+    "resumed": "{{who}} resumed the game"
   },
   "board": {
     "picks": "{{name}} is picking",
@@ -282,6 +285,11 @@
         "title": "Remove the game",
         "hint": "For everyone, for good",
         "confirm": "The game closes for every player and watcher. It cannot be brought back."
+      },
+      "pause": {
+        "title": "Pause",
+        "resume": "Resume the game",
+        "hint": "The players wait: clock, buzzer and media stop. You don't."
       }
     }
   }

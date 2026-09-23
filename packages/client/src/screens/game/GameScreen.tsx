@@ -11,6 +11,7 @@ import { useIndexable } from '@/lib/useIndexable';
 import { useLayout } from '@/lib/useLayout';
 import { useTimerRing } from '@/lib/useTimerRing';
 import { activeTimer } from '@/screens/game/activeTimer';
+import { barState } from '@/screens/game/barState';
 import { ChatPanel } from '@/screens/game/ChatPanel';
 import { GameStage } from '@/screens/game/GameStage';
 import { PlayersStrip } from '@/screens/game/PlayersStrip';
@@ -51,6 +52,7 @@ export function GameScreen({
   const continueGame = useRoom((state) => state.continueGame);
   const giveUp = useRoom((state) => state.giveUp);
   const setLiveRules = useRoom((state) => state.setLiveRules);
+  const setPaused = useRoom((state) => state.setPaused);
   const volume = useRoomVolume();
   // The panel and the chat are optional, not hidden: collapsed, each leaves its own
   // labelled way back in the same place. Open on a desk, out of the way on a phone.
@@ -60,24 +62,15 @@ export function GameScreen({
 
   const isHost = role === 'host';
   const ready = room.seats.filter((seat) => seat.ready).length;
-  // Waiting, playing and ended each get their own bar state — a round number means
-  // nothing once there is no more board left to play.
-  const stateLabel =
-    room.phase === 'ended'
-      ? t('end.badge')
-      : room.game
-        ? t('lobby.round', { current: room.game.roundIndex + 1, total: room.game.rounds.length })
-        : t('lobby.waiting');
-  const stateTone = room.phase === 'ended' ? 'accept' : room.game ? 'neutral' : 'warn';
-  const open = room.game?.open;
+  const bar = barState(room);
   // The stage's own border doubles as the answer clock — a conic-gradient ring drawn
   // around the card everything else (question, handoff, auction) sits inside, rather than
   // a number ticking down inside it. Its own small overlay element (D-56), not the whole
   // card, so the question content sitting alongside it is never touched by it.
-  const { deadline: timerDeadline, totalMs: timerTotalMs } = activeTimer(open, room.rules);
+  const clock = activeTimer(room.game, room.rules);
   const timerRef = useRef<HTMLDivElement>(null);
   usePreloadRound(room.game ? room.packId : null, room.game?.roundIndex ?? null);
-  useTimerRing(timerRef, timerDeadline, timerTotalMs, URGENT_SECONDS * 1000);
+  useTimerRing(timerRef, clock, URGENT_SECONDS * 1000);
 
   useEffect(() => {
     document.title = `${room.name} · S.V.O.Y.A.K`;
@@ -92,8 +85,8 @@ export function GameScreen({
         <Wordmark>S.V.O.Y.A.K</Wordmark>
         {/* Which round this is matters just as much on a phone as on the desk — it stays
             a real label on both, not a dot with the number hidden in a tooltip. */}
-        <Badge tone={stateTone} {...(room.game ? {} : { dot: true })}>
-          {stateLabel}
+        <Badge tone={bar.tone} {...(room.game ? {} : { dot: true })}>
+          {t(bar.key, bar.params)}
         </Badge>
         <BarSpacer />
         <VolumeControl level={volume.level} onChange={volume.setLevel} />
@@ -113,7 +106,7 @@ export function GameScreen({
             in this column may paint over the panel underneath it. */}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden">
           <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-md border border-line-subtle bg-(image:--surface-table) p-3 phone:basis-45">
-            {timerDeadline !== null ? (
+            {clock.deadline !== null ? (
               <div
                 ref={timerRef}
                 aria-hidden="true"
@@ -167,6 +160,7 @@ export function GameScreen({
                   onContinue: continueGame,
                   onGiveUp: giveUp,
                   onWatchersOnlySound: (on) => setLiveRules({ watchersOnlySound: on }),
+                  onPause: setPaused,
                 }}
               >
                 <ChatPanel

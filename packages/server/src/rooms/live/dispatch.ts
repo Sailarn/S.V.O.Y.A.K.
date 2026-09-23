@@ -16,14 +16,18 @@ import {
   handleReady,
   handleRemoveRoom,
 } from './membership.ts';
+import { handlePause, isFrozenMove } from './pause.ts';
 import { handleContinue, handleGiveUp, handlePick, handleStart } from './play.ts';
 import { handleSetLiveRules } from './rules.ts';
 import { send } from './session.ts';
 import { handleJudge, handleJudgeSeat, handleSelectAnswer } from './verdict.ts';
 
 /** Hands one checked message from a browser to whatever acts on it. Each handler decides
- *  for itself whether this sender may ask for it. */
+ *  for itself whether this sender may ask for it; a player's move during a pause never
+ *  reaches one. */
 export function handleMessage(socket: WebSocket, message: ClientMessage): void {
+  if (isFrozenMove(socket, message.t)) return;
+
   // A clock-sync probe (D-55) — never tied to a room, so no presence check, just an
   // immediate echo with the server's own current time.
   if (message.t === 'ping') send(socket, { t: 'pong', at: Date.now(), echo: message.at });
@@ -48,4 +52,5 @@ export function handleMessage(socket: WebSocket, message: ClientMessage): void {
   if (message.t === 'continue') handleContinue(socket);
   if (message.t === 'give_up') void handleGiveUp(socket);
   if (message.t === 'set_live_rules') handleSetLiveRules(socket, message.rules);
+  if (message.t === 'pause') handlePause(socket, message.paused);
 }

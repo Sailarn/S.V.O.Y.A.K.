@@ -1,9 +1,16 @@
-import type { FeedEntry } from '@svoyak/protocol';
+import type { FeedEntry, FeedEvent } from '@svoyak/protocol';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Icon } from '@/components/core/Icon';
+import { Icon, type IconName } from '@/components/core/Icon';
 import { IconButton } from '@/components/core/IconButton';
 import { cn } from '@/lib/cn';
+
+/** The room's own lines each carry their kind's glyph; anything about a person is a person. */
+const FEED_ICONS: Partial<Record<FeedEvent, IconName>> = {
+  started: 'play',
+  paused: 'pause',
+  resumed: 'play',
+};
 
 function Line({ entry }: { entry: FeedEntry }) {
   const { t } = useTranslation();
@@ -21,7 +28,7 @@ function Line({ entry }: { entry: FeedEntry }) {
   // languages at the same table (D-37).
   return (
     <p className="flex items-center gap-1.5 text-xs/[1.35] text-fg-muted">
-      <Icon name={entry.event === 'started' ? 'play' : 'user'} size={12} />
+      <Icon name={FEED_ICONS[entry.event ?? 'joined'] ?? 'user'} size={12} />
       {t(`feed.${entry.event ?? 'joined'}`, { who: entry.who })}
     </p>
   );

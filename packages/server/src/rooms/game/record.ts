@@ -9,6 +9,8 @@ export interface GameRecord {
   roundIndex: number;
   pickerSeat: number | null;
   open: OpenQuestion | null;
+  /** Server time the host paused at; null while the game runs. */
+  pausedSince: number | null;
 }
 
 /** A cell by its place on the current round's board. */
@@ -46,6 +48,7 @@ export function startGameRecord(pack: Pack, seatedSeats: number[]): GameRecord {
     roundIndex: 0,
     pickerSeat: firstPicker(seatedSeats),
     open: null,
+    pausedSince: null,
   };
 }
 
@@ -55,6 +58,7 @@ export function gameViewOf(game: GameRecord): GameView {
     roundIndex: game.roundIndex,
     pickerSeat: game.pickerSeat,
     open: game.open,
+    pausedSince: game.pausedSince ?? null,
   };
 }
 

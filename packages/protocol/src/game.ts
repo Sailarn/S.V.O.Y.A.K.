@@ -179,4 +179,8 @@ export interface GameView {
   pickerSeat: number | null;
   /** The cell just picked, open for the whole table. Null between questions. */
   open: OpenQuestion | null;
+  /** Server time the host paused the game at, null while it runs. A pause freezes the
+   *  players only — their clocks stop and their moves are ignored; the host keeps every
+   *  control. */
+  pausedSince: number | null;
 }

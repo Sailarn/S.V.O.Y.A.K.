@@ -1,4 +1,14 @@
-import type { GameRules, OpenQuestion } from '@svoyak/protocol';
+import type { GameRules, GameView } from '@svoyak/protocol';
+
+/** One clock for the stage's ring: when it runs out, how long its whole window is, and —
+ *  while the host has the game paused — the moment it stands still at. */
+export interface StageClock {
+  deadline: number | null;
+  totalMs: number;
+  frozenAt: number | null;
+}
+
+const NO_CLOCK: StageClock = { deadline: null, totalMs: 0, frozenAt: null };
 
 /** Which of the table's two clocks (D-54) the stage's own ring should show right now, and
  *  that clock's own full window. Whoever currently holds the floor has their own personal
@@ -9,17 +19,20 @@ import type { GameRules, OpenQuestion } from '@svoyak/protocol';
  *  shorter than the original window: dividing by the stretch's own length would treat every
  *  re-arm as a fresh 100%, sweeping the ring from full down to the real position instead of
  *  simply resuming there. Neither clock shows once the question is decided, or before it
- *  has ever been armed at all. */
+ *  has ever been armed at all. A paused game stands its clock still where the pause found
+ *  it. */
 export function activeTimer(
-  open: OpenQuestion | null | undefined,
+  game: Pick<GameView, 'open' | 'pausedSince'> | null | undefined,
   rules: GameRules,
-): { deadline: number | null; totalMs: number } {
-  if (!open || open.reveal) return { deadline: null, totalMs: 0 };
+): StageClock {
+  const open = game?.open;
+  const frozenAt = game?.pausedSince ?? null;
+  if (!open || open.reveal) return NO_CLOCK;
   if (open.race?.winnerSeat != null) {
-    return { deadline: open.answerDeadline, totalMs: rules.answerSeconds * 1000 };
+    return { deadline: open.answerDeadline, totalMs: rules.answerSeconds * 1000, frozenAt };
   }
   if (open.race && open.thinkDeadline !== null) {
-    return { deadline: open.thinkDeadline, totalMs: rules.thinkSeconds * 1000 };
+    return { deadline: open.thinkDeadline, totalMs: rules.thinkSeconds * 1000, frozenAt };
   }
-  return { deadline: null, totalMs: 0 };
+  return NO_CLOCK;
 }
