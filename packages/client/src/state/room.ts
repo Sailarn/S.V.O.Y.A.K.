@@ -1,7 +1,8 @@
-import type { JoinRefusedReason, LiveRules, Role, RoomView } from '@svoyak/protocol';
+import type { JoinRefusedReason, Role, RoomView } from '@svoyak/protocol';
 import { create } from 'zustand';
 import { connection } from '@/net/connection';
 import { useAccount } from '@/state/account';
+import { type HostCommands, hostCommands } from '@/state/hostCommands';
 import {
   forgetHostKey,
   forgetLastGame,
@@ -15,7 +16,7 @@ type Status = 'idle' | 'joining' | 'in' | 'refused';
 /** The last thing this browser asked to join, so a dropped connection can ask again. */
 let lastJoin: { roomId: string; role: Role; password?: string; pin?: string } | null = null;
 
-interface RoomState {
+interface RoomState extends HostCommands {
   status: Status;
   room: RoomView | null;
   role: Role | null;
@@ -27,11 +28,8 @@ interface RoomState {
   kickedFromRoomId: string | null;
   join: (request: { roomId: string; role: Role; password?: string; pin?: string }) => void;
   leave: () => void;
-  start: () => void;
   /** Closes the game for everyone. Only the host is obeyed. */
   removeRoom: () => void;
-  /** Sends whoever sits in that seat out of the room. Host only, and not a ban. */
-  kick: (seat: number) => void;
   /** A player's own signal that they are ready to play. */
   setReady: (ready: boolean) => void;
   /** Says something to everyone in the room. */
@@ -48,46 +46,23 @@ interface RoomState {
   choosePrice: (amount: number) => void;
   /** A player's own private stake for a `stakeAll` question — never on anyone's behalf. */
   setStake: (amount: number) => void;
-  /** The host changes a rule that may change mid-game (D-57). */
-  setLiveRules: (rules: Partial<LiveRules>) => void;
-  /** The host pauses the game for the players, or lets it run again. */
-  setPaused: (paused: boolean) => void;
-  /** The host moves the board to another round, back or forth. */
-  jumpToRound: (roundIndex: number) => void;
-  /** The host takes a cell off the board, or puts a played one back. */
-  setCell: (themeIndex: number, questionIndex: number, played: boolean) => void;
-  /** The host types a seat's score over. */
-  setScore: (seat: number, score: number) => void;
-  /** The host moves whoever sits in one seat to another; whoever sat there moves back. */
-  moveSeat: (from: number, to: number) => void;
   /** Whoever a `stake` auction's turn belongs to, or the host acting for them, bids. */
   placeBid: (amount: number) => void;
   /** Whoever a `stake` auction's turn belongs to, or the host acting for them, drops out. */
   passBid: () => void;
-  /** The host's explicit "go" — opens the buzzers for the currently open question. */
-  armBuzzers: () => void;
   /** A player's press, timestamped against this browser's own guess at the server's
    *  clock (D-07) — the server clamps it, never trusts it outright. */
   buzz: () => void;
-  /** The host's verdict on whoever the race gave the floor to. */
-  judge: (correct: boolean) => void;
   /** The seat currently holding the floor taps one of the pack's own lettered choices,
    *  when the question offers them, instead of answering aloud — judged the instant it
    *  arrives, the same verdict `judge` would reach by the host's hand. */
   selectAnswer: (label: string) => void;
-  /** The host's verdict on one seat of a `forAll` question — every seated player answered
-   *  at once, so there is no single floor to judge, one seat at a time instead. */
-  judgeSeat: (seat: number, correct: boolean) => void;
-  /** Moves on from a decided question, revealed answer and all, back to the board. */
-  continueGame: () => void;
-  /** The host ends the question outright, crediting nobody — the clock ran out, everyone
-   *  eligible has tried, or the host simply chooses to move on. */
-  giveUp: () => void;
 }
 
 /** The room a person is in right now. The server owns the truth; this is the projection
  *  of what it last said. */
 export const useRoom = create<RoomState>((set, get) => ({
+  ...hostCommands(() => get().role === 'host'),
   status: 'idle',
   room: null,
   role: null,
@@ -139,17 +114,9 @@ export const useRoom = create<RoomState>((set, get) => ({
     set({ status: 'idle', room: null, role: null, seat: null, refusedBecause: null });
   },
 
-  start: () => {
-    if (get().role === 'host') connection.send({ t: 'start' });
-  },
-
   removeRoom: () => {
     lastJoin = null;
     connection.send({ t: 'remove_room' });
-  },
-
-  kick: (seat) => {
-    if (get().role === 'host') connection.send({ t: 'kick', seat });
   },
 
   setReady: (ready) => {
@@ -184,31 +151,6 @@ export const useRoom = create<RoomState>((set, get) => ({
     if (role === 'player' && isPending) connection.send({ t: 'set_stake', amount });
   },
 
-  setLiveRules: (rules) => {
-    if (get().role === 'host') connection.send({ t: 'set_live_rules', rules });
-  },
-
-  setPaused: (paused) => {
-    if (get().role === 'host') connection.send({ t: 'pause', paused });
-  },
-
-  jumpToRound: (roundIndex) => {
-    if (get().role === 'host') connection.send({ t: 'jump_to_round', roundIndex });
-  },
-
-  moveSeat: (from, to) => {
-    if (get().role === 'host') connection.send({ t: 'move_seat', from, to });
-  },
-
-  setScore: (seat, score) => {
-    if (get().role === 'host') connection.send({ t: 'set_score', seat, score });
-  },
-
-  setCell: (themeIndex, questionIndex, played) => {
-    if (get().role === 'host')
-      connection.send({ t: 'set_cell', themeIndex, questionIndex, played });
-  },
-
   placeBid: (amount) => {
     const { role, seat, room } = get();
     const isTurn = seat !== null && seat === room?.game?.open?.stake?.turn[0];
@@ -221,35 +163,15 @@ export const useRoom = create<RoomState>((set, get) => ({
     if (role === 'host' || isTurn) connection.send({ t: 'pass_bid' });
   },
 
-  armBuzzers: () => {
-    if (get().role === 'host') connection.send({ t: 'arm_buzzers' });
-  },
-
   buzz: () => {
     if (get().role !== 'player') return;
     connection.send({ t: 'buzz', at: Date.now() + connection.getState().offsetMs });
-  },
-
-  judge: (correct) => {
-    if (get().role === 'host') connection.send({ t: 'judge', correct });
   },
 
   selectAnswer: (label) => {
     const { role, seat, room } = get();
     const isWinner = seat !== null && seat === room?.game?.open?.race?.winnerSeat;
     if (role === 'player' && isWinner) connection.send({ t: 'select_answer', label });
-  },
-
-  judgeSeat: (seat, correct) => {
-    if (get().role === 'host') connection.send({ t: 'judge_seat', seat, correct });
-  },
-
-  continueGame: () => {
-    if (get().role === 'host') connection.send({ t: 'continue' });
-  },
-
-  giveUp: () => {
-    if (get().role === 'host') connection.send({ t: 'give_up' });
   },
 }));
 

@@ -1,0 +1,63 @@
+import { z } from 'zod';
+import { LiveRules } from './rooms.ts';
+
+// What the host's tools send (D-60…D-64), and what the server answers a moved person with.
+// Every one of them is refused for anyone who does not hold the host role.
+
+/** The host changes a rule that may change mid-game (`LiveRules`, D-57). Host only. */
+export const SetLiveRules = z.object({
+  t: z.literal('set_live_rules'),
+  rules: LiveRules.partial(),
+});
+
+/** The host pauses the game, or lets it run again. A pause freezes the players only:
+ *  their clocks stop and their moves are ignored until it ends. Host only. */
+export const PauseGame = z.object({
+  t: z.literal('pause'),
+  paused: z.boolean(),
+});
+
+/** The host moves the board to another round, back or forth, the final included. Only
+ *  from the board — refused while a question is open. Host only. */
+export const JumpToRound = z.object({
+  t: z.literal('jump_to_round'),
+  roundIndex: z.number().int().min(0),
+});
+
+/** The host edits the current round's board: `played: true` takes a cell off it,
+ *  `false` puts a played one back. Scores stay as they are. Only from the board. Host only. */
+export const SetCell = z.object({
+  t: z.literal('set_cell'),
+  themeIndex: z.number().int().min(0),
+  questionIndex: z.number().int().min(0),
+  played: z.boolean(),
+});
+
+/** The host types a seat's score over, at any moment of the game. Host only. */
+export const SetScore = z.object({
+  t: z.literal('set_score'),
+  seat: z.number().int(),
+  score: z.number().int().min(-1_000_000_000).max(1_000_000_000),
+});
+
+/** The host moves whoever sits in seat `from` to seat `to`; whoever sat there, if
+ *  anybody, moves the other way. Seats keep their scores. Host only. */
+export const MoveSeat = z.object({
+  t: z.literal('move_seat'),
+  from: z.number().int(),
+  to: z.number().int(),
+});
+
+/** Sent to a person the host just moved: this is the seat they sit in now. */
+export const SeatChanged = z.object({
+  t: z.literal('seat'),
+  seat: z.number().int(),
+});
+
+export type SetLiveRules = z.infer<typeof SetLiveRules>;
+export type PauseGame = z.infer<typeof PauseGame>;
+export type JumpToRound = z.infer<typeof JumpToRound>;
+export type SetCell = z.infer<typeof SetCell>;
+export type SetScore = z.infer<typeof SetScore>;
+export type MoveSeat = z.infer<typeof MoveSeat>;
+export type SeatChanged = z.infer<typeof SeatChanged>;

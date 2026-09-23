@@ -217,93 +217,9 @@ export function beginPlay(room: RoomRecord, pack: Pack): void {
   room.game = startGameRecord(pack, [...takenSeats(room)]);
 }
 
-/** Moves points for a seat. Scores live on the room, not the game (D-38) — the board only
- *  ever needs to know a cell's price, never who holds what. */
-export function addScore(room: RoomRecord, seat: number, delta: number): void {
-  room.scores[seat] = (room.scores[seat] ?? 0) + delta;
-}
-
 /** Who a seat is, by name: whoever sits in it now, or else the nickname bound to it when
  *  the game began. Null for a seat nobody has ever held. */
-function seatName(room: RoomRecord, seat: number): string | null {
+export function seatName(room: RoomRecord, seat: number): string | null {
   const occupant = room.members.find((member) => member.seat === seat);
   return occupant?.name ?? room.bound[seat] ?? null;
-}
-
-/** The host types a seat's score over (D-63), at any moment, and the feed says so — from
- *  what, to what, and who changed it. Refuses a seat nobody has ever held, and a score that
- *  would not change. */
-export function correctScore(
-  room: RoomRecord,
-  change: { seat: number; score: number },
-  hostName: string,
-): boolean {
-  const subject = seatName(room, change.seat);
-  const from = room.scores[change.seat] ?? 0;
-  if (subject === null || from === change.score) return false;
-
-  room.scores[change.seat] = change.score;
-  note(room, {
-    kind: 'event',
-    who: hostName,
-    event: 'scoreChanged',
-    detail: { kind: 'score', subject, from, to: change.score },
-  });
-  return true;
-}
-
-/** The host puts people back where they belong (D-64): whoever sits in seat `from` moves
- *  to seat `to`, and whoever sat there — if anybody — moves the other way. People move;
- *  seats never do: every score and every nickname bound at the start stays with its seat,
- *  and so does a seat's part in a question already under way. Hands back the tokens of
- *  everyone who moved, so each of them can be told their new seat. Refuses an empty seat
- *  to move from, a seat the room does not have, and moving a seat onto itself. */
-export function moveSeat(
-  room: RoomRecord,
-  seats: { from: number; to: number },
-  hostName: string,
-): string[] | null {
-  const { from, to } = seats;
-  const inRange = (seat: number) => seat >= 1 && seat <= room.seats;
-  if (from === to || !inRange(from) || !inRange(to)) return null;
-
-  const moving = room.members.find((member) => member.seat === from);
-  if (!moving) return null;
-  const displaced = room.members.find((member) => member.seat === to);
-
-  moving.seat = to;
-  if (displaced) displaced.seat = from;
-  note(room, {
-    kind: 'event',
-    who: hostName,
-    event: 'seatsChanged',
-    detail: { kind: 'seats', subject: moving.name, other: displaced?.name ?? null, from, to },
-  });
-  return displaced ? [moving.token, displaced.token] : [moving.token];
-}
-
-/** A verdict moves the answerer's score, and the feed records it with everything the
- *  table may want to check afterwards: the score before, the change, and which question it
- *  was (D-66). Recorded even when nothing moves — a no-risk miss is still a verdict. */
-export function scoreVerdict(
-  room: RoomRecord,
-  verdict: { seat: number; correct: boolean; delta: number; theme: string; price: number },
-): void {
-  const before = room.scores[verdict.seat] ?? 0;
-  const subject = seatName(room, verdict.seat) ?? '';
-  if (verdict.delta !== 0) addScore(room, verdict.seat, verdict.delta);
-  note(room, {
-    kind: 'event',
-    who: subject,
-    event: 'verdict',
-    detail: {
-      kind: 'verdict',
-      subject,
-      outcome: verdict.correct ? 'right' : 'wrong',
-      before,
-      delta: verdict.delta,
-      theme: verdict.theme,
-      price: verdict.price,
-    },
-  });
 }

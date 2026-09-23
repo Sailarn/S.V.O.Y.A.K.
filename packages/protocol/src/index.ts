@@ -1,6 +1,15 @@
 import type { ImportReport, PackSummary } from '@svoyak/siq';
 import { z } from 'zod';
 import {
+  JumpToRound,
+  MoveSeat,
+  PauseGame,
+  SeatChanged,
+  SetCell,
+  SetLiveRules,
+  SetScore,
+} from './hostMessages.ts';
+import {
   ArmBuzzers,
   Buzz,
   ChooseAnswerer,
@@ -12,30 +21,24 @@ import {
   JoinRoom,
   JudgeAnswer,
   JudgeSeat,
-  JumpToRound,
   Kicked,
   KickSeat,
   LeaveRoom,
-  MoveSeat,
   PassBid,
-  PauseGame,
   PickQuestion,
   PlaceBid,
   RemoveRoom,
   RoomChanged,
   RoomRemoved,
-  SeatChanged,
   SelectAnswer,
   SendChat,
-  SetCell,
-  SetLiveRules,
   SetReady,
-  SetScore,
   SetStake,
   StartGame,
 } from './roomMessages.ts';
 
 export * from './game.ts';
+export * from './hostMessages.ts';
 export * from './roomMessages.ts';
 export * from './rooms.ts';
 

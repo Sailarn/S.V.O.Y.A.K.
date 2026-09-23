@@ -1,5 +1,5 @@
 import type { WebSocket } from 'ws';
-import { moveSeat } from '../room.ts';
+import { moveSeat } from '../seats.ts';
 import { commit, nameOf, present, send, senderOf } from './session.ts';
 
 /** The host moves people between seats, at any moment before the game ends — a question

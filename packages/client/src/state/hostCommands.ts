@@ -1,0 +1,60 @@
+import type { ClientMessage, LiveRules } from '@svoyak/protocol';
+import { connection } from '@/net/connection';
+
+/** What only the host can ask of the room. Each is sent only from the host's own browser —
+ *  the server refuses anyone else either way, but there is no point asking when the answer
+ *  is already known. */
+export interface HostCommands {
+  start: () => void;
+  /** Sends whoever sits in that seat out of the room. Host only, and not a ban. */
+  kick: (seat: number) => void;
+  /** The host changes a rule that may change mid-game (D-57). */
+  setLiveRules: (rules: Partial<LiveRules>) => void;
+  /** The host pauses the game for the players, or lets it run again. */
+  setPaused: (paused: boolean) => void;
+  /** The host moves the board to another round, back or forth. */
+  jumpToRound: (roundIndex: number) => void;
+  /** The host takes a cell off the board, or puts a played one back. */
+  setCell: (themeIndex: number, questionIndex: number, played: boolean) => void;
+  /** The host types a seat's score over. */
+  setScore: (seat: number, score: number) => void;
+  /** The host moves whoever sits in one seat to another; whoever sat there moves back. */
+  moveSeat: (from: number, to: number) => void;
+  /** The host's explicit "go" — opens the buzzers for the currently open question. */
+  armBuzzers: () => void;
+  /** The host's verdict on whoever the race gave the floor to. */
+  judge: (correct: boolean) => void;
+  /** The host's verdict on one seat of a `forAll` question — every seated player answered
+   *  at once, so there is no single floor to judge, one seat at a time instead. */
+  judgeSeat: (seat: number, correct: boolean) => void;
+  /** Moves on from a decided question, revealed answer and all, back to the board. */
+  continueGame: () => void;
+  /** The host ends the question outright, crediting nobody — the clock ran out, everyone
+   *  eligible has tried, or the host simply chooses to move on. */
+  giveUp: () => void;
+}
+
+/** The host's commands, for the room store to carry. `isHost` is asked at the moment each
+ *  command is sent, since a person's role can change while the store lives. */
+export function hostCommands(isHost: () => boolean): HostCommands {
+  const send = (message: ClientMessage) => {
+    if (isHost()) connection.send(message);
+  };
+
+  return {
+    start: () => send({ t: 'start' }),
+    kick: (seat) => send({ t: 'kick', seat }),
+    setLiveRules: (rules) => send({ t: 'set_live_rules', rules }),
+    setPaused: (paused) => send({ t: 'pause', paused }),
+    jumpToRound: (roundIndex) => send({ t: 'jump_to_round', roundIndex }),
+    setCell: (themeIndex, questionIndex, played) =>
+      send({ t: 'set_cell', themeIndex, questionIndex, played }),
+    setScore: (seat, score) => send({ t: 'set_score', seat, score }),
+    moveSeat: (from, to) => send({ t: 'move_seat', from, to }),
+    armBuzzers: () => send({ t: 'arm_buzzers' }),
+    judge: (correct) => send({ t: 'judge', correct }),
+    judgeSeat: (seat, correct) => send({ t: 'judge_seat', seat, correct }),
+    continueGame: () => send({ t: 'continue' }),
+    giveUp: () => send({ t: 'give_up' }),
+  };
+}

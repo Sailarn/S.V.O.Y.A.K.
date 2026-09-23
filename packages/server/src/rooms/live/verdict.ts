@@ -3,7 +3,8 @@ import type { QuestionKind } from '@svoyak/siq';
 import type { WebSocket } from 'ws';
 import type { GameRecord } from '../game/record.ts';
 import { judgeAnswer, judgeSeatAnswer, selectAnswer } from '../game/verdict.ts';
-import { type RoomRecord, scoreVerdict, takenSeats } from '../room.ts';
+import { type RoomRecord, takenSeats } from '../room.ts';
+import { scoreVerdict } from '../scores.ts';
 import { commit, packOf, seatOf, senderOf } from './session.ts';
 
 /** How a verdict moves the answering seat's score — a noRisk question never costs anything,

@@ -1,5 +1,5 @@
 import type { WebSocket } from 'ws';
-import { correctScore } from '../room.ts';
+import { correctScore } from '../scores.ts';
 import { commit, nameOf, senderOf } from './session.ts';
 
 /** The host types a seat's score over, at any moment of a game that has started and not
