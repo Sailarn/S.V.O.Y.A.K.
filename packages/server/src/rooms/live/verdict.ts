@@ -12,16 +12,18 @@ import { commit, packOf, seatOf, senderOf } from './session.ts';
  *  amount risked on a wrong answer, whatever it says too (D-52) — the whole point of
  *  staking is risking exactly that amount. Shared by the host's own verdict
  *  (`handleJudge`), its per-seat one (`handleJudgeSeat`) and an `options` question's
- *  automatic one (`handleSelectAnswer`) — the same rule decides it every way. */
+ *  automatic one (`handleSelectAnswer`) — the same rule decides it every way. The host's
+ *  multiplier (handoff: JudgePad) scales it either way; a tapped option is always 1×. */
 function verdictDelta(
   rules: GameRules,
   kind: QuestionKind | undefined,
-  verdict: { correct: boolean; price: number },
+  verdict: { correct: boolean; price: number; multiplier: number },
 ): number {
   const noRisk = kind === 'noRisk';
   const forcedPenalty = kind === 'stake' || kind === 'stakeAll';
   const costsOnWrong = forcedPenalty || (rules.penalty && !noRisk);
-  return verdict.correct ? verdict.price : costsOnWrong ? -verdict.price : 0;
+  const points = Math.round(verdict.price * verdict.multiplier);
+  return verdict.correct ? points : costsOnWrong ? -points : 0;
 }
 
 /** The name of the open question's theme, for the feed's record of the verdict. */
@@ -33,7 +35,14 @@ function openThemeOf(game: GameRecord): string {
 /** Scores a verdict and records it in the feed — the one way every verdict here lands. */
 function land(
   room: RoomRecord,
-  verdict: { seat: number; correct: boolean; delta: number; price: number; theme: string },
+  verdict: {
+    seat: number;
+    correct: boolean;
+    delta: number;
+    multiplier: number;
+    price: number;
+    theme: string;
+  },
 ): void {
   scoreVerdict(room, verdict);
   commit(room);
@@ -41,7 +50,11 @@ function land(
 
 /** The host's verdict on whoever the race gave the floor to. Reads the pack for the
  *  question's price and right answer, the same way `handlePick` reads it for the prompt. */
-export async function handleJudge(socket: WebSocket, correct: boolean): Promise<void> {
+export async function handleJudge(
+  socket: WebSocket,
+  verdict: { correct: boolean; multiplier: number },
+): Promise<void> {
+  const { correct, multiplier } = verdict;
   const sender = senderOf(socket, 'host');
   if (!sender?.room.game) return;
 
@@ -54,8 +67,8 @@ export async function handleJudge(socket: WebSocket, correct: boolean): Promise<
   const result = judgeAnswer(room.game, pack, [...takenSeats(room)], correct);
   if (!result) return;
 
-  const delta = verdictDelta(room.rules, kind, { correct, price: result.price });
-  land(room, { seat: result.winnerSeat, correct, delta, price: result.price, theme });
+  const delta = verdictDelta(room.rules, kind, { correct, price: result.price, multiplier });
+  land(room, { seat: result.winnerSeat, correct, delta, multiplier, price: result.price, theme });
 }
 
 /** The seat the buzzer race gave the floor to taps straight off the pack's own lettered
@@ -78,9 +91,9 @@ export async function handleSelectAnswer(socket: WebSocket, label: string): Prom
   const result = selectAnswer(room.game, pack, [...takenSeats(room)], seat, label);
   if (!result) return;
 
-  const delta = verdictDelta(room.rules, kind, result);
+  const delta = verdictDelta(room.rules, kind, { ...result, multiplier: 1 });
   const { correct, price } = result;
-  land(room, { seat: result.winnerSeat, correct, delta, price, theme });
+  land(room, { seat: result.winnerSeat, correct, delta, multiplier: 1, price, theme });
 }
 
 /** The host's verdict on one seat of a `forAll` question — every seated player answered at
@@ -88,9 +101,9 @@ export async function handleSelectAnswer(socket: WebSocket, label: string): Prom
  *  pack the same way `handleJudge` does. */
 export async function handleJudgeSeat(
   socket: WebSocket,
-  seat: number,
-  correct: boolean,
+  verdict: { seat: number; correct: boolean; multiplier: number },
 ): Promise<void> {
+  const { seat, correct, multiplier } = verdict;
   const sender = senderOf(socket, 'host');
   if (!sender?.room.game) return;
 
@@ -103,6 +116,6 @@ export async function handleJudgeSeat(
   const result = judgeSeatAnswer(room.game, pack, seat);
   if (!result) return;
 
-  const delta = verdictDelta(room.rules, kind, { correct, price: result.price });
-  land(room, { seat, correct, delta, price: result.price, theme });
+  const delta = verdictDelta(room.rules, kind, { correct, price: result.price, multiplier });
+  land(room, { seat, correct, delta, multiplier, price: result.price, theme });
 }

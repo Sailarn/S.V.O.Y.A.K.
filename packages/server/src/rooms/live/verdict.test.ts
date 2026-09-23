@@ -326,3 +326,52 @@ describe('a forAll question', () => {
     other.close();
   });
 });
+
+describe('the multiplier on a verdict', () => {
+  it('scores a right answer at the multiplier the host set', async () => {
+    const { host, picker, other } = await racedWonByOther();
+
+    host.socket.send(JSON.stringify({ t: 'judge', correct: true, multiplier: 2 }));
+    const view = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
+
+    expect(view.room.seats.find((seat) => seat.seat === 2)?.score).toBe(200);
+    expect(view.room.feed.find((entry) => entry.event === 'verdict')?.detail).toMatchObject({
+      delta: 200,
+      multiplier: 2,
+    });
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('costs a wrong answer at the multiplier too', async () => {
+    const { host, picker, other } = await racedWonByOther();
+
+    host.socket.send(JSON.stringify({ t: 'judge', correct: false, multiplier: 0.5 }));
+    const view = await picker.next('room', (message) =>
+      message.room.feed.some((entry) => entry.event === 'verdict'),
+    );
+
+    expect(view.room.seats.find((seat) => seat.seat === 2)?.score).toBe(-50);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('refuses a multiplier the pad does not offer', async () => {
+    const { host, picker, other } = await racedWonByOther();
+
+    host.socket.send(JSON.stringify({ t: 'judge', correct: true, multiplier: 10 }));
+    // Judging reads the pack first, so give a verdict that would land the time to land.
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    host.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
+    const view = await picker.next('room', (message) =>
+      message.room.feed.some((entry) => entry.text === 'settled'),
+    );
+
+    expect(view.room.game?.open?.reveal).toBeNull();
+    host.close();
+    picker.close();
+    other.close();
+  });
+});

@@ -203,7 +203,8 @@
     "info": {
       "open": "Where these points came from",
       "right": "Accepted",
-      "wrong": "Not accepted"
+      "wrong": "Not accepted",
+      "multiplier": "{{multiplier}}× multiplier"
     },
     "falseStartOn": "{{who}}: a false start locks the button for {{seconds}} s",
     "falseStartOff": "{{who}}: false starts off"
@@ -223,8 +224,10 @@
       "early": "Wait for the signal"
     },
     "judge": {
-      "accept": "Correct ({{value}})",
-      "reject": "Wrong ({{value}})"
+      "accept": "Right {{value}}",
+      "reject": "Wrong {{value}}",
+      "multiplier": "multiplier",
+      "aloud": "answering aloud"
     },
     "reveal": "Answer",
     "mediaFailed": "This file will not load",
@@ -247,8 +250,7 @@
     },
     "forAll": {
       "judging": "Everyone answered — judge each one",
-      "correct": "{{name}} was correct",
-      "wrong": "{{name}} was wrong"
+      "next": "Next: {{names}}"
     },
     "options": {
       "picking": "{{name}} is choosing an answer",

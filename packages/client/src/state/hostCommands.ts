@@ -23,10 +23,10 @@ export interface HostCommands {
   /** The host's explicit "go" — opens the buzzers for the currently open question. */
   armBuzzers: () => void;
   /** The host's verdict on whoever the race gave the floor to. */
-  judge: (correct: boolean) => void;
+  judge: (correct: boolean, multiplier: number) => void;
   /** The host's verdict on one seat of a `forAll` question — every seated player answered
    *  at once, so there is no single floor to judge, one seat at a time instead. */
-  judgeSeat: (seat: number, correct: boolean) => void;
+  judgeSeat: (seat: number, correct: boolean, multiplier: number) => void;
   /** Moves on from a decided question, revealed answer and all, back to the board. */
   continueGame: () => void;
   /** The host ends the question outright, crediting nobody — the clock ran out, everyone
@@ -52,8 +52,8 @@ export function hostCommands(isHost: () => boolean): HostCommands {
     setScore: (seat, score) => send({ t: 'set_score', seat, score }),
     moveSeat: (from, to) => send({ t: 'move_seat', from, to }),
     armBuzzers: () => send({ t: 'arm_buzzers' }),
-    judge: (correct) => send({ t: 'judge', correct }),
-    judgeSeat: (seat, correct) => send({ t: 'judge_seat', seat, correct }),
+    judge: (correct, multiplier) => send({ t: 'judge', correct, multiplier }),
+    judgeSeat: (seat, correct, multiplier) => send({ t: 'judge_seat', seat, correct, multiplier }),
     continueGame: () => send({ t: 'continue' }),
     giveUp: () => send({ t: 'give_up' }),
   };

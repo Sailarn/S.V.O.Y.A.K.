@@ -24,6 +24,7 @@ describe('the feed tells what happened', () => {
       outcome: 'right',
       before: 0,
       delta: 100,
+      multiplier: 1,
       theme: 'Cinema',
       price: 100,
     });

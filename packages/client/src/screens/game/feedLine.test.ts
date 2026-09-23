@@ -54,6 +54,7 @@ describe('feedLine', () => {
         outcome: delta > 0 ? 'right' : 'wrong',
         before: 0,
         delta,
+        multiplier: 1,
         theme: 'Кіно',
         price: 300,
       },

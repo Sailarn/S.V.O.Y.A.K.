@@ -35,7 +35,12 @@ export function VerdictInfo({ verdict }: { verdict: Verdict }) {
           <span className="font-semibold text-fg">
             {verdict.theme} · {verdict.price}
           </span>
-          <span>{verdict.outcome === 'right' ? t('feed.info.right') : t('feed.info.wrong')}</span>
+          <span>
+            {verdict.outcome === 'right' ? t('feed.info.right') : t('feed.info.wrong')}
+            {verdict.multiplier === 1
+              ? null
+              : ` · ${t('feed.info.multiplier', { multiplier: verdict.multiplier })}`}
+          </span>
           <span className="font-mono tabular-nums">
             {verdict.before} → {verdict.before + verdict.delta} ({signed(verdict.delta)})
           </span>

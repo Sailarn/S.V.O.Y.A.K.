@@ -1,60 +1,54 @@
 import type { RoomView } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
-import { IconButton } from '@/components/core/IconButton';
 import { racesForAnAnswerer } from '@/screens/game/buzzState';
 import type { HostActions } from '@/screens/game/HostControls';
+import { JudgePad } from '@/screens/game/JudgePad';
 import { PanelTier } from '@/screens/game/PanelTier';
-import { verdictAmounts } from '@/screens/game/verdictAmounts';
+import { seatVerdictAmounts, verdictAmounts } from '@/screens/game/verdictAmounts';
 
-/** A `forAll` or `stakeAll` question's own judging: everyone answered at once, so there is
- *  no single floor to hand a verdict to — the host works through whoever is still
- *  `pending`, one seat at a time, and the question reveals itself once the list empties
- *  (`judgeSeatAnswer`, `docs/12-question-engine.md`). For `stakeAll` each row also shows
- *  what that seat staked — hidden from the other players, never from the host. */
+/** A `forAll` or `stakeAll` question's own judging: everyone answered at once, so the host
+ *  goes through them one by one (`judgeSeatAnswer`, `docs/12-question-engine.md`) — the
+ *  first seat still waiting, on the pad, with who is left after it underneath. The question
+ *  reveals itself once nobody is left. */
 function EveryoneJudgeTier({
-  seats,
+  room,
   pending,
-  stakes,
   onJudgeSeat,
 }: {
-  seats: RoomView['seats'];
+  room: RoomView;
   pending: number[];
-  stakes: Record<number, number> | undefined;
-  onJudgeSeat: (seat: number, correct: boolean) => void;
+  onJudgeSeat: HostActions['onJudgeSeat'];
 }) {
   const { t } = useTranslation();
-  const rows = seats.filter((seat) => pending.includes(seat.seat));
+  const open = room.game?.open;
+  const waiting = room.seats.filter((seat) => pending.includes(seat.seat));
+  const [current, ...rest] = waiting;
+  if (!open || !current) return null;
+
+  const boardPrice =
+    room.game?.rounds[room.game.roundIndex]?.themes[open.themeIndex]?.questions[open.questionIndex]
+      ?.price ?? 0;
+  const amounts = seatVerdictAmounts(open, {
+    seat: current.seat,
+    boardPrice,
+    penalty: room.rules.penalty,
+  });
 
   return (
     <PanelTier>
       <span className="sv-label">{t('board.forAll.judging')}</span>
-      <div className="flex flex-col gap-1">
-        {rows.map((seat) => (
-          <div key={seat.seat} className="flex items-center gap-2">
-            <span className="min-w-0 flex-1 truncate font-semibold text-sm">{seat.name}</span>
-            {stakes ? (
-              <span className="shrink-0 text-fg-muted text-sm tabular-nums">
-                {t('board.stakeAll.stakeOf', { amount: stakes[seat.seat] ?? 0 })}
-              </span>
-            ) : null}
-            <IconButton
-              icon="check"
-              label={t('board.forAll.correct', { name: seat.name })}
-              variant="solid"
-              size="sm"
-              onClick={() => onJudgeSeat(seat.seat, true)}
-            />
-            <IconButton
-              icon="x"
-              label={t('board.forAll.wrong', { name: seat.name })}
-              variant="danger"
-              size="sm"
-              onClick={() => onJudgeSeat(seat.seat, false)}
-            />
-          </div>
-        ))}
-      </div>
+      <JudgePad
+        key={current.seat}
+        who={current.name}
+        amounts={amounts}
+        onVerdict={(correct, multiplier) => onJudgeSeat(current.seat, correct, multiplier)}
+      />
+      {rest.length > 0 ? (
+        <span className="text-fg-muted text-sm">
+          {t('board.forAll.next', { names: rest.map((seat) => seat.name).join(', ') })}
+        </span>
+      ) : null}
     </PanelTier>
   );
 }
@@ -110,12 +104,7 @@ export function GameFlowTier({
 
   if (open.allAnswer) {
     return (
-      <EveryoneJudgeTier
-        seats={room.seats}
-        pending={open.allAnswer.pending}
-        stakes={open.kind === 'stakeAll' ? open.stakeAll?.stakes : undefined}
-        onJudgeSeat={onJudgeSeat}
-      />
+      <EveryoneJudgeTier room={room} pending={open.allAnswer.pending} onJudgeSeat={onJudgeSeat} />
     );
   }
 
@@ -147,17 +136,15 @@ export function GameFlowTier({
       room.game?.rounds[room.game.roundIndex]?.themes[open.themeIndex]?.questions[
         open.questionIndex
       ]?.price ?? 0;
-    const { right, wrong } = verdictAmounts(open, boardPrice, room.rules.penalty);
+    const name = room.seats.find((seat) => seat.seat === answerer)?.name ?? '';
     return (
       <PanelTier>
-        <div className="flex gap-2">
-          <Button variant="accept" size="lg" block onClick={() => onJudge(true)}>
-            {t('board.judge.accept', { value: `+${right}` })}
-          </Button>
-          <Button variant="reject" size="lg" block onClick={() => onJudge(false)}>
-            {t('board.judge.reject', { value: wrong === 0 ? '0' : `−${wrong}` })}
-          </Button>
-        </div>
+        <JudgePad
+          key={`${open.themeIndex}-${open.questionIndex}-${answerer}`}
+          who={name}
+          amounts={verdictAmounts(open, boardPrice, room.rules.penalty)}
+          onVerdict={onJudge}
+        />
         <Button variant="ghost" size="sm" block onClick={onGiveUp}>
           {t('board.next')}
         </Button>

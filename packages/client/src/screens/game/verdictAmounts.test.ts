@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { verdictAmounts } from '@/screens/game/verdictAmounts.ts';
+import {
+  seatVerdictAmounts,
+  verdictAmounts,
+  withMultiplier,
+} from '@/screens/game/verdictAmounts.ts';
 
 describe('verdictAmounts', () => {
   it('gains and loses the board price under the penalty rule', () => {
@@ -30,5 +34,39 @@ describe('verdictAmounts', () => {
     };
 
     expect(verdictAmounts(secret, 300, true)).toEqual({ right: 100, wrong: 100 });
+  });
+});
+
+describe('seatVerdictAmounts', () => {
+  const forAll = { kind: 'forAll' as const };
+
+  it('plays an everyone-answers question for the board price, under the penalty rule', () => {
+    expect(seatVerdictAmounts(forAll, { seat: 1, boardPrice: 400, penalty: true })).toEqual({
+      right: 400,
+      wrong: 400,
+    });
+    expect(seatVerdictAmounts(forAll, { seat: 1, boardPrice: 400, penalty: false })).toEqual({
+      right: 400,
+      wrong: 0,
+    });
+  });
+
+  it("plays an everyone-stakes question for each seat's own stake, always at risk", () => {
+    const stakeAll = {
+      kind: 'stakeAll' as const,
+      stakeAll: { pending: [], stakes: { 1: 700, 2: 0 } },
+    };
+
+    expect(seatVerdictAmounts(stakeAll, { seat: 1, boardPrice: 500, penalty: false })).toEqual({
+      right: 700,
+      wrong: 700,
+    });
+  });
+});
+
+describe('withMultiplier', () => {
+  it('scales both outcomes, rounding to whole points', () => {
+    expect(withMultiplier({ right: 300, wrong: 300 }, 1.25)).toEqual({ right: 375, wrong: 375 });
+    expect(withMultiplier({ right: 250, wrong: 0 }, 0.75)).toEqual({ right: 188, wrong: 0 });
   });
 });

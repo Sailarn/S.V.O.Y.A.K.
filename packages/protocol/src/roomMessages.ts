@@ -1,6 +1,15 @@
 import { z } from 'zod';
 import { PIN_LENGTH, Role, type RoomView } from './rooms.ts';
 
+/** The steps of the host's verdict multiplier (handoff: JudgePad) — half-answers and
+ *  bonuses, as a share of what the verdict is worth. 1× is the neutral, usual case. */
+export const JUDGE_MULTIPLIERS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
+
+const JudgeMultiplier = z
+  .number()
+  .refine((value) => (JUDGE_MULTIPLIERS as readonly number[]).includes(value))
+  .default(1);
+
 /** Sent once a socket has been let into a room. */
 export const Joined = z.object({
   t: z.literal('joined'),
@@ -104,6 +113,7 @@ export const Buzz = z.object({
 export const JudgeAnswer = z.object({
   t: z.literal('judge'),
   correct: z.boolean(),
+  multiplier: JudgeMultiplier,
 });
 
 /** The seat the buzzer race gave the floor to taps straight off the pack's own lettered
@@ -122,6 +132,7 @@ export const JudgeSeat = z.object({
   t: z.literal('judge_seat'),
   seat: z.number().int(),
   correct: z.boolean(),
+  multiplier: JudgeMultiplier,
 });
 
 /** The host moves on from a decided question, revealed answer and all, back to the board.

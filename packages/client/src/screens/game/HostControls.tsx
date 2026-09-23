@@ -12,8 +12,8 @@ export interface HostActions {
   onRemove: () => void;
   onOpenPack: () => void;
   onArmBuzzers: () => void;
-  onJudge: (correct: boolean) => void;
-  onJudgeSeat: (seat: number, correct: boolean) => void;
+  onJudge: (correct: boolean, multiplier: number) => void;
+  onJudgeSeat: (seat: number, correct: boolean, multiplier: number) => void;
   onContinue: () => void;
   onGiveUp: () => void;
   /** Switches sound between every device and watchers' screens only (D-57). */

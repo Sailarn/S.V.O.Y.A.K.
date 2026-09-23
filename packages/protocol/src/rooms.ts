@@ -127,6 +127,8 @@ export type FeedDetail =
       outcome: 'right' | 'wrong';
       before: number;
       delta: number;
+      /** The host's multiplier on this verdict (1 when none was set). */
+      multiplier: number;
       theme: string;
       price: number;
     }

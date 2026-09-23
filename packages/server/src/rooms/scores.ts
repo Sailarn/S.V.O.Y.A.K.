@@ -33,7 +33,14 @@ export function correctScore(
  *  was (D-66). Recorded even when nothing moves — a no-risk miss is still a verdict. */
 export function scoreVerdict(
   room: RoomRecord,
-  verdict: { seat: number; correct: boolean; delta: number; theme: string; price: number },
+  verdict: {
+    seat: number;
+    correct: boolean;
+    delta: number;
+    multiplier: number;
+    theme: string;
+    price: number;
+  },
 ): void {
   const before = room.scores[verdict.seat] ?? 0;
   const subject = seatName(room, verdict.seat) ?? '';
@@ -48,6 +55,7 @@ export function scoreVerdict(
       outcome: verdict.correct ? 'right' : 'wrong',
       before,
       delta: verdict.delta,
+      multiplier: verdict.multiplier,
       theme: verdict.theme,
       price: verdict.price,
     },

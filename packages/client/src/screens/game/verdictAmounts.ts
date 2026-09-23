@@ -14,3 +14,29 @@ export function verdictAmounts(
   const costsOnWrong = open.kind === 'stake' || (penalty && open.kind !== 'noRisk');
   return { right: price, wrong: costsOnWrong ? price : 0 };
 }
+
+/** What judging one seat of an everyone-answers question moves that seat's score by: the
+ *  board price for `forAll` (lost only under the penalty rule), the seat's own stake for
+ *  `stakeAll` and the final — always at risk (D-52). */
+export function seatVerdictAmounts(
+  open: Pick<OpenQuestion, 'kind' | 'stakeAll'>,
+  judged: { seat: number; boardPrice: number; penalty: boolean },
+): { right: number; wrong: number } {
+  if (open.stakeAll) {
+    const stake = open.stakeAll.stakes[judged.seat] ?? 0;
+    return { right: stake, wrong: stake };
+  }
+  return { right: judged.boardPrice, wrong: judged.penalty ? judged.boardPrice : 0 };
+}
+
+/** The host's multiplier (handoff: JudgePad) applied to both outcomes, in whole points —
+ *  the same rounding the server scores with. */
+export function withMultiplier(
+  amounts: { right: number; wrong: number },
+  multiplier: number,
+): { right: number; wrong: number } {
+  return {
+    right: Math.round(amounts.right * multiplier),
+    wrong: Math.round(amounts.wrong * multiplier),
+  };
+}
