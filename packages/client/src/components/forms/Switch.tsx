@@ -15,7 +15,7 @@ export function Switch({ checked, onChange, label, disabled = false, className }
       className={cn(
         // `relative` keeps the hidden checkbox inside the switch: placed anywhere else, focusing
         // it on a tap scrolls whatever it landed in, the whole screen included.
-        'relative inline-flex min-h-11 cursor-pointer items-center gap-3 text-base',
+        'relative inline-flex min-h-11 cursor-pointer items-center gap-3 text-sm',
         disabled && 'cursor-not-allowed opacity-50',
         className,
       )}

@@ -24,7 +24,7 @@ export function FalseStartSettings({
 
   return (
     <div className="flex flex-col gap-3">
-      <FormRow label={t('newGame.falseStart')} hint={t('newGame.falseStartHint')}>
+      <FormRow label={t('newGame.falseStart')} hint={t('newGame.falseStartHint')} control="fit">
         <Switch
           checked={rules.falseStart}
           label={rules.falseStart ? t('newGame.on') : t('newGame.off')}

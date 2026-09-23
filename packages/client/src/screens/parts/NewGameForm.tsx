@@ -63,7 +63,7 @@ export function NewGameForm() {
           onChange={(event) => state.setRule('answerSeconds', Number(event.target.value))}
         />
       </FormRow>
-      <FormRow label={t('newGame.falseStart')} hint={t('newGame.falseStartHint')}>
+      <FormRow label={t('newGame.falseStart')} hint={t('newGame.falseStartHint')} control="fit">
         <Switch
           checked={state.rules.falseStart}
           label={state.rules.falseStart ? t('newGame.on') : t('newGame.off')}
@@ -83,28 +83,36 @@ export function NewGameForm() {
           />
         </FormRow>
       ) : null}
-      <FormRow label={t('newGame.penalty')} hint={t('newGame.penaltyHint')}>
+      <FormRow label={t('newGame.penalty')} hint={t('newGame.penaltyHint')} control="fit">
         <Switch
           checked={state.rules.penalty}
           label={state.rules.penalty ? t('newGame.on') : t('newGame.off')}
           onChange={(checked) => state.setRule('penalty', checked)}
         />
       </FormRow>
-      <FormRow label={t('newGame.automatic')} hint={t('newGame.automaticHint')}>
+      <FormRow label={t('newGame.automatic')} hint={t('newGame.automaticHint')} control="fit">
         <Switch
           checked={state.rules.automatic}
           label={state.rules.automatic ? t('newGame.on') : t('newGame.off')}
           onChange={(checked) => state.setRule('automatic', checked)}
         />
       </FormRow>
-      <FormRow label={t('newGame.finalForEveryone')} hint={t('newGame.finalForEveryoneHint')}>
+      <FormRow
+        label={t('newGame.finalForEveryone')}
+        hint={t('newGame.finalForEveryoneHint')}
+        control="fit"
+      >
         <Switch
           checked={state.rules.finalForEveryone}
           label={state.rules.finalForEveryone ? t('newGame.on') : t('newGame.off')}
           onChange={(checked) => state.setRule('finalForEveryone', checked)}
         />
       </FormRow>
-      <FormRow label={t('newGame.watchersOnlySound')} hint={t('newGame.watchersOnlySoundHint')}>
+      <FormRow
+        label={t('newGame.watchersOnlySound')}
+        hint={t('newGame.watchersOnlySoundHint')}
+        control="fit"
+      >
         <Switch
           checked={state.rules.watchersOnlySound}
           label={state.rules.watchersOnlySound ? t('newGame.on') : t('newGame.off')}

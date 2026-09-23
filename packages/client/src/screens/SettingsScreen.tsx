@@ -34,7 +34,7 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
       </ScreenBar>
 
       <div className="mx-auto flex w-full max-w-130 min-w-0 flex-col gap-3 overflow-y-auto p-5 phone:p-4">
-        <FormRow label={t('settings.language')}>
+        <FormRow label={t('settings.language')} control="fit">
           <LangSwitch
             value={language}
             onChange={changeLanguage}
