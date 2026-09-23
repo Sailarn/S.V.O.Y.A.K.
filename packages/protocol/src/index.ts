@@ -25,8 +25,10 @@ import {
   SetReady,
   SetStake,
   StartGame,
-} from './rooms.ts';
+} from './roomMessages.ts';
 
+export * from './game.ts';
+export * from './roomMessages.ts';
 export * from './rooms.ts';
 
 /** The WebSocket endpoint path, shared so client and server can't drift. */

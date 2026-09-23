@@ -1,0 +1,165 @@
+import type { AnswerOption, ContentItem, QuestionKind } from '@svoyak/siq';
+
+/** One cell on the board, as everyone at the table sees it. The question's own content —
+ *  its text, its media, its answer — is never in this view; it appears only once the cell
+ *  is picked, which is a later engine step (`docs/12-question-engine.md`). */
+export interface BoardQuestion {
+  price: number;
+  played: boolean;
+}
+
+export interface BoardTheme {
+  name: string;
+  questions: BoardQuestion[];
+}
+
+export interface BoardRound {
+  name: string;
+  kind: 'normal' | 'final';
+  themes: BoardTheme[];
+}
+
+/** The buzzers for the open question, once the host arms them (D-30 — nothing advances
+ *  until the host says so). `winnerSeat` is set once the ~250ms collection window closes
+ *  (D-07, Q-06); null until then, and null forever if nobody buzzed in time — arming again
+ *  after that starts a fresh `RaceState` with its own `openedAt`. */
+export interface RaceState {
+  openedAt: number;
+  winnerSeat: number | null;
+}
+
+/** The right answer, shown to the whole table once the host judges (`reveal`,
+ *  `docs/12-question-engine.md`) — `Question.right` and `Question.answerContent`, kept
+ *  apart because a pack often carries one and leaves the other empty. */
+export interface RevealedAnswer {
+  right: string[];
+  content: ContentItem[];
+}
+
+/** A `stake` question's auction (D-52), `chooseAnswerer(bid)`
+ *  (`docs/12-question-engine.md`): the picker bids first, then the rest of the table in
+ *  turn, until one seat is left. */
+export interface StakeState {
+  /** Seats still bidding, in turn order — the front is whoever acts next. A bid sends its
+   *  seat to the back for another turn; a pass drops it out entirely. The auction ends the
+   *  instant this shrinks to one seat. */
+  turn: number[];
+  /** Null until the picker's own opening bid — nobody may pass before that. */
+  highBid: number | null;
+  highBidder: number | null;
+  /** The pack's own bid range (D-52) — a pack that sets none uses the board's own price as
+   *  both `minimum` and `step`. `maximum` is `null` for no ceiling, never `Infinity`: this
+   *  crosses the wire as JSON, which has no way to say that. */
+  minimum: number;
+  maximum: number | null;
+  step: number;
+}
+
+/** A `forAll` question's simultaneous answer (`docs/12-question-engine.md`): every seated
+ *  player answers at once, out loud, and the host works through them one at a time —
+ *  `chooseAnswerer(all)`, no race, no turn order. */
+export interface AllAnswerState {
+  /** Seats not yet judged. The question closes and reveals itself the moment this empties. */
+  pending: number[];
+}
+
+/** A `stakeAll` question's private stake (D-52): every seated player picks their own share
+ *  of their own score before the content shows, then judging becomes `AllAnswerState`'s own
+ *  shape — the same list, once every seat has staked. */
+export interface StakeAllState {
+  /** Seats that have not yet chosen a stake. The question's own content stays hidden from
+   *  the table until this empties. */
+  pending: number[];
+  /** Each seat's own chosen stake, once submitted. */
+  stakes: Record<number, number>;
+}
+
+/** The cell a pick just opened, by its place on the current round's board, and what the
+ *  whole table sees while it runs — `Question.prompt`, in pack order (the `showContent`
+ *  step, `docs/12-question-engine.md`). Never the answer up front: that is `reveal`,
+ *  null until the host's verdict closes the question one way or the other. */
+export interface OpenQuestion {
+  themeIndex: number;
+  questionIndex: number;
+  /** The pack's own type for this cell — most are `simple`, but the client needs to tell
+   *  them apart to show each one's own rules (`noRisk`'s reject button never costs
+   *  anything, whatever the room's own penalty rule says; more of this arrives type by
+   *  type, stage 2). */
+  kind: QuestionKind;
+  prompt: ContentItem[];
+  /** Present when the pack offers a lettered choice instead of a spoken answer — shown
+   *  alongside the prompt from the moment the question opens, the same `showContent` step
+   *  (`docs/12-question-engine.md`). Answering it is still the existing buzz-and-judge
+   *  flow; this only supplies the choices themselves, which nothing showed before. */
+  options?: AnswerOption[];
+  /** Server time the cell was picked — the one reference every viewer's own media element
+   *  seeks against, so a video or clip that autoplays lands at roughly the same point for
+   *  everyone regardless of whose connection loaded it fastest. */
+  shownAt: number;
+  /** Null until the host arms the buzzers for this question. */
+  race: RaceState | null;
+  /** Seats shut out of this question — a false start, or a wrong answer already judged.
+   *  Stays until the question closes. */
+  lockedOut: number[];
+  /** The subset of `lockedOut` shut out by a false start specifically, rather than a wrong
+   *  answer — the two look and read differently to the seat itself: a rules violation
+   *  against a plain wrong guess. */
+  falseStarts: number[];
+  /** Labels from `options` already tried and found wrong (`select_answer`) — stays lit for
+   *  the rest of the question, even once the buzzers reopen for someone else, so whoever
+   *  answers next can see what is already ruled out. Empty for a question with no options
+   *  at all, the same as for one nobody has gotten wrong yet. */
+  wrongLabels: string[];
+  /** The table's own `thinkSeconds` clock — how long it has to produce a buzz before this
+   *  attempt at the question closes for lack of one (D-54). Set on the first arm, and
+   *  pushed forward (never restarted) by however long each pause (`pausedAt`) lasts, so the
+   *  total buzzing-in opportunity a question gets is fixed for its whole life, whichever
+   *  seat ends up spending it. Null until armed once, and always null for `secret`/`stake`
+   *  (handed to one seat directly, no race at all) and `forAll`/`stakeAll` (everyone already
+   *  has the floor). Informational only (D-30: the host still judges by hand) except for
+   *  one thing it gates: a wrong verdict only reopens the buzzers while this is still ahead
+   *  of the clock — past it, the question closes instead, the same as if everyone had
+   *  already tried. */
+  thinkDeadline: number | null;
+  /** Server time `thinkDeadline` paused at — set the instant nobody is left actively
+   *  waiting for a *new* buzz: a seat winning the race, or the collection window closing
+   *  with nobody in it. Cleared, and `thinkDeadline` pushed forward by exactly how long
+   *  this lasted, the moment `armBuzzers` reopens the race. Null the rest of the time. */
+  pausedAt: number | null;
+  /** Whoever currently holds the floor's own `answerSeconds` clock — a fresh window set the
+   *  instant they get it (a won buzz race, a `secret` hand-over, a resolved `stake`
+   *  auction), the same length for every answerer regardless of how much of `thinkDeadline`
+   *  was left when they won it. Unlike `thinkDeadline` this is never extended or paused:
+   *  discarded the moment they are judged, and null again until the next seat gets the
+   *  floor. Null the whole time for `forAll`/`stakeAll` (`judgeSeatAnswer` keeps no clock
+   *  at all). */
+  answerDeadline: number | null;
+  /** Present for a `stake` question from the moment it is picked until the auction ends —
+   *  `race` stays null the whole time; the auction's own winner is what sets it, the same
+   *  spot a won buzzer race or a `secret` hand-over reaches. */
+  stake?: StakeState;
+  /** Present for a `forAll` question for as long as any seat is still unjudged — `race`
+   *  stays null the whole time; there is no floor to give, everyone already has it. */
+  allAnswer?: AllAnswerState;
+  /** Present for a `stakeAll` question until every seat has staked — `allAnswer` takes over
+   *  from there, for judging, the moment this empties. */
+  stakeAll?: StakeAllState;
+  /** Set once the question is decided: a right answer, every seated player having tried,
+   *  or the host giving up on it outright. Still `open` after this — the board only comes
+   *  back once the host moves on (a later step, D-30: nothing advances by itself). */
+  reveal: RevealedAnswer | null;
+}
+
+/** The game, as an actor on the server: the board and whose turn it is. Scores live on
+ *  `RoomView.seats`, not duplicated here. The buzzer race is a later engine step and
+ *  arrives with the fields that use it (D-38 — no schema versioning is owed before v1, so
+ *  this grows in place rather than all at once). */
+export interface GameView {
+  rounds: BoardRound[];
+  roundIndex: number;
+  /** The seat whose turn it is to choose the next question. Null once nobody is left to
+   *  take a turn. */
+  pickerSeat: number | null;
+  /** The cell just picked, open for the whole table. Null between questions. */
+  open: OpenQuestion | null;
+}
