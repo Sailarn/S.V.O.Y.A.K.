@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Cropper from 'react-easy-crop';
 import { useTranslation } from 'react-i18next';
 import { Dialog } from '@/components/feedback/Dialog';
@@ -20,8 +20,14 @@ export function PhotoCropper({
   onCancel: () => void;
 }) {
   const { t } = useTranslation();
-  const source = useMemo(() => URL.createObjectURL(photo), [photo]);
-  useEffect(() => () => URL.revokeObjectURL(source), [source]);
+  // Made and let go by the same effect, so a remount (React's development check runs every
+  // effect twice) gets a fresh address instead of one already let go.
+  const [source, setSource] = useState<string | null>(null);
+  useEffect(() => {
+    const address = URL.createObjectURL(photo);
+    setSource(address);
+    return () => URL.revokeObjectURL(address);
+  }, [photo]);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState<number>(ZOOM.min);
   const [area, setArea] = useState<Area | null>(null);
@@ -37,19 +43,21 @@ export function PhotoCropper({
       onCancel={onCancel}
     >
       <div className="relative h-72 w-full overflow-hidden rounded-md bg-sunken phone:h-64">
-        <Cropper
-          image={source}
-          crop={crop}
-          zoom={zoom}
-          minZoom={ZOOM.min}
-          maxZoom={ZOOM.max}
-          aspect={1}
-          cropShape="round"
-          showGrid={false}
-          onCropChange={setCrop}
-          onZoomChange={setZoom}
-          onCropComplete={(_, pixels) => setArea(pixels)}
-        />
+        {source ? (
+          <Cropper
+            image={source}
+            crop={crop}
+            zoom={zoom}
+            minZoom={ZOOM.min}
+            maxZoom={ZOOM.max}
+            aspect={1}
+            cropShape="round"
+            showGrid={false}
+            onCropChange={setCrop}
+            onZoomChange={setZoom}
+            onCropComplete={(_, pixels) => setArea(pixels)}
+          />
+        ) : null}
       </div>
       <Slider
         value={Math.round(zoom * 100)}

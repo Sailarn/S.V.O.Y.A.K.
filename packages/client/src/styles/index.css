@@ -84,6 +84,14 @@
   .sv-range:focus-visible::-webkit-slider-thumb {
     box-shadow: var(--ring-focus);
   }
+  /* The thumb's own ring shows focus; the browser's outline round the whole track on top of
+     it read as a stray box. */
+  .sv-range:focus-visible {
+    outline: none;
+  }
+  .sv-range:focus-visible::-moz-range-thumb {
+    box-shadow: var(--ring-focus);
+  }
 
   /* The answer clock, drawn to look like the question card's own border rather than a bar
      off to the side — a conic-gradient ring, masked down to a thin line, on its own small
