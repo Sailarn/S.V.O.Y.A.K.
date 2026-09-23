@@ -259,6 +259,10 @@
       "staked": "{{name}} — staked",
       "thinking": "{{name}} — thinking",
       "stakeOf": "stake {{amount}}"
+    },
+    "media": {
+      "turnSoundOn": "Turn the sound on",
+      "play": "Play"
     }
   },
   "end": {

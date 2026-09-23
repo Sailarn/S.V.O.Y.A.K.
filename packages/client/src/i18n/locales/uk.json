@@ -259,6 +259,10 @@
       "staked": "{{name}} — поставив(-ла)",
       "thinking": "{{name}} — думає",
       "stakeOf": "ставка {{amount}}"
+    },
+    "media": {
+      "turnSoundOn": "Увімкнути звук",
+      "play": "Відтворити"
     }
   },
   "end": {

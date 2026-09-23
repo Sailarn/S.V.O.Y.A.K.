@@ -1,15 +1,13 @@
 import type { OpenQuestion } from '@svoyak/protocol';
-import { type SyntheticEvent, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/core/Icon';
 import { cn } from '@/lib/cn';
-import { useQuestionMedia } from '@/lib/useQuestionMedia';
 import { mediaUrl, packEntryOf } from '@/net/packs';
+import { mediaHeld } from '@/screens/game/mediaHold';
+import { QuestionMedia } from '@/screens/game/QuestionMedia';
 import { Lightbox } from '@/screens/inspector/Lightbox';
-import { useMediaSound } from '@/state/mediaSound';
 import { useRoom } from '@/state/room';
-
-const VIDEO_CLASS = 'max-h-full max-w-full rounded-md';
 
 /** A file that will not load says so, in place of a broken image icon or a silent, empty
  *  player — the question keeps going either way, it just says what happened. */
@@ -21,18 +19,6 @@ function FailedMedia() {
       {t('board.mediaFailed')}
     </p>
   );
-}
-
-/** Seeks a freshly loaded clip to where it ought to be by now, so a viewer whose connection
- *  loaded it a beat late still lands close to the same frame everyone else is watching,
- *  rather than starting over from zero. `syncAt` is the one moment every viewer shares —
- *  when the question itself opened — so this only ever runs once, right as playback would
- *  otherwise begin at the start. */
-function syncToNow(element: HTMLMediaElement, syncAt: number): void {
-  const elapsed = (Date.now() - syncAt) / 1000;
-  if (elapsed > 0 && Number.isFinite(element.duration) && elapsed < element.duration) {
-    element.currentTime = elapsed;
-  }
 }
 
 export function PromptItem({
@@ -60,18 +46,18 @@ export function PromptItem({
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
   const [zoomed, setZoomed] = useState(false);
-  // Every clip plays at this device's own media sound (D-57, D-65) — muted when the room
-  // keeps sound on watchers' screens only, until the person turns it on on the player
-  // itself — and stops while the host has the game paused.
-  const paused = useRoom((state) => state.room?.game?.pausedSince != null);
-  const { sound, choose } = useMediaSound();
-  const mediaRef = useQuestionMedia({ sound, paused, onChoose: choose });
+  // The question's own clips stand still while the host has the game paused, while somebody
+  // who won the buzzer is answering, and once the answer is revealed; the answer's own
+  // clips only for the pause (`mediaHeld`).
+  const held = useRoom((state) => {
+    const open = state.room?.game?.open;
+    const paused = state.room?.game?.pausedSince != null;
+    const part = syncAt === undefined ? 'answer' : 'question';
+    return open ? mediaHeld({ open, paused, part }) : paused;
+  });
   const entry = packEntryOf(item);
   const url = entry ? mediaUrl(packId, entry) : item.value;
   const onError = () => setFailed(true);
-  const onLoadedMetadata = (event: SyntheticEvent<HTMLMediaElement>) => {
-    if (syncAt !== undefined) syncToNow(event.currentTarget, syncAt);
-  };
 
   if (failed) return <FailedMedia />;
 
@@ -102,34 +88,12 @@ export function PromptItem({
         </>
       );
     }
-    // The `.siq` format carries no caption track for either kind — there is nothing to
-    // point a <track> at yet. Both start themselves: the host or the picker choosing the
-    // question is the user gesture that earns it, the same as pressing play by hand would.
+    // Started by the app itself rather than `autoplay` (D-67): the host or the picker
+    // choosing the question is what earns it, and a browser that still refuses gets a tap.
     case 'audio':
-      return (
-        // biome-ignore lint/a11y/useMediaCaption: see above.
-        <audio
-          ref={mediaRef}
-          controls
-          autoPlay
-          src={url}
-          onError={onError}
-          onLoadedMetadata={onLoadedMetadata}
-          className="w-full max-w-sm"
-        />
-      );
     case 'video':
       return (
-        // biome-ignore lint/a11y/useMediaCaption: see above.
-        <video
-          ref={mediaRef}
-          controls
-          autoPlay
-          src={url}
-          onError={onError}
-          onLoadedMetadata={onLoadedMetadata}
-          className={VIDEO_CLASS}
-        />
+        <QuestionMedia kind={item.kind} url={url} held={held} syncAt={syncAt} onFailed={onError} />
       );
     // `html` is pack markup nobody's real pack uses yet; shown as plain text rather than
     // trusting a stranger's pack with `dangerouslySetInnerHTML` (D-43).
