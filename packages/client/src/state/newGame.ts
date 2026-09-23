@@ -6,12 +6,16 @@ export const DEFAULT_RULES: GameRules = {
   thinkSeconds: 25,
   answerSeconds: 25,
   falseStart: true,
+  falseStartSeconds: 3,
   penalty: true,
   automatic: false,
   watchersOnlySound: false,
 };
 
 export const PLAYER_LIMITS = { min: 2, max: 10, default: 4 } as const;
+
+/** How long an early press locks a button (D-69), in seconds. */
+export const FALSE_START_SECONDS = { min: 1, max: 10, step: 1 } as const;
 
 /** `uploading` and `reading` are the two halves of choosing a pack: the file going up,
  *  then the server making sense of it. */

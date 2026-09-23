@@ -8,6 +8,7 @@ const rules = {
   thinkSeconds: 25,
   answerSeconds: 25,
   falseStart: true,
+  falseStartSeconds: 3,
   penalty: true,
   automatic: false,
   watchersOnlySound: false,
@@ -77,5 +78,9 @@ describe('toolState', () => {
     expect(toolState('seats', { ...board, phase: 'ended' }).unavailableKey).toBe(
       'tools.unavailable.ended',
     );
+  });
+
+  it("shows the false-start rule's own position", () => {
+    expect(toolState('falseStart', board).switchedOn).toBe(true);
   });
 });

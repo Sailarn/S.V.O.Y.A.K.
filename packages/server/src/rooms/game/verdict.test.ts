@@ -51,7 +51,7 @@ describe('judgeAnswer', () => {
     expect(result).toEqual({ winnerSeat: 2, price: 100 });
     expect(game.open?.lockedOut).toEqual([2]);
     // A wrong answer is not a false start — the seat's own button has to tell them apart.
-    expect(game.open?.falseStarts).toEqual([]);
+    expect(game.open?.falseStartUntil).toEqual({});
     expect(game.open?.race).toBeNull();
     expect(game.rounds[0]?.themes[0]?.questions[0]?.played).toBe(false);
     expect(game.open?.reveal).toBeNull();

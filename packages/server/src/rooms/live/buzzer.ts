@@ -1,5 +1,11 @@
 import type { WebSocket } from 'ws';
-import { armBuzzers, clampBuzz, lockOutFalseStart, resolveRace } from '../game/race.ts';
+import {
+  armBuzzers,
+  clampBuzz,
+  isFalseStartLocked,
+  lockFalseStart,
+  resolveRace,
+} from '../game/race.ts';
 import type { RoomRecord } from '../room.ts';
 import { commit, seatOf, senderOf } from './session.ts';
 
@@ -41,8 +47,9 @@ export function handleArmBuzzers(socket: WebSocket): void {
   commit(room);
 }
 
-/** A seated player's press. Before the buzzers are armed it is a false start — shutting
- *  that seat out of this question when the room plays with the penalty, otherwise ignored.
+/** A seated player's press. Before the buzzers are armed it is a false start — locking
+ *  that seat's button for a moment when the room plays with false starts (D-69), otherwise
+ *  ignored; a press while that lock runs is ignored too.
  *  Once armed, the first press per seat is recorded, clamped against the plausible range;
  *  the very first press of the race is also what starts its ~250ms collection window, so
  *  every other seat gets the same real chance to be caught in it that the first press had. */
@@ -56,16 +63,20 @@ export function handleBuzz(socket: WebSocket, at: number): void {
   if (seat === null) return;
 
   const { open } = game;
+  const now = Date.now();
   if (open.race === null) {
-    if (room.rules.falseStart && lockOutFalseStart(game, seat)) commit(room);
+    const { falseStart, falseStartSeconds: seconds } = room.rules;
+    if (falseStart && lockFalseStart(game, { seat, seconds, now })) commit(room);
     return;
   }
 
   if (open.race.winnerSeat !== null || open.lockedOut.includes(seat)) return;
+  // Still held by an early press: this one does not count either.
+  if (isFalseStartLocked(open, seat, now)) return;
 
   const buzzes = pendingBuzzes.get(room.roomId);
   if (!buzzes || buzzes.has(seat)) return;
 
-  buzzes.set(seat, clampBuzz(open.race.openedAt, at, Date.now()));
+  buzzes.set(seat, clampBuzz(open.race.openedAt, at, now));
   if (buzzes.size === 1) setTimeout(() => closeRace(room), BUZZ_COLLECTION_WINDOW_MS);
 }

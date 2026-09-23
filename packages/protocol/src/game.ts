@@ -116,10 +116,10 @@ export interface OpenQuestion {
   /** Seats shut out of this question — a false start, or a wrong answer already judged.
    *  Stays until the question closes. */
   lockedOut: number[];
-  /** The subset of `lockedOut` shut out by a false start specifically, rather than a wrong
-   *  answer — the two look and read differently to the seat itself: a rules violation
-   *  against a plain wrong guess. */
-  falseStarts: number[];
+  /** Seats whose button a false start has locked, and the server time the lock runs out
+   *  (D-69) — pressed before the buzzers opened, so held for a moment, never shut out of
+   *  the question. A lock that has run out may linger here; only `until > now` counts. */
+  falseStartUntil: Record<number, number>;
   /** Labels from `options` already tried and found wrong (`select_answer`) — stays lit for
    *  the rest of the question, even once the buzzers reopen for someone else, so whoever
    *  answers next can see what is already ruled out. Empty for a question with no options

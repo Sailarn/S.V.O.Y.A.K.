@@ -17,6 +17,7 @@ const FEED_ICONS: Partial<Record<FeedEvent, IconName>> = {
   roundStarted: 'arrow-right',
   roundJumped: 'arrow-right',
   mediaSoundChanged: 'volume-2',
+  falseStartChanged: 'hourglass',
 };
 
 /** A verdict wears its outcome; everything else its kind's glyph. */

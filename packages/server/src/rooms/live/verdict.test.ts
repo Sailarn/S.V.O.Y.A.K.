@@ -67,6 +67,7 @@ describe("the host's verdict", () => {
         thinkSeconds: 25,
         answerSeconds: 25,
         falseStart: true,
+        falseStartSeconds: 3,
         penalty: false,
         automatic: false,
         watchersOnlySound: false,

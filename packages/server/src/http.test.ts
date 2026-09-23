@@ -25,6 +25,7 @@ describe('creating a room', () => {
           thinkSeconds: 25,
           answerSeconds: 25,
           falseStart: true,
+          falseStartSeconds: 3,
           penalty: true,
           automatic: false,
           watchersOnlySound: false,

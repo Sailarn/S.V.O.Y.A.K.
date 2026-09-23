@@ -22,7 +22,10 @@ export const GameRules = z.object({
   /** Seconds a seat has to answer once it holds the floor — a fresh window every time,
    *  the same for whoever wins it. */
   answerSeconds: z.number().int().min(5).max(120),
+  /** An early press — before the buzzers open — locks that seat's button for a while
+   *  (`falseStartSeconds`), then lets it press again (D-69). Off: an early press is ignored. */
   falseStart: z.boolean(),
+  falseStartSeconds: z.number().int().min(1).max(10),
   penalty: z.boolean(),
   automatic: z.boolean(),
   /** Only the watcher role plays sound by default; host and players start muted (D-57).
@@ -33,7 +36,11 @@ export type GameRules = z.infer<typeof GameRules>;
 
 /** The rules the host may change while the game is running (D-57). Everything else in
  *  `GameRules` is set before the start and stays as it was. */
-export const LiveRules = GameRules.pick({ watchersOnlySound: true });
+export const LiveRules = GameRules.pick({
+  watchersOnlySound: true,
+  falseStart: true,
+  falseStartSeconds: true,
+});
 export type LiveRules = z.infer<typeof LiveRules>;
 
 export const CreateRoom = z.object({
@@ -107,7 +114,8 @@ export type FeedEvent =
   | 'verdict'
   | 'roundStarted'
   | 'roundJumped'
-  | 'mediaSoundChanged';
+  | 'mediaSoundChanged'
+  | 'falseStartChanged';
 
 /** What an event carries beyond who did it — names and numbers, never a sentence (D-37). */
 export type FeedDetail =
@@ -127,6 +135,8 @@ export type FeedDetail =
   | { kind: 'round'; number: number; name: string }
   /** A room switch the host flipped, and where it now stands. */
   | { kind: 'switch'; on: boolean }
+  /** The false-start rule as the host just set it. */
+  | { kind: 'falseStart'; on: boolean; seconds: number }
   /** `subject` moved from seat `from` to seat `to`; `other`, when somebody sat there,
    *  went the other way. */
   | { kind: 'seats'; subject: string; other: string | null; from: number; to: number };

@@ -14,7 +14,7 @@ import { createRoom } from '@/net/rooms';
 import { roomRoute } from '@/routes';
 import { PackPanel } from '@/screens/parts/PackPanel';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
-import { isReadyToCreate, PLAYER_LIMITS, useNewGame } from '@/state/newGame';
+import { FALSE_START_SECONDS, isReadyToCreate, PLAYER_LIMITS, useNewGame } from '@/state/newGame';
 import { useRoom } from '@/state/room';
 import { rememberCreatedRoom } from '@/state/roomMemory';
 
@@ -121,6 +121,19 @@ export function NewGameScreen({ onClose }: { onClose: () => void }) {
           onChange={(checked) => state.setRule('falseStart', checked)}
         />
       </FormRow>
+      {state.rules.falseStart ? (
+        <FormRow label={t('newGame.falseStartSeconds')}>
+          <Slider
+            value={state.rules.falseStartSeconds}
+            min={FALSE_START_SECONDS.min}
+            max={FALSE_START_SECONDS.max}
+            step={FALSE_START_SECONDS.step}
+            suffix={t('newGame.seconds')}
+            aria-label={t('newGame.falseStartSeconds')}
+            onChange={(event) => state.setRule('falseStartSeconds', Number(event.target.value))}
+          />
+        </FormRow>
+      ) : null}
       <FormRow label={t('newGame.penalty')} hint={t('newGame.penaltyHint')}>
         <Switch
           checked={state.rules.penalty}

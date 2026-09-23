@@ -7,6 +7,7 @@ import { Sheet } from '@/components/feedback/Sheet';
 import { useCopy } from '@/lib/useCopy';
 import { roomRoute } from '@/routes';
 import type { HostActions } from '@/screens/game/HostControls';
+import { FalseStartSettings } from '@/screens/game/tools/FalseStartSettings';
 import {
   CONFIRMED_TOOLS,
   HOST_TOOLS,
@@ -23,7 +24,13 @@ import { useHostEditing } from '@/state/hostEditing';
 
 type SheetActions = Pick<
   HostActions,
-  'onRemove' | 'onOpenPack' | 'onWatchersOnlySound' | 'onPause' | 'onJumpToRound' | 'onMoveSeat'
+  | 'onRemove'
+  | 'onOpenPack'
+  | 'onWatchersOnlySound'
+  | 'onPause'
+  | 'onJumpToRound'
+  | 'onMoveSeat'
+  | 'onLiveRules'
 >;
 
 type ToolActions = SheetActions & {
@@ -104,6 +111,18 @@ export function HostToolsSheet({
   const [view, setView] = useState<ToolView | null>(null);
   const [confirming, setConfirming] = useState<ToolId | null>(null);
   const open = (id: ToolId) => (opensView(id) ? setView(id) : setConfirming(id));
+
+  if (view === 'falseStart') {
+    return (
+      <Sheet
+        title={t('tools.items.falseStart.title')}
+        onClose={onClose}
+        onBack={() => setView(null)}
+      >
+        <FalseStartSettings rules={room.rules} onChange={actions.onLiveRules} />
+      </Sheet>
+    );
+  }
 
   if (view === 'seats') {
     return (

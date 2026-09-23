@@ -34,6 +34,7 @@ export function toolState(id: ToolId, room: ToolRoom): ToolState {
   };
   if (id === 'pause') state.switchedOn = paused;
   if (id === 'mediaSound') state.switchedOn = room.rules.watchersOnlySound;
+  if (id === 'falseStart') state.switchedOn = room.rules.falseStart;
 
   // People can be put in their seats any time before the end, the lobby included.
   const seatsBlocker =

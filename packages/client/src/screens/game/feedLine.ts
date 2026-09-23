@@ -38,6 +38,10 @@ export function feedLine(entry: FeedEntry): { key: string; params: LineParams } 
       };
     case 'switch':
       return { key: detail.on ? 'feed.mediaSoundOn' : 'feed.mediaSoundOff', params };
+    case 'falseStart':
+      return detail.on
+        ? { key: 'feed.falseStartOn', params: { ...params, seconds: detail.seconds } }
+        : { key: 'feed.falseStartOff', params };
     default:
       return { key: `feed.${entry.event ?? 'joined'}`, params };
   }

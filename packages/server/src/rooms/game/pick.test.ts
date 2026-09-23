@@ -16,7 +16,7 @@ describe('pickQuestion', () => {
       shownAt: 1_000,
       race: null,
       lockedOut: [],
-      falseStarts: [],
+      falseStartUntil: {},
       wrongLabels: [],
       thinkDeadline: null,
       pausedAt: null,

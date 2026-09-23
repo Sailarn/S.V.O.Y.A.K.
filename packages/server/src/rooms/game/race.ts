@@ -1,3 +1,4 @@
+import type { OpenQuestion } from '@svoyak/protocol';
 import { type GameRecord, liveQuestion } from './record.ts';
 
 /** Kinds that never race for an answerer at all — `secret` and `stake` hand the floor to
@@ -28,18 +29,25 @@ export function armBuzzers(game: GameRecord, thinkSeconds: number, now = Date.no
   return true;
 }
 
-/** A buzz that arrived before the buzzers were armed: bogus, unless the room plays with a
- *  false-start penalty, in which case that seat is shut out of this question — and marked
- *  as a false start specifically, not merely a wrong answer, so the seat's own button can
- *  say which one happened. Returns whether it changed anything, so the caller only
- *  broadcasts when it did. */
-export function lockOutFalseStart(game: GameRecord, seat: number): boolean {
+/** A press that arrived before the buzzers opened: when the room plays with false starts,
+ *  it locks that seat's button for `seconds` (D-69) — held for a moment, never shut out of
+ *  the question — after which it may press again. A press while its lock is still running
+ *  does not stretch it. Returns whether it changed anything, so the caller only broadcasts
+ *  when it did. */
+export function lockFalseStart(
+  game: GameRecord,
+  press: { seat: number; seconds: number; now: number },
+): boolean {
   const open = liveQuestion(game);
-  if (!open || open.race !== null || open.lockedOut.includes(seat)) return false;
+  if (!open || open.race !== null || isFalseStartLocked(open, press.seat, press.now)) return false;
 
-  open.lockedOut.push(seat);
-  open.falseStarts.push(seat);
+  open.falseStartUntil[press.seat] = press.now + press.seconds * 1000;
   return true;
+}
+
+/** Whether a seat's button is still locked by a false start at this moment. */
+export function isFalseStartLocked(open: OpenQuestion, seat: number, now: number): boolean {
+  return (open.falseStartUntil[seat] ?? 0) > now;
 }
 
 /** Where a buzz's own claimed timestamp lands once it cannot be trusted outright: never

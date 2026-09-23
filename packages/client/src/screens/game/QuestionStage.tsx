@@ -1,8 +1,8 @@
 import type { OpenQuestion } from '@svoyak/protocol';
 import { cn } from '@/lib/cn';
 import { AnswerOptions } from '@/screens/game/AnswerOptions';
-import { BuzzButton } from '@/screens/game/BuzzButton';
-import { buzzStateFor, racesForAnAnswerer } from '@/screens/game/buzzState';
+import { racesForAnAnswerer } from '@/screens/game/buzzState';
+import { MyBuzzer } from '@/screens/game/MyBuzzer';
 import { PromptList } from '@/screens/game/PromptList';
 import { RevealedAnswer } from '@/screens/game/RevealedAnswer';
 
@@ -14,16 +14,9 @@ export function QuestionStage({
   packId,
   category,
   value,
-  kind,
-  prompt,
-  options,
-  shownAt,
-  race,
-  lockedOut,
-  falseStarts,
-  wrongLabels,
-  reveal,
+  open,
   paused,
+  falseStartMs,
   mySeat,
   onBuzz,
   onSelectAnswer,
@@ -32,29 +25,15 @@ export function QuestionStage({
   packId: string;
   category: string;
   value: number;
-  /** `secret` and `stake` both reach this stage already answered — a hand-over
-   *  (`SecretHandoff`) or an auction (`StakeAuction`) put someone in the winner's spot
-   *  before the table ever saw the question — so nobody here ever had a race to lose, and
-   *  the buzzer says nothing to anyone but the seat that was chosen or won the bidding.
-   *  `forAll` never has a buzzer at all: everyone already has the floor, judged one seat
-   *  at a time from the side panel instead (`RolePanel`). */
-  kind: OpenQuestion['kind'];
-  prompt: OpenQuestion['prompt'];
-  /** The pack's own lettered choices, when it offers them instead of leaving the answer
-   *  to be spoken aloud. */
-  options: OpenQuestion['options'];
-  /** When this question opened — the one moment every viewer's own video or audio can
-   *  seek against, so the same clip lands at roughly the same place for everyone. */
-  shownAt: number;
-  race: OpenQuestion['race'];
-  lockedOut: number[];
-  falseStarts: number[];
-  /** `options` labels already tried and found wrong — stays lit for the rest of the
-   *  question, even once the buzzers reopen for someone else. */
-  wrongLabels: string[];
-  reveal: OpenQuestion['reveal'];
+  /** The question as the server sent it. `secret` and `stake` reach this stage already
+   *  answered — a hand-over or an auction put someone in the winner's spot before the table
+   *  saw the question — so the buzzer says nothing to anyone but that seat; `forAll` and
+   *  `stakeAll` never have one at all, judged one seat at a time from the side panel. */
+  open: OpenQuestion;
   /** The host has paused the game: this seat's buzzer and choices wait for them. */
   paused: boolean;
+  /** The room's false-start lock, in milliseconds (D-69). */
+  falseStartMs: number;
   /** Null for the host and for watchers — neither ever sees a buzzer of their own. */
   mySeat: number | null;
   onBuzz: () => void;
@@ -65,6 +44,7 @@ export function QuestionStage({
    *  listens, and opens the buzzers (D-68). */
   onMediaEnded?: () => void;
 }) {
+  const { kind, prompt, options, shownAt, race, wrongLabels, reveal } = open;
   // Only the seat the race gave the floor to, and only before the question is decided —
   // everyone else sees the same grid, read-only, the same as a tap from them would do
   // nothing on the server either.
@@ -119,9 +99,12 @@ export function QuestionStage({
       </div>
       <RevealedAnswer packId={packId} reveal={reveal} />
       {mySeat !== null && (racesForAnAnswerer(kind) || race?.winnerSeat === mySeat) ? (
-        <BuzzButton
-          state={buzzStateFor({ race, lockedOut, falseStarts, reveal, paused }, mySeat)}
-          onPress={onBuzz}
+        <MyBuzzer
+          open={open}
+          seat={mySeat}
+          paused={paused}
+          falseStartMs={falseStartMs}
+          onBuzz={onBuzz}
         />
       ) : null}
     </div>

@@ -65,7 +65,7 @@
     "answerTime": "Answer time",
     "seconds": "s",
     "falseStart": "False start",
-    "falseStartHint": "Buzz before the signal and the question is lost.",
+    "falseStartHint": "Buzz before the signal and the button locks for a few seconds, then opens again.",
     "penalty": "Penalty for a wrong answer",
     "penaltyHint": "A wrong answer subtracts the question's value.",
     "automatic": "Automatic flow",
@@ -105,7 +105,8 @@
     "knownFile": "The server already has this pack — uploaded as “{{name}}”.",
     "knownQuestions": "The same questions as “{{name}}”, in a different file.",
     "watchersOnlySound": "Sound only on watchers' screens",
-    "watchersOnlySoundHint": "for a game around a TV: host and players start muted until they turn their own sound on; can be changed during the game"
+    "watchersOnlySoundHint": "for a game around a TV: host and players start muted until they turn their own sound on; can be changed during the game",
+    "falseStartSeconds": "Button lock"
   },
   "inspector": {
     "title": "Pack",
@@ -203,7 +204,9 @@
       "open": "Where these points came from",
       "right": "Accepted",
       "wrong": "Not accepted"
-    }
+    },
+    "falseStartOn": "{{who}}: a false start locks the button for {{seconds}} s",
+    "falseStartOff": "{{who}}: false starts off"
   },
   "board": {
     "picks": "{{name}} is picking",
@@ -321,6 +324,10 @@
       "seats": {
         "title": "Seats",
         "hint": "Move a person or swap two — scores stay with their seats"
+      },
+      "falseStart": {
+        "title": "False start",
+        "hint": "How long an early press locks the button"
       }
     },
     "back": "Back",

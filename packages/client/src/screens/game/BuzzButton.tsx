@@ -1,6 +1,8 @@
+import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '@/components/core/Icon';
 import { cn } from '@/lib/cn';
+import { serverNow } from '@/net/connection';
 
 export type BuzzState =
   | 'locked'
@@ -23,7 +25,9 @@ const TONE: Record<BuzzState, string> = {
   // Answered and was wrong — a normal outcome, not a rules violation, so it reads calmer
   // than `penalty`: the same tone as `lost`, never the false start's red.
   wrong: 'bg-surface-2 text-fg-secondary cursor-not-allowed',
-  penalty: 'cursor-not-allowed bg-red-500 text-[#FFE3E7]',
+  // Locked by an early press for a moment (D-69): yellow underneath, a red cover over it
+  // that shrinks away from both edges as the lock runs out (`LockCover`).
+  penalty: 'cursor-not-allowed bg-gold-400 text-[#FFE3E7] [text-shadow:0_1px_2px_#05070BCC]',
 };
 
 const ICON: Record<BuzzState, IconName> = {
@@ -34,15 +38,53 @@ const ICON: Record<BuzzState, IconName> = {
   won: 'check',
   lost: 'x',
   wrong: 'x',
-  penalty: 'x',
+  penalty: 'hourglass',
 };
+
+/** The red cover over a false-started button, drawn from the real deadline every frame
+ *  (the same way the stage's ring is, D-56): full width when the lock starts, shrinking from
+ *  both edges to nothing as it runs out, uncovering the yellow underneath. */
+function LockCover({ until, totalMs }: { until: number; totalMs: number }) {
+  const cover = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    const element = cover.current;
+    if (!element) return;
+    let frame = 0;
+    const tick = () => {
+      const remainingMs = Math.max(0, until - serverNow());
+      const fraction = totalMs > 0 ? Math.min(1, remainingMs / totalMs) : 0;
+      element.style.transform = `scaleX(${fraction})`;
+      if (remainingMs > 0) frame = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(frame);
+  }, [until, totalMs]);
+
+  return (
+    <span
+      ref={cover}
+      aria-hidden="true"
+      className="absolute inset-0 origin-center rounded-lg bg-red-500"
+    />
+  );
+}
 
 /** The player's own press, filling whatever the players strip gives it rather than the
  *  whole viewport (D-30's frame stays put; there is no separate phone screen for this
  *  yet). `pressed` is local and instant; `thinking` arrives from the server once the
  *  collection window closes (`docs/12-question-engine.md`'s `armBuzzers`); `won`/`wrong`
- *  only exist once the host has actually judged. */
-export function BuzzButton({ state, onPress }: { state: BuzzState; onPress: () => void }) {
+ *  only exist once the host has actually judged. A false start (`penalty`) carries its
+ *  `lock`, for the cover that counts it down. */
+export function BuzzButton({
+  state,
+  onPress,
+  lock,
+}: {
+  state: BuzzState;
+  onPress: () => void;
+  lock?: { until: number; totalMs: number };
+}) {
   const { t } = useTranslation();
   const label = t(`board.buzz.${state}`);
 
@@ -52,12 +94,15 @@ export function BuzzButton({ state, onPress }: { state: BuzzState; onPress: () =
       disabled={state !== 'armed'}
       onClick={onPress}
       className={cn(
-        'flex min-h-16 w-full shrink-0 items-center justify-center gap-2 rounded-lg font-ui font-bold text-md shadow-2 transition-transform',
+        'relative flex min-h-16 w-full shrink-0 items-center justify-center gap-2 overflow-hidden rounded-lg font-ui font-bold text-md shadow-2 transition-transform',
         TONE[state],
       )}
     >
-      <Icon name={ICON[state]} size={20} />
-      {label}
+      {lock ? <LockCover until={lock.until} totalMs={lock.totalMs} /> : null}
+      <span className="relative flex items-center gap-2">
+        <Icon name={ICON[state]} size={20} />
+        {label}
+      </span>
     </button>
   );
 }

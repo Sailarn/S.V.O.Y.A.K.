@@ -10,12 +10,17 @@ export function handleSetLiveRules(socket: WebSocket, rules: Partial<LiveRules>)
   if (!sender) return;
 
   const { room } = sender;
-  const soundBefore = room.rules.watchersOnlySound;
+  const before = room.rules;
   room.rules = { ...room.rules, ...rules };
-  if (room.rules.watchersOnlySound !== soundBefore) {
-    const who = nameOf(room, sender.presence);
-    const detail = { kind: 'switch' as const, on: room.rules.watchersOnlySound };
+  const who = nameOf(room, sender.presence);
+  const { watchersOnlySound, falseStart, falseStartSeconds: seconds } = room.rules;
+  if (watchersOnlySound !== before.watchersOnlySound) {
+    const detail = { kind: 'switch' as const, on: watchersOnlySound };
     note(room, { kind: 'event', who, event: 'mediaSoundChanged', detail });
+  }
+  if (falseStart !== before.falseStart || seconds !== before.falseStartSeconds) {
+    const detail = { kind: 'falseStart' as const, on: falseStart, seconds };
+    note(room, { kind: 'event', who, event: 'falseStartChanged', detail });
   }
   commit(room);
 }

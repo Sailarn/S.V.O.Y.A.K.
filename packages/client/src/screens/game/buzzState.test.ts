@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buzzStateFor, racesForAnAnswerer } from '@/screens/game/buzzState.ts';
 
 const reveal: OpenQuestion['reveal'] = { right: ['Inception'], content: [] };
-const unarmed = { race: null, lockedOut: [], falseStarts: [], reveal: null };
+const unarmed = { race: null, lockedOut: [], falseStartUntil: {}, reveal: null, now: 5_000 };
 const armed = { ...unarmed, race: { openedAt: 1_000, winnerSeat: null } };
 const wonBySeatOne = { ...unarmed, race: { openedAt: 1_000, winnerSeat: 1 } };
 
@@ -32,11 +32,25 @@ describe('buzzStateFor', () => {
     expect(buzzStateFor(wonBySeatOne, 2)).toBe('lost');
   });
 
-  it('tells a false start apart from a wrong answer', () => {
-    const shutOut = { ...armed, lockedOut: [1, 2], falseStarts: [1] };
+  it('is a false start while an early press still has the button locked', () => {
+    const early = { ...armed, falseStartUntil: { 1: 7_000 } };
 
-    expect(buzzStateFor(shutOut, 1)).toBe('penalty');
-    expect(buzzStateFor(shutOut, 2)).toBe('wrong');
+    expect(buzzStateFor(early, 1)).toBe('penalty');
+    expect(buzzStateFor({ ...unarmed, falseStartUntil: { 1: 7_000 } }, 1)).toBe('penalty');
+  });
+
+  it('opens again once the lock has run out', () => {
+    expect(buzzStateFor({ ...armed, falseStartUntil: { 1: 5_000 } }, 1)).toBe('armed');
+  });
+
+  it('says somebody else won, rather than the lock, once the race is decided', () => {
+    expect(buzzStateFor({ ...wonBySeatOne, falseStartUntil: { 2: 9_000 } }, 2)).toBe('lost');
+  });
+
+  it('says a wrong answer, never a false start, for a seat already judged', () => {
+    expect(buzzStateFor({ ...armed, lockedOut: [1], falseStartUntil: { 1: 9_000 } }, 1)).toBe(
+      'wrong',
+    );
   });
 });
 
@@ -46,9 +60,7 @@ describe('buzzStateFor while the host has paused', () => {
   });
 
   it('still says a seat was shut out, and who is thinking', () => {
-    expect(buzzStateFor({ ...armed, lockedOut: [1], falseStarts: [1], paused: true }, 1)).toBe(
-      'penalty',
-    );
+    expect(buzzStateFor({ ...armed, lockedOut: [1], paused: true }, 1)).toBe('wrong');
     expect(buzzStateFor({ ...wonBySeatOne, paused: true }, 1)).toBe('thinking');
   });
 });

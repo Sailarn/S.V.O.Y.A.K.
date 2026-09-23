@@ -88,4 +88,19 @@ describe('feedLine', () => {
     expect(feedLine(on).key).toBe('feed.mediaSoundOn');
     expect(feedLine(off).key).toBe('feed.mediaSoundOff');
   });
+
+  it('says how the host set the false-start lock', () => {
+    const on: FeedEntry = {
+      ...base,
+      event: 'falseStartChanged',
+      detail: { kind: 'falseStart', on: true, seconds: 5 },
+    };
+    const off: FeedEntry = { ...on, detail: { kind: 'falseStart', on: false, seconds: 5 } };
+
+    expect(feedLine(on)).toEqual({
+      key: 'feed.falseStartOn',
+      params: { who: 'Богдан', seconds: 5 },
+    });
+    expect(feedLine(off).key).toBe('feed.falseStartOff');
+  });
 });

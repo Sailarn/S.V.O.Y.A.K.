@@ -101,4 +101,20 @@ describe('the feed tells what happened', () => {
     picker.close();
     other.close();
   });
+
+  it('says so when the host changes the false-start lock mid-game', async () => {
+    const { host, picker, other } = await playingRoom();
+
+    host.socket.send(JSON.stringify({ t: 'set_live_rules', rules: { falseStartSeconds: 5 } }));
+    const view = await picker.next('room', (message) => message.room.rules.falseStartSeconds === 5);
+
+    expect(view.room.feed.find((entry) => entry.event === 'falseStartChanged')?.detail).toEqual({
+      kind: 'falseStart',
+      on: true,
+      seconds: 5,
+    });
+    host.close();
+    picker.close();
+    other.close();
+  });
 });

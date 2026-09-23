@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ANSWER_SECONDS, pack, THINK_SECONDS } from './fixture.ts';
 import { pickQuestion } from './pick.ts';
-import { armBuzzers, clampBuzz, lockOutFalseStart, resolveRace } from './race.ts';
+import { armBuzzers, clampBuzz, isFalseStartLocked, lockFalseStart, resolveRace } from './race.ts';
 import { startGameRecord } from './record.ts';
 import { giveUpQuestion, judgeAnswer } from './verdict.ts';
 
@@ -81,32 +81,57 @@ describe('armBuzzers', () => {
   });
 });
 
-describe('lockOutFalseStart', () => {
-  it('shuts a seat out of the open question, and marks it a false start specifically', () => {
+describe('lockFalseStart', () => {
+  function opened() {
     const game = startGameRecord(pack, [2]);
     pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [2]);
+    return game;
+  }
 
-    expect(lockOutFalseStart(game, 2)).toBe(true);
-    expect(game.open?.lockedOut).toEqual([2]);
-    expect(game.open?.falseStarts).toEqual([2]);
-  });
+  it("locks the seat's button for a while, without shutting it out of the question", () => {
+    const game = opened();
 
-  it('does nothing once the buzzers are already armed', () => {
-    const game = startGameRecord(pack, [2]);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [2]);
-    armBuzzers(game, THINK_SECONDS);
-
-    expect(lockOutFalseStart(game, 2)).toBe(false);
+    expect(lockFalseStart(game, { seat: 2, seconds: 3, now: 1_000 })).toBe(true);
+    expect(game.open?.falseStartUntil).toEqual({ 2: 4_000 });
     expect(game.open?.lockedOut).toEqual([]);
   });
 
-  it('does not lock the same seat out twice', () => {
+  it('does not stretch a lock that is still running', () => {
+    const game = opened();
+    lockFalseStart(game, { seat: 2, seconds: 3, now: 1_000 });
+
+    expect(lockFalseStart(game, { seat: 2, seconds: 3, now: 2_000 })).toBe(false);
+    expect(game.open?.falseStartUntil).toEqual({ 2: 4_000 });
+  });
+
+  it('locks again for a fresh early press once the last lock has run out', () => {
+    const game = opened();
+    lockFalseStart(game, { seat: 2, seconds: 3, now: 1_000 });
+
+    expect(lockFalseStart(game, { seat: 2, seconds: 3, now: 5_000 })).toBe(true);
+    expect(game.open?.falseStartUntil).toEqual({ 2: 8_000 });
+  });
+
+  it('does nothing once the buzzers are already armed', () => {
+    const game = opened();
+    armBuzzers(game, THINK_SECONDS);
+
+    expect(lockFalseStart(game, { seat: 2, seconds: 3, now: 1_000 })).toBe(false);
+    expect(game.open?.falseStartUntil).toEqual({});
+  });
+});
+
+describe('isFalseStartLocked', () => {
+  it("holds a seat's press until its lock runs out", () => {
     const game = startGameRecord(pack, [2]);
     pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [2]);
-    lockOutFalseStart(game, 2);
+    lockFalseStart(game, { seat: 2, seconds: 3, now: 1_000 });
+    const open = game.open;
+    if (!open) throw new Error('no open question');
 
-    expect(lockOutFalseStart(game, 2)).toBe(false);
-    expect(game.open?.lockedOut).toEqual([2]);
+    expect(isFalseStartLocked(open, 2, 3_999)).toBe(true);
+    expect(isFalseStartLocked(open, 2, 4_000)).toBe(false);
+    expect(isFalseStartLocked(open, 1, 1_500)).toBe(false);
   });
 });
 
@@ -223,8 +248,8 @@ describe('once the question is decided', () => {
     const game = openCell({ themeIndex: 0, questionIndex: 0 });
     giveUpQuestion(game, pack);
 
-    expect(lockOutFalseStart(game, 1)).toBe(false);
-    expect(game.open?.lockedOut).toEqual([]);
+    expect(lockFalseStart(game, { seat: 1, seconds: 3, now: 1_000 })).toBe(false);
+    expect(game.open?.falseStartUntil).toEqual({});
   });
 
   it('never gives the floor to a buzz that arrives after it', () => {

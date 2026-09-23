@@ -10,24 +10,28 @@ export function racesForAnAnswerer(kind: OpenQuestion['kind']): boolean {
 }
 
 /** What a seated player's own buzzer shows, from the pieces the server already sends. A
- *  false start (pressed before the buzzers opened) and a wrong answer (pressed, answered,
- *  judged) both shut a seat out of the rest of this question, but they are not the same
- *  thing to the seat itself, so they read differently. Winning the race and being judged
+ *  wrong answer (pressed, answered, judged) shuts a seat out of the rest of the question; a
+ *  false start (pressed before the buzzers opened) only locks its button for a moment
+ *  (D-69) — `now` decides whether that lock still runs. Winning the race and being judged
  *  correct are not the same moment either — `thinking` covers the gap between them. A
  *  question the host gave up on while the buzzers sat armed is decided, and a paused game
  *  waits for the host, so in neither case does a buzzer invite a press. */
 export function buzzStateFor(
-  question: Pick<OpenQuestion, 'race' | 'lockedOut' | 'falseStarts' | 'reveal'> & {
+  question: Pick<OpenQuestion, 'race' | 'lockedOut' | 'falseStartUntil' | 'reveal'> & {
+    /** The server's clock right now, to tell a running false-start lock from a spent one. */
+    now: number;
     /** The host has the game paused: nothing may be pressed, whatever else is true. */
     paused?: boolean;
   },
   seat: number,
 ): BuzzState {
-  const { race, lockedOut, falseStarts, reveal, paused = false } = question;
-  if (falseStarts.includes(seat)) return 'penalty';
+  const { race, lockedOut, falseStartUntil, reveal, now, paused = false } = question;
   if (lockedOut.includes(seat)) return 'wrong';
+  if (race?.winnerSeat != null) {
+    if (race.winnerSeat !== seat) return 'lost';
+    return reveal ? 'won' : 'thinking';
+  }
+  if ((falseStartUntil[seat] ?? 0) > now) return 'penalty';
   if (!race) return 'locked';
-  if (race.winnerSeat === null) return reveal || paused ? 'locked' : 'armed';
-  if (race.winnerSeat !== seat) return 'lost';
-  return reveal ? 'won' : 'thinking';
+  return reveal || paused ? 'locked' : 'armed';
 }

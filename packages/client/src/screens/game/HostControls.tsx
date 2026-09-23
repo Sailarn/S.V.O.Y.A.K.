@@ -1,4 +1,4 @@
-import type { RoomView } from '@svoyak/protocol';
+import type { LiveRules, RoomView } from '@svoyak/protocol';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
@@ -24,6 +24,8 @@ export interface HostActions {
   onJumpToRound: (roundIndex: number) => void;
   /** Moves whoever sits in one seat to another; whoever sat there moves back. */
   onMoveSeat: (from: number, to: number) => void;
+  /** Changes the rules that may change mid-game (D-57, D-69). */
+  onLiveRules: (rules: Partial<LiveRules>) => void;
 }
 
 function StartTier({

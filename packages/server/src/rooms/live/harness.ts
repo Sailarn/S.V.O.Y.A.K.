@@ -43,6 +43,7 @@ export async function createRoom(overrides: Partial<CreateRoom> = {}): Promise<C
       thinkSeconds: 25,
       answerSeconds: 25,
       falseStart: true,
+      falseStartSeconds: 3,
       penalty: true,
       automatic: false,
       watchersOnlySound: false,

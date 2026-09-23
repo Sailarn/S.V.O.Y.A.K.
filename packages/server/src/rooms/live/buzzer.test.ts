@@ -58,10 +58,9 @@ describe('the buzzer race', () => {
 
     const view = await picker.next(
       'room',
-      (message) => (message.room.game?.open?.lockedOut.length ?? 0) > 0,
+      (message) => message.room.game?.open?.falseStartUntil[2] != null,
     );
 
-    expect(view.room.game?.open?.lockedOut).toEqual([2]);
     expect(view.room.game?.open?.race).toBeNull();
     host.close();
     picker.close();
@@ -97,28 +96,51 @@ describe('the buzzer race', () => {
     other.close();
   });
 
-  it('shuts a seat out with a false start, when the room plays with the penalty', async () => {
-    const { host, picker, other } = await openQuestion();
+  it("locks an early press's button for a moment, never out of the question", async () => {
+    const { host, picker, other } = await openQuestion({
+      rules: {
+        thinkSeconds: 25,
+        answerSeconds: 25,
+        falseStart: true,
+        falseStartSeconds: 1,
+        penalty: true,
+        automatic: false,
+        watchersOnlySound: false,
+      },
+    });
 
     other.socket.send(JSON.stringify({ t: 'buzz', at: Date.now() }));
-
-    const view = await picker.next(
+    const locked = await picker.next(
       'room',
-      (message) => (message.room.game?.open?.lockedOut.length ?? 0) > 0,
+      (message) => message.room.game?.open?.falseStartUntil[2] != null,
+    );
+    host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
+    const armed = await picker.next('room', (message) => message.room.game?.open?.race != null);
+    // Still inside the lock: this press is dropped.
+    other.socket.send(JSON.stringify({ t: 'buzz', at: Date.now() }));
+    await new Promise((resolve) => setTimeout(resolve, 1_100));
+    other.socket.send(
+      JSON.stringify({ t: 'buzz', at: armed.room.game?.open?.race?.openedAt ?? 0 }),
+    );
+    const won = await picker.next(
+      'room',
+      (message) => message.room.game?.open?.race?.winnerSeat != null,
     );
 
-    expect(view.room.game?.open?.lockedOut).toEqual([2]);
+    expect(locked.room.game?.open?.lockedOut).toEqual([]);
+    expect(won.room.game?.open?.race?.winnerSeat).toBe(2);
     host.close();
     picker.close();
     other.close();
   });
 
-  it('does not lock anyone out when the room plays without the penalty', async () => {
+  it('does not lock anyone when the room plays without false starts', async () => {
     const { host, picker, other } = await openQuestion({
       rules: {
         thinkSeconds: 25,
         answerSeconds: 25,
         falseStart: false,
+        falseStartSeconds: 3,
         penalty: true,
         automatic: false,
         watchersOnlySound: false,

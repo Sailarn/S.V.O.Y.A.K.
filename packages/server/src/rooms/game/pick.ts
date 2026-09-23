@@ -107,7 +107,7 @@ export function pickQuestion(
     shownAt: now,
     race: null,
     lockedOut: [],
-    falseStarts: [],
+    falseStartUntil: {},
     wrongLabels: [],
     thinkDeadline: null,
     pausedAt: null,

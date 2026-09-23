@@ -153,6 +153,7 @@ export function GameScreen({
                   onPause: setPaused,
                   onJumpToRound: jumpToRound,
                   onMoveSeat: moveSeat,
+                  onLiveRules: setLiveRules,
                 }}
               >
                 <ChatPanel

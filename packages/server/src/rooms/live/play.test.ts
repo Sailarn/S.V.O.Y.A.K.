@@ -154,7 +154,7 @@ describe('picking a question', () => {
       shownAt: expect.any(Number),
       race: null,
       lockedOut: [],
-      falseStarts: [],
+      falseStartUntil: {},
       wrongLabels: [],
       thinkDeadline: null,
       pausedAt: null,
