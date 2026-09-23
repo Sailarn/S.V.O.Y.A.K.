@@ -53,6 +53,9 @@ export function NewGameScreen({ onClose }: { onClose: () => void }) {
         role: 'host',
         ...(state.password === '' ? {} : { password: state.password }),
       });
+      // The form outlives this screen: left at 'creating', the next new game would open on
+      // the loader.
+      state.setStatus('idle');
       void navigate(roomRoute(room.roomId));
     } catch {
       state.setStatus('unavailable');
