@@ -24,13 +24,7 @@ import { useHostEditing } from '@/state/hostEditing';
 
 type SheetActions = Pick<
   HostActions,
-  | 'onRemove'
-  | 'onOpenPack'
-  | 'onWatchersOnlySound'
-  | 'onPause'
-  | 'onJumpToRound'
-  | 'onMoveSeat'
-  | 'onLiveRules'
+  'onRemove' | 'onOpenPack' | 'onWatchersOnlySound' | 'onJumpToRound' | 'onMoveSeat' | 'onLiveRules'
 >;
 
 type ToolActions = SheetActions & {
@@ -57,8 +51,8 @@ function ToolEntry({
   const state = toolState(id, room);
 
   const actNow: Partial<Record<ToolId, () => void>> = {
-    pause: () => actions.onPause(!state.switchedOn),
     mediaSound: () => actions.onWatchersOnlySound(!state.switchedOn),
+    autoPause: () => actions.onLiveRules({ autoPause: !state.switchedOn }),
     invite: () => copy('link', link),
     pack: actions.onOpenPack,
     board: () => {

@@ -34,6 +34,16 @@ describe('resumeGame', () => {
     expect(resumeGame(startGameRecord(pack, [1, 2]), 5_000)).toBe(false);
   });
 
+  it('forgets whose dropping off the pause was for', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pauseGame(game, 5_000);
+    game.pausedFor = 'Оксана';
+
+    resumeGame(game, 6_000);
+
+    expect(game.pausedFor).toBeNull();
+  });
+
   it("pushes the table's running think clock forward by exactly the pause", () => {
     const game = armedAt(1_000);
     pauseGame(game, 5_000);

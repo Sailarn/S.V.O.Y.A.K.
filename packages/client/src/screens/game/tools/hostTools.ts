@@ -2,13 +2,13 @@ import type { IconName } from '@/components/core/Icon';
 
 /** Every tool the host's menu offers. */
 export type ToolId =
-  | 'pause'
   | 'round'
   | 'board'
   | 'scores'
   | 'seats'
   | 'falseStart'
   | 'mediaSound'
+  | 'autoPause'
   | 'invite'
   | 'pack'
   | 'delete';
@@ -24,20 +24,20 @@ export interface ToolSection {
  *  another section, or reordering one, is editing this list — the menu is expected to
  *  change as the game grows. A section with nothing in it is not shown. */
 export const HOST_TOOLS: ToolSection[] = [
-  { id: 'game', tools: ['pause', 'round', 'board', 'scores', 'seats'] },
-  { id: 'settings', tools: ['falseStart', 'mediaSound'] },
+  { id: 'game', tools: ['round', 'board', 'scores', 'seats'] },
+  { id: 'settings', tools: ['falseStart', 'mediaSound', 'autoPause'] },
   { id: 'room', tools: ['invite', 'pack'] },
   { id: 'danger', tools: ['delete'] },
 ];
 
 export const TOOL_ICONS: Record<ToolId, IconName> = {
-  pause: 'pause',
   round: 'arrow-right',
   board: 'pencil',
   scores: 'coins',
   seats: 'users',
   falseStart: 'hourglass',
   mediaSound: 'volume-2',
+  autoPause: 'wifi-off',
   invite: 'user-plus',
   pack: 'eye',
   delete: 'x',

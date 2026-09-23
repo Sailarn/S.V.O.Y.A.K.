@@ -11,6 +11,7 @@ const rules: GameRules = {
   automatic: false,
   watchersOnlySound: false,
   finalForEveryone: false,
+  autoPause: true,
 };
 
 const unarmed: OpenQuestion = {

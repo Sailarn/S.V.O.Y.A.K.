@@ -114,7 +114,9 @@
     "watchersOnlySoundHint": "for a game around a TV: host and players start muted until they turn their own sound on; can be changed during the game",
     "falseStartSeconds": "Button lock",
     "finalForEveryone": "Final for everyone",
-    "finalForEveryoneHint": "otherwise only players above zero play the final"
+    "finalForEveryoneHint": "otherwise only players above zero play the final",
+    "autoPause": "Auto-pause when a player drops",
+    "autoPauseHint": "A player disconnects or leaves — the game pauses until the host resumes it"
   },
   "inspector": {
     "title": "Pack",
@@ -216,7 +218,10 @@
     "falseStartOn": "{{who}}: a false start locks the button for {{seconds}} s",
     "falseStartOff": "{{who}}: false starts off",
     "themeStruck": "{{subject}} strikes «{{theme}}»",
-    "autoPicked": "{{who}}: time's up — a random question, «{{theme}}» for {{price}}"
+    "autoPicked": "{{who}}: time's up — a random question, «{{theme}}» for {{price}}",
+    "autoPaused": "{{who}} dropped out — the game is paused",
+    "autoPauseOn": "{{who}}: auto-pause when a player drops — on",
+    "autoPauseOff": "{{who}}: auto-pause when a player drops — off"
   },
   "board": {
     "next": "Next",
@@ -305,7 +310,6 @@
     "note": "The host ended the game. Thanks for playing!"
   },
   "tools": {
-    "open": "Host tools",
     "title": "Tools",
     "note": "For the host. Anything dangerous asks first.",
     "sections": {
@@ -332,11 +336,6 @@
         "hint": "For everyone, for good",
         "confirm": "The game closes for every player and watcher. It cannot be brought back."
       },
-      "pause": {
-        "title": "Pause",
-        "resume": "Resume the game",
-        "hint": "The players wait: clock, buzzer and media stop. You don't."
-      },
       "round": {
         "title": "Go to round",
         "hint": "Skip or go back — each board stays as it was"
@@ -356,6 +355,10 @@
       "falseStart": {
         "title": "False start",
         "hint": "How long an early press locks the button"
+      },
+      "autoPause": {
+        "title": "Auto-pause when a player drops",
+        "hint": "The game pauses as soon as a player disconnects or leaves"
       }
     },
     "back": "Back",
@@ -389,7 +392,8 @@
       "confirmMove": "Move {{name}} to seat {{seat}}?",
       "confirm": "Scores and statistics stay with the seats — only people move.",
       "go": "Move"
-    }
+    },
+    "short": "Tools"
   },
   "forms": {
     "about": "What is this?"
@@ -406,7 +410,17 @@
     "movesOnIn": "Moves on in {{seconds}} s"
   },
   "seat": {
+    "picking": "Choosing the next question",
     "ready": "Ready to play",
     "away": "Not connected — the seat is kept"
+  },
+  "hostPause": {
+    "pause": "Pause",
+    "resume": "Resume"
+  },
+  "pauseScreen": {
+    "title": "Pause",
+    "byHost": "The host has paused the game",
+    "playerLeft": "{{name}} dropped out — waiting"
   }
 }

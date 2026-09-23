@@ -30,6 +30,7 @@ describe('creating a room', () => {
           automatic: false,
           watchersOnlySound: false,
           finalForEveryone: false,
+          autoPause: true,
         },
       }),
     });

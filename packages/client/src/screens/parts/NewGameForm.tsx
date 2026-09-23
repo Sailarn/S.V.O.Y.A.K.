@@ -108,6 +108,13 @@ export function NewGameForm() {
           onChange={(checked) => state.setRule('finalForEveryone', checked)}
         />
       </FormRow>
+      <FormRow label={t('newGame.autoPause')} hint={t('newGame.autoPauseHint')} control="fit">
+        <Switch
+          checked={state.rules.autoPause}
+          label={state.rules.autoPause ? t('newGame.on') : t('newGame.off')}
+          onChange={(checked) => state.setRule('autoPause', checked)}
+        />
+      </FormRow>
       <FormRow
         label={t('newGame.watchersOnlySound')}
         hint={t('newGame.watchersOnlySoundHint')}

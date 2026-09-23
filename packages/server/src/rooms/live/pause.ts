@@ -1,6 +1,6 @@
 import type { WebSocket } from 'ws';
 import { pauseGame, resumeGame } from '../game/pause.ts';
-import { note } from '../room.ts';
+import { note, type RoomRecord } from '../room.ts';
 import { commit, nameOf, senderOf } from './session.ts';
 import { scheduleShow } from './show.ts';
 
@@ -18,6 +18,17 @@ export function handlePause(socket: WebSocket, paused: boolean): void {
   commit(sender.room);
   // The show's own clock stops with everyone else's, and runs on from where it was.
   scheduleShow(sender.room);
+}
+
+/** A seated player dropping off or walking out mid-game pauses it for everyone when the
+ *  room plays with the automatic pause (D-76), so
+ *  nobody's clock — the picker's included — runs on without them; the feed says who. The
+ *  host resumes it when they choose. The caller commits. */
+export function pauseForMissingPlayer(room: RoomRecord, name: string): void {
+  const game = room.game;
+  if (!game || !room.rules.autoPause || room.endedAt !== null || !pauseGame(game)) return;
+  game.pausedFor = name;
+  note(room, { kind: 'event', who: name, event: 'autoPaused' });
 }
 
 /** What a player may do only while the game runs. The host acting for them is never

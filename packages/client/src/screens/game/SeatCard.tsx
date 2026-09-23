@@ -90,6 +90,7 @@ export interface SeatHostActions {
 export function SeatCard({
   seat,
   mine,
+  picking,
   pickClock,
   host,
   answer,
@@ -97,6 +98,8 @@ export function SeatCard({
 }: {
   seat: SeatView;
   mine: boolean;
+  /** Whose turn it is to choose the next question. */
+  picking: boolean;
   /** The picker's clock, on the picker's seat while the board waits on them. */
   pickClock?: StageClock;
   host?: SeatHostActions;
@@ -107,6 +110,7 @@ export function SeatCard({
 }) {
   const { t } = useTranslation();
   const marks: SeatMark[] = [
+    ...(picking ? [{ icon: 'hand', tone: 'picking', label: t('seat.picking') } as const] : []),
     ...(seat.ready ? [{ icon: 'check', tone: 'ready', label: t('seat.ready') } as const] : []),
     ...(seat.away ? [{ icon: 'wifi-off', tone: 'away', label: t('seat.away') } as const] : []),
   ];

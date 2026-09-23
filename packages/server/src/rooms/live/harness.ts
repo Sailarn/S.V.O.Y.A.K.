@@ -48,6 +48,7 @@ export async function createRoom(overrides: Partial<CreateRoom> = {}): Promise<C
       automatic: false,
       watchersOnlySound: false,
       finalForEveryone: false,
+      autoPause: true,
     },
     ...overrides,
   };

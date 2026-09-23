@@ -34,6 +34,9 @@ export const GameRules = z.object({
   /** A final played SIGame's way (D-73) takes only players with a score above zero; on,
    *  every seated player plays it. Set before the start. */
   finalForEveryone: z.boolean(),
+  /** A seated player dropping off or leaving mid-game pauses it for everyone (D-76). The
+   *  host may switch it while the game runs. */
+  autoPause: z.boolean(),
 });
 export type GameRules = z.infer<typeof GameRules>;
 
@@ -43,6 +46,7 @@ export const LiveRules = GameRules.pick({
   watchersOnlySound: true,
   falseStart: true,
   falseStartSeconds: true,
+  autoPause: true,
 });
 export type LiveRules = z.infer<typeof LiveRules>;
 
@@ -120,7 +124,9 @@ export type FeedEvent =
   | 'mediaSoundChanged'
   | 'falseStartChanged'
   | 'themeStruck'
-  | 'autoPicked';
+  | 'autoPicked'
+  | 'autoPaused'
+  | 'autoPauseChanged';
 
 /** What an event carries beyond who did it — names and numbers, never a sentence (D-37). */
 export type FeedDetail =

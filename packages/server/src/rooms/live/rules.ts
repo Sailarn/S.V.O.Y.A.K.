@@ -13,7 +13,7 @@ export function handleSetLiveRules(socket: WebSocket, rules: Partial<LiveRules>)
   const before = room.rules;
   room.rules = { ...room.rules, ...rules };
   const who = nameOf(room, sender.presence);
-  const { watchersOnlySound, falseStart, falseStartSeconds: seconds } = room.rules;
+  const { watchersOnlySound, falseStart, falseStartSeconds: seconds, autoPause } = room.rules;
   if (watchersOnlySound !== before.watchersOnlySound) {
     const detail = { kind: 'switch' as const, on: watchersOnlySound };
     note(room, { kind: 'event', who, event: 'mediaSoundChanged', detail });
@@ -21,6 +21,10 @@ export function handleSetLiveRules(socket: WebSocket, rules: Partial<LiveRules>)
   if (falseStart !== before.falseStart || seconds !== before.falseStartSeconds) {
     const detail = { kind: 'falseStart' as const, on: falseStart, seconds };
     note(room, { kind: 'event', who, event: 'falseStartChanged', detail });
+  }
+  if (autoPause !== before.autoPause) {
+    const detail = { kind: 'switch' as const, on: autoPause };
+    note(room, { kind: 'event', who, event: 'autoPauseChanged', detail });
   }
   commit(room);
 }

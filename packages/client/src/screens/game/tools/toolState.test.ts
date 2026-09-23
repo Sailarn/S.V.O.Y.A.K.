@@ -8,6 +8,7 @@ const game: GameView = {
   pickerSeat: 1,
   open: null,
   pausedSince: null,
+  pausedFor: null,
   final: null,
   show: null,
   intro: { name: '', authors: [], themes: [] },
@@ -23,24 +24,14 @@ const rules = {
   automatic: false,
   watchersOnlySound: false,
   finalForEveryone: false,
+  autoPause: true,
 };
 const lobby: ToolRoom = { phase: 'lobby', game: null, rules };
 const board: ToolRoom = { phase: 'playing', game, rules };
 
 describe('toolState', () => {
   it('keeps the game tools for once the game has started', () => {
-    expect(toolState('pause', lobby).unavailableKey).toBe('tools.unavailable.notStarted');
     expect(toolState('round', lobby).unavailableKey).toBe('tools.unavailable.notStarted');
-  });
-
-  it('offers to resume a paused game, switched on', () => {
-    const paused = { ...board, game: { ...game, pausedSince: 1_000 } };
-
-    expect(toolState('pause', paused)).toEqual({
-      titleKey: 'tools.items.pause.resume',
-      hintKey: 'tools.items.pause.hint',
-      switchedOn: true,
-    });
   });
 
   it('refuses to change the round while a question is open, or once the game is over', () => {
@@ -65,6 +56,7 @@ describe('toolState', () => {
 
     expect(toolState('mediaSound', quiet).switchedOn).toBe(true);
     expect(toolState('mediaSound', board).switchedOn).toBe(false);
+    expect(toolState('autoPause', board).switchedOn).toBe(true);
   });
 
   it('leaves the room tools always within reach', () => {

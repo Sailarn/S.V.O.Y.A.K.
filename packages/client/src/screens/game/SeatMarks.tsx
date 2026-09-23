@@ -7,11 +7,12 @@ import { useEscapeKey } from '@/lib/useEscapeKey';
 /** One small badge in a seat's corner: its glyph, its colour, and what it means. */
 export interface SeatMark {
   icon: IconName;
-  tone: 'ready' | 'away';
+  tone: 'picking' | 'ready' | 'away';
   label: string;
 }
 
 const TONES: Record<SeatMark['tone'], string> = {
+  picking: 'bg-gold-400 text-ink-1000',
   ready: 'bg-green-400 text-ink-1000',
   away: 'bg-ink-600 text-ink-100',
 };

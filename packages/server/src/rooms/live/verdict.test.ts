@@ -78,6 +78,7 @@ describe("the host's verdict", () => {
         automatic: false,
         watchersOnlySound: false,
         finalForEveryone: false,
+        autoPause: true,
       },
     });
 

@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { connect, playingRoom, useLiveServer } from './harness.ts';
+
+useLiveServer();
+
+describe('the automatic pause', () => {
+  it('pauses the game when a seated player drops off, and the feed says who', async () => {
+    const { host, picker, other } = await playingRoom();
+
+    other.close();
+    const view = await picker.next('room', (message) => message.room.game?.pausedSince != null);
+
+    expect(view.room.feed.at(-1)).toMatchObject({ kind: 'event', event: 'autoPaused' });
+    expect(view.room.game?.pausedFor).toBe('Оксана');
+    expect(view.room.game?.pickDeadline).not.toBeNull();
+    host.close();
+    picker.close();
+  });
+
+  it('pauses the game when a seated player leaves', async () => {
+    const { host, picker, other } = await playingRoom();
+
+    other.socket.send(JSON.stringify({ t: 'leave' }));
+    const view = await picker.next('room', (message) => message.room.game?.pausedSince != null);
+
+    expect(view.room.feed.at(-1)).toMatchObject({ event: 'autoPaused' });
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('leaves the game running when a watcher goes', async () => {
+    const { room, host, picker, other } = await playingRoom();
+    const watcher = await connect();
+    watcher.join(room.roomId, 'watcher');
+    await watcher.next('joined');
+
+    watcher.close();
+    host.socket.send(JSON.stringify({ t: 'chat', text: 'still on' }));
+    const view = await picker.next('room', (message) =>
+      message.room.feed.some((entry) => entry.text === 'still on'),
+    );
+
+    expect(view.room.game?.pausedSince).toBeNull();
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('leaves the game running once the host has switched it off', async () => {
+    const { host, picker, other } = await playingRoom();
+    host.socket.send(JSON.stringify({ t: 'set_live_rules', rules: { autoPause: false } }));
+    await picker.next('room', (message) => message.room.rules.autoPause === false);
+
+    other.close();
+    host.socket.send(JSON.stringify({ t: 'chat', text: 'after the drop' }));
+    const view = await picker.next('room', (message) =>
+      message.room.feed.some((entry) => entry.text === 'after the drop'),
+    );
+
+    expect(view.room.game?.pausedSince).toBeNull();
+    expect(view.room.feed.some((entry) => entry.event === 'autoPauseChanged')).toBe(true);
+    host.close();
+    picker.close();
+  });
+
+  it("is the host's own pause when the host pauses, with nobody named", async () => {
+    const { host, picker, other } = await playingRoom();
+
+    host.socket.send(JSON.stringify({ t: 'pause', paused: true }));
+    const view = await picker.next('room', (message) => message.room.game?.pausedSince != null);
+
+    expect(view.room.game?.pausedFor).toBeNull();
+    host.close();
+    picker.close();
+    other.close();
+  });
+});

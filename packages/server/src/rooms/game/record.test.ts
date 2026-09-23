@@ -55,6 +55,7 @@ describe('gameViewOf', () => {
       pickerSeat: 2,
       open: null,
       pausedSince: null,
+      pausedFor: null,
       final: null,
       show: null,
       intro: game.intro,

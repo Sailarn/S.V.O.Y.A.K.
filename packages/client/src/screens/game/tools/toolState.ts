@@ -15,7 +15,6 @@ type ToolRoom = Pick<RoomView, 'phase' | 'game' | 'rules'>;
 /** Why a game tool cannot be used right now, if it cannot. */
 function gameToolBlocker(id: ToolId, room: ToolRoom): string | undefined {
   if (!room.game) return 'tools.unavailable.notStarted';
-  if (id === 'pause') return undefined;
   if (room.phase === 'ended') return 'tools.unavailable.ended';
   // A score can be corrected at any moment, a question open or not.
   if (id === 'scores') return undefined;
@@ -24,16 +23,15 @@ function gameToolBlocker(id: ToolId, room: ToolRoom): string | undefined {
   return undefined;
 }
 
-const GAME_TOOLS: ReadonlySet<ToolId> = new Set(['pause', 'round', 'board', 'scores']);
+const GAME_TOOLS: ReadonlySet<ToolId> = new Set(['round', 'board', 'scores']);
 
 export function toolState(id: ToolId, room: ToolRoom): ToolState {
-  const paused = room.game?.pausedSince != null;
   const state: ToolState = {
-    titleKey: id === 'pause' && paused ? 'tools.items.pause.resume' : `tools.items.${id}.title`,
+    titleKey: `tools.items.${id}.title`,
     hintKey: `tools.items.${id}.hint`,
   };
-  if (id === 'pause') state.switchedOn = paused;
   if (id === 'mediaSound') state.switchedOn = room.rules.watchersOnlySound;
+  if (id === 'autoPause') state.switchedOn = room.rules.autoPause;
   if (id === 'falseStart') state.switchedOn = room.rules.falseStart;
 
   // People can be put in their seats any time before the end, the lobby included.

@@ -14,6 +14,7 @@ const EVERYONE_PLAYS: Partial<CreateRoom> = {
     automatic: false,
     watchersOnlySound: false,
     finalForEveryone: true,
+    autoPause: true,
   },
 };
 

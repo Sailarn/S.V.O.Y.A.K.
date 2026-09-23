@@ -2,10 +2,12 @@ import type { GameRecord } from './record.ts';
 import { holdShow } from './show.ts';
 
 /** The host stops the game for the players (a pause freezes the players only — the host's
- *  own controls never wait). Refuses when it is already paused. */
+ *  own controls never wait). Refuses when it is already paused. Paused this way, it is the
+ *  host's own pause (`pausedFor` null) until the caller says whose dropping off it was. */
 export function pauseGame(game: GameRecord, now = Date.now()): boolean {
   if (game.pausedSince != null) return false;
   game.pausedSince = now;
+  game.pausedFor = null;
   return true;
 }
 
@@ -19,6 +21,7 @@ export function resumeGame(game: GameRecord, now = Date.now()): boolean {
 
   const pauseMs = now - game.pausedSince;
   game.pausedSince = null;
+  game.pausedFor = null;
   holdShow(game.show, pauseMs);
   if (game.pickDeadline != null) game.pickDeadline += pauseMs;
 

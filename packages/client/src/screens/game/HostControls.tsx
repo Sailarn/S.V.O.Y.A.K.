@@ -66,6 +66,7 @@ export function HostControls({
 }) {
   const { t } = useTranslation();
   const [toolsOpen, setToolsOpen] = useState(false);
+  const paused = room.game?.pausedSince != null;
 
   return (
     <>
@@ -76,9 +77,30 @@ export function HostControls({
       )}
 
       <PanelTier>
-        <Button variant="secondary" block icon="hammer" onClick={() => setToolsOpen(true)}>
-          {t('tools.open')}
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            icon="hammer"
+            className="flex-1"
+            onClick={() => setToolsOpen(true)}
+          >
+            {t('tools.short')}
+          </Button>
+          {/* The pause is the one tool the host reaches for in a hurry, at any moment of
+              the game: it sits beside the menu, not in it. */}
+          {room.game && room.phase !== 'ended' ? (
+            <Button
+              variant={paused ? 'primary' : 'secondary'}
+              size="sm"
+              icon={paused ? 'play' : 'pause'}
+              className="flex-1"
+              onClick={() => actions.onPause(!paused)}
+            >
+              {paused ? t('hostPause.resume') : t('hostPause.pause')}
+            </Button>
+          ) : null}
+        </div>
       </PanelTier>
       {toolsOpen ? (
         <HostToolsSheet room={room} actions={actions} onClose={() => setToolsOpen(false)} />

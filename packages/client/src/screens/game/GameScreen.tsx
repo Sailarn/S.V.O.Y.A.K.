@@ -15,6 +15,7 @@ import { barState } from '@/screens/game/barState';
 import { ChatPanel } from '@/screens/game/ChatPanel';
 import { useChatUnread } from '@/screens/game/chatUnread';
 import { GameStage } from '@/screens/game/GameStage';
+import { PauseOverlay } from '@/screens/game/PauseOverlay';
 import { RolePanel } from '@/screens/game/RolePanel';
 import { TableSeats } from '@/screens/game/TableSeats';
 import { UnreadBadge } from '@/screens/game/UnreadBadge';
@@ -131,6 +132,9 @@ export function GameScreen({
               />
             ) : null}
             <GameStage room={room} />
+            {room.game?.pausedSince != null && room.phase !== 'ended' ? (
+              <PauseOverlay pausedFor={room.game.pausedFor} />
+            ) : null}
           </div>
 
           {phone ? null : <TableSeats room={room} />}

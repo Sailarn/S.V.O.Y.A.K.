@@ -18,7 +18,8 @@ export function PlayersStrip({
   seats: SeatView[];
   seatCount: number;
   mySeat: number | null;
-  /** Whose turn it is to choose the next question: their seat carries the pick clock. */
+  /** Whose turn it is to choose the next question: their seat carries a mark, and the
+   *  pick clock while the board waits on them. */
   pickerSeat?: number | null;
   /** The picker's clock while the board waits on them (D-75). */
   pickClock?: StageClock;
@@ -45,6 +46,7 @@ export function PlayersStrip({
               <SeatCard
                 seat={seat}
                 mine={seat.seat === mySeat}
+                picking={seat.seat === pickerSeat}
                 {...(pickClock && seat.seat === pickerSeat ? { pickClock } : {})}
                 {...(host ? { host } : {})}
                 {...(answers[seat.seat] ? { answer: answers[seat.seat] } : {})}

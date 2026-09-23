@@ -107,6 +107,7 @@ describe('the buzzer race', () => {
         automatic: false,
         watchersOnlySound: false,
         finalForEveryone: false,
+        autoPause: true,
       },
     });
 
@@ -146,6 +147,7 @@ describe('the buzzer race', () => {
         automatic: false,
         watchersOnlySound: false,
         finalForEveryone: false,
+        autoPause: true,
       },
     });
 

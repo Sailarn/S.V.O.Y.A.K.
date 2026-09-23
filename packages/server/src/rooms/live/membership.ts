@@ -1,6 +1,7 @@
 import type { WebSocket } from 'ws';
 import { forget, markAway, removeRoom, roomById, say, setReady } from '../store.ts';
-import { broadcast, present, senderOf } from './session.ts';
+import { pauseForMissingPlayer } from './pause.ts';
+import { broadcast, commit, present, senderOf } from './session.ts';
 
 /** A player marks themselves ready. Nothing waits on it — the host starts when the host
  *  decides. */
@@ -47,8 +48,10 @@ export function handleLeave(socket: WebSocket): void {
   const room = roomById(presence.roomId);
   if (!room) return;
 
+  const leaving = room.members.find((member) => member.token === presence.token);
   forget(room, presence.token);
-  broadcast(room);
+  if (leaving?.seat != null) pauseForMissingPlayer(room, leaving.name);
+  commit(room);
 }
 
 /** A socket that simply went away is somebody whose phone locked or whose train went into
@@ -62,7 +65,9 @@ export function handleDisconnect(socket: WebSocket): void {
   if (!room) return;
 
   markAway(room, presence.token);
-  broadcast(room);
+  const dropped = room.members.find((member) => member.token === presence.token);
+  if (dropped?.seat != null) pauseForMissingPlayer(room, dropped.name);
+  commit(room);
 }
 
 /** The host sends somebody out. Not a ban — they can walk back in. */

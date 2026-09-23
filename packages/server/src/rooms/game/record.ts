@@ -18,6 +18,8 @@ export interface GameRecord {
   open: OpenQuestion | null;
   /** Server time the host paused at; null while the game runs. */
   pausedSince: number | null;
+  /** Whose dropping off paused the game (D-76); null when the host paused it. */
+  pausedFor: string | null;
   /** SIGame's final once it has started (D-73): stays with the game, so moving between
    *  rounds and back resumes it where it stood. */
   final: FinalState | null;
@@ -86,6 +88,7 @@ export function startGameRecord(pack: Pack, seatedSeats: number[]): GameRecord {
     pickerSeat: firstPicker(seatedSeats),
     open: null,
     pausedSince: null,
+    pausedFor: null,
     final: null,
     show: null,
     intro: introFrom(pack),
@@ -100,6 +103,7 @@ export function gameViewOf(game: GameRecord): GameView {
     pickerSeat: game.pickerSeat,
     open: game.open,
     pausedSince: game.pausedSince ?? null,
+    pausedFor: game.pausedFor ?? null,
     final:
       game.final && game.final.roundIndex === game.roundIndex
         ? { seats: game.final.seats, strikers: game.final.order[game.final.slot] ?? [] }

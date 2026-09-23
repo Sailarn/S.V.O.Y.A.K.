@@ -37,6 +37,9 @@ export function feedLine(entry: FeedEntry): { key: string; params: LineParams } 
         params: { ...params, number: detail.number, name: detail.name },
       };
     case 'switch':
+      if (entry.event === 'autoPauseChanged') {
+        return { key: detail.on ? 'feed.autoPauseOn' : 'feed.autoPauseOff', params };
+      }
       return { key: detail.on ? 'feed.mediaSoundOn' : 'feed.mediaSoundOff', params };
     case 'strike':
       return {

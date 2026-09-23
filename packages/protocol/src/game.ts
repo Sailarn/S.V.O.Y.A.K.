@@ -231,6 +231,8 @@ export interface GameView {
    *  players only — their clocks stop and their moves are ignored; the host keeps every
    *  control. */
   pausedSince: number | null;
+  /** Whose dropping off paused the game (D-76); null when the host paused it, or it runs. */
+  pausedFor: string | null;
   /** Present while the round on the board is a final played SIGame's way (D-73). */
   final: FinalView | null;
   /** The show's opening while it runs (D-74); null the rest of the game. */

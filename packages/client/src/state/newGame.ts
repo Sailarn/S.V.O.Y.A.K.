@@ -11,6 +11,7 @@ export const DEFAULT_RULES: GameRules = {
   automatic: false,
   watchersOnlySound: false,
   finalForEveryone: false,
+  autoPause: true,
 };
 
 export const PLAYER_LIMITS = { min: 2, max: 10, default: 4 } as const;
