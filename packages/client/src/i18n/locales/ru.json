@@ -45,9 +45,7 @@
     "volumeOn": "звук",
     "volumeMuted": "без звука",
     "soundOff": "Звук выключен",
-    "soundLevel": "Звук · {{level}}%",
-    "volumeLevel": "Звук · {{level}}%",
-    "volumeOff": "Звук выключен"
+    "soundLevel": "Звук · {{level}}%"
   },
   "newGame": {
     "title": "Новая игра",

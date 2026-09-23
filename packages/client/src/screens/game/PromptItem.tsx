@@ -6,8 +6,8 @@ import { cn } from '@/lib/cn';
 import { useQuestionMedia } from '@/lib/useQuestionMedia';
 import { mediaUrl, packEntryOf } from '@/net/packs';
 import { Lightbox } from '@/screens/inspector/Lightbox';
+import { useMediaSound } from '@/state/mediaSound';
 import { useRoom } from '@/state/room';
-import { useRoomVolume } from '@/state/sound';
 
 const VIDEO_CLASS = 'max-h-full max-w-full rounded-md';
 
@@ -60,11 +60,12 @@ export function PromptItem({
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
   const [zoomed, setZoomed] = useState(false);
-  // Every clip on this device plays at its own room volume (D-57) — silent when the room
-  // keeps sound on watchers' screens only, until whoever holds it turns it back on — and
-  // stops while the host has the game paused.
+  // Every clip plays at this device's own media sound (D-57, D-65) — muted when the room
+  // keeps sound on watchers' screens only, until the person turns it on on the player
+  // itself — and stops while the host has the game paused.
   const paused = useRoom((state) => state.room?.game?.pausedSince != null);
-  const mediaRef = useQuestionMedia({ level: useRoomVolume().level, paused });
+  const { sound, choose } = useMediaSound();
+  const mediaRef = useQuestionMedia({ sound, paused, onChoose: choose });
   const entry = packEntryOf(item);
   const url = entry ? mediaUrl(packId, entry) : item.value;
   const onError = () => setFailed(true);

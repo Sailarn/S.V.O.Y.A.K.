@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/core/Badge';
 import { Icon } from '@/components/core/Icon';
 import { IconButton } from '@/components/core/IconButton';
-import { VolumeControl } from '@/components/core/VolumeControl';
 import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
 import { usePreloadRound } from '@/lib/preloadRound';
 import { useIndexable } from '@/lib/useIndexable';
@@ -18,7 +17,6 @@ import { RolePanel } from '@/screens/game/RolePanel';
 import { TableSeats } from '@/screens/game/TableSeats';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
 import { useRoom } from '@/state/room';
-import { useRoomVolume } from '@/state/sound';
 
 /** Under this many seconds left, the stage's own border ring turns the same red the
  *  buzzer's penalty state uses — the same "running out" cue everywhere it appears. */
@@ -54,7 +52,6 @@ export function GameScreen({
   const setPaused = useRoom((state) => state.setPaused);
   const jumpToRound = useRoom((state) => state.jumpToRound);
   const moveSeat = useRoom((state) => state.moveSeat);
-  const volume = useRoomVolume();
   // The panel and the chat are optional, not hidden: collapsed, each leaves its own
   // labelled way back in the same place. Open on a desk, out of the way on a phone.
   const [panelOpen, setPanelOpen] = useState(true);
@@ -89,7 +86,6 @@ export function GameScreen({
           {t(bar.key, bar.params)}
         </Badge>
         <BarSpacer />
-        <VolumeControl level={volume.level} onChange={volume.setLevel} />
         <ScreenTools />
         <IconButton
           icon="log-out"

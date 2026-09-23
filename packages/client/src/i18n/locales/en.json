@@ -45,9 +45,7 @@
     "volumeOn": "sound",
     "volumeMuted": "muted",
     "soundOff": "Sound is off",
-    "soundLevel": "Sound · {{level}}%",
-    "volumeLevel": "Sound · {{level}}%",
-    "volumeOff": "Sound off"
+    "soundLevel": "Sound · {{level}}%"
   },
   "newGame": {
     "title": "New game",

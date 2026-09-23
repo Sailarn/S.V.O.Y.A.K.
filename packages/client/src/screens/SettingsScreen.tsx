@@ -44,7 +44,7 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
           />
         </FormRow>
         <FormRow label={t('settings.sound')} align="start">
-          <VolumeControl level={volume} onChange={setVolume} inline />
+          <VolumeControl level={volume} onChange={setVolume} />
         </FormRow>
       </div>
     </Screen>
