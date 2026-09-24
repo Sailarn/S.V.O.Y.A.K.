@@ -1,19 +1,16 @@
 import type { SeatView } from '@svoyak/protocol';
-import { type ReactNode, useRef } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/components/core/Avatar';
 import { Icon } from '@/components/core/Icon';
 import { IconButton } from '@/components/core/IconButton';
 import { cn } from '@/lib/cn';
-import { useTimerRing } from '@/lib/useTimerRing';
 import { AnswerChip } from '@/screens/game/AnswerChip';
 import type { StageClock } from '@/screens/game/activeTimer';
+import { PickRing } from '@/screens/game/PickRing';
 import { ScoreInput } from '@/screens/game/ScoreInput';
 import { type SeatMark, SeatMarks } from '@/screens/game/SeatMarks';
 import type { SeatAnswer } from '@/screens/game/seatAnswers';
-
-/** The picker's ring turns red for the last seconds, as the answer clock does. */
-const PICK_URGENT_MS = 10_000;
 
 /** Every seat is the same box whether somebody sits in it or not: the strip is a row of
  *  places, and a free one must not be a smaller, quieter thing than a taken one. */
@@ -63,20 +60,6 @@ function Score({ value }: { value: number }) {
     <span className="flex h-7 w-full items-center justify-center rounded-[5px] border-2 border-(--player-sum-border) bg-(--player-sum-bg) font-mono text-md font-bold tabular-nums">
       {value}
     </span>
-  );
-}
-
-/** The picker's clock, drawn round their seat the same way the answer clock is drawn round
- *  the stage: it runs down while the board waits on them (D-75). */
-function PickRing({ clock }: { clock: StageClock }) {
-  const ringRef = useRef<HTMLDivElement>(null);
-  useTimerRing(ringRef, clock, PICK_URGENT_MS);
-  return (
-    <div
-      ref={ringRef}
-      aria-hidden="true"
-      className="sv-timer-ring pointer-events-none absolute inset-0 rounded-md"
-    />
   );
 }
 

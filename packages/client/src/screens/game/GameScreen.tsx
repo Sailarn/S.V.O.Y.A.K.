@@ -10,12 +10,13 @@ import { usePreloadRound } from '@/lib/preloadRound';
 import { useIndexable } from '@/lib/useIndexable';
 import { useLayout } from '@/lib/useLayout';
 import { useTimerRing } from '@/lib/useTimerRing';
-import { activeTimer } from '@/screens/game/activeTimer';
+import { activeTimer, pickTimer } from '@/screens/game/activeTimer';
 import { barState } from '@/screens/game/barState';
 import { ChatPanel } from '@/screens/game/ChatPanel';
 import { useChatUnread } from '@/screens/game/chatUnread';
 import { GameStage } from '@/screens/game/GameStage';
 import { PauseOverlay } from '@/screens/game/PauseOverlay';
+import { PickRing } from '@/screens/game/PickRing';
 import { RolePanel } from '@/screens/game/RolePanel';
 import { TableSeats } from '@/screens/game/TableSeats';
 import { UnreadBadge } from '@/screens/game/UnreadBadge';
@@ -90,6 +91,7 @@ export function GameScreen({
   // a number ticking down inside it. Its own small overlay element (D-56), not the whole
   // card, so the question content sitting alongside it is never touched by it.
   const clock = activeTimer(room.game, room.rules);
+  const pickClock = pickTimer(room.game);
   const timerRef = useRef<HTMLDivElement>(null);
   usePreloadRound(room.game ? room.packId : null, room.game?.roundIndex ?? null);
   useTimerRing(timerRef, clock, URGENT_SECONDS * 1000);
@@ -205,13 +207,16 @@ export function GameScreen({
             <button
               type="button"
               onClick={() => togglePanel(true)}
-              className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-line bg-surface-1 px-2 text-fg-secondary hover:border-line-strong hover:bg-surface-2 hover:text-fg desk:w-11 desk:flex-col"
+              className="relative flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-line bg-surface-1 px-2 text-fg-secondary hover:border-line-strong hover:bg-surface-2 hover:text-fg desk:w-11 desk:flex-col"
             >
               <Icon name={layout === 'd' ? 'chevron-left' : 'chevron-up'} size={16} />
               <span className={layout === 'd' ? 'sv-label [writing-mode:vertical-rl]' : 'sv-label'}>
                 {t('lobby.panel')}
               </span>
               <UnreadBadge count={unread} />
+              {/* On a phone the seats fold away with the panel, the picker's ring with them:
+                  it runs round this button instead, the same as the chat's count does. */}
+              {phone && pickClock.deadline !== null ? <PickRing clock={pickClock} /> : null}
             </button>
           )}
         </aside>
