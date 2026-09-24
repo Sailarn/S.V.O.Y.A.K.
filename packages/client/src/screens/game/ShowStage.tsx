@@ -1,4 +1,4 @@
-import type { GameView, PackIntro, SeatView, ShowState } from '@svoyak/protocol';
+import type { BoardTheme, GameView, PackIntro, SeatView, ShowState } from '@svoyak/protocol';
 import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
@@ -6,19 +6,26 @@ import { Icon } from '@/components/core/Icon';
 import { cn } from '@/lib/cn';
 import { useServerTimeReached } from '@/lib/useServerTimeReached';
 import { serverNow } from '@/net/connection';
+import { mediaUrl, packEntryOf } from '@/net/packs';
 import { entryAt, nextEntryAt } from '@/screens/game/showReveal';
 
 const CARD =
   'flex h-full min-h-0 w-full flex-col items-center justify-center gap-4 overflow-y-auto p-3 text-center';
 const COMES_IN = 'motion-safe:animate-[sv-show-in_var(--dur-reveal)_var(--ease-out)]';
 
-/** The pack's own card: its name, who made it, when, and what they say about it. It stays
- *  until the host moves on. */
-function PackCard({ intro }: { intro: PackIntro }) {
+/** The pack's own card: its logo, its name, who made it, when, and what they say about
+ *  it. It stays until the host moves on. */
+function PackCard({ packId, intro }: { packId: string; intro: PackIntro }) {
   const { t } = useTranslation();
+  const logoEntry = intro.logo ? packEntryOf(intro.logo) : undefined;
+  const logoUrl = logoEntry ? mediaUrl(packId, logoEntry) : intro.logo?.value;
   return (
     <div className={CARD}>
-      <Icon name="package" size={48} />
+      {logoUrl ? (
+        <img src={logoUrl} alt="" className="max-h-[40%] max-w-full rounded-md object-contain" />
+      ) : (
+        <Icon name="package" size={48} />
+      )}
       <span className="font-bold font-display text-far-lg tracking-display">{intro.name}</span>
       {intro.authors.length > 0 ? (
         <span className="text-far-sm text-fg-secondary">
@@ -89,7 +96,7 @@ function ThemeScroll({
 
 /** The round's name, as clear as a title card: «Раунд N» first, whatever the pack calls it
  *  under that — unless the pack's name is only a number, which «Раунд N» already says. */
-function RoundCard({ number, name }: { number: number; name: string }) {
+function RoundCard({ number, name, comment }: { number: number; name: string; comment?: string }) {
   const { t } = useTranslation();
   const named = name.trim() !== '' && !/^\d+$/.test(name.trim());
   return (
@@ -100,17 +107,21 @@ function RoundCard({ number, name }: { number: number; name: string }) {
       {named ? (
         <span className="font-display font-semibold text-far-lg text-fg-secondary">{name}</span>
       ) : null}
+      {comment ? (
+        <p className="max-w-xl whitespace-pre-line text-fg-secondary text-sm">{comment}</p>
+      ) : null}
     </div>
   );
 }
 
-/** The round's themes one at a time, each on its own for a moment, as big as it goes. */
+/** The round's themes one at a time, each on its own for a moment, as big as it goes, with
+ *  the author's note on it when there is one. */
 function RoundThemes({
   themes,
   show,
   heldAt,
 }: {
-  themes: string[];
+  themes: BoardTheme[];
   show: ShowState;
   heldAt: number | null;
 }) {
@@ -132,8 +143,13 @@ function RoundThemes({
           COMES_IN,
         )}
       >
-        {themes[current]}
+        {themes[current]?.name}
       </span>
+      {themes[current]?.comment ? (
+        <p className="max-w-xl whitespace-pre-line text-fg-secondary text-sm">
+          {themes[current]?.comment}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -182,12 +198,14 @@ function ChooseFirstCard({
  *  one at a time — then the board, once whoever picks first is known. The timed cards move
  *  on by themselves; the host's «Далі» sooner. */
 export function ShowStage({
+  packId,
   game,
   show,
   seats,
   isHost,
   onChooseFirst,
 }: {
+  packId: string;
   game: GameView;
   show: ShowState;
   seats: SeatView[];
@@ -197,21 +215,21 @@ export function ShowStage({
   const round = game.rounds[game.roundIndex];
   const heldAt = game.pausedSince;
 
-  if (show.step === 'package') return <PackCard intro={game.intro} />;
+  if (show.step === 'package') return <PackCard packId={packId} intro={game.intro} />;
   if (show.step === 'gameThemes') {
     return <ThemeScroll themes={game.intro.themes} show={show} heldAt={heldAt} />;
   }
   if (show.step === 'round') {
-    return <RoundCard number={game.roundIndex + 1} name={round?.name ?? ''} />;
-  }
-  if (show.step === 'roundThemes') {
     return (
-      <RoundThemes
-        themes={round?.themes.map((theme) => theme.name) ?? []}
-        show={show}
-        heldAt={heldAt}
+      <RoundCard
+        number={game.roundIndex + 1}
+        name={round?.name ?? ''}
+        {...(round?.comment ? { comment: round.comment } : {})}
       />
     );
+  }
+  if (show.step === 'roundThemes') {
+    return <RoundThemes themes={round?.themes ?? []} show={show} heldAt={heldAt} />;
   }
   return (
     <ChooseFirstCard

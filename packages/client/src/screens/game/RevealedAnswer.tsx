@@ -29,6 +29,9 @@ export function RevealedAnswer({
         // biome-ignore lint/suspicious/noArrayIndexKey: see above.
         <PromptItem key={index} packId={packId} item={item} />
       ))}
+      {reveal.comment ? (
+        <p className="max-w-xl whitespace-pre-line text-fg-secondary text-sm">{reveal.comment}</p>
+      ) : null}
     </div>
   );
 }

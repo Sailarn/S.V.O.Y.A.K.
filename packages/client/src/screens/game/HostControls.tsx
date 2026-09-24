@@ -74,6 +74,12 @@ export function HostControls({
 
   return (
     <>
+      {room.game?.open?.hostNote ? (
+        <PanelTier>
+          <span className="sv-label">{t('board.hostNote')}</span>
+          <p className="whitespace-pre-line text-fg-secondary text-sm">{room.game.open.hostNote}</p>
+        </PanelTier>
+      ) : null}
       {room.game ? (
         <GameFlowTier room={room} actions={actions} />
       ) : (

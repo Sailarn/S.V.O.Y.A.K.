@@ -92,6 +92,7 @@ export function pickQuestion(
     ...cell,
     kind: question.kind,
     prompt: question.prompt,
+    ...(question.hostNote ? { hostNote: question.hostNote } : {}),
     ...(question.options ? { options: question.options } : {}),
     ...(question.kind === 'stake'
       ? {

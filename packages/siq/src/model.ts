@@ -60,8 +60,11 @@ export interface PriceRange {
 export interface Question {
   price: number;
   kind: QuestionKind;
-  /** The author's note. The host sees it; players never do. */
+  /** The author's note on the question, shown to the whole table with its answer (SIGame's
+   *  `comments`). */
   comment?: string;
+  /** The author's note for the host alone, while the question is on (`showmanComments`). */
+  hostNote?: string;
   /** What players see and hear while the question runs. */
   prompt: ContentItem[];
   /** SIGame's complicated answer: media, text or both, shown at the reveal. Often the
@@ -92,6 +95,8 @@ export interface Theme {
 export interface Round {
   name: string;
   kind: 'normal' | 'final';
+  /** The author's note on the round, shown when it is announced. */
+  comment?: string;
   themes: Theme[];
 }
 

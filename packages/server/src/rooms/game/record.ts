@@ -53,8 +53,10 @@ export function boardFrom(pack: Pack): BoardRound[] {
   return pack.rounds.map((round) => ({
     name: round.name,
     kind: round.kind,
+    ...(round.comment ? { comment: round.comment } : {}),
     themes: round.themes.map((theme) => ({
       name: theme.name,
+      ...(theme.comment ? { comment: theme.comment } : {}),
       questions: theme.questions.map((question) => ({ price: question.price, played: false })),
     })),
   }));
@@ -77,6 +79,7 @@ function introFrom(pack: Pack): PackIntro {
     authors: pack.authors,
     ...(pack.date ? { date: pack.date } : {}),
     ...(pack.comment ? { comment: pack.comment } : {}),
+    ...(pack.logo ? { logo: pack.logo } : {}),
     themes: pack.rounds.flatMap((round) => round.themes.map((theme) => theme.name)),
   };
 }

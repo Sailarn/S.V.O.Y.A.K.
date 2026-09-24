@@ -60,4 +60,12 @@ describe('privateTo', () => {
     expect(privateTo(open, { host: false, seat: 1 }).answers).toEqual({ 1: 'Борат', 2: 'Брюно' });
     expect(privateTo(open, { host: true, seat: null }).answers).toEqual({ 1: 'Борат', 2: 'Брюно' });
   });
+
+  it("keeps the author's note for the host from everyone but the host", () => {
+    const noted = { ...staking(), hostNote: 'Accept "Kyiv" too' };
+
+    expect(privateTo(noted, { host: true, seat: null }).hostNote).toBe('Accept "Kyiv" too');
+    expect(privateTo(noted, { host: false, seat: 1 }).hostNote).toBeUndefined();
+    expect(privateTo(noted, { host: false, seat: null }).hostNote).toBeUndefined();
+  });
 });

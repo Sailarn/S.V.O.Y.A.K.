@@ -302,7 +302,8 @@
       "tied": "Tied: {{names}} — the host picks who strikes",
       "nobody": "Nobody plays the final — nobody has more than zero",
       "sittingOut": "sits out the final"
-    }
+    },
+    "hostNote": "The author's note for the host"
   },
   "end": {
     "badge": "Game over",

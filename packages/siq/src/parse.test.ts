@@ -125,13 +125,14 @@ const EXTRAS_XML = `<?xml version="1.0" encoding="utf-8"?>
 <package name="Extras" version="5" logo="@logo.png" xmlns="https://github.com/VladimirKhil/SI/blob/master/assets/siq_5.xsd">
   <rounds>
     <round name="1">
+      <info><comments>About the round</comments></info>
       <themes>
         <theme name="Extras">
           <questions>
             <question price="100" type="secretPublicPrice"><params><param name="question" type="content"><item>a</item></param></params><right><answer>a</answer></right></question>
             <question price="200" type="secretNoQuestion"><params><param name="question" type="content"><item>b</item></param></params><right><answer>b</answer></right></question>
             <question price="300" type="forYourself"><params><param name="question" type="content"><item>c</item></param></params><right><answer>c</answer></right></question>
-            <question price="400" type="withButton"><params><param name="question" type="content"><item>d</item></param><param name="answerDuration">15</param></params><right><answer>d</answer></right></question>
+            <question price="400" type="withButton"><info><comments>Everyone reads this</comments><showmanComments>Only the host</showmanComments></info><params><param name="question" type="content"><item>d</item></param><param name="answerDuration">15</param></params><right><answer>d</answer></right></question>
           </questions>
         </theme>
       </themes>
@@ -164,5 +165,16 @@ describe('what the sample pack does not carry', () => {
   it("reads a question's own answer time", () => {
     expect(extraQuestions[3]?.answerSeconds).toBe(15);
     expect(extraQuestions[0]?.answerSeconds).toBeUndefined();
+  });
+
+  it("tells the table's note from the host's own", () => {
+    expect(extraQuestions[3]).toMatchObject({
+      comment: 'Everyone reads this',
+      hostNote: 'Only the host',
+    });
+  });
+
+  it("reads the round's own note", () => {
+    expect(extras.rounds[0]?.comment).toBe('About the round');
   });
 });

@@ -72,6 +72,7 @@ export function GameStage({ room }: { room: RoomView }) {
   if (game.show) {
     return (
       <ShowStage
+        packId={room.packId}
         game={game}
         show={game.show}
         seats={room.seats}
@@ -110,7 +111,15 @@ export function GameStage({ room }: { room: RoomView }) {
     return <BoardStage game={game} cellAction={cellAction} />;
   }
 
-  if (open.announcing) return <CellAnnounce theme={openTheme.name} price={openQuestion.price} />;
+  if (open.announcing) {
+    return (
+      <CellAnnounce
+        theme={openTheme.name}
+        {...(openTheme.comment ? { comment: openTheme.comment } : {})}
+        price={openQuestion.price}
+      />
+    );
+  }
 
   const undecided = open.reveal === null;
   const answerer = open.race?.winnerSeat ?? null;

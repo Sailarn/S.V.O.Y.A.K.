@@ -20,7 +20,8 @@ function revealAndSpend(
   open: OpenQuestion,
   cells: { boardQuestion: BoardQuestion; question: Question },
 ): void {
-  open.reveal = { right: cells.question.right, content: cells.question.answerContent };
+  const { right, answerContent: content, comment } = cells.question;
+  open.reveal = { right, content, ...(comment ? { comment } : {}) };
   cells.boardQuestion.played = true;
 }
 

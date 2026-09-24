@@ -10,12 +10,16 @@ export interface BoardQuestion {
 
 export interface BoardTheme {
   name: string;
+  /** The author's note on the theme, for the whole table. */
+  comment?: string;
   questions: BoardQuestion[];
 }
 
 export interface BoardRound {
   name: string;
   kind: 'normal' | 'final';
+  /** The author's note on the round, for the whole table. */
+  comment?: string;
   themes: BoardTheme[];
 }
 
@@ -34,6 +38,8 @@ export interface RaceState {
 export interface RevealedAnswer {
   right: string[];
   content: ContentItem[];
+  /** The author's note on the question, shown with its answer. */
+  comment?: string;
 }
 
 /** A `stake` question's auction (D-52), `chooseAnswerer(bid)`
@@ -106,6 +112,8 @@ export interface OpenQuestion {
    *  type, stage 2). */
   kind: QuestionKind;
   prompt: ContentItem[];
+  /** The author's note for the host alone; never sent to anyone else. */
+  hostNote?: string;
   /** Present when the pack offers a lettered choice instead of a spoken answer — shown
    *  alongside the prompt from the moment the question opens, the same `showContent` step
    *  (`docs/12-question-engine.md`). Answering it is still the existing buzz-and-judge
@@ -214,6 +222,8 @@ export interface PackIntro {
   authors: string[];
   date?: string;
   comment?: string;
+  /** The pack's own picture, shown with its name and authors. */
+  logo?: ContentItem;
   /** Every theme of the game, in pack order, the final's included. */
   themes: string[];
 }

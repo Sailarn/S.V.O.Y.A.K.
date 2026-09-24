@@ -190,6 +190,7 @@ function parseQuestion(node: Node): Question {
   const right = asNode(node.right);
   const wrong = asNode(node.wrong);
   const comment = textOf(asNode(node.info)?.comments);
+  const hostNote = textOf(asNode(node.info)?.showmanComments);
 
   const question: Question = {
     price: number(attribute(node, 'price'), 0),
@@ -202,6 +203,7 @@ function parseQuestion(node: Node): Question {
   };
 
   if (comment !== '') question.comment = comment;
+  if (hostNote !== '') question.hostNote = hostNote;
 
   const options = answerOptions(params);
   if (options) question.options = options;
@@ -234,9 +236,11 @@ function parseTheme(node: Node): Theme {
 }
 
 function parseRound(node: Node): Round {
+  const comment = textOf(asNode(node.info)?.comments);
   return {
     name: attribute(node, 'name') ?? '',
     kind: attribute(node, 'type') === 'final' ? 'final' : 'normal',
+    ...(comment === '' ? {} : { comment }),
     themes: asNodes(asNode(node.themes)?.theme).map(parseTheme),
   };
 }
