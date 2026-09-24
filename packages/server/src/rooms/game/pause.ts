@@ -1,6 +1,15 @@
 import type { GameRecord } from './record.ts';
 import { holdShow } from './show.ts';
 
+/** The moment a clock starting now counts from: now, or — while the game is paused — the
+ *  moment the pause began. Resuming pushes every clock on by the whole pause, so a clock the
+ *  host starts mid-pause (buzzers, writing, a question coming up) then starts at its full
+ *  length the moment play resumes, rather than carrying the part of the pause before it
+ *  was started as extra time. */
+export function clockNow(game: GameRecord, now = Date.now()): number {
+  return game.pausedSince ?? now;
+}
+
 /** The host stops the game for the players (a pause freezes the players only — the host's
  *  own controls never wait). Refuses when it is already paused. Paused this way, it is the
  *  host's own pause (`pausedFor` null) until the caller says whose dropping off it was. */

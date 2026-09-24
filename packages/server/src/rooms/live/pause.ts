@@ -50,17 +50,29 @@ const PLAYER_MOVES: ReadonlySet<string> = new Set([
   'pass_bid',
   'set_stake',
   'buzz',
+  'pass_question',
   'select_answer',
   'submit_answer',
   'strike_theme',
 ]);
 
-/** Whether this move is one the pause holds back: a player's own move, sent while the
- *  host has the game paused. */
+/** The host's own «Далі» in all its forms (D-84): a pause means the game stands still, so
+ *  nothing moves it on — not the host either — until it resumes. Judging, the tools and
+ *  resuming stay the host's. */
+const HOST_FLOW_MOVES: ReadonlySet<string> = new Set([
+  'show_question',
+  'next_step',
+  'arm_buzzers',
+  'give_up',
+  'continue',
+  'advance_show',
+]);
+
+/** Whether this move is one the pause holds back: a player's own move, or the host moving
+ *  the game on, sent while the game is paused. */
 export function isFrozenMove(socket: WebSocket, move: string): boolean {
-  if (!PLAYER_MOVES.has(move)) return false;
+  if (!PLAYER_MOVES.has(move) && !HOST_FLOW_MOVES.has(move)) return false;
   const sender = senderOf(socket);
-  return (
-    sender !== null && sender.presence.role !== 'host' && sender.room.game?.pausedSince != null
-  );
+  if (sender?.room.game?.pausedSince == null) return false;
+  return HOST_FLOW_MOVES.has(move) || sender.presence.role !== 'host';
 }

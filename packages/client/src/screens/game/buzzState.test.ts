@@ -3,11 +3,23 @@ import { describe, expect, it } from 'vitest';
 import { buzzStateFor, racesForAnAnswerer } from '@/screens/game/buzzState.ts';
 
 const reveal: OpenQuestion['reveal'] = { right: ['Inception'], content: [] };
-const unarmed = { race: null, lockedOut: [], falseStartUntil: {}, reveal: null, now: 5_000 };
+const unarmed = {
+  race: null,
+  lockedOut: [],
+  passed: [],
+  falseStartUntil: {},
+  reveal: null,
+  now: 5_000,
+};
 const armed = { ...unarmed, race: { openedAt: 1_000, winnerSeat: null } };
 const wonBySeatOne = { ...unarmed, race: { openedAt: 1_000, winnerSeat: 1 } };
 
 describe('buzzStateFor', () => {
+  it('says a seat passed, for the rest of the question', () => {
+    expect(buzzStateFor({ ...armed, passed: [1] }, 1)).toBe('passed');
+    expect(buzzStateFor({ ...armed, passed: [1] }, 2)).toBe('armed');
+  });
+
   it('is locked until the host arms the buzzers, when the room plays without false starts', () => {
     expect(buzzStateFor(unarmed, 1)).toBe('locked');
   });

@@ -62,6 +62,7 @@ function openFinalQuestion(game: GameRecord, pack: Pack): void {
     kind: 'stakeAll',
     // The final's theme was struck down to; its stakes come first, with no card before them.
     announcing: false,
+    kindAnnounced: false,
     stakeAll: { seats: [...final.seats], pending: [...final.seats], stakes: {} },
   };
 }

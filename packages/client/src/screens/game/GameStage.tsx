@@ -7,6 +7,7 @@ import { BoardStage, type CellAction } from '@/screens/game/BoardStage';
 import { CellAnnounce } from '@/screens/game/CellAnnounce';
 import { EndScreen } from '@/screens/game/EndScreen';
 import { FinalStage } from '@/screens/game/FinalStage';
+import { KindCard } from '@/screens/game/KindCard';
 import { LobbyStage } from '@/screens/game/LobbyStage';
 import { QuestionStage } from '@/screens/game/QuestionStage';
 import { SecretHandoff } from '@/screens/game/SecretHandoff';
@@ -28,6 +29,7 @@ export function GameStage({ room }: { room: RoomView }) {
   const mySeat = useRoom((state) => state.seat);
   const pick = useRoom((state) => state.pick);
   const buzz = useRoom((state) => state.buzz);
+  const passQuestion = useRoom((state) => state.passQuestion);
   const selectAnswer = useRoom((state) => state.selectAnswer);
   const submitAnswer = useRoom((state) => state.submitAnswer);
   const chooseAnswerer = useRoom((state) => state.chooseAnswerer);
@@ -112,6 +114,7 @@ export function GameStage({ room }: { room: RoomView }) {
     return <BoardStage game={game} cellAction={cellAction} />;
   }
 
+  if (open.announcing && open.kindAnnounced) return <KindCard kind={open.kind} />;
   if (open.announcing) {
     return (
       <CellAnnounce
@@ -174,6 +177,8 @@ export function GameStage({ room }: { room: RoomView }) {
 
   return (
     <QuestionStage
+      // A new question starts on its own screen, never on the last one's answer view.
+      key={`${game.roundIndex}:${open.themeIndex}:${open.questionIndex}`}
       packId={room.packId}
       category={open.secretTheme ?? openTheme.name}
       value={answererPrice(open, openQuestion.price)}
@@ -182,6 +187,7 @@ export function GameStage({ room }: { room: RoomView }) {
       falseStart={{ on: room.rules.falseStart, ms: room.rules.falseStartSeconds * 1000 }}
       mySeat={mySeat}
       onBuzz={buzz}
+      onPass={passQuestion}
       onSelectAnswer={selectAnswer}
       onSubmitAnswer={submitAnswer}
       {...(isHost

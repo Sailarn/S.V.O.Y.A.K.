@@ -149,6 +149,9 @@ export async function showPicked(
     'room',
     (message) => isThisCell(message) && message.room.game?.open?.announcing === true,
   );
+  // Past the theme and price, and a special question's own card when it has one (D-84) — a
+  // second press on a question already up is ignored.
+  host.socket.send(JSON.stringify({ t: 'show_question' }));
   host.socket.send(JSON.stringify({ t: 'show_question' }));
   await host.next(
     'room',
@@ -261,6 +264,7 @@ export async function playCellCorrectly(
   skipShow(host);
   host.socket.send(JSON.stringify({ t: 'pick', ...cell }));
   const opened = await picker.next('room', isThisCell);
+  host.socket.send(JSON.stringify({ t: 'show_question' }));
   host.socket.send(JSON.stringify({ t: 'show_question' }));
   skipSteps(host);
   const kind = opened.room.game?.open?.kind;

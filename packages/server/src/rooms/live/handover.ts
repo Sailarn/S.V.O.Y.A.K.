@@ -7,6 +7,7 @@ import {
   placeBid,
   setStake,
 } from '../game/handover.ts';
+import { clockNow } from '../game/pause.ts';
 import type { RoomRecord } from '../room.ts';
 import { commit, isPickerOrHost, type Presence, seatOf, senderOf } from './session.ts';
 import { acceptIfNoQuestion } from './verdict.ts';
@@ -27,7 +28,7 @@ export function handleChooseAnswerer(socket: WebSocket, seat: number): void {
 
   const { room } = sender;
   if (!room.members.some((entry) => entry.seat === seat)) return;
-  if (!chooseAnswerer(game, seat, answerSecondsOf(room))) return;
+  if (!chooseAnswerer(game, seat, answerSecondsOf(room), clockNow(game))) return;
   commit(room);
   void acceptIfNoQuestion(room);
 }
@@ -43,7 +44,7 @@ export function handleChoosePrice(socket: WebSocket, amount: number): void {
   const answerer = game.open?.race?.winnerSeat;
   if (presence.role !== 'host' && (answerer == null || seatOf(room, presence) !== answerer)) return;
 
-  if (!chooseSecretPrice(game, amount, answerSecondsOf(room))) return;
+  if (!chooseSecretPrice(game, amount, answerSecondsOf(room), clockNow(game))) return;
   commit(room);
   void acceptIfNoQuestion(room);
 }
@@ -70,7 +71,7 @@ export function handleBid(socket: WebSocket, amount: number): void {
   if (turnSeat === null) return;
 
   const seatScore = room.scores[turnSeat] ?? 0;
-  if (!placeBid(game, turnSeat, amount, seatScore, answerSecondsOf(room))) return;
+  if (!placeBid(game, turnSeat, amount, seatScore, answerSecondsOf(room), clockNow(game))) return;
   commit(room);
 }
 
@@ -84,7 +85,7 @@ export function handlePassBid(socket: WebSocket): void {
   const turnSeat = stakeTurnFor(room, sender.presence);
   if (turnSeat === null) return;
 
-  if (!passBid(game, turnSeat, answerSecondsOf(room))) return;
+  if (!passBid(game, turnSeat, answerSecondsOf(room), clockNow(game))) return;
   commit(room);
 }
 

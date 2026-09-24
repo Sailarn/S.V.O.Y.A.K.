@@ -1,5 +1,5 @@
 import type { BoardRound, SecretPriceState } from '@svoyak/protocol';
-import { type Pack, type PriceRange, SECRET_KINDS } from '@svoyak/siq';
+import { type Pack, type PriceRange, type QuestionKind, SECRET_KINDS } from '@svoyak/siq';
 import { boardCellOf, type Cell, type GameRecord, packQuestionOf } from './record.ts';
 
 /** The picker first, then the rest of the seated seats in ascending order, wrapping — a
@@ -57,12 +57,27 @@ function secretPriceFrom(
   return { minimum: range.minimum, maximum: range.maximum, step: range.step, chosen: null };
 }
 
-/** The host moves on from the picked cell's theme and price to the question itself (D-77):
+/** The special questions that get a card of their own before the question (D-84). The
+ *  cat's variants do not: their hand-over screen already says what they are. */
+const KINDS_ANNOUNCED: ReadonlySet<QuestionKind> = new Set([
+  'noRisk',
+  'stake',
+  'forAll',
+  'stakeAll',
+]);
+
+/** The host moves on from the picked cell's theme and price — and a special question's
+ *  own card — to the question itself (D-77, D-84):
  *  it comes up for everyone from this moment, media and all. Refuses when there is no
  *  announced question. */
 export function showQuestion(game: GameRecord, now = Date.now()): boolean {
   const open = game.open;
   if (!open?.announcing) return false;
+  // A special question's own card comes first, and waits for the host too (D-84).
+  if (KINDS_ANNOUNCED.has(open.kind) && !open.kindAnnounced) {
+    open.kindAnnounced = true;
+    return true;
+  }
   open.announcing = false;
   open.shownAt = now;
   return true;
@@ -123,6 +138,7 @@ export function pickQuestion(
       ? { stakeAll: { seats: [...seatedSeats], pending: [...seatedSeats], stakes: {} } }
       : {}),
     announcing: true,
+    kindAnnounced: false,
     shownAt: now,
     // A no-risk question is the picker's own, answered alone with no race (D-81).
     race:
@@ -130,6 +146,7 @@ export function pickQuestion(
         ? { openedAt: now, winnerSeat: game.pickerSeat }
         : null,
     lockedOut: [],
+    passed: [],
     falseStartUntil: {},
     wrongLabels: [],
     answers: {},

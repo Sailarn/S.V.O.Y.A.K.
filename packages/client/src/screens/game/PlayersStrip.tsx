@@ -14,6 +14,7 @@ export function PlayersStrip({
   host,
   answers = {},
   finalists = null,
+  passed = [],
 }: {
   seats: SeatView[];
   seatCount: number;
@@ -29,6 +30,8 @@ export function PlayersStrip({
   answers?: Record<number, SeatAnswer>;
   /** Who plays the final while it is on; null the rest of the game. */
   finalists?: number[] | null;
+  /** Seats that passed on the open question (D-82). */
+  passed?: number[];
 }) {
   const taken = new Map(seats.map((seat) => [seat.seat, seat]));
   const all = Array.from({ length: seatCount }, (_, index) => index + 1);
@@ -51,6 +54,7 @@ export function PlayersStrip({
                 {...(host ? { host } : {})}
                 {...(answers[seat.seat] ? { answer: answers[seat.seat] } : {})}
                 sittingOut={finalists !== null && !finalists.includes(seat.seat)}
+                passed={passed.includes(seat.seat)}
               />
             ) : (
               <EmptySeatCard number={number} />

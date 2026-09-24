@@ -1,3 +1,4 @@
+import { clockNow } from '../game/pause.ts';
 import { nextStep, startSteps } from '../game/steps.ts';
 import type { RoomRecord } from '../room.ts';
 import { commit } from './session.ts';
@@ -11,7 +12,7 @@ const stepTimers = new Map<string, { until: number; timer: NodeJS.Timeout }>();
  *  while the game is paused. Runs on every change, before it is saved and told. */
 export function syncStepClock(room: RoomRecord): void {
   const game = room.game;
-  if (game) startSteps(game);
+  if (game) startSteps(game, clockNow(game));
 
   const until = game?.pausedSince == null ? (game?.open?.stepUntil ?? null) : null;
   const scheduled = stepTimers.get(room.roomId);

@@ -26,7 +26,9 @@ export function pickShown(
   seats: number[],
   now = Date.now(),
 ): boolean {
-  if (!pickQuestion(game, source, cell, seats, now) || !showQuestion(game, now)) return false;
+  if (!pickQuestion(game, source, cell, seats, now)) return false;
+  // Past the theme and price, and a special question's own card (D-84).
+  while (game.open?.announcing) showQuestion(game, now);
   toLastStep(game, now);
   return true;
 }

@@ -1,3 +1,4 @@
+import { clockNow } from '../game/pause.ts';
 import { pickQuestion } from '../game/pick.ts';
 import { awaitsPick, randomUnplayedCell, syncPickDeadline } from '../game/pickClock.ts';
 import { note, type RoomRecord, seatName, takenSeats } from '../room.ts';
@@ -38,7 +39,7 @@ async function pickForThePicker(room: RoomRecord, deadline: number): Promise<voi
  *  pick scheduled for it. Runs on every change, before it is saved and told. */
 export function syncPickClock(room: RoomRecord): void {
   const game = room.game;
-  if (game) syncPickDeadline(game, room.endedAt === null && awaitsPick(game));
+  if (game) syncPickDeadline(game, room.endedAt === null && awaitsPick(game), clockNow(game));
 
   const deadline = game?.pausedSince == null ? (game?.pickDeadline ?? null) : null;
   const scheduled = pickTimers.get(room.roomId);

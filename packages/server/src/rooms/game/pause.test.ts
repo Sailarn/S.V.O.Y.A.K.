@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ANSWER_SECONDS, pack, pickShown, THINK_SECONDS } from './fixture.ts';
-import { pauseGame, resumeGame } from './pause.ts';
+import { clockNow, pauseGame, resumeGame } from './pause.ts';
 import { armBuzzers, resolveRace } from './race.ts';
 import { startGameRecord } from './record.ts';
 
@@ -79,5 +79,15 @@ describe('resumeGame', () => {
 
     expect(resumeGame(game, 12_000)).toBe(true);
     expect(game.open).toBeNull();
+  });
+});
+
+describe('clockNow', () => {
+  it('is now while the game runs, and the pause itself while it is paused', () => {
+    const game = startGameRecord(pack, [1, 2]);
+
+    expect(clockNow(game, 9_000)).toBe(9_000);
+    pauseGame(game, 5_000);
+    expect(clockNow(game, 9_000)).toBe(5_000);
   });
 });

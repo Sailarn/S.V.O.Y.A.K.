@@ -237,7 +237,9 @@
       "lost": "Too slow",
       "wrong": "Wrong answer",
       "penalty": "False start",
-      "early": "Wait for the signal"
+      "early": "Wait for the signal",
+      "pass": "Pass",
+      "passed": "Passed"
     },
     "judge": {
       "accept": "Right",
@@ -310,7 +312,27 @@
       "sittingOut": "sits out the final"
     },
     "hostNote": "The author's note for the host",
-    "giveUp": "End the question"
+    "giveUp": "End the question",
+    "showQuestion": "Show the question",
+    "showAnswer": "Show the answer",
+    "kinds": {
+      "noRisk": {
+        "title": "No risk",
+        "rule": "Only the player who picked it answers. Right pays double; wrong costs nothing."
+      },
+      "stake": {
+        "title": "Auction",
+        "rule": "Players bid for the right to answer. The highest bidder answers alone, for their bid."
+      },
+      "forAll": {
+        "title": "For everyone",
+        "rule": "Everyone answers at once, each typing their own answer."
+      },
+      "stakeAll": {
+        "title": "Everyone stakes",
+        "rule": "Each player secretly stakes part of their score, then sees the question and types an answer."
+      }
+    }
   },
   "end": {
     "badge": "Game over",
@@ -425,8 +447,7 @@
       "title": "Who picks first?",
       "host": "Scores are level — choose who starts the round",
       "waiting": "Scores are level: {{names}} — the host chooses who starts"
-    },
-    "movesOnIn": "Moves on in {{seconds}} s"
+    }
   },
   "seat": {
     "picking": "Choosing the next question",
@@ -441,5 +462,9 @@
     "title": "Pause",
     "byHost": "The host has paused the game",
     "playerLeft": "{{name}} dropped out — waiting"
+  },
+  "autoNext": {
+    "in": "Moves on in {{seconds}} s",
+    "media": "Moves on when the media ends"
   }
 }

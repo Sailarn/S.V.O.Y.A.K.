@@ -13,6 +13,7 @@ export type BuzzState =
   | 'won'
   | 'lost'
   | 'wrong'
+  | 'passed'
   | 'penalty';
 
 const TONE: Record<BuzzState, string> = {
@@ -29,6 +30,8 @@ const TONE: Record<BuzzState, string> = {
   // Answered and was wrong — a normal outcome, not a rules violation, so it reads calmer
   // than `penalty`: the same tone as `lost`, never the false start's red.
   wrong: 'bg-surface-2 text-fg-secondary cursor-not-allowed',
+  // Passed on this question by choice (D-82): out, and as calm as a wrong answer.
+  passed: 'bg-surface-2 text-fg-secondary cursor-not-allowed',
   // Locked by an early press for a moment (D-69): yellow underneath, a red cover over it
   // that shrinks away from both edges as the lock runs out (`LockCover`).
   penalty: 'cursor-not-allowed bg-gold-400 text-[#FFE3E7] [text-shadow:0_1px_2px_#05070BCC]',
@@ -43,6 +46,7 @@ const ICON: Record<BuzzState, IconName> = {
   won: 'check',
   lost: 'x',
   wrong: 'x',
+  passed: 'hand',
   penalty: 'hourglass',
 };
 

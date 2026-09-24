@@ -58,6 +58,27 @@ export function isFalseStartLocked(open: OpenQuestion, seat: number, now: number
   return (open.falseStartUntil[seat] ?? 0) > now;
 }
 
+/** A seated player passes on the open question (D-82): they will not buzz on it. Says
+ *  whether that leaves nobody to try it — every seated player passed or already shut out,
+ *  and nobody holding the floor — for the caller to end it with nobody scoring. Refuses on
+ *  a question that never races (the kinds with their own way in), for a seat already out,
+ *  and for the seat holding the floor, which answers instead. */
+export function passQuestion(
+  game: GameRecord,
+  seat: number,
+  seatedSeats: number[],
+): 'passed' | 'nobodyLeft' | null {
+  const open = liveQuestion(game);
+  if (!open || NO_RACE_KINDS.has(open.kind)) return null;
+  if (open.passed.includes(seat) || open.lockedOut.includes(seat)) return null;
+  if (open.race?.winnerSeat === seat) return null;
+
+  open.passed.push(seat);
+  const out = (other: number) => open.passed.includes(other) || open.lockedOut.includes(other);
+  const nobodyLeft = seatedSeats.every(out) && open.race?.winnerSeat == null;
+  return nobodyLeft ? 'nobodyLeft' : 'passed';
+}
+
 /** Where a buzz's own claimed timestamp lands once it cannot be trusted outright: never
  *  before the buzzers opened, never after the server received it. This is the plausibility
  *  clamp D-07 calls for, not the fairness window itself (Q-06, still open). */
@@ -86,7 +107,7 @@ export function resolveRace(
   let winner: number | null = null;
   let earliest = Number.POSITIVE_INFINITY;
   for (const [seat, at] of buzzes) {
-    if (open.lockedOut.includes(seat)) continue;
+    if (open.lockedOut.includes(seat) || open.passed.includes(seat)) continue;
     if (at < earliest) {
       earliest = at;
       winner = seat;

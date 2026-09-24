@@ -78,6 +78,7 @@ export function SeatCard({
   host,
   answer,
   sittingOut = false,
+  passed = false,
 }: {
   seat: SeatView;
   mine: boolean;
@@ -90,6 +91,8 @@ export function SeatCard({
   answer?: SeatAnswer;
   /** The final is on and this seat is not in it (D-73): still here, greyed and labelled. */
   sittingOut?: boolean;
+  /** Passed on the open question (D-82): greyed, with no mark of its own. */
+  passed?: boolean;
 }) {
   const { t } = useTranslation();
   const marks: SeatMark[] = [
@@ -99,7 +102,7 @@ export function SeatCard({
   ];
 
   return (
-    <Tile faded={seat.away}>
+    <Tile faded={seat.away || passed}>
       {pickClock?.deadline != null ? <PickRing clock={pickClock} /> : null}
       <span className={cn('w-13 shrink-0', sittingOut && 'opacity-50')}>
         <Avatar src={seat.pic} alt={seat.name} size="fluid" {...(mine ? { tone: 'you' } : {})} />

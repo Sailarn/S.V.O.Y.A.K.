@@ -172,3 +172,35 @@ describe('the buzzer race', () => {
     other.close();
   });
 });
+
+describe('passing on a question', () => {
+  it('ends it with nobody scoring once every seated player has passed', async () => {
+    const { host, picker, other } = await openQuestion();
+
+    picker.socket.send(JSON.stringify({ t: 'pass_question' }));
+    other.socket.send(JSON.stringify({ t: 'pass_question' }));
+    const view = await host.next('room', (message) => message.room.game?.open?.reveal != null);
+
+    expect(view.room.game?.open?.passed).toEqual([1, 2]);
+    expect(view.room.seats.every((seat) => seat.score === 0)).toBe(true);
+    expect(view.room.game?.pickerSeat).toBe(1);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('ignores a watcher or the host passing', async () => {
+    const { host, picker, other } = await openQuestion();
+
+    host.socket.send(JSON.stringify({ t: 'pass_question' }));
+    host.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
+    const view = await other.next('room', (message) =>
+      message.room.feed.some((entry) => entry.text === 'settled'),
+    );
+
+    expect(view.room.game?.open?.passed).toEqual([]);
+    host.close();
+    picker.close();
+    other.close();
+  });
+});

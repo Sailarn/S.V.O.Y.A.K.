@@ -16,8 +16,10 @@ export function PromptList({
   packId: string;
   prompt: OpenQuestion['prompt'];
   step: number;
-  /** When this step came up: every device's media seeks against it. */
-  syncAt: number;
+  /** When this step came up: every device's media seeks against it. Left out once the
+   *  question is decided and brought back to look at: its clips then play from the start,
+   *  on this device alone. */
+  syncAt?: number;
   compact?: boolean;
   onAllMediaEnded?: () => void;
 }) {
@@ -45,7 +47,7 @@ export function PromptList({
             key={index}
             packId={packId}
             item={item}
-            syncAt={syncAt}
+            {...(syncAt === undefined ? {} : { syncAt })}
             compact={compact}
             {...(counts && onAllMediaEnded ? { onMediaEnded: endedAt(index) } : {})}
           />

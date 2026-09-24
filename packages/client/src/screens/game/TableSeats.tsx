@@ -45,6 +45,7 @@ export function TableSeats({ room }: { room: RoomView }) {
         pickClock={pickTimer(room.game)}
         answers={seatAnswers(room.game?.open)}
         finalists={room.game?.final?.seats ?? null}
+        passed={room.game?.open?.passed ?? []}
         {...(host ? { host } : {})}
       />
     </>

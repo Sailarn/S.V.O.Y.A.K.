@@ -156,6 +156,7 @@ describe('picking a question', () => {
         },
       ],
       announcing: false,
+      kindAnnounced: false,
       // A picture, then the clip behind it: the picture is the first of two steps.
       step: 0,
       stepStartedAt: expect.any(Number),
@@ -163,6 +164,7 @@ describe('picking a question', () => {
       shownAt: expect.any(Number),
       race: null,
       lockedOut: [],
+      passed: [],
       falseStartUntil: {},
       wrongLabels: [],
       answers: {},

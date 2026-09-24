@@ -21,7 +21,7 @@ export function racesForAnAnswerer(kind: OpenQuestion['kind']): boolean {
  *  a room that plays with false starts leaves the button pressable (`early`) — that press is
  *  the false start. */
 export function buzzStateFor(
-  question: Pick<OpenQuestion, 'race' | 'lockedOut' | 'falseStartUntil' | 'reveal'> & {
+  question: Pick<OpenQuestion, 'race' | 'lockedOut' | 'passed' | 'falseStartUntil' | 'reveal'> & {
     /** The server's clock right now, to tell a running false-start lock from a spent one. */
     now: number;
     /** The host has the game paused: nothing may be pressed, whatever else is true. */
@@ -32,9 +32,10 @@ export function buzzStateFor(
   },
   seat: number,
 ): BuzzState {
-  const { race, lockedOut, falseStartUntil, reveal, now } = question;
+  const { race, lockedOut, passed, falseStartUntil, reveal, now } = question;
   const { paused = false, falseStart = false } = question;
   if (lockedOut.includes(seat)) return 'wrong';
+  if (passed.includes(seat)) return 'passed';
   if (race?.winnerSeat != null) {
     if (race.winnerSeat !== seat) return 'lost';
     return reveal ? 'won' : 'thinking';

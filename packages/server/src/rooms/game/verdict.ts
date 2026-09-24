@@ -57,7 +57,8 @@ export function judgeAnswer(
   const answersAlone =
     SECRET_KINDS.includes(open.kind) || open.kind === 'stake' || open.kind === 'noRisk';
   const everyoneHasTried =
-    answersAlone || seatedSeats.every((seat) => open.lockedOut.includes(seat));
+    answersAlone ||
+    seatedSeats.every((seat) => open.lockedOut.includes(seat) || open.passed.includes(seat));
   // Whether the table's own clock had already run out at the moment this seat's buzz was
   // accepted (when `resolveRace` paused it) — not whether `now` (judging can take a while)
   // is past it, which `thinkDeadline` being paused makes irrelevant.

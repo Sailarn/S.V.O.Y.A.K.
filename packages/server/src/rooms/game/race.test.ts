@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { ANSWER_SECONDS, pack, pickShown, THINK_SECONDS } from './fixture.ts';
-import { armBuzzers, clampBuzz, isFalseStartLocked, lockFalseStart, resolveRace } from './race.ts';
+import {
+  armBuzzers,
+  clampBuzz,
+  isFalseStartLocked,
+  lockFalseStart,
+  passQuestion,
+  resolveRace,
+} from './race.ts';
 import { startGameRecord } from './record.ts';
 import { giveUpQuestion, judgeAnswer } from './verdict.ts';
 
@@ -225,6 +232,53 @@ describe('resolveRace', () => {
     resolveRace(game, new Map([[1, 1_050]]), ANSWER_SECONDS, 1_200);
 
     expect(game.open?.answerDeadline).toBe(1_200 + ANSWER_SECONDS * 1000);
+  });
+});
+
+describe('passQuestion', () => {
+  function simpleGame() {
+    const game = startGameRecord(pack, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    return game;
+  }
+
+  it('takes a seat out of the question, leaving the rest to try it', () => {
+    const game = simpleGame();
+
+    expect(passQuestion(game, 1, [1, 2])).toBe('passed');
+    expect(game.open?.passed).toEqual([1]);
+  });
+
+  it('says so once every seated player has passed or tried', () => {
+    const game = simpleGame();
+    passQuestion(game, 1, [1, 2]);
+
+    expect(passQuestion(game, 2, [1, 2])).toBe('nobodyLeft');
+  });
+
+  it('keeps a passed seat out of the race', () => {
+    const game = simpleGame();
+    armBuzzers(game, THINK_SECONDS, 1_000);
+    passQuestion(game, 1, [1, 2]);
+
+    expect(resolveRace(game, new Map([[1, 1_000]]), ANSWER_SECONDS, 1_100)).toBeNull();
+  });
+
+  it('refuses twice from one seat, and from the seat holding the floor', () => {
+    const game = simpleGame();
+    armBuzzers(game, THINK_SECONDS, 1_000);
+    resolveRace(game, new Map([[2, 1_000]]), ANSWER_SECONDS, 1_100);
+    passQuestion(game, 1, [1, 2]);
+
+    expect(passQuestion(game, 1, [1, 2])).toBeNull();
+    expect(passQuestion(game, 2, [1, 2])).toBeNull();
+  });
+
+  it('refuses a question with its own way in, such as a cat in the bag', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 2 }, [1, 2]);
+
+    expect(passQuestion(game, 2, [1, 2])).toBeNull();
   });
 });
 

@@ -61,6 +61,49 @@ describe('the picked cell announced first', () => {
   });
 });
 
+describe("a special question's own card", () => {
+  it('comes after the theme and price, and waits for the host like it', async () => {
+    const { host, picker, other } = await playingRoom();
+    // Cinema's fourth cell is the sample pack's no-risk question.
+    picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 3 }));
+    await other.next('room', (message) => message.room.game?.open != null);
+
+    host.socket.send(JSON.stringify({ t: 'show_question' }));
+    const card = await other.next(
+      'room',
+      (message) => message.room.game?.open?.kindAnnounced === true,
+    );
+    host.socket.send(JSON.stringify({ t: 'show_question' }));
+    const shown = await other.next(
+      'room',
+      (message) => message.room.game?.open?.announcing === false,
+    );
+
+    expect(card.room.game?.open?.announcing).toBe(true);
+    expect(shown.room.game?.open?.kind).toBe('noRisk');
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('is skipped by a plain question', async () => {
+    const { host, picker, other } = await playingRoom();
+    picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 0 }));
+    await other.next('room', (message) => message.room.game?.open != null);
+
+    host.socket.send(JSON.stringify({ t: 'show_question' }));
+    const shown = await other.next(
+      'room',
+      (message) => message.room.game?.open?.announcing === false,
+    );
+
+    expect(shown.room.game?.open?.kindAnnounced).toBe(false);
+    host.close();
+    picker.close();
+    other.close();
+  });
+});
+
 describe('the host giving the turn to pick to someone else', () => {
   it('moves the turn, starts the clock over, and the feed says so', async () => {
     const { host, picker, other } = await playingRoom();

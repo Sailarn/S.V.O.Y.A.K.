@@ -1,11 +1,14 @@
 import type { OpenQuestion } from '@svoyak/protocol';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/core/Button';
 import { cn } from '@/lib/cn';
 import { AnswerInput } from '@/screens/game/AnswerInput';
 import { AnswerOptions } from '@/screens/game/AnswerOptions';
+import { AnswerScreen } from '@/screens/game/AnswerScreen';
 import { racesForAnAnswerer } from '@/screens/game/buzzState';
 import { MyBuzzer } from '@/screens/game/MyBuzzer';
 import { PromptList } from '@/screens/game/PromptList';
-import { RevealedAnswer } from '@/screens/game/RevealedAnswer';
 
 /** Whether this seat has a place to type on this question (D-72): every seat taking part
  *  in an everyone-answers question once writing has opened, or the seat holding the floor
@@ -35,6 +38,7 @@ export function QuestionStage({
   falseStart,
   mySeat,
   onBuzz,
+  onPass,
   onSelectAnswer,
   onSubmitAnswer,
   onMediaEnded,
@@ -54,6 +58,8 @@ export function QuestionStage({
   /** Null for the host and for watchers — neither ever sees a buzzer of their own. */
   mySeat: number | null;
   onBuzz: () => void;
+  /** This seat passes on the question (D-82). */
+  onPass: () => void;
   /** The seat currently holding the floor taps one of `options` directly, in place of
    *  answering aloud and waiting on the host's own verdict. */
   onSelectAnswer: (label: string) => void;
@@ -63,8 +69,14 @@ export function QuestionStage({
    *  screen listens, and moves on to the next step or opens the buzzers (D-68, D-80). */
   onMediaEnded?: () => void;
 }) {
+  const { t } = useTranslation();
   const { kind, prompt, options, race, wrongLabels, reveal } = open;
-  const syncAt = open.stepStartedAt ?? open.shownAt;
+  // Once decided, the answer has the stage (D-83); anyone may look back at the question on
+  // their own device. Whichever is hidden is gone, clips and all, so nothing plays unseen.
+  const [showing, setShowing] = useState<'answer' | 'question'>('answer');
+  const answerUp = reveal !== null && showing === 'answer';
+  // Live, the question's clips play in step with everyone; looked back at, from the start.
+  const liveSync = reveal ? {} : { syncAt: open.stepStartedAt ?? open.shownAt };
   // Only the seat the race gave the floor to, and only before the question is decided —
   // everyone else sees the same grid, read-only, the same as a tap from them would do
   // nothing on the server either.
@@ -78,58 +90,88 @@ export function QuestionStage({
         </span>
         <span className="font-mono font-bold text-2xl text-gold-400 tabular-nums">{value}</span>
       </div>
-      <div
-        className={cn(
-          'flex min-h-0 flex-1 gap-4 overflow-y-auto p-2',
-          options
-            ? 'items-center desk:flex-row phone:flex-col phone:text-center'
-            : 'flex-col items-center justify-center text-center',
-        )}
-      >
-        {options ? (
-          <>
-            {prompt.length > 0 ? (
-              <div className="flex shrink-0 flex-col items-center gap-3 desk:max-w-[38%]">
-                <PromptList
-                  packId={packId}
-                  prompt={prompt}
-                  step={open.step}
-                  syncAt={syncAt}
-                  compact
-                  {...(onMediaEnded ? { onAllMediaEnded: onMediaEnded } : {})}
-                />
-              </div>
-            ) : null}
-            <AnswerOptions
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        {answerUp ? (
+          <div className="flex min-h-0 flex-1 overflow-y-auto p-2 pb-12">
+            <AnswerScreen
               packId={packId}
+              reveal={reveal}
               options={options}
-              correctLabels={reveal?.right ?? []}
-              wrongLabels={wrongLabels}
-              interactive={canSelect}
-              onSelect={onSelectAnswer}
+              answeredRight={
+                mySeat !== null && race?.winnerSeat === mySeat && !open.lockedOut.includes(mySeat)
+              }
             />
-          </>
+          </div>
         ) : (
-          <PromptList
-            packId={packId}
-            prompt={prompt}
-            step={open.step}
-            syncAt={syncAt}
-            {...(onMediaEnded ? { onAllMediaEnded: onMediaEnded } : {})}
-          />
+          <div
+            className={cn(
+              'flex min-h-0 flex-1 gap-4 overflow-y-auto p-2',
+              // Room under the content for the corner button once it is there.
+              reveal && 'pb-12',
+              options
+                ? 'items-center desk:flex-row phone:flex-col phone:text-center'
+                : 'flex-col items-center justify-center text-center',
+            )}
+          >
+            {options ? (
+              <>
+                {prompt.length > 0 ? (
+                  <div className="flex shrink-0 flex-col items-center gap-3 desk:max-w-[38%]">
+                    <PromptList
+                      packId={packId}
+                      prompt={prompt}
+                      step={open.step}
+                      {...liveSync}
+                      compact
+                      {...(onMediaEnded ? { onAllMediaEnded: onMediaEnded } : {})}
+                    />
+                  </div>
+                ) : null}
+                <AnswerOptions
+                  packId={packId}
+                  options={options}
+                  correctLabels={reveal?.right ?? []}
+                  wrongLabels={wrongLabels}
+                  interactive={canSelect}
+                  onSelect={onSelectAnswer}
+                />
+              </>
+            ) : (
+              <PromptList
+                packId={packId}
+                prompt={prompt}
+                step={open.step}
+                {...liveSync}
+                {...(onMediaEnded ? { onAllMediaEnded: onMediaEnded } : {})}
+              />
+            )}
+          </div>
         )}
+        {reveal ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={answerUp ? 'eye' : 'check'}
+            className="absolute right-2 bottom-2 z-10"
+            onClick={() => setShowing(answerUp ? 'question' : 'answer')}
+          >
+            {answerUp ? t('board.showQuestion') : t('board.showAnswer')}
+          </Button>
+        ) : null}
       </div>
-      <RevealedAnswer packId={packId} reveal={reveal} />
       {mySeat !== null && writesHere(open, mySeat) ? (
         <AnswerInput open={open} seat={mySeat} onSubmit={onSubmitAnswer} />
       ) : null}
-      {mySeat !== null && (racesForAnAnswerer(kind) || race?.winnerSeat === mySeat) ? (
+      {/* Once the answer is shown the buzzer has nothing left to offer, and its row would only
+          push the stage down: the answer says whether this seat got it right. */}
+      {mySeat !== null && !reveal && (racesForAnAnswerer(kind) || race?.winnerSeat === mySeat) ? (
         <MyBuzzer
           open={open}
           seat={mySeat}
           paused={paused}
           falseStart={falseStart}
           onBuzz={onBuzz}
+          onPass={onPass}
         />
       ) : null}
     </div>

@@ -1,6 +1,7 @@
 import { type FeedDetail, questionClocks } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
 import { startPickerAnswering } from '../game/handover.ts';
+import { clockNow } from '../game/pause.ts';
 import { pickQuestion, showQuestion } from '../game/pick.ts';
 import { setPicker } from '../game/pickClock.ts';
 import type { GameRecord } from '../game/record.ts';
@@ -124,9 +125,11 @@ export function handleJumpToRound(socket: WebSocket, roundIndex: number): void {
 export function handleShowQuestion(socket: WebSocket): void {
   const sender = senderOf(socket, 'host');
   const game = sender?.room.game;
-  if (!sender || !game || !showQuestion(game)) return;
+  if (!sender || !game || !showQuestion(game, clockNow(game))) return;
   const { room } = sender;
-  if (game.open) startPickerAnswering(game, questionClocks(game.open, room.rules).answerSeconds);
+  if (game.open) {
+    startPickerAnswering(game, questionClocks(game.open, room.rules).answerSeconds, clockNow(game));
+  }
   commit(room);
 }
 
@@ -149,6 +152,6 @@ export function handleSetPicker(socket: WebSocket, seat: number): void {
 export function handleNextStep(socket: WebSocket): void {
   const sender = senderOf(socket, 'host');
   const game = sender?.room.game;
-  if (!sender || !game || !nextStep(game)) return;
+  if (!sender || !game || !nextStep(game, clockNow(game))) return;
   commit(sender.room);
 }

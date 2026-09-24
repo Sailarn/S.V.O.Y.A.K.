@@ -53,6 +53,8 @@ interface RoomState extends HostCommands {
   /** A player's press, timestamped against this browser's own guess at the server's
    *  clock (D-07) — the server clamps it, never trusts it outright. */
   buzz: () => void;
+  /** A player passes on the open buzzer question: they do not know it (D-82). */
+  passQuestion: () => void;
   /** This player's own typed answer (D-72) — while everyone writes, or instead of
    *  answering aloud when they hold the floor. */
   submitAnswer: (text: string) => void;
@@ -171,6 +173,10 @@ export const useRoom = create<RoomState>((set, get) => ({
   buzz: () => {
     if (get().role !== 'player') return;
     connection.send({ t: 'buzz', at: Date.now() + connection.getState().offsetMs });
+  },
+
+  passQuestion: () => {
+    if (get().role === 'player') connection.send({ t: 'pass_question' });
   },
 
   strikeTheme: (themeIndex) => {

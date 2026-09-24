@@ -1,15 +1,18 @@
 import { questionClocks } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
+import { clockNow } from '../game/pause.ts';
 import {
   armBuzzers,
   clampBuzz,
   isFalseStartLocked,
   lockFalseStart,
+  passQuestion,
   resolveRace,
 } from '../game/race.ts';
+import { giveUpQuestion } from '../game/verdict.ts';
 import { openWriting } from '../game/writing.ts';
-import type { RoomRecord } from '../room.ts';
-import { commit, seatOf, senderOf } from './session.ts';
+import { type RoomRecord, takenSeats } from '../room.ts';
+import { commit, packOf, seatOf, senderOf } from './session.ts';
 
 /** ~200–300 ms is D-07's starting guess for the fairness window (Q-06, still open —
  *  whether it should adapt to observed latency spread is untested). The middle of that
@@ -46,11 +49,11 @@ export function handleArmBuzzers(socket: WebSocket): void {
   const { room } = sender;
   const clocks = game.open ? questionClocks(game.open, room.rules) : room.rules;
   // An everyone-answers question has no race: the same «Далі» starts everyone writing.
-  if (openWriting(game, clocks.answerSeconds)) {
+  if (openWriting(game, clocks.answerSeconds, clockNow(game))) {
     commit(room);
     return;
   }
-  if (!armBuzzers(game, clocks.thinkSeconds)) return;
+  if (!armBuzzers(game, clocks.thinkSeconds, clockNow(game))) return;
 
   pendingBuzzes.set(room.roomId, new Map());
   commit(room);
@@ -88,4 +91,24 @@ export function handleBuzz(socket: WebSocket, at: number): void {
 
   buzzes.set(seat, clampBuzz(open.race.openedAt, at, now));
   if (buzzes.size === 1) setTimeout(() => closeRace(room), BUZZ_COLLECTION_WINDOW_MS);
+}
+
+/** A seated player passes on the open question (D-82). Once that leaves nobody to try it,
+ *  it ends the way the host giving up would: the answer shown, the cell spent, nobody
+ *  scoring, the picker keeping the turn. */
+export async function handlePassQuestion(socket: WebSocket): Promise<void> {
+  const sender = senderOf(socket, 'player');
+  const game = sender?.room.game;
+  if (!sender || !game) return;
+
+  const { room } = sender;
+  const seat = seatOf(room, sender.presence);
+  if (seat === null) return;
+  const outcome = passQuestion(game, seat, [...takenSeats(room)]);
+  if (outcome === null) return;
+  if (outcome === 'nobodyLeft') {
+    const pack = await packOf(room);
+    if (pack && room.game) giveUpQuestion(room.game, pack);
+  }
+  commit(room);
 }

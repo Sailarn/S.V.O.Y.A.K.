@@ -132,6 +132,9 @@ export interface OpenQuestion {
   /** The picked cell's theme and price are on screen, the question itself not yet (D-77):
    *  nothing about it can be played until the host moves on to it. */
   announcing: boolean;
+  /** While announcing, a special question's own card is up after its theme and price (D-84):
+   *  its type, and in a line what that means. */
+  kindAnnounced: boolean;
   /** Server time the question itself came up — the one reference every viewer's own media element
    *  seeks against, so a video or clip that autoplays lands at roughly the same point for
    *  everyone regardless of whose connection loaded it fastest. */
@@ -141,6 +144,9 @@ export interface OpenQuestion {
   /** Seats shut out of this question — a false start, or a wrong answer already judged.
    *  Stays until the question closes. */
   lockedOut: number[];
+  /** Seats that passed on this question (D-82): they do not know it and will not buzz. Once
+   *  every seated player has passed or tried, it ends with nobody scoring. */
+  passed: number[];
   /** Seats whose button a false start has locked, and the server time the lock runs out
    *  (D-69) — pressed before the buzzers opened, so held for a moment, never shut out of
    *  the question. A lock that has run out may linger here; only `until > now` counts. */

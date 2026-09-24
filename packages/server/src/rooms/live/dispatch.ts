@@ -2,7 +2,7 @@ import type { ClientMessage } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
 import { handleSubmitAnswer } from './answers.ts';
 import { handleSetCell } from './board.ts';
-import { handleArmBuzzers, handleBuzz } from './buzzer.ts';
+import { handleArmBuzzers, handleBuzz, handlePassQuestion } from './buzzer.ts';
 import { handleChooseStriker, handleStrikeTheme } from './final.ts';
 import {
   handleBid,
@@ -61,6 +61,7 @@ export function handleMessage(socket: WebSocket, message: ClientMessage): void {
   if (message.t === 'set_stake') handleSetStake(socket, message.amount);
   if (message.t === 'arm_buzzers') handleArmBuzzers(socket);
   if (message.t === 'buzz') handleBuzz(socket, message.at);
+  if (message.t === 'pass_question') void handlePassQuestion(socket);
   if (message.t === 'submit_answer') handleSubmitAnswer(socket, message.text);
   if (message.t === 'strike_theme') void handleStrikeTheme(socket, message.themeIndex);
   if (message.t === 'choose_striker') handleChooseStriker(socket, message.seat);

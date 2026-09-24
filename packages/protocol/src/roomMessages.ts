@@ -107,6 +107,11 @@ export const Buzz = z.object({
   at: z.number(),
 });
 
+/** A seated player passes on the open buzzer question: they do not know it (D-82). */
+export const PassQuestion = z.object({
+  t: z.literal('pass_question'),
+});
+
 /** The host's verdict on whoever the buzzer race gave the floor to. A right answer closes
  *  the question outright; a wrong one shuts that seat out and reopens the buzzers for
  *  whoever is left, unless nobody is left to try. */
@@ -198,6 +203,7 @@ export type PassBid = z.infer<typeof PassBid>;
 export type SetStake = z.infer<typeof SetStake>;
 export type ArmBuzzers = z.infer<typeof ArmBuzzers>;
 export type Buzz = z.infer<typeof Buzz>;
+export type PassQuestion = z.infer<typeof PassQuestion>;
 export type JudgeAnswer = z.infer<typeof JudgeAnswer>;
 export type SelectAnswer = z.infer<typeof SelectAnswer>;
 export type SubmitAnswer = z.infer<typeof SubmitAnswer>;

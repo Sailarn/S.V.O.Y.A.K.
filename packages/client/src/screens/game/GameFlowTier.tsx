@@ -3,11 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { useServerTimeReached } from '@/lib/useServerTimeReached';
 import { serverNow } from '@/net/connection';
+import { AutoNextTier } from '@/screens/game/AutoNextTier';
 import { racesForAnAnswerer } from '@/screens/game/buzzState';
 import type { HostActions } from '@/screens/game/HostControls';
 import { JudgePad } from '@/screens/game/JudgePad';
 import { PanelTier } from '@/screens/game/PanelTier';
-import { ShowTier } from '@/screens/game/ShowTier';
 import { seatVerdictAmounts, verdictAmounts } from '@/screens/game/verdictAmounts';
 import { writingState } from '@/screens/game/writing';
 
@@ -25,6 +25,8 @@ function EveryoneTier({
   actions: Pick<HostActions, 'onArmBuzzers' | 'onJudgeSeat' | 'onGiveUp'>;
 }) {
   const { t } = useTranslation();
+  // A pause means the game stands still: nothing here moves it on until it resumes (D-84).
+  const held = room.game?.pausedSince != null;
   const open = room.game?.open;
   // Re-renders the moment the writing clock runs out, to move on to judging.
   useServerTimeReached(open?.answerDeadline ?? null);
@@ -39,6 +41,7 @@ function EveryoneTier({
           size="xl"
           block
           iconEnd="arrow-right"
+          disabled={held}
           onClick={actions.onArmBuzzers}
         >
           {t('board.next')}
@@ -53,7 +56,7 @@ function EveryoneTier({
         <span className="text-fg-secondary text-sm">
           {t('board.write.progress', { sent, total: pending.length })}
         </span>
-        <Button variant="ghost" size="sm" block onClick={actions.onGiveUp}>
+        <Button variant="ghost" size="sm" block disabled={held} onClick={actions.onGiveUp}>
           {t('board.next')}
         </Button>
       </PanelTier>
@@ -93,11 +96,11 @@ function EveryoneTier({
 
 /** The host's way out of a question nobody is going to answer — "Далі", quietly, under
  *  whatever else is happening. */
-function GiveUpTier({ onGiveUp }: { onGiveUp: () => void }) {
+function GiveUpTier({ onGiveUp, held }: { onGiveUp: () => void; held: boolean }) {
   const { t } = useTranslation();
   return (
     <PanelTier>
-      <Button variant="ghost" size="sm" block onClick={onGiveUp}>
+      <Button variant="ghost" size="sm" block disabled={held} onClick={onGiveUp}>
         {t('board.next')}
       </Button>
     </PanelTier>
@@ -133,6 +136,8 @@ export function GameFlowTier({
   >;
 }) {
   const { t } = useTranslation();
+  // A pause means the game stands still: nothing here moves it on until it resumes (D-84).
+  const held = room.game?.pausedSince != null;
   const { onArmBuzzers, onJudge, onContinue, onGiveUp, onAdvanceShow, onShowQuestion, onNextStep } =
     actions;
   const show = room.game?.show;
@@ -140,10 +145,10 @@ export function GameFlowTier({
   if (show) {
     if (show.step === 'chooseFirst') return null;
     return (
-      <ShowTier
-        until={show.until}
-        heldAt={room.game?.pausedSince ?? null}
-        onAdvanceShow={onAdvanceShow}
+      <AutoNextTier
+        auto={{ until: show.until, heldAt: room.game?.pausedSince ?? null }}
+        disabled={held}
+        onNext={onAdvanceShow}
       />
     );
   }
@@ -154,7 +159,14 @@ export function GameFlowTier({
   if (open.announcing) {
     return (
       <PanelTier>
-        <Button variant="primary" size="xl" block iconEnd="arrow-right" onClick={onShowQuestion}>
+        <Button
+          variant="primary"
+          size="xl"
+          block
+          iconEnd="arrow-right"
+          disabled={held}
+          onClick={onShowQuestion}
+        >
           {t('board.next')}
         </Button>
       </PanelTier>
@@ -163,23 +175,32 @@ export function GameFlowTier({
 
   // The content still has steps to come (D-80): «Далі» brings the next; nothing is asked
   // of anyone before the last is up, and giving up stays reachable.
+  // A step that is not the last has a clock of its own, or waits for its media (D-80).
   if (!open.reveal && contentOnScreen(open) && stepsRemain(open)) {
+    const auto =
+      open.stepUntil === null
+        ? 'media'
+        : { until: open.stepUntil, heldAt: room.game?.pausedSince ?? null };
     return (
-      <PanelTier>
-        <Button variant="primary" size="xl" block iconEnd="arrow-right" onClick={onNextStep}>
-          {t('board.next')}
-        </Button>
-        <Button variant="ghost" size="sm" block onClick={onGiveUp}>
+      <AutoNextTier auto={auto} disabled={held} onNext={onNextStep}>
+        <Button variant="ghost" size="sm" block disabled={held} onClick={onGiveUp}>
           {t('board.giveUp')}
         </Button>
-      </PanelTier>
+      </AutoNextTier>
     );
   }
 
   if (open.reveal) {
     return (
       <PanelTier>
-        <Button variant="primary" size="xl" block iconEnd="arrow-right" onClick={onContinue}>
+        <Button
+          variant="primary"
+          size="xl"
+          block
+          iconEnd="arrow-right"
+          disabled={held}
+          onClick={onContinue}
+        >
           {t('board.next')}
         </Button>
       </PanelTier>
@@ -196,7 +217,7 @@ export function GameFlowTier({
   // reachable, for somebody who never answers.
   const tableIsActing =
     (!racesForAnAnswerer(open.kind) && answerer === null) || open.secretPrice?.chosen === null;
-  if (tableIsActing) return <GiveUpTier onGiveUp={onGiveUp} />;
+  if (tableIsActing) return <GiveUpTier onGiveUp={onGiveUp} held={held} />;
 
   // An `options` question judges itself the instant the seat holding the floor taps one
   // (`select_answer`) — nothing for the host to accept or reject by hand here, just a
@@ -206,7 +227,7 @@ export function GameFlowTier({
     return (
       <PanelTier>
         <span className="sv-label text-fg-muted">{t('board.options.picking', { name })}</span>
-        <Button variant="ghost" size="sm" block onClick={onGiveUp}>
+        <Button variant="ghost" size="sm" block disabled={held} onClick={onGiveUp}>
           {t('board.next')}
         </Button>
       </PanelTier>
@@ -228,7 +249,7 @@ export function GameFlowTier({
           amounts={verdictAmounts(open, boardPrice, room.rules.penalty)}
           onVerdict={onJudge}
         />
-        <Button variant="ghost" size="sm" block onClick={onGiveUp}>
+        <Button variant="ghost" size="sm" block disabled={held} onClick={onGiveUp}>
           {t('board.next')}
         </Button>
       </PanelTier>
@@ -238,7 +259,14 @@ export function GameFlowTier({
   if (!open.race) {
     return (
       <PanelTier>
-        <Button variant="primary" size="xl" block iconEnd="arrow-right" onClick={onArmBuzzers}>
+        <Button
+          variant="primary"
+          size="xl"
+          block
+          iconEnd="arrow-right"
+          disabled={held}
+          onClick={onArmBuzzers}
+        >
           {t('board.next')}
         </Button>
       </PanelTier>
@@ -246,5 +274,5 @@ export function GameFlowTier({
   }
 
   // Armed, waiting for a buzz: nothing to judge yet, but the host can still stop waiting.
-  return <GiveUpTier onGiveUp={onGiveUp} />;
+  return <GiveUpTier onGiveUp={onGiveUp} held={held} />;
 }
