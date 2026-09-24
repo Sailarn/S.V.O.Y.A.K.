@@ -1,7 +1,22 @@
 /** The internal pack model. SIGame's XML is one importer's input, never the shape the
  *  rest of the product works with — the model has room for things `.siq` cannot say. */
 
-export type QuestionKind = 'simple' | 'secret' | 'stake' | 'stakeAll' | 'noRisk' | 'forAll';
+export type QuestionKind =
+  | 'simple'
+  | 'secret'
+  | 'secretPublicPrice'
+  | 'secretNoQuestion'
+  | 'stake'
+  | 'stakeAll'
+  | 'noRisk'
+  | 'forAll';
+
+/** The cat in the bag and its variants: handed to someone else rather than raced for. */
+export const SECRET_KINDS: readonly QuestionKind[] = [
+  'secret',
+  'secretPublicPrice',
+  'secretNoQuestion',
+];
 
 export type ContentKind = 'text' | 'image' | 'audio' | 'video' | 'html';
 
@@ -56,7 +71,9 @@ export interface Question {
   wrong: string[];
   /** Present when the pack asks players to pick a lettered option. */
   options?: AnswerOption[];
-  /** `secret` only: who may be handed the question, and for how much. */
+  /** Seconds to answer this one question, over the room's own clock (`answerDuration`). */
+  answerSeconds?: number;
+  /** The cat in the bag and its variants only: who may be handed it, and for how much. */
   secret?: {
     selectionMode: string;
     theme?: string;
@@ -95,6 +112,8 @@ export interface Pack {
   tags: string[];
   authors: string[];
   comment?: string;
+  /** The pack's own picture, shown with its name and authors. */
+  logo?: ContentItem;
   rounds: Round[];
   files: ManifestFile[];
 }

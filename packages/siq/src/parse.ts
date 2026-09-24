@@ -1,16 +1,17 @@
 import { XMLParser } from 'fast-xml-parser';
-import type {
-  AnswerOption,
-  ContentItem,
-  ContentKind,
-  ManifestFile,
-  Pack,
-  Placement,
-  PriceRange,
-  Question,
-  QuestionKind,
-  Round,
-  Theme,
+import {
+  type AnswerOption,
+  type ContentItem,
+  type ContentKind,
+  type ManifestFile,
+  type Pack,
+  type Placement,
+  type PriceRange,
+  type Question,
+  type QuestionKind,
+  type Round,
+  SECRET_KINDS,
+  type Theme,
 } from './model.ts';
 
 /** `.siq` version 5 — what every pack written by a current SIGame produces. */
@@ -21,11 +22,18 @@ export class PackParseError extends Error {}
 const QUESTION_KINDS: readonly QuestionKind[] = [
   'simple',
   'secret',
+  'secretPublicPrice',
+  'secretNoQuestion',
   'stake',
   'stakeAll',
   'noRisk',
   'forAll',
 ];
+/** The format's other names for types it already has. */
+const KIND_ALIASES: Readonly<Record<string, QuestionKind>> = {
+  forYourself: 'noRisk',
+  withButton: 'simple',
+};
 const CONTENT_KINDS: readonly ContentKind[] = ['text', 'image', 'audio', 'video', 'html'];
 const PLACEMENTS: readonly Placement[] = ['screen', 'background', 'replic'];
 /** Options are lettered params sitting beside the question's own params. */
@@ -160,6 +168,23 @@ function answerOptions(params: Map<string, Node>): AnswerOption[] | undefined {
   return options.length > 0 ? options : undefined;
 }
 
+function questionKind(type: string | undefined): QuestionKind {
+  return KIND_ALIASES[type ?? ''] ?? oneOf(type, QUESTION_KINDS, 'simple');
+}
+
+/** The pack's logo: `@name` is one of its own images, anything else a link elsewhere. */
+function logoOf(value: string | undefined): ContentItem | undefined {
+  if (!value) return undefined;
+  const inPack = value.startsWith('@');
+  return {
+    kind: 'image',
+    value: inPack ? value.slice(1) : value,
+    source: inPack ? 'pack' : 'url',
+    placement: 'screen',
+    waitForFinish: true,
+  };
+}
+
 function parseQuestion(node: Node): Question {
   const params = paramsByName(node);
   const right = asNode(node.right);
@@ -168,7 +193,7 @@ function parseQuestion(node: Node): Question {
 
   const question: Question = {
     price: number(attribute(node, 'price'), 0),
-    kind: oneOf(attribute(node, 'type'), QUESTION_KINDS, 'simple'),
+    kind: questionKind(attribute(node, 'type')),
     prompt: contentItems(params.get('question')),
     answerContent: contentItems(params.get('answer')),
     // An empty <answer /> is normal: the answer may live entirely in answerContent.
@@ -181,7 +206,10 @@ function parseQuestion(node: Node): Question {
   const options = answerOptions(params);
   if (options) question.options = options;
 
-  if (question.kind === 'secret') {
+  const answerSeconds = number(textOf(params.get('answerDuration')), Number.NaN);
+  if (answerSeconds > 0) question.answerSeconds = answerSeconds;
+
+  if (SECRET_KINDS.includes(question.kind)) {
     const theme = textOf(params.get('theme'));
     question.secret = {
       selectionMode: textOf(params.get('selectionMode')) || 'any',
@@ -237,6 +265,7 @@ export function parsePackage(xml: string): Pack {
 
   const difficulty = number(attribute(pack, 'difficulty'), Number.NaN);
   const comment = textOf(asNode(pack.info)?.comments);
+  const logo = logoOf(attribute(pack, 'logo'));
 
   return {
     id: attribute(pack, 'id') ?? '',
@@ -252,6 +281,7 @@ export function parsePackage(xml: string): Pack {
       ...textList(asNode(pack.authors)?.author),
     ].filter((author) => author !== ''),
     ...(comment === '' ? {} : { comment }),
+    ...(logo ? { logo } : {}),
     rounds: asNodes(asNode(pack.rounds)?.round).map(parseRound),
     files: manifest(pack),
   };

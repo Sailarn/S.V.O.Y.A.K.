@@ -118,3 +118,51 @@ describe('summarise', () => {
     expect(summary.media).toEqual({ image: 3, audio: 1, video: 1 });
   });
 });
+
+// A pack reaching for what the sample pack does not: a logo, the format's other type names,
+// the cat's two variants, and a question's own answer time.
+const EXTRAS_XML = `<?xml version="1.0" encoding="utf-8"?>
+<package name="Extras" version="5" logo="@logo.png" xmlns="https://github.com/VladimirKhil/SI/blob/master/assets/siq_5.xsd">
+  <rounds>
+    <round name="1">
+      <themes>
+        <theme name="Extras">
+          <questions>
+            <question price="100" type="secretPublicPrice"><params><param name="question" type="content"><item>a</item></param></params><right><answer>a</answer></right></question>
+            <question price="200" type="secretNoQuestion"><params><param name="question" type="content"><item>b</item></param></params><right><answer>b</answer></right></question>
+            <question price="300" type="forYourself"><params><param name="question" type="content"><item>c</item></param></params><right><answer>c</answer></right></question>
+            <question price="400" type="withButton"><params><param name="question" type="content"><item>d</item></param><param name="answerDuration">15</param></params><right><answer>d</answer></right></question>
+          </questions>
+        </theme>
+      </themes>
+    </round>
+  </rounds>
+</package>`;
+
+describe('what the sample pack does not carry', () => {
+  const extras = parsePackage(EXTRAS_XML);
+  const extraQuestions = [...everyQuestion(extras)];
+
+  it('reads the pack logo from its own images', () => {
+    expect(extras.logo).toMatchObject({ kind: 'image', value: 'logo.png', source: 'pack' });
+  });
+
+  it("reads the cat's two variants, and the format's other names for known types", () => {
+    expect(extraQuestions.map((question) => question.kind)).toEqual([
+      'secretPublicPrice',
+      'secretNoQuestion',
+      'noRisk',
+      'simple',
+    ]);
+  });
+
+  it('keeps the hand-over settings for every cat variant', () => {
+    expect(extraQuestions[0]?.secret?.selectionMode).toBe('any');
+    expect(extraQuestions[1]?.secret?.selectionMode).toBe('any');
+  });
+
+  it("reads a question's own answer time", () => {
+    expect(extraQuestions[3]?.answerSeconds).toBe(15);
+    expect(extraQuestions[0]?.answerSeconds).toBeUndefined();
+  });
+});

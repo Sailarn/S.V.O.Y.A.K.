@@ -104,7 +104,9 @@
       "stakeAll": "Ва-банк",
       "noRisk": "Без ризику",
       "forAll": "Для всіх",
-      "simple": "Звичайні"
+      "simple": "Звичайні",
+      "secretPublicPrice": "Кіт з оголошеною ціною",
+      "secretNoQuestion": "Кіт без питання"
     },
     "warnFailed": "Не вдалося завантажити: {{url}} — {{reason}}",
     "fetchedCount": "Завантажено з інтернету в пакет: {{count}}",

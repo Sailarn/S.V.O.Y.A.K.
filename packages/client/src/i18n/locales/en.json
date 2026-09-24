@@ -104,7 +104,9 @@
       "stakeAll": "All-in",
       "noRisk": "No risk",
       "forAll": "For everyone",
-      "simple": "Plain"
+      "simple": "Plain",
+      "secretPublicPrice": "Cat with a public price",
+      "secretNoQuestion": "Cat with no question"
     },
     "warnFailed": "Could not download: {{url}} — {{reason}}",
     "fetchedCount": "Pulled into the pack from the internet: {{count}}",
