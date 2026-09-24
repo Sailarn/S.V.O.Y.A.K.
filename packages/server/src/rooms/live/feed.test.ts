@@ -13,7 +13,7 @@ describe('the feed tells what happened', () => {
   it('records a right verdict: who, the change, the score before, the theme and the price', async () => {
     const { host, picker, other } = await racedWonByOther();
 
-    host.socket.send(JSON.stringify({ t: 'judge', correct: true }));
+    host.socket.send(JSON.stringify({ t: 'judge', outcome: 'right' }));
     const view = await picker.next('room', (message) =>
       message.room.feed.some((entry) => entry.event === 'verdict'),
     );
@@ -21,6 +21,8 @@ describe('the feed tells what happened', () => {
     expect(view.room.feed.find((entry) => entry.event === 'verdict')?.detail).toEqual({
       kind: 'verdict',
       subject: 'Оксана',
+      seat: 2,
+      questionKind: 'simple',
       outcome: 'right',
       before: 0,
       delta: 100,
@@ -36,7 +38,7 @@ describe('the feed tells what happened', () => {
   it('records a wrong verdict with what it cost', async () => {
     const { host, picker, other } = await racedWonByOther();
 
-    host.socket.send(JSON.stringify({ t: 'judge', correct: false }));
+    host.socket.send(JSON.stringify({ t: 'judge', outcome: 'wrong' }));
     const view = await picker.next('room', (message) =>
       message.room.feed.some((entry) => entry.event === 'verdict'),
     );

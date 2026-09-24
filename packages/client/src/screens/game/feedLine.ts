@@ -46,6 +46,11 @@ export function feedLine(entry: FeedEntry): { key: string; params: LineParams } 
         key: 'feed.themeStruck',
         params: { ...params, subject: detail.subject, theme: detail.theme },
       };
+    case 'verdictChange':
+      return {
+        key: 'feed.verdictChanged',
+        params: { ...params, subject: detail.subject, change: signed(detail.delta) },
+      };
     case 'picker':
       return { key: 'feed.pickerChanged', params: { ...params, subject: detail.subject } };
     case 'cell':

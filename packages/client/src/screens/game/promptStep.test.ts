@@ -1,6 +1,6 @@
 import type { ContentItem } from '@svoyak/siq';
 import { describe, expect, it } from 'vitest';
-import { stepOnScreen } from '@/screens/game/promptStep.ts';
+import { stepOnScreen, waitsForClip } from '@/screens/game/promptStep.ts';
 
 const item = (kind: ContentItem['kind'], value: string): ContentItem => ({
   kind,
@@ -46,5 +46,12 @@ describe('stepOnScreen', () => {
       { item: picture, index: 0 },
       { item: clip, index: 2 },
     ]);
+  });
+});
+
+describe('waitsForClip', () => {
+  it('is true for a step that waits for its own clip, and false for a still', () => {
+    expect(waitsForClip([listen, clip], 1)).toBe(true);
+    expect(waitsForClip([listen, picture], 1)).toBe(false);
   });
 });

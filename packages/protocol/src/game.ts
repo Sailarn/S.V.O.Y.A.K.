@@ -8,6 +8,11 @@ export interface BoardQuestion {
   played: boolean;
 }
 
+/** How the host judges an answer (D-87), in the order the host's buttons show them: right,
+ *  pass — nobody scores, and the question ends there with its answer shown — or wrong. */
+export const VERDICT_OUTCOMES = ['right', 'pass', 'wrong'] as const;
+export type VerdictOutcome = (typeof VERDICT_OUTCOMES)[number];
+
 export interface BoardTheme {
   name: string;
   /** The author's note on the theme, for the whole table. */
@@ -202,7 +207,7 @@ export interface OpenQuestion {
   answers: Record<number, string | null>;
   /** The verdict on each seat judged so far in this question — public, so every seat's card
    *  can show right or wrong and what it moved, one by one as the host judges. */
-  verdicts: Record<number, { correct: boolean; delta: number }>;
+  verdicts: Record<number, { outcome: VerdictOutcome; delta: number }>;
   /** Set once the question is decided: a right answer, every seated player having tried,
    *  or the host giving up on it outright. Still `open` after this — the board only comes
    *  back once the host moves on (a later step, D-30: nothing advances by itself). */

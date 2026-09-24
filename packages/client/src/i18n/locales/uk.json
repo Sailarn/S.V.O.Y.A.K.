@@ -215,7 +215,11 @@
       "open": "Звідки ці бали",
       "right": "Зараховано",
       "wrong": "Не зараховано",
-      "multiplier": "множник {{multiplier}}×"
+      "multiplier": "множник {{multiplier}}×",
+      "pass": "Пас",
+      "changed": "змінено",
+      "change": "Змінити вердикт",
+      "apply": "Змінити"
     },
     "falseStartOn": "{{who}}: фальстарт блокує кнопку на {{seconds}} с",
     "falseStartOff": "{{who}}: фальстарт вимкнено",
@@ -224,7 +228,8 @@
     "autoPaused": "{{who}} відключився(-лася) — гру поставлено на паузу",
     "autoPauseOn": "{{who}}: автопауза, коли гравець зник, — увімкнено",
     "autoPauseOff": "{{who}}: автопауза, коли гравець зник, — вимкнено",
-    "pickerChanged": "{{who}}: питання обирає {{subject}}"
+    "pickerChanged": "{{who}}: питання обирає {{subject}}",
+    "verdictChanged": "{{who}} змінив(-ла) вердикт: {{subject}} {{change}}"
   },
   "board": {
     "next": "Далі",
@@ -246,7 +251,8 @@
       "reject": "Неправильно",
       "multiplier": "множник",
       "aloud": "відповідає голосом",
-      "noAnswer": "без відповіді"
+      "noAnswer": "без відповіді",
+      "pass": "Пас"
     },
     "reveal": "Відповідь",
     "mediaFailed": "Цей файл не завантажується",

@@ -1,4 +1,4 @@
-import type { FeedEntry, FeedEvent } from '@svoyak/protocol';
+import type { FeedEntry, FeedEvent, VerdictOutcome } from '@svoyak/protocol';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '@/components/core/Icon';
@@ -6,7 +6,7 @@ import { IconButton } from '@/components/core/IconButton';
 import { cn } from '@/lib/cn';
 import { feedLine } from '@/screens/game/feedLine';
 import { UnreadBadge } from '@/screens/game/UnreadBadge';
-import { VerdictInfo } from '@/screens/game/VerdictInfo';
+import { type VerdictChanging, VerdictInfo } from '@/screens/game/VerdictInfo';
 
 /** The room's own lines each carry their kind's glyph; anything about a person is a person. */
 const FEED_ICONS: Partial<Record<FeedEvent, IconName>> = {
@@ -23,12 +23,18 @@ const FEED_ICONS: Partial<Record<FeedEvent, IconName>> = {
 };
 
 /** A verdict wears its outcome; everything else its kind's glyph. */
+const VERDICT_ICONS: Record<VerdictOutcome, IconName> = {
+  right: 'check',
+  pass: 'hand',
+  wrong: 'x',
+};
+
 function lineIcon(entry: FeedEntry): IconName {
-  if (entry.detail?.kind === 'verdict') return entry.detail.outcome === 'right' ? 'check' : 'x';
+  if (entry.detail?.kind === 'verdict') return VERDICT_ICONS[entry.detail.outcome];
   return FEED_ICONS[entry.event ?? 'joined'] ?? 'user';
 }
 
-function Line({ entry }: { entry: FeedEntry }) {
+function Line({ entry, changing }: { entry: FeedEntry; changing?: VerdictChanging }) {
   const { t } = useTranslation();
 
   if (entry.kind === 'chat') {
@@ -54,7 +60,9 @@ function Line({ entry }: { entry: FeedEntry }) {
     >
       <Icon name={lineIcon(entry)} size={12} />
       <span className="min-w-0 flex-1">{t(line.key, line.params)}</span>
-      {verdict ? <VerdictInfo verdict={verdict} /> : null}
+      {verdict ? (
+        <VerdictInfo entryId={entry.id} verdict={verdict} {...(changing ? { changing } : {})} />
+      ) : null}
     </p>
   );
 }
@@ -63,6 +71,7 @@ function Line({ entry }: { entry: FeedEntry }) {
  *  labelled launcher with its unread count in the same place. */
 export function ChatPanel({
   feed,
+  changing,
   open,
   onToggle,
   onSay,
@@ -70,6 +79,8 @@ export function ChatPanel({
   fullScreen = false,
 }: {
   feed: FeedEntry[];
+  /** The host's way to change a verdict from its line (D-87); absent for everyone else. */
+  changing?: VerdictChanging;
   open: boolean;
   /** What people said that has not been read — kept by the game screen (`useChatUnread`),
    *  so it outlives the chat being folded away. */
@@ -119,7 +130,7 @@ export function ChatPanel({
       <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-3 py-2">
         {feed.length === 0 ? <p className="text-xs text-fg-muted">{t('chat.empty')}</p> : null}
         {feed.map((entry) => (
-          <Line key={entry.id} entry={entry} />
+          <Line key={entry.id} entry={entry} {...(changing ? { changing } : {})} />
         ))}
         <div ref={bottom} />
       </div>

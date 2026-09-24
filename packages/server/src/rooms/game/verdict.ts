@@ -1,4 +1,9 @@
-import { answererPrice, type BoardQuestion, type OpenQuestion } from '@svoyak/protocol';
+import {
+  answererPrice,
+  type BoardQuestion,
+  type OpenQuestion,
+  type VerdictOutcome,
+} from '@svoyak/protocol';
 import { type Pack, type Question, SECRET_KINDS } from '@svoyak/siq';
 import { boardCellOf, type GameRecord, liveQuestion, packQuestionOf } from './record.ts';
 import { writingClosed } from './writing.ts';
@@ -42,7 +47,7 @@ export function judgeAnswer(
   game: GameRecord,
   pack: Pack,
   seatedSeats: number[],
-  correct: boolean,
+  outcome: VerdictOutcome,
 ): { winnerSeat: number; price: number } | null {
   const open = liveQuestion(game);
   if (!open?.race || open.race.winnerSeat === null) return null;
@@ -52,7 +57,7 @@ export function judgeAnswer(
   const cells = cellsOf(game, pack, open);
   if (!cells) return null;
 
-  if (!correct) open.lockedOut.push(winnerSeat);
+  if (outcome === 'wrong') open.lockedOut.push(winnerSeat);
 
   const answersAlone =
     SECRET_KINDS.includes(open.kind) || open.kind === 'stake' || open.kind === 'noRisk';
@@ -64,11 +69,12 @@ export function judgeAnswer(
   // is past it, which `thinkDeadline` being paused makes irrelevant.
   const timeIsUp =
     open.thinkDeadline !== null && open.pausedAt !== null && open.pausedAt >= open.thinkDeadline;
-  if (correct || everyoneHasTried || timeIsUp) {
+  // A pass (D-87) ends the question for everyone: the answer is shown, nobody scores.
+  if (outcome !== 'wrong' || everyoneHasTried || timeIsUp) {
     revealAndSpend(open, cells);
     // Whoever answered correctly picks next; a question nobody took leaves the previous
     // picker's turn untouched.
-    if (correct) game.pickerSeat = winnerSeat;
+    if (outcome === 'right') game.pickerSeat = winnerSeat;
   } else {
     open.race = null;
     open.answerDeadline = null;
@@ -102,7 +108,7 @@ export function selectAnswer(
   const correct = question.right.includes(label);
   if (!correct && !open.wrongLabels.includes(label)) open.wrongLabels.push(label);
 
-  const verdict = judgeAnswer(game, pack, seatedSeats, correct);
+  const verdict = judgeAnswer(game, pack, seatedSeats, correct ? 'right' : 'wrong');
   return verdict && { ...verdict, correct };
 }
 

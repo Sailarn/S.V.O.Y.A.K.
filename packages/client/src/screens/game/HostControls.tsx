@@ -1,4 +1,4 @@
-import type { LiveRules, RoomView } from '@svoyak/protocol';
+import type { LiveRules, RoomView, VerdictOutcome } from '@svoyak/protocol';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
@@ -12,8 +12,8 @@ export interface HostActions {
   onRemove: () => void;
   onOpenPack: () => void;
   onArmBuzzers: () => void;
-  onJudge: (correct: boolean, multiplier: number) => void;
-  onJudgeSeat: (seat: number, correct: boolean, multiplier: number) => void;
+  onJudge: (outcome: VerdictOutcome, multiplier: number) => void;
+  onJudgeSeat: (seat: number, outcome: VerdictOutcome, multiplier: number) => void;
   onContinue: () => void;
   onGiveUp: () => void;
   /** Moves the show on to its next card (D-74). */

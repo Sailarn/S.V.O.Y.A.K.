@@ -29,7 +29,7 @@ describe('privateTo', () => {
 
   it("shows a seat's stake to everyone once the host has judged that seat", () => {
     const open = staking();
-    open.verdicts = { 1: { correct: true, delta: 300 } };
+    open.verdicts = { 1: { outcome: 'right', delta: 300 } };
 
     expect(privateTo(open, { host: false, seat: 3 }).stakeAll?.stakes).toEqual({ 1: 300 });
   });
@@ -54,7 +54,7 @@ describe('privateTo', () => {
 
   it("hides another seat's typed answer until it is judged, keeping only that it was sent", () => {
     const open = { ...staking(), answers: { 1: 'Борат', 2: 'Брюно' } };
-    open.verdicts = { 2: { correct: false, delta: -500 } };
+    open.verdicts = { 2: { outcome: 'wrong', delta: -500 } };
 
     expect(privateTo(open, { host: false, seat: 3 }).answers).toEqual({ 1: null, 2: 'Брюно' });
     expect(privateTo(open, { host: false, seat: 1 }).answers).toEqual({ 1: 'Борат', 2: 'Брюно' });

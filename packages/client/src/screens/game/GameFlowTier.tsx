@@ -1,13 +1,14 @@
-import { contentOnScreen, type RoomView, stepsRemain } from '@svoyak/protocol';
+import { contentOnScreen, type OpenQuestion, type RoomView, stepsRemain } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { useServerTimeReached } from '@/lib/useServerTimeReached';
 import { serverNow } from '@/net/connection';
-import { AutoNextTier } from '@/screens/game/AutoNextTier';
+import { type AutoNext, AutoNextTier } from '@/screens/game/AutoNextTier';
 import { racesForAnAnswerer } from '@/screens/game/buzzState';
 import type { HostActions } from '@/screens/game/HostControls';
 import { JudgePad } from '@/screens/game/JudgePad';
 import { PanelTier } from '@/screens/game/PanelTier';
+import { waitsForClip } from '@/screens/game/promptStep';
 import { seatVerdictAmounts, verdictAmounts } from '@/screens/game/verdictAmounts';
 import { writingState } from '@/screens/game/writing';
 
@@ -35,18 +36,7 @@ function EveryoneTier({
   const state = writingState(open, serverNow());
   if (state === 'notOpen') {
     return (
-      <PanelTier>
-        <Button
-          variant="primary"
-          size="xl"
-          block
-          iconEnd="arrow-right"
-          disabled={held}
-          onClick={actions.onArmBuzzers}
-        >
-          {t('board.next')}
-        </Button>
-      </PanelTier>
+      <AutoNextTier auto={autoAfterClip(open)} disabled={held} onNext={actions.onArmBuzzers} />
     );
   }
   if (state === 'writing') {
@@ -83,7 +73,7 @@ function EveryoneTier({
         who={current.name}
         said={open.answers[current.seat] ?? null}
         amounts={amounts}
-        onVerdict={(correct, multiplier) => actions.onJudgeSeat(current.seat, correct, multiplier)}
+        onVerdict={(outcome, multiplier) => actions.onJudgeSeat(current.seat, outcome, multiplier)}
       />
       {rest.length > 0 ? (
         <span className="text-fg-muted text-sm">
@@ -92,6 +82,13 @@ function EveryoneTier({
       ) : null}
     </PanelTier>
   );
+}
+
+/** What opens the buzzers, or everyone's writing, by itself: the clip on screen ending
+ *  (D-68) — said to the host under «Далі», so they do not press it and cut the clip short.
+ *  Nothing when there is no clip to wait for. */
+function autoAfterClip(open: OpenQuestion): AutoNext {
+  return waitsForClip(open.prompt, open.step) ? 'media' : { until: null, heldAt: null };
 }
 
 /** The host's way out of a question nobody is going to answer — "Далі", quietly, under
@@ -257,20 +254,7 @@ export function GameFlowTier({
   }
 
   if (!open.race) {
-    return (
-      <PanelTier>
-        <Button
-          variant="primary"
-          size="xl"
-          block
-          iconEnd="arrow-right"
-          disabled={held}
-          onClick={onArmBuzzers}
-        >
-          {t('board.next')}
-        </Button>
-      </PanelTier>
-    );
+    return <AutoNextTier auto={autoAfterClip(open)} disabled={held} onNext={onArmBuzzers} />;
   }
 
   // Armed, waiting for a buzz: nothing to judge yet, but the host can still stop waiting.

@@ -1,11 +1,11 @@
-import type { OpenQuestion } from '@svoyak/protocol';
+import type { OpenQuestion, VerdictOutcome } from '@svoyak/protocol';
 
 /** What a seat's card shows of its answer to the open question (D-72): its verdict and what
  *  it moved, once judged; its typed text, when this viewer may see it; `text: null` for an
  *  answer sent but not yet shown. */
 export interface SeatAnswer {
   text?: string | null;
-  verdict?: { correct: boolean; delta: number };
+  verdict?: { outcome: VerdictOutcome; delta: number };
 }
 
 export function seatAnswers(

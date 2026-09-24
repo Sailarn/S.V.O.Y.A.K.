@@ -1,5 +1,6 @@
+import type { QuestionKind } from '@svoyak/siq';
 import { z } from 'zod';
-import type { GameView } from './game.ts';
+import type { GameView, VerdictOutcome } from './game.ts';
 
 export const ROOMS_PATH = '/api/rooms';
 
@@ -127,7 +128,8 @@ export type FeedEvent =
   | 'autoPicked'
   | 'autoPaused'
   | 'autoPauseChanged'
-  | 'pickerChanged';
+  | 'pickerChanged'
+  | 'verdictChanged';
 
 /** What an event carries beyond who did it — names and numbers, never a sentence (D-37). */
 export type FeedDetail =
@@ -136,7 +138,12 @@ export type FeedDetail =
   | {
       kind: 'verdict';
       subject: string;
-      outcome: 'right' | 'wrong';
+      /** The seat judged, and the kind of question — what changing it later needs (D-87). */
+      seat: number;
+      questionKind: QuestionKind;
+      outcome: VerdictOutcome;
+      /** The host has changed it since; the fields above are what it is now. */
+      changed?: boolean;
       before: number;
       delta: number;
       /** The host's multiplier on this verdict (1 when none was set). */
@@ -153,6 +160,17 @@ export type FeedDetail =
   | { kind: 'falseStart'; on: boolean; seconds: number }
   /** The host gave the turn to pick to `subject`. */
   | { kind: 'picker'; subject: string }
+  /** The host changed `subject`'s verdict on a question (D-87): what it was, what it is now,
+   *  and what that did to their score (`delta`). */
+  | {
+      kind: 'verdictChange';
+      subject: string;
+      theme: string;
+      price: number;
+      from: { outcome: VerdictOutcome; multiplier: number };
+      to: { outcome: VerdictOutcome; multiplier: number };
+      delta: number;
+    }
   /** A question the server picked because the picker's time ran out. */
   | { kind: 'cell'; theme: string; price: number }
   /** A final theme struck off, and by whom. */

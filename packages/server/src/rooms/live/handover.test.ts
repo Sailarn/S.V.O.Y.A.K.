@@ -38,7 +38,7 @@ describe('a secret question', () => {
     );
     expect(priced.room.game?.open?.answerDeadline).not.toBeNull();
 
-    host.socket.send(JSON.stringify({ t: 'judge', correct: true }));
+    host.socket.send(JSON.stringify({ t: 'judge', outcome: 'right' }));
     const view = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
 
     expect(view.room.seats.find((seat) => seat.seat === 2)?.score).toBe(500);
@@ -57,7 +57,7 @@ describe('a secret question', () => {
     host.socket.send(JSON.stringify({ t: 'choose_price', amount: 100 }));
     await picker.next('room', (message) => message.room.game?.open?.secretPrice?.chosen != null);
 
-    host.socket.send(JSON.stringify({ t: 'judge', correct: false }));
+    host.socket.send(JSON.stringify({ t: 'judge', outcome: 'wrong' }));
     const view = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
 
     // Only the chosen seat is ever locked out — seat 1 never got a turn to try.
@@ -169,7 +169,7 @@ describe('a stake question', () => {
     expect(resolved.room.game?.open?.race?.winnerSeat).toBe(1);
     expect(resolved.room.game?.open?.stake?.turn).toEqual([1]);
 
-    host.socket.send(JSON.stringify({ t: 'judge', correct: true }));
+    host.socket.send(JSON.stringify({ t: 'judge', outcome: 'right' }));
     const view = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
     expect(view.room.seats.find((seat) => seat.seat === 1)?.score).toBe(100);
     host.close();
@@ -218,7 +218,7 @@ describe('a stake question', () => {
     other.socket.send(JSON.stringify({ t: 'pass_bid' }));
     await picker.next('room', (message) => message.room.game?.open?.race?.winnerSeat != null);
 
-    host.socket.send(JSON.stringify({ t: 'judge', correct: false }));
+    host.socket.send(JSON.stringify({ t: 'judge', outcome: 'wrong' }));
     const view = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
 
     expect(view.room.seats.find((seat) => seat.seat === 1)?.score).toBe(-100);
@@ -267,8 +267,8 @@ describe('a stakeAll question', () => {
     await picker.next('room', (message) => message.room.game?.open?.allAnswer != null);
     await everyoneWrites({ host, picker, other }, isStakeAll);
 
-    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, correct: true }));
-    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 2, correct: false }));
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, outcome: 'right' }));
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 2, outcome: 'wrong' }));
     // "reveal != null" alone would also match the earlier Cinema cell's own reveal,
     // already sitting in the inbox from playCellCorrectly above — next() has no cursor.
     const view = await picker.next(
@@ -307,7 +307,7 @@ describe('a stakeAll question', () => {
     await picker.next('room', (message) => message.room.game?.open?.allAnswer != null);
     await everyoneWrites({ host, picker, other }, isStakeAll);
 
-    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, correct: false }));
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, outcome: 'wrong' }));
     const view = await picker.next(
       'room',
       (message) => (message.room.game?.open?.allAnswer?.pending.length ?? 2) < 2,

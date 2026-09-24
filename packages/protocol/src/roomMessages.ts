@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { VERDICT_OUTCOMES } from './game.ts';
 import { PIN_LENGTH, Role, type RoomView } from './rooms.ts';
 
 /** The steps of the host's verdict multiplier (handoff: JudgePad) — half-answers and
@@ -115,9 +116,21 @@ export const PassQuestion = z.object({
 /** The host's verdict on whoever the buzzer race gave the floor to. A right answer closes
  *  the question outright; a wrong one shuts that seat out and reopens the buzzers for
  *  whoever is left, unless nobody is left to try. */
+const VerdictOutcome = z.enum(VERDICT_OUTCOMES);
+
 export const JudgeAnswer = z.object({
   t: z.literal('judge'),
-  correct: z.boolean(),
+  outcome: VerdictOutcome,
+  multiplier: JudgeMultiplier,
+});
+
+/** The host changes a verdict already given (D-87), from the feed line that records it:
+ *  right, wrong or pass, at a multiplier. Only that seat's score moves, by the difference;
+ *  nothing else in the game is taken back. Host only. */
+export const ChangeVerdict = z.object({
+  t: z.literal('change_verdict'),
+  entryId: z.string().min(1).max(64),
+  outcome: VerdictOutcome,
   multiplier: JudgeMultiplier,
 });
 
@@ -151,7 +164,7 @@ export const StrikeTheme = z.object({
 export const JudgeSeat = z.object({
   t: z.literal('judge_seat'),
   seat: z.number().int(),
-  correct: z.boolean(),
+  outcome: VerdictOutcome,
   multiplier: JudgeMultiplier,
 });
 
@@ -209,6 +222,7 @@ export type SelectAnswer = z.infer<typeof SelectAnswer>;
 export type SubmitAnswer = z.infer<typeof SubmitAnswer>;
 export type StrikeTheme = z.infer<typeof StrikeTheme>;
 export type JudgeSeat = z.infer<typeof JudgeSeat>;
+export type ChangeVerdict = z.infer<typeof ChangeVerdict>;
 export type ContinueGame = z.infer<typeof ContinueGame>;
 export type GiveUp = z.infer<typeof GiveUp>;
 export type JoinRoom = z.infer<typeof JoinRoom>;

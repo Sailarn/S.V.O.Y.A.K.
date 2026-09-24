@@ -10,13 +10,13 @@ describe('seatAnswers', () => {
   it('shows a judged seat its answer, verdict and points; a sent one only that it was sent', () => {
     const open: Pick<OpenQuestion, 'answers' | 'verdicts'> = {
       answers: { 1: 'Борат', 2: null },
-      verdicts: { 1: { correct: true, delta: 500 }, 3: { correct: false, delta: -500 } },
+      verdicts: { 1: { outcome: 'right', delta: 500 }, 3: { outcome: 'wrong', delta: -500 } },
     };
 
     expect(seatAnswers(open)).toEqual({
-      1: { text: 'Борат', verdict: { correct: true, delta: 500 } },
+      1: { text: 'Борат', verdict: { outcome: 'right', delta: 500 } },
       2: { text: null },
-      3: { verdict: { correct: false, delta: -500 } },
+      3: { verdict: { outcome: 'wrong', delta: -500 } },
     });
   });
 });

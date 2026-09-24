@@ -31,7 +31,7 @@ import {
   handleStart,
 } from './play.ts';
 import { handleSetLiveRules } from './rules.ts';
-import { handleSetScore } from './scores.ts';
+import { handleChangeVerdict, handleSetScore } from './scores.ts';
 import { handleMoveSeat } from './seats.ts';
 import { send } from './session.ts';
 import { handleAdvanceShow, handleChooseFirst } from './show.ts';
@@ -79,6 +79,7 @@ export function handleMessage(socket: WebSocket, message: ClientMessage): void {
   if (message.t === 'pause') handlePause(socket, message.paused);
   if (message.t === 'jump_to_round') handleJumpToRound(socket, message.roundIndex);
   if (message.t === 'set_score') handleSetScore(socket, message);
+  if (message.t === 'change_verdict') handleChangeVerdict(socket, message);
   if (message.t === 'move_seat') handleMoveSeat(socket, message);
   if (message.t === 'set_cell') {
     const { themeIndex, questionIndex, played } = message;

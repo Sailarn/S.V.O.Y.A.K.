@@ -1,3 +1,5 @@
+import { type GameRules, type VerdictOutcome, verdictDelta } from '@svoyak/protocol';
+import type { QuestionKind } from '@svoyak/siq';
 import { note, type RoomRecord, seatName } from './room.ts';
 
 /** Moves points for a seat. Scores live on the room, not the game (D-38) — the board only
@@ -35,7 +37,8 @@ export function scoreVerdict(
   room: RoomRecord,
   verdict: {
     seat: number;
-    correct: boolean;
+    outcome: VerdictOutcome;
+    questionKind: QuestionKind;
     delta: number;
     multiplier: number;
     theme: string;
@@ -52,7 +55,9 @@ export function scoreVerdict(
     detail: {
       kind: 'verdict',
       subject,
-      outcome: verdict.correct ? 'right' : 'wrong',
+      seat: verdict.seat,
+      questionKind: verdict.questionKind,
+      outcome: verdict.outcome,
       before,
       delta: verdict.delta,
       multiplier: verdict.multiplier,
@@ -60,4 +65,47 @@ export function scoreVerdict(
       price: verdict.price,
     },
   });
+}
+
+/** The host changes a verdict already given (D-87), by the feed line that records it: right,
+ *  wrong or pass, at a multiplier. Only that seat's score moves — by the difference between
+ *  what the verdict did and what it does now; nothing else in the game is taken back. The
+ *  line itself shows the verdict as it now stands, and a new line says what changed and who
+ *  changed it. Refuses a line that is not a verdict, and a change that changes nothing. */
+export function changeVerdict(
+  room: RoomRecord,
+  change: { entryId: string; outcome: VerdictOutcome; multiplier: number },
+  hostName: string,
+): boolean {
+  const entry = room.feed.find((line) => line.id === change.entryId);
+  const verdict = entry?.detail?.kind === 'verdict' ? entry.detail : null;
+  if (!entry || !verdict) return false;
+  const { outcome, multiplier } = change;
+  if (verdict.outcome === outcome && verdict.multiplier === multiplier) return false;
+
+  const rules: Pick<GameRules, 'penalty'> = room.rules;
+  const delta = verdictDelta(rules, verdict.questionKind, {
+    outcome,
+    price: verdict.price,
+    multiplier,
+  });
+  const difference = delta - verdict.delta;
+  addScore(room, verdict.seat, difference);
+  const from = { outcome: verdict.outcome, multiplier: verdict.multiplier };
+  entry.detail = { ...verdict, outcome, multiplier, delta, changed: true };
+  note(room, {
+    kind: 'event',
+    who: hostName,
+    event: 'verdictChanged',
+    detail: {
+      kind: 'verdictChange',
+      subject: verdict.subject,
+      theme: verdict.theme,
+      price: verdict.price,
+      from,
+      to: { outcome, multiplier },
+      delta: difference,
+    },
+  });
+  return true;
 }

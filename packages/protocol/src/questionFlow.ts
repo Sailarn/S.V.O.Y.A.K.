@@ -1,5 +1,5 @@
 import { contentSteps, SECRET_KINDS } from '@svoyak/siq';
-import type { OpenQuestion } from './game.ts';
+import type { OpenQuestion, VerdictOutcome } from './game.ts';
 import type { GameRules } from './rooms.ts';
 
 type Flow = Pick<
@@ -53,4 +53,22 @@ export function answererPrice(
   if (open.kind === 'stake' && open.stake?.highBid != null) return open.stake.highBid;
   if (open.kind === 'noRisk') return boardPrice * NO_RISK_FACTOR;
   return open.secretPrice?.chosen ?? boardPrice;
+}
+
+/** What a verdict moves the answering seat's score by — the one rule the server scores
+ *  with and the host's buttons show (D-52, D-81, D-87): right earns the price, pass nothing,
+ *  and wrong costs the price only when the room plays with a penalty — never on a no-risk
+ *  question, always on an auction or everyone's stakes, whatever the rule says. The host's
+ *  multiplier scales it either way, in whole points. */
+export function verdictDelta(
+  rules: Pick<GameRules, 'penalty'>,
+  kind: OpenQuestion['kind'],
+  verdict: { outcome: VerdictOutcome; price: number; multiplier: number },
+): number {
+  if (verdict.outcome === 'pass') return 0;
+  const points = Math.round(verdict.price * verdict.multiplier);
+  if (verdict.outcome === 'right') return points;
+  const forcedPenalty = kind === 'stake' || kind === 'stakeAll';
+  const costsOnWrong = forcedPenalty || (rules.penalty && kind !== 'noRisk');
+  return costsOnWrong ? -points : 0;
 }

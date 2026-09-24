@@ -1,4 +1,4 @@
-import { JUDGE_MULTIPLIERS } from '@svoyak/protocol';
+import { JUDGE_MULTIPLIERS, type VerdictOutcome } from '@svoyak/protocol';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
@@ -34,7 +34,7 @@ export function JudgePad({
   said?: string | null;
   /** What a right and a wrong verdict are worth at 1×. */
   amounts: { right: number; wrong: number };
-  onVerdict: (correct: boolean, multiplier: number) => void;
+  onVerdict: (outcome: VerdictOutcome, multiplier: number) => void;
 }) {
   const { t } = useTranslation();
   const [step, setStep] = useState(NEUTRAL_STEP);
@@ -77,22 +77,31 @@ export function JudgePad({
           {multiplier}×
         </span>
       </label>
-      {/* Two equal halves, the word over its points: a panel on a phone is narrow, and the
-          longer verdict must never push the other off the edge. */}
+      {/* Three equal parts, the word over its points: a panel on a phone is narrow, and the
+          longest verdict must never push another off the edge. A pass (D-87) counts neither
+          way. */}
       <div className="flex gap-2">
         <Button
           variant="accept"
           size="lg"
           className="min-w-0 flex-1 basis-0 px-2"
-          onClick={() => onVerdict(true, multiplier)}
+          onClick={() => onVerdict('right', multiplier)}
         >
           <VerdictLabel word={t('board.judge.accept')} points={signed(points.right)} />
+        </Button>
+        <Button
+          variant="secondary"
+          size="lg"
+          className="min-w-0 flex-1 basis-0 px-2"
+          onClick={() => onVerdict('pass', multiplier)}
+        >
+          <VerdictLabel word={t('board.judge.pass')} points={signed(0)} />
         </Button>
         <Button
           variant="reject"
           size="lg"
           className="min-w-0 flex-1 basis-0 px-2"
-          onClick={() => onVerdict(false, multiplier)}
+          onClick={() => onVerdict('wrong', multiplier)}
         >
           <VerdictLabel word={t('board.judge.reject')} points={signed(-points.wrong)} />
         </Button>

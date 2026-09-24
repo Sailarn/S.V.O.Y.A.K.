@@ -1,4 +1,4 @@
-import { type OpenQuestion, stepsRemain } from '@svoyak/protocol';
+import { type OpenQuestion, stepsRemain, type VerdictOutcome } from '@svoyak/protocol';
 import { type GameRecord, liveQuestion } from './record.ts';
 
 /** How long after the answer clock runs out a typed answer is still taken: a draft sent by
@@ -56,8 +56,8 @@ export function writingClosed(open: OpenQuestion, now: number): boolean {
 /** Keeps a verdict on the seat's card for the rest of the question. */
 export function recordVerdict(
   game: GameRecord,
-  verdict: { seat: number; correct: boolean; delta: number },
+  verdict: { seat: number; outcome: VerdictOutcome; delta: number },
 ): void {
   if (!game.open) return;
-  game.open.verdicts[verdict.seat] = { correct: verdict.correct, delta: verdict.delta };
+  game.open.verdicts[verdict.seat] = { outcome: verdict.outcome, delta: verdict.delta };
 }

@@ -51,6 +51,8 @@ describe('feedLine', () => {
       detail: {
         kind: 'verdict',
         subject: 'Дмитро',
+        seat: 1,
+        questionKind: 'simple',
         outcome: delta > 0 ? 'right' : 'wrong',
         before: 0,
         delta,

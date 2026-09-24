@@ -18,6 +18,7 @@ import {
 import {
   ArmBuzzers,
   Buzz,
+  ChangeVerdict,
   ChooseAnswerer,
   ChoosePrice,
   ContinueGame,
@@ -135,6 +136,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
   NextStep,
   SetPicker,
   JudgeSeat,
+  ChangeVerdict,
   ContinueGame,
   GiveUp,
   SetLiveRules,

@@ -273,8 +273,8 @@ export async function playCellCorrectly(
   // question reveals itself once both have a verdict.
   if (kind === 'forAll') {
     await everyoneWrites(players, isThisCell);
-    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, correct: true }));
-    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 2, correct: true }));
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, outcome: 'right' }));
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 2, outcome: 'right' }));
     await picker.next(
       'room',
       (message) => isThisCell(message) && message.room.game?.open?.reveal != null,
@@ -294,8 +294,8 @@ export async function playCellCorrectly(
       (message) => isThisCell(message) && message.room.game?.open?.allAnswer != null,
     );
     await everyoneWrites(players, isThisCell);
-    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, correct: true }));
-    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 2, correct: true }));
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, outcome: 'right' }));
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 2, outcome: 'right' }));
     await picker.next(
       'room',
       (message) => isThisCell(message) && message.room.game?.open?.reveal != null,
@@ -343,7 +343,7 @@ export async function playCellCorrectly(
     (message) => isThisCell(message) && message.room.game?.open?.race?.winnerSeat === answerer,
   );
 
-  host.socket.send(JSON.stringify({ t: 'judge', correct: true }));
+  host.socket.send(JSON.stringify({ t: 'judge', outcome: 'right' }));
   await picker.next(
     'room',
     (message) => isThisCell(message) && message.room.game?.open?.reveal != null,

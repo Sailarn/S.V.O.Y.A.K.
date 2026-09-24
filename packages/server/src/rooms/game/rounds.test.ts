@@ -11,7 +11,7 @@ describe('closeQuestion', () => {
     pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
     armBuzzers(game, THINK_SECONDS);
     resolveRace(game, new Map([[1, 1_000]]), ANSWER_SECONDS);
-    judgeAnswer(game, pack, [1, 2], true);
+    judgeAnswer(game, pack, [1, 2], 'right');
 
     expect(closeQuestion(game)).toBe(true);
     expect(game.open).toBeNull();
@@ -36,7 +36,7 @@ describe('closeQuestion', () => {
     pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
     armBuzzers(game, THINK_SECONDS);
     resolveRace(game, new Map([[1, 1_000]]), ANSWER_SECONDS);
-    judgeAnswer(game, pack, [1, 2], true);
+    judgeAnswer(game, pack, [1, 2], 'right');
 
     closeQuestion(game);
 
@@ -48,7 +48,7 @@ describe('closeQuestion', () => {
     pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
     armBuzzers(game, THINK_SECONDS);
     resolveRace(game, new Map([[1, 1_000]]), ANSWER_SECONDS);
-    judgeAnswer(game, pack, [1, 2], true);
+    judgeAnswer(game, pack, [1, 2], 'right');
     for (const theme of game.rounds[0]?.themes ?? []) {
       for (const question of theme.questions) question.played = true;
     }
@@ -64,7 +64,7 @@ describe('closeQuestion', () => {
     pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
     armBuzzers(game, THINK_SECONDS);
     resolveRace(game, new Map([[1, 1_000]]), ANSWER_SECONDS);
-    judgeAnswer(game, pack, [1, 2], true);
+    judgeAnswer(game, pack, [1, 2], 'right');
 
     closeQuestion(game);
 

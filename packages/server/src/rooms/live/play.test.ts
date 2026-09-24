@@ -277,7 +277,7 @@ describe('scores that move, and the next pick', () => {
   it('gives the winner the next turn once the host moves on', async () => {
     const { host, picker, other } = await racedWonByOther();
 
-    host.socket.send(JSON.stringify({ t: 'judge', correct: true }));
+    host.socket.send(JSON.stringify({ t: 'judge', outcome: 'right' }));
     await picker.next('room', (message) => message.room.game?.open?.reveal != null);
     host.socket.send(JSON.stringify({ t: 'continue' }));
 
@@ -292,7 +292,7 @@ describe('scores that move, and the next pick', () => {
   it('leaves the previous picker in the turn when a question nobody took closes', async () => {
     const { host, picker, other } = await racedWonByOther();
 
-    host.socket.send(JSON.stringify({ t: 'judge', correct: false }));
+    host.socket.send(JSON.stringify({ t: 'judge', outcome: 'wrong' }));
     await picker.next('room', (message) => (message.room.game?.open?.lockedOut.length ?? 0) > 0);
     host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
     const armed = await picker.next(
@@ -305,7 +305,7 @@ describe('scores that move, and the next pick', () => {
     const openedAt = armed.room.game?.open?.race?.openedAt ?? 0;
     picker.socket.send(JSON.stringify({ t: 'buzz', at: openedAt }));
     await picker.next('room', (message) => message.room.game?.open?.race?.winnerSeat === 1);
-    host.socket.send(JSON.stringify({ t: 'judge', correct: false }));
+    host.socket.send(JSON.stringify({ t: 'judge', outcome: 'wrong' }));
     await picker.next('room', (message) => message.room.game?.open?.reveal != null);
 
     host.socket.send(JSON.stringify({ t: 'continue' }));
@@ -320,7 +320,7 @@ describe('scores that move, and the next pick', () => {
   it('only the host may move the game on', async () => {
     const { host, picker, other } = await racedWonByOther();
 
-    host.socket.send(JSON.stringify({ t: 'judge', correct: true }));
+    host.socket.send(JSON.stringify({ t: 'judge', outcome: 'right' }));
     await picker.next('room', (message) => message.room.game?.open?.reveal != null);
     other.socket.send(JSON.stringify({ t: 'continue' }));
     await new Promise((resolve) => setTimeout(resolve, 60));

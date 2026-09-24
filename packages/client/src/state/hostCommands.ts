@@ -1,4 +1,4 @@
-import type { ClientMessage, LiveRules } from '@svoyak/protocol';
+import type { ClientMessage, LiveRules, VerdictOutcome } from '@svoyak/protocol';
 import { connection } from '@/net/connection';
 
 /** What only the host can ask of the room. Each is sent only from the host's own browser —
@@ -23,10 +23,12 @@ export interface HostCommands {
   /** The host's explicit "go" — opens the buzzers for the currently open question. */
   armBuzzers: () => void;
   /** The host's verdict on whoever the race gave the floor to. */
-  judge: (correct: boolean, multiplier: number) => void;
+  judge: (outcome: VerdictOutcome, multiplier: number) => void;
   /** The host's verdict on one seat of a `forAll` question — every seated player answered
    *  at once, so there is no single floor to judge, one seat at a time instead. */
-  judgeSeat: (seat: number, correct: boolean, multiplier: number) => void;
+  judgeSeat: (seat: number, outcome: VerdictOutcome, multiplier: number) => void;
+  /** Changes a verdict already given, by its line in the feed (D-87). */
+  changeVerdict: (entryId: string, outcome: VerdictOutcome, multiplier: number) => void;
   /** Moves on from a decided question, revealed answer and all, back to the board. */
   continueGame: () => void;
   /** The host ends the question outright, crediting nobody — the clock ran out, everyone
@@ -64,8 +66,10 @@ export function hostCommands(isHost: () => boolean): HostCommands {
     setScore: (seat, score) => send({ t: 'set_score', seat, score }),
     moveSeat: (from, to) => send({ t: 'move_seat', from, to }),
     armBuzzers: () => send({ t: 'arm_buzzers' }),
-    judge: (correct, multiplier) => send({ t: 'judge', correct, multiplier }),
-    judgeSeat: (seat, correct, multiplier) => send({ t: 'judge_seat', seat, correct, multiplier }),
+    judge: (outcome, multiplier) => send({ t: 'judge', outcome, multiplier }),
+    judgeSeat: (seat, outcome, multiplier) => send({ t: 'judge_seat', seat, outcome, multiplier }),
+    changeVerdict: (entryId, outcome, multiplier) =>
+      send({ t: 'change_verdict', entryId, outcome, multiplier }),
     continueGame: () => send({ t: 'continue' }),
     giveUp: () => send({ t: 'give_up' }),
     chooseStriker: (seat) => send({ t: 'choose_striker', seat }),

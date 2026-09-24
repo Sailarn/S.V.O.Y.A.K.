@@ -215,7 +215,11 @@
       "open": "Where these points came from",
       "right": "Accepted",
       "wrong": "Not accepted",
-      "multiplier": "{{multiplier}}× multiplier"
+      "multiplier": "{{multiplier}}× multiplier",
+      "pass": "Pass",
+      "changed": "changed",
+      "change": "Change the verdict",
+      "apply": "Change"
     },
     "falseStartOn": "{{who}}: a false start locks the button for {{seconds}} s",
     "falseStartOff": "{{who}}: false starts off",
@@ -224,7 +228,8 @@
     "autoPaused": "{{who}} dropped out — the game is paused",
     "autoPauseOn": "{{who}}: auto-pause when a player drops — on",
     "autoPauseOff": "{{who}}: auto-pause when a player drops — off",
-    "pickerChanged": "{{who}}: {{subject}} picks the question"
+    "pickerChanged": "{{who}}: {{subject}} picks the question",
+    "verdictChanged": "{{who}} changed a verdict: {{subject}} {{change}}"
   },
   "board": {
     "next": "Next",
@@ -246,7 +251,8 @@
       "reject": "Wrong",
       "multiplier": "multiplier",
       "aloud": "answering aloud",
-      "noAnswer": "no answer"
+      "noAnswer": "no answer",
+      "pass": "Pass"
     },
     "reveal": "Answer",
     "mediaFailed": "This file will not load",

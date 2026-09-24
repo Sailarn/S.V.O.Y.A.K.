@@ -33,3 +33,11 @@ export function stepOnScreen(prompt: ContentItem[], step: number): PlacedItem[] 
     .find((group) => group.some((entry) => isStill(entry.item)));
   return [...(behind?.filter((entry) => isStill(entry.item)) ?? []), ...current];
 }
+
+/** Whether the step on screen waits for a clip of its own to end — what opens the buzzers,
+ *  or everyone's writing, by itself (D-68), so the host's panel can say so. */
+export function waitsForClip(prompt: ContentItem[], step: number): boolean {
+  return stepOnScreen(prompt, step).some(
+    ({ item }) => (item.kind === 'audio' || item.kind === 'video') && item.waitForFinish,
+  );
+}

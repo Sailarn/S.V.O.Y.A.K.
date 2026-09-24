@@ -45,14 +45,14 @@ describe('typed answers', () => {
       (message) => Object.keys(message.room.game?.open?.answers ?? {}).length === 2,
     );
 
-    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, correct: true }));
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, outcome: 'right' }));
     const view = await other.next(
       'room',
       (message) => message.room.game?.open?.verdicts[1] != null,
     );
 
     expect(view.room.game?.open?.answers[1]).toBe('Борат');
-    expect(view.room.game?.open?.verdicts[1]).toEqual({ correct: true, delta: 500 });
+    expect(view.room.game?.open?.verdicts[1]).toEqual({ outcome: 'right', delta: 500 });
     host.close();
     picker.close();
     other.close();

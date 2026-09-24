@@ -15,9 +15,9 @@ describe("the host's verdict", () => {
   it('only the host may judge', async () => {
     const { host, picker, other } = await racedWonByOther();
 
-    other.socket.send(JSON.stringify({ t: 'judge', correct: true }));
+    other.socket.send(JSON.stringify({ t: 'judge', outcome: 'right' }));
     await new Promise((resolve) => setTimeout(resolve, 60));
-    host.socket.send(JSON.stringify({ t: 'judge', correct: false }));
+    host.socket.send(JSON.stringify({ t: 'judge', outcome: 'wrong' }));
 
     const view = await picker.next(
       'room',
@@ -38,7 +38,7 @@ describe("the host's verdict", () => {
   it('scores the winner and reveals the answer on a right verdict', async () => {
     const { host, picker, other } = await racedWonByOther();
 
-    host.socket.send(JSON.stringify({ t: 'judge', correct: true }));
+    host.socket.send(JSON.stringify({ t: 'judge', outcome: 'right' }));
     const view = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
 
     expect(view.room.seats.find((seat) => seat.seat === 2)?.score).toBe(100);
@@ -52,7 +52,7 @@ describe("the host's verdict", () => {
   it('applies the penalty and reopens the buzzers on a wrong verdict, with others left to try', async () => {
     const { host, picker, other } = await racedWonByOther();
 
-    host.socket.send(JSON.stringify({ t: 'judge', correct: false }));
+    host.socket.send(JSON.stringify({ t: 'judge', outcome: 'wrong' }));
     const view = await picker.next(
       'room',
       (message) => (message.room.game?.open?.lockedOut.length ?? 0) > 0,
@@ -83,7 +83,7 @@ describe("the host's verdict", () => {
       },
     });
 
-    host.socket.send(JSON.stringify({ t: 'judge', correct: false }));
+    host.socket.send(JSON.stringify({ t: 'judge', outcome: 'wrong' }));
     const view = await picker.next(
       'room',
       (message) => (message.room.game?.open?.lockedOut.length ?? 0) > 0,
@@ -98,7 +98,7 @@ describe("the host's verdict", () => {
   it('closes the question, revealed, once every seated player has tried and failed', async () => {
     const { host, picker, other } = await racedWonByOther();
 
-    host.socket.send(JSON.stringify({ t: 'judge', correct: false }));
+    host.socket.send(JSON.stringify({ t: 'judge', outcome: 'wrong' }));
     await picker.next('room', (message) => (message.room.game?.open?.lockedOut.length ?? 0) > 0);
 
     host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
@@ -116,7 +116,7 @@ describe("the host's verdict", () => {
     // the picker (seat 1) can win now that seat 2 is locked out.
     await picker.next('room', (message) => message.room.game?.open?.race?.winnerSeat === 1);
 
-    host.socket.send(JSON.stringify({ t: 'judge', correct: false }));
+    host.socket.send(JSON.stringify({ t: 'judge', outcome: 'wrong' }));
     const view = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
 
     expect(view.room.game?.open?.lockedOut.slice().sort()).toEqual([1, 2]);
@@ -131,8 +131,8 @@ describe('a question already decided', () => {
   it('scores a verdict pressed twice only once', async () => {
     const { host, picker, other } = await racedWonByOther();
 
-    host.socket.send(JSON.stringify({ t: 'judge', correct: true }));
-    host.socket.send(JSON.stringify({ t: 'judge', correct: true }));
+    host.socket.send(JSON.stringify({ t: 'judge', outcome: 'right' }));
+    host.socket.send(JSON.stringify({ t: 'judge', outcome: 'right' }));
     await picker.next('room', (message) => message.room.game?.open?.reveal != null);
     await new Promise((resolve) => setTimeout(resolve, 100));
     host.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
@@ -196,7 +196,7 @@ describe('a noRisk question', () => {
     picker.socket.send(JSON.stringify({ t: 'pick', ...NO_RISK }));
     await showPicked(host, NO_RISK);
 
-    host.socket.send(JSON.stringify({ t: 'judge', correct: true }));
+    host.socket.send(JSON.stringify({ t: 'judge', outcome: 'right' }));
     const view = await picker.next(
       'room',
       (message) => isNoRisk(message) && message.room.game?.open?.reveal != null,
@@ -213,7 +213,7 @@ describe('a noRisk question', () => {
     picker.socket.send(JSON.stringify({ t: 'pick', ...NO_RISK }));
     await showPicked(host, NO_RISK);
 
-    host.socket.send(JSON.stringify({ t: 'judge', correct: false }));
+    host.socket.send(JSON.stringify({ t: 'judge', outcome: 'wrong' }));
     const view = await picker.next(
       'room',
       (message) => isNoRisk(message) && message.room.game?.open?.reveal != null,
@@ -306,7 +306,7 @@ describe('a forAll question', () => {
     await picker.next('room', (message) => message.room.game?.open?.kind === 'forAll');
     await everyoneWrites({ host, picker, other });
 
-    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, correct: true }));
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, outcome: 'right' }));
     const view = await picker.next(
       'room',
       (message) => (message.room.game?.open?.allAnswer?.pending.length ?? 2) < 2,
@@ -326,12 +326,12 @@ describe('a forAll question', () => {
     await picker.next('room', (message) => message.room.game?.open?.kind === 'forAll');
     await everyoneWrites({ host, picker, other });
 
-    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, correct: true }));
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, outcome: 'right' }));
     await picker.next(
       'room',
       (message) => (message.room.game?.open?.allAnswer?.pending.length ?? 2) < 2,
     );
-    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 2, correct: false }));
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 2, outcome: 'wrong' }));
     const view = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
 
     expect(view.room.seats.find((seat) => seat.seat === 1)?.score).toBe(500);
@@ -348,7 +348,7 @@ describe('a forAll question', () => {
     await showPicked(host, { themeIndex: 0, questionIndex: 4 });
     await picker.next('room', (message) => message.room.game?.open?.kind === 'forAll');
 
-    other.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, correct: true }));
+    other.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, outcome: 'right' }));
     await new Promise((resolve) => setTimeout(resolve, 60));
     host.socket.send(JSON.stringify({ t: 'give_up' }));
 
@@ -366,7 +366,7 @@ describe('the multiplier on a verdict', () => {
   it('scores a right answer at the multiplier the host set', async () => {
     const { host, picker, other } = await racedWonByOther();
 
-    host.socket.send(JSON.stringify({ t: 'judge', correct: true, multiplier: 2 }));
+    host.socket.send(JSON.stringify({ t: 'judge', outcome: 'right', multiplier: 2 }));
     const view = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
 
     expect(view.room.seats.find((seat) => seat.seat === 2)?.score).toBe(200);
@@ -382,7 +382,7 @@ describe('the multiplier on a verdict', () => {
   it('costs a wrong answer at the multiplier too', async () => {
     const { host, picker, other } = await racedWonByOther();
 
-    host.socket.send(JSON.stringify({ t: 'judge', correct: false, multiplier: 0.5 }));
+    host.socket.send(JSON.stringify({ t: 'judge', outcome: 'wrong', multiplier: 0.5 }));
     const view = await picker.next('room', (message) =>
       message.room.feed.some((entry) => entry.event === 'verdict'),
     );
@@ -396,7 +396,7 @@ describe('the multiplier on a verdict', () => {
   it('refuses a multiplier the pad does not offer', async () => {
     const { host, picker, other } = await racedWonByOther();
 
-    host.socket.send(JSON.stringify({ t: 'judge', correct: true, multiplier: 10 }));
+    host.socket.send(JSON.stringify({ t: 'judge', outcome: 'right', multiplier: 10 }));
     // Judging reads the pack first, so give a verdict that would land the time to land.
     await new Promise((resolve) => setTimeout(resolve, 200));
     host.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));

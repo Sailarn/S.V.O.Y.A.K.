@@ -215,7 +215,11 @@
       "open": "Откуда эти баллы",
       "right": "Засчитано",
       "wrong": "Не засчитано",
-      "multiplier": "множитель {{multiplier}}×"
+      "multiplier": "множитель {{multiplier}}×",
+      "pass": "Пас",
+      "changed": "изменено",
+      "change": "Изменить вердикт",
+      "apply": "Изменить"
     },
     "falseStartOn": "{{who}}: фальстарт блокирует кнопку на {{seconds}} с",
     "falseStartOff": "{{who}}: фальстарт выключен",
@@ -224,7 +228,8 @@
     "autoPaused": "{{who}} отключился(-лась) — игра на паузе",
     "autoPauseOn": "{{who}}: автопауза, когда игрок пропал, — включена",
     "autoPauseOff": "{{who}}: автопауза, когда игрок пропал, — выключена",
-    "pickerChanged": "{{who}}: вопрос выбирает {{subject}}"
+    "pickerChanged": "{{who}}: вопрос выбирает {{subject}}",
+    "verdictChanged": "{{who}} изменил(-а) вердикт: {{subject}} {{change}}"
   },
   "board": {
     "next": "Далее",
@@ -246,7 +251,8 @@
       "reject": "Неправильно",
       "multiplier": "множитель",
       "aloud": "отвечает голосом",
-      "noAnswer": "без ответа"
+      "noAnswer": "без ответа",
+      "pass": "Пас"
     },
     "reveal": "Ответ",
     "mediaFailed": "Этот файл не загружается",

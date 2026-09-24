@@ -64,8 +64,8 @@ describe("SIGame's final", () => {
       (message) => isFinalQuestion(message) && message.room.game?.open?.allAnswer != null,
     );
     await everyoneWrites(players, isFinalQuestion);
-    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, correct: true }));
-    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 2, correct: false }));
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, outcome: 'right' }));
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 2, outcome: 'wrong' }));
     await picker.next(
       'room',
       (message) => isFinalQuestion(message) && message.room.game?.open?.reveal != null,
