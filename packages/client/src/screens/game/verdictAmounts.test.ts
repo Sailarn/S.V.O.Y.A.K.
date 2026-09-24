@@ -15,7 +15,7 @@ describe('verdictAmounts', () => {
   });
 
   it('never costs anything on a noRisk question', () => {
-    expect(verdictAmounts({ kind: 'noRisk' }, 300, true)).toEqual({ right: 300, wrong: 0 });
+    expect(verdictAmounts({ kind: 'noRisk' }, 300, true)).toEqual({ right: 600, wrong: 0 });
   });
 
   it('always costs the winning bid on a stake question, penalty rule or not', () => {

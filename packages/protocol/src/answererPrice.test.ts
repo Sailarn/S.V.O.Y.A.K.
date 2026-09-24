@@ -1,12 +1,16 @@
-import type { OpenQuestion } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
-import { answererPrice } from '@/screens/game/answererPrice.ts';
+import type { OpenQuestion } from './game.ts';
+import { answererPrice } from './questionFlow.ts';
 
 const simple = { kind: 'simple' } as const;
 
 describe('answererPrice', () => {
   it("is the board's own price for a plain question", () => {
     expect(answererPrice(simple, 300)).toBe(300);
+  });
+
+  it("is double the board's for a no-risk question", () => {
+    expect(answererPrice({ kind: 'noRisk' }, 300)).toBe(600);
   });
 
   it('is the winning bid once a stake auction has one', () => {

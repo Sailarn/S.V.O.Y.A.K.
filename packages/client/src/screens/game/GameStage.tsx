@@ -1,7 +1,6 @@
-import { type RoomView, stepsRemain } from '@svoyak/protocol';
+import { answererPrice, type RoomView, stepsRemain } from '@svoyak/protocol';
 import { SECRET_KINDS } from '@svoyak/siq';
 import { useEffect } from 'react';
-import { answererPrice } from '@/screens/game/answererPrice';
 import { armsAfterMedia } from '@/screens/game/armAfterMedia';
 import { BoardEditor } from '@/screens/game/BoardEditor';
 import { BoardStage, type CellAction } from '@/screens/game/BoardStage';

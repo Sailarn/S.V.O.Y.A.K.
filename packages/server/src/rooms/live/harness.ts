@@ -225,7 +225,8 @@ export async function everyoneWrites(
  *  particular kind reaches an answerer — a buzzer race for most kinds, a straight hand-off
  *  for `secret` (to seat 2, since seat 1 — this helper's own answerer — can never be the
  *  one it is handed to, so it answers instead and stays the picker), an auction for `stake`
- *  (seat 1 bids the opening minimum, seat 2 immediately passes), both seats judged correct
+ *  (the picker bids the opening minimum, the other seat immediately passes), the picker's own
+ *  answer for `noRisk` (D-81), both seats judged correct
  *  at once for `forAll`. Used to walk a whole round (or the game) cell by cell in the tests
  *  below. Picks through the host rather than whichever seat currently holds `pickerSeat`,
  *  since a `secret` cell earlier in the same walk can hand that seat to someone else. */
@@ -300,7 +301,10 @@ export async function playCellCorrectly(
     return;
   }
 
-  const answerer = kind === 'secret' ? 2 : 1;
+  // A no-risk question is the picker's own (D-81), and the auction below is won by whoever
+  // bids first — the picker too — so both go to whoever holds the turn.
+  const picking = opened.room.game?.pickerSeat ?? 1;
+  const answerer = kind === 'secret' ? 2 : kind === 'noRisk' || kind === 'stake' ? picking : 1;
   if (kind === 'secret') {
     host.socket.send(JSON.stringify({ t: 'choose_answerer', seat: 2 }));
     const handed = await picker.next(
@@ -321,7 +325,7 @@ export async function playCellCorrectly(
       (message) => isThisCell(message) && message.room.game?.open?.stake?.highBid != null,
     );
     host.socket.send(JSON.stringify({ t: 'pass_bid' }));
-  } else {
+  } else if (kind !== 'noRisk') {
     host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
     const armed = await picker.next(
       'room',

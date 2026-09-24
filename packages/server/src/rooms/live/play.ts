@@ -1,5 +1,6 @@
-import type { FeedDetail } from '@svoyak/protocol';
+import { type FeedDetail, questionClocks } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
+import { startPickerAnswering } from '../game/handover.ts';
 import { pickQuestion, showQuestion } from '../game/pick.ts';
 import { setPicker } from '../game/pickClock.ts';
 import type { GameRecord } from '../game/record.ts';
@@ -124,7 +125,9 @@ export function handleShowQuestion(socket: WebSocket): void {
   const sender = senderOf(socket, 'host');
   const game = sender?.room.game;
   if (!sender || !game || !showQuestion(game)) return;
-  commit(sender.room);
+  const { room } = sender;
+  if (game.open) startPickerAnswering(game, questionClocks(game.open, room.rules).answerSeconds);
+  commit(room);
 }
 
 /** The host gives the turn to pick to another seated player; the feed says to whom. */

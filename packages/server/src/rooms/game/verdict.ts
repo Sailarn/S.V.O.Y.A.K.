@@ -1,4 +1,4 @@
-import type { BoardQuestion, OpenQuestion } from '@svoyak/protocol';
+import { answererPrice, type BoardQuestion, type OpenQuestion } from '@svoyak/protocol';
 import { type Pack, type Question, SECRET_KINDS } from '@svoyak/siq';
 import { boardCellOf, type GameRecord, liveQuestion, packQuestionOf } from './record.ts';
 import { writingClosed } from './writing.ts';
@@ -23,13 +23,6 @@ function revealAndSpend(
   const { right, answerContent: content, comment } = cells.question;
   open.reveal = { right, content, ...(comment ? { comment } : {}) };
   cells.boardQuestion.played = true;
-}
-
-/** What the seat holding the floor plays for: the bid it won a `stake` auction at, the
- *  price it chose for a `secret` question (D-58), or otherwise the board's own. */
-function answererPrice(open: OpenQuestion, boardPrice: number): number {
-  if (open.kind === 'stake' && open.stake?.highBid != null) return open.stake.highBid;
-  return open.secretPrice?.chosen ?? boardPrice;
 }
 
 /** The host's verdict on whoever the race, hand-over or auction gave the floor to. A right
@@ -61,7 +54,8 @@ export function judgeAnswer(
 
   if (!correct) open.lockedOut.push(winnerSeat);
 
-  const answersAlone = SECRET_KINDS.includes(open.kind) || open.kind === 'stake';
+  const answersAlone =
+    SECRET_KINDS.includes(open.kind) || open.kind === 'stake' || open.kind === 'noRisk';
   const everyoneHasTried =
     answersAlone || seatedSeats.every((seat) => open.lockedOut.includes(seat));
   // Whether the table's own clock had already run out at the moment this seat's buzz was

@@ -2,13 +2,13 @@ import type { OpenQuestion } from '@svoyak/protocol';
 import { SECRET_KINDS } from '@svoyak/siq';
 import type { BuzzState } from '@/screens/game/BuzzButton';
 
-/** Kinds where a buzzer race decides who gets the floor — every cat in the bag, `stake`,
+/** Kinds where a buzzer race decides who gets the floor — every cat in the bag, `noRisk` (the picker's own, D-81), `stake`,
  *  `forAll` and `stakeAll` all reach it some other way (a hand-over, an auction, or simply everyone at
  *  once), so nobody there ever had a race to lose and no seat but a `secret`/`stake` winner
  *  sees a buzzer of its own at all. */
 export function racesForAnAnswerer(kind: OpenQuestion['kind']): boolean {
   if (SECRET_KINDS.includes(kind)) return false;
-  return kind !== 'stake' && kind !== 'forAll' && kind !== 'stakeAll';
+  return kind !== 'noRisk' && kind !== 'stake' && kind !== 'forAll' && kind !== 'stakeAll';
 }
 
 /** What a seated player's own buzzer shows, from the pieces the server already sends. A

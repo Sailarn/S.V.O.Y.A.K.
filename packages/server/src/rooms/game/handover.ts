@@ -28,6 +28,20 @@ export function chooseAnswerer(
   return true;
 }
 
+/** A no-risk question is the picker's own (D-81): their answer clock starts the moment the
+ *  question comes up. Refuses any other kind, before it is up, or once the clock runs. */
+export function startPickerAnswering(
+  game: GameRecord,
+  answerSeconds: number,
+  now = Date.now(),
+): boolean {
+  const open = liveQuestion(game);
+  if (open?.kind !== 'noRisk' || open.race?.winnerSeat == null) return false;
+  if (open.answerDeadline !== null) return false;
+  open.answerDeadline = now + answerSeconds * 1000;
+  return true;
+}
+
 function isAllowedPrice(price: SecretPriceState, amount: number): boolean {
   if (amount < price.minimum || amount > price.maximum) return false;
   return (

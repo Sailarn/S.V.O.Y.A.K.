@@ -169,39 +169,58 @@ describe('a question already decided', () => {
 });
 
 describe('a noRisk question', () => {
-  it('never costs anything on a wrong verdict, even with the room penalty on', async () => {
+  // Cinema's fourth cell (price 400) is the sample pack's noRisk question.
+  const NO_RISK = { themeIndex: 0, questionIndex: 3 };
+  const isNoRisk = (message: { room: { game: { open: { kind: string } | null } | null } }) =>
+    message.room.game?.open?.kind === 'noRisk';
+
+  it("is the picker's own: no race, their answer clock running once it is shown", async () => {
     const { host, picker, other } = await playingRoom();
-    // Cinema's fourth cell (price 400) is the sample pack's noRisk question.
-    picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 3 }));
-    await showPicked(host, { themeIndex: 0, questionIndex: 3 });
-    await picker.next(
+
+    picker.socket.send(JSON.stringify({ t: 'pick', ...NO_RISK }));
+    await showPicked(host, NO_RISK);
+    const view = await picker.next(
       'room',
-      (message) =>
-        message.room.game?.open?.kind === 'noRisk' && message.room.game.open.race === null,
+      (message) => isNoRisk(message) && message.room.game?.open?.answerDeadline != null,
     );
 
-    host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
-    const armed = await picker.next(
-      'room',
-      (message) =>
-        message.room.game?.open?.kind === 'noRisk' && message.room.game.open.race !== null,
-    );
-    const openedAt = armed.room.game?.open?.race?.openedAt ?? 0;
+    expect(view.room.game?.open?.race?.winnerSeat).toBe(1);
+    expect(view.room.game?.open?.thinkDeadline).toBeNull();
+    host.close();
+    picker.close();
+    other.close();
+  });
 
-    picker.socket.send(JSON.stringify({ t: 'buzz', at: openedAt }));
-    await picker.next(
+  it('pays double on a right verdict', async () => {
+    const { host, picker, other } = await playingRoom();
+    picker.socket.send(JSON.stringify({ t: 'pick', ...NO_RISK }));
+    await showPicked(host, NO_RISK);
+
+    host.socket.send(JSON.stringify({ t: 'judge', correct: true }));
+    const view = await picker.next(
       'room',
-      (message) =>
-        message.room.game?.open?.kind === 'noRisk' && message.room.game.open.race?.winnerSeat === 1,
+      (message) => isNoRisk(message) && message.room.game?.open?.reveal != null,
     );
+
+    expect(view.room.seats.find((seat) => seat.seat === 1)?.score).toBe(800);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('costs nothing on a wrong verdict, even with the room penalty on, and ends there', async () => {
+    const { host, picker, other } = await playingRoom();
+    picker.socket.send(JSON.stringify({ t: 'pick', ...NO_RISK }));
+    await showPicked(host, NO_RISK);
 
     host.socket.send(JSON.stringify({ t: 'judge', correct: false }));
     const view = await picker.next(
       'room',
-      (message) => (message.room.game?.open?.lockedOut.length ?? 0) > 0,
+      (message) => isNoRisk(message) && message.room.game?.open?.reveal != null,
     );
 
     expect(view.room.seats.find((seat) => seat.seat === 1)?.score).toBe(0);
+    expect(view.room.game?.pickerSeat).toBe(1);
     host.close();
     picker.close();
     other.close();

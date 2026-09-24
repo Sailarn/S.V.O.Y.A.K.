@@ -79,7 +79,7 @@ describe('buzzStateFor while the host has paused', () => {
 describe('racesForAnAnswerer', () => {
   it('races for the kinds nobody is handed the floor in', () => {
     expect(racesForAnAnswerer('simple')).toBe(true);
-    expect(racesForAnAnswerer('noRisk')).toBe(true);
+    expect(racesForAnAnswerer('noRisk')).toBe(false);
   });
 
   it('never races for a hand-over, an auction or everyone answering at once', () => {

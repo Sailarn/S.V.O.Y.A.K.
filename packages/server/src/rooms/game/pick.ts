@@ -124,7 +124,11 @@ export function pickQuestion(
       : {}),
     announcing: true,
     shownAt: now,
-    race: null,
+    // A no-risk question is the picker's own, answered alone with no race (D-81).
+    race:
+      question.kind === 'noRisk' && game.pickerSeat !== null
+        ? { openedAt: now, winnerSeat: game.pickerSeat }
+        : null,
     lockedOut: [],
     falseStartUntil: {},
     wrongLabels: [],

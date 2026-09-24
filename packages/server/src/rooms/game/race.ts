@@ -8,6 +8,7 @@ import { type GameRecord, liveQuestion } from './record.ts';
  *  `passBid`, `setStake`, or simply being picked). */
 const NO_RACE_KINDS: ReadonlySet<QuestionKind> = new Set([
   ...SECRET_KINDS,
+  'noRisk',
   'stake',
   'forAll',
   'stakeAll',
