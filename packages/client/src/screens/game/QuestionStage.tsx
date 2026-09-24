@@ -1,4 +1,4 @@
-import type { OpenQuestion } from '@svoyak/protocol';
+import type { OpenQuestion, PlaybackAction, PlaybackPart } from '@svoyak/protocol';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
@@ -7,6 +7,7 @@ import { AnswerInput } from '@/screens/game/AnswerInput';
 import { AnswerOptions } from '@/screens/game/AnswerOptions';
 import { AnswerScreen } from '@/screens/game/AnswerScreen';
 import { racesForAnAnswerer } from '@/screens/game/buzzState';
+import type { MediaBarMode } from '@/screens/game/MediaBar';
 import { MyBuzzer } from '@/screens/game/MyBuzzer';
 import { PromptList } from '@/screens/game/PromptList';
 
@@ -42,6 +43,8 @@ export function QuestionStage({
   onSelectAnswer,
   onSubmitAnswer,
   onMediaEnded,
+  pausedSince,
+  onControlMedia,
 }: {
   packId: string;
   category: string;
@@ -68,6 +71,10 @@ export function QuestionStage({
   /** Every clip the step on screen waits for has played to its end — only the host's
    *  screen listens, and moves on to the next step or opens the buzzers (D-68, D-80). */
   onMediaEnded?: () => void;
+  /** When the host paused the game, for the clips to stand still at; null while it runs. */
+  pausedSince: number | null;
+  /** The host's controls over the shared clips (D-88); absent for everyone else. */
+  onControlMedia?: (part: PlaybackPart, action: PlaybackAction, position: number) => void;
 }) {
   const { t } = useTranslation();
   const { kind, prompt, options, race, wrongLabels, reveal } = open;
@@ -76,7 +83,20 @@ export function QuestionStage({
   const [showing, setShowing] = useState<'answer' | 'question'>('answer');
   const answerUp = reveal !== null && showing === 'answer';
   // Live, the question's clips play in step with everyone; looked back at, from the start.
-  const liveSync = reveal ? {} : { syncAt: open.stepStartedAt ?? open.shownAt };
+  // Live, the question's clips follow the shared playback the host drives (D-88); looked
+  // back at, they are this device's own.
+  const hostControl = (part: PlaybackPart): (MediaBarMode & { kind: 'host' }) | undefined =>
+    onControlMedia
+      ? { kind: 'host', onControl: (action, position) => onControlMedia(part, action, position) }
+      : undefined;
+  const questionControl = hostControl('question');
+  const liveSync = reveal
+    ? {}
+    : {
+        follows: { playback: open.playback, frozenAt: pausedSince },
+        ...(questionControl ? { onControl: questionControl } : {}),
+      };
+  const answerControl = hostControl('answer');
   // Only the seat the race gave the floor to, and only before the question is decided —
   // everyone else sees the same grid, read-only, the same as a tap from them would do
   // nothing on the server either.
@@ -96,6 +116,10 @@ export function QuestionStage({
             <AnswerScreen
               packId={packId}
               reveal={reveal}
+              {...(open.answerPlayback
+                ? { follows: { playback: open.answerPlayback, frozenAt: pausedSince } }
+                : {})}
+              {...(answerControl ? { onControl: answerControl } : {})}
               options={options}
               answeredRight={
                 mySeat !== null && race?.winnerSeat === mySeat && !open.lockedOut.includes(mySeat)

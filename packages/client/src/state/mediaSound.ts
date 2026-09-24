@@ -52,16 +52,20 @@ function store(key: string, value: unknown): void {
   }
 }
 
-/** How a question's media plays on this device (D-57, D-65): the browser's own preference,
- *  unless the room keeps sound on watchers' screens only and this device is not a watcher —
- *  then muted, until whoever holds it touches the player's own controls in this game. */
+/** How a question's media plays on this device (D-57, D-65, D-88): the browser's own
+ *  preference, unless the room keeps sound on watchers' screens only and this device is not
+ *  a watcher — then muted, until whoever holds it touches its volume in this game. With no
+ *  watcher in the room the host's screen plays instead, so the room still hears it. */
 export function mediaSoundFor(device: {
   preference: MediaPreference;
   watchersOnlySound: boolean;
   role: Role;
   owned: boolean;
+  watcherPresent: boolean;
 }): MediaPreference {
-  const silenced = device.watchersOnlySound && device.role !== 'watcher' && !device.owned;
+  const soundsHere =
+    device.role === 'watcher' || (device.role === 'host' && !device.watcherPresent);
+  const silenced = device.watchersOnlySound && !soundsHere && !device.owned;
   return silenced ? { ...device.preference, muted: true } : device.preference;
 }
 
@@ -96,12 +100,13 @@ export function useMediaSound(): {
   const roomId = useRoom((state) => state.room?.roomId ?? null);
   const watchersOnlySound = useRoom((state) => state.room?.rules.watchersOnlySound === true);
   const role = useRoom((state) => state.role ?? 'watcher');
+  const watcherPresent = useRoom((state) => (state.room?.watchers ?? 0) > 0);
   const preference = useMediaSoundStore((state) => state.preference);
   const owned = useMediaSoundStore((state) => roomId !== null && state.owners[roomId] === true);
   const chooseFor = useMediaSoundStore((state) => state.choose);
 
   return {
-    sound: mediaSoundFor({ preference, watchersOnlySound, role, owned }),
+    sound: mediaSoundFor({ preference, watchersOnlySound, role, owned, watcherPresent }),
     choose: (chosen) => {
       if (roomId !== null) chooseFor(roomId, chosen);
     },

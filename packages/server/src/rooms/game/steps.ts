@@ -1,5 +1,6 @@
 import { contentOnScreen, type OpenQuestion } from '@svoyak/protocol';
 import { type ContentItem, contentSteps } from '@svoyak/siq';
+import { freshPlayback } from './playback.ts';
 import type { GameRecord } from './record.ts';
 
 /** SIGame's own defaults for a step the pack gives no `duration` (D-80): a picture stays
@@ -26,6 +27,8 @@ function enterStep(open: OpenQuestion, step: number, now: number): void {
   const last = step >= steps.length - 1;
   open.step = step;
   open.stepStartedAt = now;
+  // Each step's clip starts from its beginning, for everyone (D-88).
+  open.playback = freshPlayback(now);
   open.stepUntil = last || seconds === null ? null : now + seconds * 1000;
 }
 

@@ -66,6 +66,7 @@ const HOST_FLOW_MOVES: ReadonlySet<string> = new Set([
   'give_up',
   'continue',
   'advance_show',
+  'control_media',
 ]);
 
 /** Whether this move is one the pause holds back: a player's own move, or the host moving

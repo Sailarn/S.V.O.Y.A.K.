@@ -5,6 +5,7 @@ import {
   type VerdictOutcome,
 } from '@svoyak/protocol';
 import { type Pack, type Question, SECRET_KINDS } from '@svoyak/siq';
+import { releasePlayback } from './playback.ts';
 import { boardCellOf, type GameRecord, liveQuestion, packQuestionOf } from './record.ts';
 import { writingClosed } from './writing.ts';
 
@@ -48,6 +49,7 @@ export function judgeAnswer(
   pack: Pack,
   seatedSeats: number[],
   outcome: VerdictOutcome,
+  now = Date.now(),
 ): { winnerSeat: number; price: number } | null {
   const open = liveQuestion(game);
   if (!open?.race || open.race.winnerSeat === null) return null;
@@ -78,6 +80,8 @@ export function judgeAnswer(
   } else {
     open.race = null;
     open.answerDeadline = null;
+    // The question goes on for the rest: its clip runs again from where it stopped.
+    releasePlayback(open.playback, now);
   }
 
   return { winnerSeat, price: answererPrice(open, cells.boardQuestion.price) };

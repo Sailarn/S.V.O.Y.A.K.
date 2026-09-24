@@ -1,6 +1,7 @@
 import { type VerdictOutcome, verdictDelta } from '@svoyak/protocol';
 import type { QuestionKind } from '@svoyak/siq';
 import type { WebSocket } from 'ws';
+import { clockNow } from '../game/pause.ts';
 import type { GameRecord } from '../game/record.ts';
 import { judgeAnswer, judgeSeatAnswer, selectAnswer } from '../game/verdict.ts';
 import { recordVerdict } from '../game/writing.ts';
@@ -67,7 +68,8 @@ export async function handleJudge(
   if (!pack || !room.game || !questionKind) return;
 
   const theme = openThemeOf(room.game);
-  const result = judgeAnswer(room.game, pack, [...takenSeats(room)], outcome);
+  const seats = [...takenSeats(room)];
+  const result = judgeAnswer(room.game, pack, seats, outcome, clockNow(room.game));
   if (!result) return;
 
   const { winnerSeat: seat, price } = result;

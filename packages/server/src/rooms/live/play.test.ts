@@ -159,6 +159,8 @@ describe('picking a question', () => {
       kindAnnounced: false,
       // A picture, then the clip behind it: the picture is the first of two steps.
       step: 0,
+      playback: { playing: true, at: 0, anchoredAt: expect.any(Number), heldSince: null },
+      answerPlayback: null,
       stepStartedAt: expect.any(Number),
       stepUntil: expect.any(Number),
       shownAt: expect.any(Number),

@@ -40,6 +40,7 @@ export function GameStage({ room }: { room: RoomView }) {
   const setStake = useRoom((state) => state.setStake);
   const armBuzzers = useRoom((state) => state.armBuzzers);
   const nextStep = useRoom((state) => state.nextStep);
+  const controlMedia = useRoom((state) => state.controlMedia);
   const strikeTheme = useRoom((state) => state.strikeTheme);
   const chooseStriker = useRoom((state) => state.chooseStriker);
   const chooseFirst = useRoom((state) => state.chooseFirst);
@@ -200,6 +201,8 @@ export function GameStage({ room }: { room: RoomView }) {
       mySeat={mySeat}
       onBuzz={buzz}
       onPass={passQuestion}
+      pausedSince={game.pausedSince ?? null}
+      {...(isHost ? { onControlMedia: controlMedia } : {})}
       onSelectAnswer={selectAnswer}
       onSubmitAnswer={submitAnswer}
       {...(isHost

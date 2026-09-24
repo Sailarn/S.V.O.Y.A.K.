@@ -12,28 +12,65 @@ const preference = { volume: 60, muted: false };
 describe('mediaSoundFor', () => {
   it("plays at the browser's own preference while the room plays sound everywhere", () => {
     expect(
-      mediaSoundFor({ preference, watchersOnlySound: false, role: 'player', owned: false }),
+      mediaSoundFor({
+        preference,
+        watchersOnlySound: false,
+        role: 'player',
+        owned: false,
+        watcherPresent: true,
+      }),
     ).toEqual({ volume: 60, muted: false });
   });
 
   it("mutes the host and players when sound is on watchers' screens only", () => {
     expect(
-      mediaSoundFor({ preference, watchersOnlySound: true, role: 'player', owned: false }).muted,
+      mediaSoundFor({
+        preference,
+        watchersOnlySound: true,
+        role: 'player',
+        owned: false,
+        watcherPresent: true,
+      }).muted,
     ).toBe(true);
     expect(
-      mediaSoundFor({ preference, watchersOnlySound: true, role: 'host', owned: false }).muted,
+      mediaSoundFor({
+        preference,
+        watchersOnlySound: true,
+        role: 'host',
+        owned: false,
+        watcherPresent: true,
+      }).muted,
     ).toBe(true);
+  });
+
+  it("plays on the host's screen when no watcher is in the room to hear it", () => {
+    const device = { preference, watchersOnlySound: true, owned: false, watcherPresent: false };
+
+    expect(mediaSoundFor({ ...device, role: 'host' }).muted).toBe(false);
+    expect(mediaSoundFor({ ...device, role: 'player' }).muted).toBe(true);
   });
 
   it('keeps sound on a watcher screen either way', () => {
     expect(
-      mediaSoundFor({ preference, watchersOnlySound: true, role: 'watcher', owned: false }).muted,
+      mediaSoundFor({
+        preference,
+        watchersOnlySound: true,
+        role: 'watcher',
+        owned: false,
+        watcherPresent: true,
+      }).muted,
     ).toBe(false);
   });
 
   it("follows the person's own choice once they have touched the player in this game", () => {
     expect(
-      mediaSoundFor({ preference, watchersOnlySound: true, role: 'player', owned: true }),
+      mediaSoundFor({
+        preference,
+        watchersOnlySound: true,
+        role: 'player',
+        owned: true,
+        watcherPresent: true,
+      }),
     ).toEqual({ volume: 60, muted: false });
     expect(
       mediaSoundFor({
@@ -41,6 +78,7 @@ describe('mediaSoundFor', () => {
         watchersOnlySound: false,
         role: 'player',
         owned: true,
+        watcherPresent: true,
       }).muted,
     ).toBe(true);
   });

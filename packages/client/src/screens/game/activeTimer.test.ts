@@ -22,6 +22,8 @@ const unarmed: OpenQuestion = {
   announcing: false,
   kindAnnounced: false,
   step: 0,
+  playback: { playing: false, at: 0, anchoredAt: 0, heldSince: null },
+  answerPlayback: null,
   stepStartedAt: null,
   stepUntil: null,
   shownAt: 0,

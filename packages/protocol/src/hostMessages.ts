@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PLAYBACK_ACTIONS, PLAYBACK_PARTS } from './game.ts';
 import { LiveRules } from './rooms.ts';
 
 // What the host's tools send (D-60…D-64), and what the server answers a moved person with.
@@ -70,6 +71,17 @@ export const ShowQuestion = z.object({
   t: z.literal('show_question'),
 });
 
+/** The host plays, pauses or seeks a part's shared clip (D-88); every device follows. */
+export const ControlMedia = z.object({
+  t: z.literal('control_media'),
+  part: z.enum(PLAYBACK_PARTS),
+  action: z.enum(PLAYBACK_ACTIONS),
+  position: z
+    .number()
+    .min(0)
+    .max(24 * 60 * 60),
+});
+
 /** The host moves the question's content on to its next step. */
 export const NextStep = z.object({
   t: z.literal('next_step'),
@@ -100,3 +112,4 @@ export type ChooseFirst = z.infer<typeof ChooseFirst>;
 export type ShowQuestion = z.infer<typeof ShowQuestion>;
 export type SetPicker = z.infer<typeof SetPicker>;
 export type NextStep = z.infer<typeof NextStep>;
+export type ControlMedia = z.infer<typeof ControlMedia>;

@@ -1,4 +1,5 @@
 import { clockNow } from '../game/pause.ts';
+import { startAnswerPlayback } from '../game/playback.ts';
 import { nextStep, startSteps } from '../game/steps.ts';
 import type { RoomRecord } from '../room.ts';
 import { commit } from './session.ts';
@@ -8,11 +9,14 @@ import { commit } from './session.ts';
 const stepTimers = new Map<string, { until: number; timer: NodeJS.Timeout }>();
 
 /** Keeps the question's steps in step with the room (D-80): the first one starts the moment
- *  the content is on screen, and a timed one moves on by itself when its time is up — held
+ *  the content is on screen — and the answer's own clip the moment the answer is (D-88) — and a timed one moves on by itself when its time is up — held
  *  while the game is paused. Runs on every change, before it is saved and told. */
 export function syncStepClock(room: RoomRecord): void {
   const game = room.game;
-  if (game) startSteps(game, clockNow(game));
+  if (game) {
+    startSteps(game, clockNow(game));
+    startAnswerPlayback(game, clockNow(game));
+  }
 
   const until = game?.pausedSince == null ? (game?.open?.stepUntil ?? null) : null;
   const scheduled = stepTimers.get(room.roomId);

@@ -300,7 +300,13 @@
     },
     "media": {
       "turnSoundOn": "Turn the sound on",
-      "play": "Play"
+      "play": "Play",
+      "pause": "Pause",
+      "replay": "From the start",
+      "position": "Position",
+      "mute": "Mute",
+      "unmute": "Unmute",
+      "volume": "Volume"
     },
     "write": {
       "placeholder": "Your answer",

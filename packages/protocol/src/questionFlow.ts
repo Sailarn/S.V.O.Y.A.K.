@@ -1,5 +1,5 @@
 import { contentSteps, SECRET_KINDS } from '@svoyak/siq';
-import type { OpenQuestion, VerdictOutcome } from './game.ts';
+import type { OpenQuestion, Playback, VerdictOutcome } from './game.ts';
 import type { GameRules } from './rooms.ts';
 
 type Flow = Pick<
@@ -71,4 +71,18 @@ export function verdictDelta(
   const forcedPenalty = kind === 'stake' || kind === 'stakeAll';
   const costsOnWrong = forcedPenalty || (rules.penalty && kind !== 'noRisk');
   return costsOnWrong ? -points : 0;
+}
+
+/** Where a shared clip stands, in seconds, at `now` on the server's clock (D-88) — held
+ *  where a buzzer's winner or the game's pause (`frozenAt`) stopped it, whichever came first. */
+export function playbackPosition(playback: Playback, frozenAt: number | null, now: number): number {
+  if (!playback.playing) return playback.at;
+  const stops = [now, playback.heldSince, frozenAt].filter((time): time is number => time !== null);
+  return playback.at + Math.max(0, Math.min(...stops) - playback.anchoredAt) / 1000;
+}
+
+/** Whether a shared clip is running right now: playing, not held for an answer, and the
+ *  game not paused. */
+export function playbackRunning(playback: Playback, paused: boolean): boolean {
+  return playback.playing && playback.heldSince === null && !paused;
 }

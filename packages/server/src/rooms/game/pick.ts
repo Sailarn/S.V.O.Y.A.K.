@@ -121,6 +121,9 @@ export function pickQuestion(
     ...(question.hostNote ? { hostNote: question.hostNote } : {}),
     ...(question.answerSeconds ? { answerSeconds: question.answerSeconds } : {}),
     step: 0,
+    // Nothing plays until the content is on screen: its first step starts it (D-80).
+    playback: { playing: false, at: 0, anchoredAt: now, heldSince: null },
+    answerPlayback: null,
     stepStartedAt: null,
     stepUntil: null,
     ...(question.options ? { options: question.options } : {}),

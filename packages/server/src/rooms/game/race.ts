@@ -1,5 +1,6 @@
 import { type OpenQuestion, stepsRemain } from '@svoyak/protocol';
 import { type QuestionKind, SECRET_KINDS } from '@svoyak/siq';
+import { holdPlayback } from './playback.ts';
 import { type GameRecord, liveQuestion } from './record.ts';
 
 /** Kinds that never race for an answerer at all — `secret` and `stake` hand the floor to
@@ -120,6 +121,8 @@ export function resolveRace(
   } else {
     open.race = { ...open.race, winnerSeat: winner };
     open.answerDeadline = now + answerSeconds * 1000;
+    // The clip stops for everyone while the winner answers (D-67, D-88).
+    holdPlayback(open.playback, now);
   }
   return winner;
 }

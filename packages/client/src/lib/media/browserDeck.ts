@@ -10,7 +10,9 @@ export const mediaDeck = createMediaDeck({
   create: (kind: MediaKind) => document.createElement(kind),
 });
 
-const GESTURES = ['pointerdown', 'keydown', 'touchend'] as const;
+// `click` and `touchend` are what iOS counts as a person's own tap; `pointerdown` and
+// `keydown` catch the rest early.
+const GESTURES = ['pointerdown', 'keydown', 'touchend', 'click'] as const;
 
 /** Unlocks the deck on the person's first gestures anywhere in the app — joining, tapping
  *  the board, anything — and stops listening once every element is unlocked. */

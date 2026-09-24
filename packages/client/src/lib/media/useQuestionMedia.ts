@@ -1,3 +1,4 @@
+import { type Playback, playbackPosition, playbackRunning } from '@svoyak/protocol';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { mediaDeck } from '@/lib/media/browserDeck';
 import type { MediaKind } from '@/lib/media/mediaDeck';
@@ -17,50 +18,72 @@ function sameSound(left: MediaPreference, right: MediaPreference): boolean {
   return left.volume === right.volume && left.muted === right.muted;
 }
 
-/** Seeks a freshly loaded clip to where it ought to be by now — the moment the question
- *  opened is a server time, so it is measured on the server's clock (D-07), not this
- *  device's — so a viewer whose connection loaded it late lands close to everyone else. */
-function syncToNow(element: HTMLMediaElement, syncAt: number): void {
-  const elapsed = (serverNow() - syncAt) / 1000;
-  if (elapsed > 0 && Number.isFinite(element.duration) && elapsed < element.duration) {
-    element.currentTime = elapsed;
-  }
+/** The shared playback a clip follows (D-88), and the game's pause, which stands it still
+ *  where it was. */
+export interface Followed {
+  playback: Playback;
+  frozenAt: number | null;
 }
 
-/** Plays one of a question's clips through the app's media deck (D-67): starts it itself
- *  rather than trusting `autoplay`, falls back to a muted start (video) or a tap to play when
- *  the browser refuses, stands still while `held` (the host's pause, an answer attempt —
- *  `mediaHeld`) and picks up again after, plays at this device's media sound, and turns
- *  whatever the person does on the player's own volume and mute into their choice (D-65).
- *  Hands back the element's container, what (if anything) is blocking it, and the tap that
- *  unblocks it. */
+/** How far a device may drift from the shared point before it is put back. */
+const DRIFT_SECONDS = 0.75;
+/** Whether the shared clip is running right now and not past its end — what a device
+ *  following it should be doing. */
+function sharedRuns(element: HTMLMediaElement, followed: Followed): boolean {
+  const { playback, frozenAt } = followed;
+  const target = playbackPosition(playback, frozenAt, serverNow());
+  const pastEnd = Number.isFinite(element.duration) && target >= element.duration;
+  return playbackRunning(playback, frozenAt !== null) && !pastEnd;
+}
+
+/** How often a clip that should be running is checked on. */
+const WATCHDOG_MS = 1_000;
+
+/** Plays one of a question's clips through the app's media deck (D-67). A clip that
+ *  `follows` a shared playback (D-88) goes where it goes — the point, playing or paused,
+ *  held for an answer or the game's pause — seeking back whenever it drifts; one that does
+ *  not (a question looked back at) stands at its start for this device's own player. It
+ *  starts itself rather than trusting `autoplay`, falls back to a muted start (video) or a
+ *  tap to play when the browser refuses, plays at this device's media sound, and turns
+ *  whatever the person does to the volume into their choice (D-65). Hands back the element's
+ *  container, the element itself (for the player bar), what (if anything) is blocking it,
+ *  and the tap that unblocks it. */
 export function useQuestionMedia(media: {
   kind: MediaKind;
   url: string;
   className: string;
-  held: boolean;
-  /** When the question opened, for its own clips to catch up to; absent for the answer's. */
-  syncAt: number | undefined;
+  /** The shared playback to follow; absent for a clip this device plays on its own. */
+  follows: Followed | undefined;
   sound: MediaPreference;
   onChoose: (sound: MediaPreference) => void;
   onFailed: () => void;
   /** The clip has played to its end. */
   onEnded?: () => void;
-}): { container: (element: HTMLDivElement | null) => void; blocked: Blocked; unblock: () => void } {
-  const { kind, url, className, held, syncAt, sound, onChoose, onFailed, onEnded } = media;
+}): {
+  container: (element: HTMLDivElement | null) => void;
+  element: HTMLMediaElement | null;
+  blocked: Blocked;
+  unblock: () => void;
+  playHere: () => void;
+  detach: () => void;
+} {
+  const { kind, url, className, follows, sound, onChoose, onFailed, onEnded } = media;
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
+  const [element, setElement] = useState<HTMLMediaElement | null>(null);
   const [blocked, setBlocked] = useState<Blocked>('none');
+  const blockedRef = useRef(blocked);
+  blockedRef.current = blocked;
   const elementRef = useRef<HTMLMediaElement | null>(null);
   const applied = useRef(sound);
   const soundRef = useRef(sound);
   soundRef.current = sound;
-  const heldRef = useRef(held);
-  heldRef.current = held;
-  // Waiting for its first start: a clip that loads while held starts once it is let go.
-  const waitingToStart = useRef(true);
-  const stoppedByHold = useRef(false);
-  const latest = useRef({ onChoose, onFailed, onEnded, syncAt });
-  latest.current = { onChoose, onFailed, onEnded, syncAt };
+  const followsRef = useRef(follows);
+  followsRef.current = follows;
+  // Playing its own copy since the person's own tap (D-88): left alone until the host's
+  // next move, which brings every device back to the shared clip.
+  const detachedRef = useRef(false);
+  const latest = useRef({ onChoose, onFailed, onEnded });
+  latest.current = { onChoose, onFailed, onEnded };
 
   const applySound = useCallback((element: HTMLMediaElement, next: MediaPreference) => {
     applied.current = next;
@@ -70,11 +93,12 @@ export function useQuestionMedia(media: {
 
   const start = useCallback(
     (element: HTMLMediaElement) => {
-      waitingToStart.current = false;
       element.play().then(
         () => setBlocked('none'),
         (error: unknown) => {
           const refused = error instanceof DOMException && error.name === 'NotAllowedError';
+          // Cut short some other way, a start is left to the watchdog below, which sees
+          // whether the clip actually runs — whatever the browser said about it.
           if (!refused) return;
           if (kind === 'audio') {
             setBlocked('play');
@@ -93,12 +117,31 @@ export function useQuestionMedia(media: {
     [kind, applySound],
   );
 
+  /** Puts the clip where the shared playback says, playing or not — nothing for a clip this
+   *  device plays on its own, or one not loaded far enough to seek. */
+  const align = useCallback(
+    (element: HTMLMediaElement) => {
+      const followed = followsRef.current;
+      if (!followed || detachedRef.current) return;
+      if (element.readyState < HTMLMediaElement.HAVE_METADATA) return;
+      const { playback, frozenAt } = followed;
+      const target = playbackPosition(playback, frozenAt, serverNow());
+      const ended = Number.isFinite(element.duration) && target >= element.duration;
+      if (Math.abs(element.currentTime - target) > DRIFT_SECONDS || ended) {
+        element.currentTime = ended ? element.duration : target;
+      }
+      const running = playbackRunning(playback, frozenAt !== null) && !ended;
+      if (running && element.paused) start(element);
+      if (!running && !element.paused) element.pause();
+    },
+    [start],
+  );
+
   useEffect(() => {
     if (!container) return;
     const element = mediaDeck.claim(kind) as HTMLMediaElement;
     elementRef.current = element;
-    waitingToStart.current = true;
-    stoppedByHold.current = false;
+    setElement(element);
     setBlocked('none');
 
     const onVolumeChange = () => {
@@ -108,21 +151,26 @@ export function useQuestionMedia(media: {
       setBlocked((current) => (current === 'sound' && !now.muted ? 'none' : current));
       latest.current.onChoose(now);
     };
-    const onLoaded = () => {
-      const { syncAt: openedAt } = latest.current;
-      if (openedAt !== undefined) syncToNow(element, openedAt);
-      if (!heldRef.current && waitingToStart.current) start(element);
+    const onLoaded = () => align(element);
+    // A device that falls behind or runs ahead is put back on the shared point.
+    const onTimeUpdate = () => {
+      if (followsRef.current && !element.paused) align(element);
     };
+    // However it got going — a tap, a retry — once it really plays, nothing is blocking it.
+    const onPlaying = () => setBlocked((current) => (current === 'play' ? 'none' : current));
     const onError = () => latest.current.onFailed();
     const onClipEnded = () => latest.current.onEnded?.();
 
     element.className = className;
-    element.controls = true;
+    // The app's own player bar stands in for the browser's (D-88).
+    element.controls = false;
     element.preload = 'auto';
     element.setAttribute('playsinline', '');
     applySound(element, applied.current);
     element.addEventListener('volumechange', onVolumeChange);
     element.addEventListener('loadedmetadata', onLoaded);
+    element.addEventListener('timeupdate', onTimeUpdate);
+    element.addEventListener('playing', onPlaying);
     element.addEventListener('error', onError);
     element.addEventListener('ended', onClipEnded);
     element.src = url;
@@ -131,33 +179,58 @@ export function useQuestionMedia(media: {
     return () => {
       element.removeEventListener('volumechange', onVolumeChange);
       element.removeEventListener('loadedmetadata', onLoaded);
+      element.removeEventListener('timeupdate', onTimeUpdate);
+      element.removeEventListener('playing', onPlaying);
       element.removeEventListener('error', onError);
       element.removeEventListener('ended', onClipEnded);
       elementRef.current = null;
+      setElement(null);
       mediaDeck.release(element);
     };
-  }, [container, kind, url, className, applySound, start]);
+  }, [container, kind, url, className, applySound, align]);
 
   useEffect(() => {
     const element = elementRef.current;
     if (element) applySound(element, sound);
   }, [sound, applySound]);
 
+  // A phone may refuse, or quietly drop, a start it did not see its owner tap for — and
+  // does not always say so. So what counts is whether the clip actually runs: one that
+  // should and whose time has not moved gets one more try, and then the tap that starts
+  // it, which every browser allows (D-88).
   useEffect(() => {
-    const element = elementRef.current;
-    if (!element) return;
-    if (held && !element.paused) {
-      element.pause();
-      stoppedByHold.current = true;
-      return;
-    }
-    if (held) return;
-    const loaded = element.readyState >= HTMLMediaElement.HAVE_METADATA;
-    if (stoppedByHold.current || (waitingToStart.current && loaded)) {
-      stoppedByHold.current = false;
-      start(element);
-    }
-  }, [held, start]);
+    if (!follows) return;
+    let lastTime = -1;
+    let stuckChecks = 0;
+    const watchdog = window.setInterval(() => {
+      const current = elementRef.current;
+      const followed = followsRef.current;
+      if (!current || !followed || detachedRef.current || blockedRef.current !== 'none') return;
+      const shouldRun = sharedRuns(current, followed);
+      const moving = !current.paused && current.currentTime !== lastTime;
+      lastTime = current.currentTime;
+      if (!shouldRun || moving) {
+        stuckChecks = 0;
+        return;
+      }
+      stuckChecks += 1;
+      if (stuckChecks === 1) align(current);
+      else setBlocked('play');
+    }, WATCHDOG_MS);
+    return () => window.clearInterval(watchdog);
+  }, [follows, align]);
+
+  // Whenever the shared playback moves — the host's controls, a hold, the game's pause —
+  // the clip follows.
+  const playback = follows?.playback;
+  const frozenAt = follows?.frozenAt ?? null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the playback's own fields are what change; `align` reads them through its ref.
+  useEffect(() => {
+    // The host moved it: whatever this device was playing on its own, it follows again.
+    detachedRef.current = false;
+    const current = elementRef.current;
+    if (current) align(current);
+  }, [align, playback?.playing, playback?.at, playback?.anchoredAt, playback?.heldSince, frozenAt]);
 
   const unblock = useCallback(() => {
     const element = elementRef.current;
@@ -165,10 +238,39 @@ export function useQuestionMedia(media: {
     // Inside the tap itself — the gesture is what the browser was waiting for.
     if (blocked === 'sound') element.muted = false;
     element.play().then(
-      () => setBlocked('none'),
+      () => {
+        setBlocked('none');
+        align(element);
+      },
       () => undefined,
     );
-  }, [blocked]);
+  }, [blocked, align]);
 
-  return { container: setContainer, blocked, unblock };
+  /** This device's own tap on ▶ (D-88): back onto the shared clip where it is running,
+   *  otherwise its own copy — from the start, once it has run out. Being the person's own
+   *  tap, every browser lets it play. */
+  const playHere = useCallback(() => {
+    const element = elementRef.current;
+    const followed = followsRef.current;
+    if (!element) return;
+    const joins = followed !== undefined && sharedRuns(element, followed);
+    detachedRef.current = !joins;
+    if (!joins && element.ended) element.currentTime = 0;
+    element.play().then(
+      () => {
+        setBlocked('none');
+        align(element);
+      },
+      () => setBlocked('play'),
+    );
+  }, [align]);
+
+  /** This device goes its own way until the host's next move — its own pause, seek or
+   *  replay. */
+  const detach = useCallback(() => {
+    detachedRef.current = true;
+    setBlocked('none');
+  }, []);
+
+  return { container: setContainer, element, blocked, unblock, playHere, detach };
 }

@@ -3,11 +3,11 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/core/Icon';
 import { cn } from '@/lib/cn';
+import type { Followed } from '@/lib/media/useQuestionMedia';
 import { mediaUrl, packEntryOf } from '@/net/packs';
-import { mediaHeld } from '@/screens/game/mediaHold';
+import type { MediaBarMode } from '@/screens/game/MediaBar';
 import { QuestionMedia } from '@/screens/game/QuestionMedia';
 import { Lightbox } from '@/screens/inspector/Lightbox';
-import { useRoom } from '@/state/room';
 
 /** A file that will not load says so, in place of a broken image icon or a silent, empty
  *  player — the question keeps going either way, it just says what happened. */
@@ -24,15 +24,18 @@ function FailedMedia() {
 export function PromptItem({
   packId,
   item,
-  syncAt,
+  follows,
+  onControl,
   compact,
   onMediaEnded,
 }: {
   packId: string;
   item: OpenQuestion['prompt'][number];
-  /** When this question opened, for video/audio to catch up to — omitted for the revealed
-   *  answer's own media, which has no shared "everyone is watching this live" moment. */
-  syncAt?: number;
+  /** The shared playback its clip follows (D-88); absent for one this device plays on its
+   *  own — a question looked back at after its answer. */
+  follows?: Followed;
+  /** The host's controls over that playback; absent for everyone else. */
+  onControl?: MediaBarMode & { kind: 'host' };
   /** An `options` question shares the stage with the choices themselves, so its own image
    *  sits small, next to them, rather than filling the space the way one with nothing else
    *  to show does — a tap still opens it full-size (`Lightbox`), so shrinking it costs
@@ -44,15 +47,6 @@ export function PromptItem({
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
   const [zoomed, setZoomed] = useState(false);
-  // The question's own clips stand still while the host has the game paused, while somebody
-  // who won the buzzer is answering, and once the answer is revealed; the answer's own
-  // clips only for the pause (`mediaHeld`).
-  const held = useRoom((state) => {
-    const open = state.room?.game?.open;
-    const paused = state.room?.game?.pausedSince != null;
-    const part = syncAt === undefined ? 'answer' : 'question';
-    return open ? mediaHeld({ open, paused, part }) : paused;
-  });
   const entry = packEntryOf(item);
   const url = entry ? mediaUrl(packId, entry) : item.value;
   const onError = () => setFailed(true);
@@ -93,8 +87,8 @@ export function PromptItem({
         <QuestionMedia
           kind={item.kind}
           url={url}
-          held={held}
-          syncAt={syncAt}
+          follows={follows}
+          {...(onControl ? { onControl } : {})}
           onFailed={onError}
           {...(onMediaEnded ? { onEnded: onMediaEnded } : {})}
         />

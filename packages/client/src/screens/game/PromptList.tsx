@@ -1,5 +1,7 @@
 import type { OpenQuestion } from '@svoyak/protocol';
 import { useRef } from 'react';
+import type { Followed } from '@/lib/media/useQuestionMedia';
+import type { MediaBarMode } from '@/screens/game/MediaBar';
 import { PromptItem } from '@/screens/game/PromptItem';
 import { stepOnScreen } from '@/screens/game/promptStep';
 
@@ -9,17 +11,19 @@ export function PromptList({
   packId,
   prompt,
   step,
-  syncAt,
+  follows,
+  onControl,
   compact = false,
   onAllMediaEnded,
 }: {
   packId: string;
   prompt: OpenQuestion['prompt'];
   step: number;
-  /** When this step came up: every device's media seeks against it. Left out once the
-   *  question is decided and brought back to look at: its clips then play from the start,
-   *  on this device alone. */
-  syncAt?: number;
+  /** The shared playback its clips follow (D-88). Left out once the question is decided
+   *  and brought back to look at: its clips are then this device's own to play. */
+  follows?: Followed;
+  /** The host's controls over that playback; absent for everyone else. */
+  onControl?: MediaBarMode & { kind: 'host' };
   compact?: boolean;
   onAllMediaEnded?: () => void;
 }) {
@@ -29,9 +33,9 @@ export function PromptList({
   const waited = onScreen.filter(
     ({ item }) => (item.kind === 'audio' || item.kind === 'video') && item.waitForFinish,
   );
-  // Keyed by the step's own moment, so each step starts counting afresh.
-  const ended = useRef({ syncAt, items: new Set<number>() });
-  if (ended.current.syncAt !== syncAt) ended.current = { syncAt, items: new Set() };
+  // Keyed by the step, so each step starts counting afresh.
+  const ended = useRef({ step, items: new Set<number>() });
+  if (ended.current.step !== step) ended.current = { step, items: new Set() };
 
   const endedAt = (index: number) => () => {
     ended.current.items.add(index);
@@ -47,7 +51,8 @@ export function PromptList({
             key={index}
             packId={packId}
             item={item}
-            {...(syncAt === undefined ? {} : { syncAt })}
+            {...(follows ? { follows } : {})}
+            {...(onControl ? { onControl } : {})}
             compact={compact}
             {...(counts && onAllMediaEnded ? { onMediaEnded: endedAt(index) } : {})}
           />

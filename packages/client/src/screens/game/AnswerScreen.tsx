@@ -1,6 +1,8 @@
 import type { OpenQuestion } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/core/Icon';
+import type { Followed } from '@/lib/media/useQuestionMedia';
+import type { MediaBarMode } from '@/screens/game/MediaBar';
 import { PromptItem } from '@/screens/game/PromptItem';
 
 type Revealed = NonNullable<OpenQuestion['reveal']>;
@@ -15,14 +17,22 @@ export function AnswerScreen({
   reveal,
   options,
   answeredRight,
+  follows,
+  onControl,
 }: {
   packId: string;
   reveal: Revealed;
   options: OpenQuestion['options'];
   /** This viewer's own seat answered it right. */
   answeredRight: boolean;
+  /** The shared playback the answer's clip follows (D-88). */
+  follows?: Followed;
+  /** The host's controls over it; absent for everyone else. */
+  onControl?: MediaBarMode & { kind: 'host' };
 }) {
   const { t } = useTranslation();
+  // The answer's clips follow the shared playback, the host driving it (D-88).
+  const answerMedia = { ...(follows ? { follows } : {}), ...(onControl ? { onControl } : {}) };
   const rightOptions = (options ?? []).filter((option) => reveal.right.includes(option.label));
 
   return (
@@ -59,7 +69,7 @@ export function AnswerScreen({
       {reveal.content.map((item, index) => (
         // The pack's own fixed answer content, in its own order.
         // biome-ignore lint/suspicious/noArrayIndexKey: see above.
-        <PromptItem key={index} packId={packId} item={item} />
+        <PromptItem key={index} packId={packId} item={item} {...answerMedia} />
       ))}
       {reveal.comment ? (
         <p className="max-w-xl whitespace-pre-line text-fg-secondary text-sm">{reveal.comment}</p>

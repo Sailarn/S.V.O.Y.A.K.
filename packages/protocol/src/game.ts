@@ -13,6 +13,26 @@ export interface BoardQuestion {
 export const VERDICT_OUTCOMES = ['right', 'pass', 'wrong'] as const;
 export type VerdictOutcome = (typeof VERDICT_OUTCOMES)[number];
 
+/** One part's shared playback (D-88) — the question's clip on screen, or the answer's —
+ *  which every device follows and only the host moves: playing or paused, and where it
+ *  stood (`at`, in seconds) at a moment on the server's clock (`anchoredAt`). A buzzer's
+ *  winner answering holds it (`heldSince`), as a pause does. */
+export interface Playback {
+  playing: boolean;
+  at: number;
+  anchoredAt: number;
+  heldSince: number | null;
+}
+
+/** A change the host makes to a part's playback (D-88): play from a point (a replay is
+ *  play from 0), pause at one, or seek to one, playing or not. */
+export const PLAYBACK_ACTIONS = ['play', 'pause', 'seek'] as const;
+export type PlaybackAction = (typeof PLAYBACK_ACTIONS)[number];
+
+/** Which part's playback: the question's clip on screen, or the answer's. */
+export const PLAYBACK_PARTS = ['question', 'answer'] as const;
+export type PlaybackPart = (typeof PLAYBACK_PARTS)[number];
+
 export interface BoardTheme {
   name: string;
   /** The author's note on the theme, for the whole table. */
@@ -126,6 +146,10 @@ export interface OpenQuestion {
   /** Server time that step came up; null until the content is first on screen. Media in it
    *  syncs against this. */
   stepStartedAt: number | null;
+  /** The shared playback of the clip on screen in the current step (D-88). */
+  playback: Playback;
+  /** The shared playback of the answer's own clip, from the moment the answer is shown. */
+  answerPlayback: Playback | null;
   /** Server time a timed step moves on by itself; null for the last step, a step that
    *  waits for its media to end, or before the content is on screen. */
   stepUntil: number | null;

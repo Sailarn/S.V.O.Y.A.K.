@@ -1,4 +1,10 @@
-import type { ClientMessage, LiveRules, VerdictOutcome } from '@svoyak/protocol';
+import type {
+  ClientMessage,
+  LiveRules,
+  PlaybackAction,
+  PlaybackPart,
+  VerdictOutcome,
+} from '@svoyak/protocol';
 import { connection } from '@/net/connection';
 
 /** What only the host can ask of the room. Each is sent only from the host's own browser —
@@ -46,6 +52,8 @@ export interface HostCommands {
   setPicker: (seat: number) => void;
   /** Moves the question's content on to its next step (D-80). */
   nextStep: () => void;
+  /** Plays, pauses or seeks a part's shared clip for everyone (D-88). */
+  controlMedia: (part: PlaybackPart, action: PlaybackAction, position: number) => void;
 }
 
 /** The host's commands, for the room store to carry. `isHost` is asked at the moment each
@@ -78,5 +86,6 @@ export function hostCommands(isHost: () => boolean): HostCommands {
     showQuestion: () => send({ t: 'show_question' }),
     setPicker: (seat) => send({ t: 'set_picker', seat }),
     nextStep: () => send({ t: 'next_step' }),
+    controlMedia: (part, action, position) => send({ t: 'control_media', part, action, position }),
   };
 }

@@ -1,9 +1,10 @@
-import { type FeedDetail, questionClocks } from '@svoyak/protocol';
+import { type ControlMedia, type FeedDetail, questionClocks } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
 import { startPickerAnswering } from '../game/handover.ts';
 import { clockNow } from '../game/pause.ts';
 import { pickQuestion, showQuestion } from '../game/pick.ts';
 import { setPicker } from '../game/pickClock.ts';
+import { controlPlayback } from '../game/playback.ts';
 import type { GameRecord } from '../game/record.ts';
 import { closeQuestion, gameEnded, jumpToRound } from '../game/rounds.ts';
 import { startRoundShow, startShow } from '../game/show.ts';
@@ -153,5 +154,20 @@ export function handleNextStep(socket: WebSocket): void {
   const sender = senderOf(socket, 'host');
   const game = sender?.room.game;
   if (!sender || !game || !nextStep(game, clockNow(game))) return;
+  commit(sender.room);
+}
+
+/** The host plays, pauses or seeks the shared clip of the question on screen, or of its
+ *  answer once shown (D-88); every device follows. */
+export function handleControlMedia(socket: WebSocket, control: ControlMedia): void {
+  const sender = senderOf(socket, 'host');
+  const open = sender?.room.game?.open;
+  if (!sender?.room.game || !open || open.announcing) return;
+
+  const playback =
+    control.part === 'answer' ? open.answerPlayback : open.reveal ? null : open.playback;
+  if (!playback) return;
+  const { action, position } = control;
+  controlPlayback(playback, { action, position }, clockNow(sender.room.game));
   commit(sender.room);
 }

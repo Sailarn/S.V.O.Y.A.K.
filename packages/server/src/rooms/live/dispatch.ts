@@ -22,6 +22,7 @@ import {
 import { handlePause, isFrozenMove } from './pause.ts';
 import {
   handleContinue,
+  handleControlMedia,
   handleGiveUp,
   handleJumpToRound,
   handleNextStep,
@@ -72,6 +73,7 @@ export function handleMessage(socket: WebSocket, message: ClientMessage): void {
   if (message.t === 'choose_first') handleChooseFirst(socket, message.seat);
   if (message.t === 'show_question') handleShowQuestion(socket);
   if (message.t === 'next_step') handleNextStep(socket);
+  if (message.t === 'control_media') handleControlMedia(socket, message);
   if (message.t === 'set_picker') handleSetPicker(socket, message.seat);
   if (message.t === 'continue') handleContinue(socket);
   if (message.t === 'give_up') void handleGiveUp(socket);
