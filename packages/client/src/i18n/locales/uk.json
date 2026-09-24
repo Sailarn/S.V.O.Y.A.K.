@@ -249,12 +249,18 @@
     "reveal": "Відповідь",
     "mediaFailed": "Цей файл не завантажується",
     "secret": {
-      "title": "Кіт у мішку",
       "handsOver": "{{name}} віддає це питання комусь іншому",
       "choose": "Оберіть, хто відповідає",
       "priceTitle": "Скільки коштує питання?",
       "priceChoosing": "{{name}} обирає ціну",
-      "playFor": "Грати за {{amount}}"
+      "playFor": "Грати за {{amount}}",
+      "titles": {
+        "secret": "Кіт у мішку",
+        "secretPublicPrice": "Кіт з оголошеною ціною",
+        "secretNoQuestion": "Кіт без питання"
+      },
+      "theme": "Тема: {{theme}}",
+      "range": "від {{minimum}} до {{maximum}}"
     },
     "stake": {
       "title": "Аукціон",

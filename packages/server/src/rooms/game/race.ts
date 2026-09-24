@@ -1,11 +1,17 @@
 import type { OpenQuestion } from '@svoyak/protocol';
+import { type QuestionKind, SECRET_KINDS } from '@svoyak/siq';
 import { type GameRecord, liveQuestion } from './record.ts';
 
 /** Kinds that never race for an answerer at all — `secret` and `stake` hand the floor to
  *  one seat directly, `forAll` and `stakeAll` give it to everyone at once. `armBuzzers`
  *  refuses all four; each has its own way in instead (`chooseAnswerer`, `placeBid`/
  *  `passBid`, `setStake`, or simply being picked). */
-const NO_RACE_KINDS = new Set(['secret', 'stake', 'forAll', 'stakeAll']);
+const NO_RACE_KINDS: ReadonlySet<QuestionKind> = new Set([
+  ...SECRET_KINDS,
+  'stake',
+  'forAll',
+  'stakeAll',
+]);
 
 /** Arms the buzzers for the open question — the host's explicit "go" (D-30: nothing
  *  advances until the host says so). Refuses when there is no open question, it is already

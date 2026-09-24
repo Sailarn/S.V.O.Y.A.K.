@@ -1,4 +1,5 @@
 import type { OpenQuestion, SecretPriceState, StakeState } from '@svoyak/protocol';
+import { SECRET_KINDS } from '@svoyak/siq';
 import { type GameRecord, liveQuestion } from './record.ts';
 
 // The kinds that hand the floor over without a buzzer race: `secret` to one chosen seat,
@@ -19,7 +20,7 @@ export function chooseAnswerer(
   now = Date.now(),
 ): boolean {
   const open = liveQuestion(game);
-  if (open?.kind !== 'secret') return false;
+  if (!open || !SECRET_KINDS.includes(open.kind)) return false;
   if (open.race !== null || seat === game.pickerSeat) return false;
 
   if (open.secretPrice?.chosen !== null) open.answerDeadline ??= now + answerSeconds * 1000;

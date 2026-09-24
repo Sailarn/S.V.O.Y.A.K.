@@ -1,5 +1,5 @@
 import type { BoardQuestion, OpenQuestion } from '@svoyak/protocol';
-import type { Pack, Question } from '@svoyak/siq';
+import { type Pack, type Question, SECRET_KINDS } from '@svoyak/siq';
 import { boardCellOf, type GameRecord, liveQuestion, packQuestionOf } from './record.ts';
 import { writingClosed } from './writing.ts';
 
@@ -61,7 +61,7 @@ export function judgeAnswer(
 
   if (!correct) open.lockedOut.push(winnerSeat);
 
-  const answersAlone = open.kind === 'secret' || open.kind === 'stake';
+  const answersAlone = SECRET_KINDS.includes(open.kind) || open.kind === 'stake';
   const everyoneHasTried =
     answersAlone || seatedSeats.every((seat) => open.lockedOut.includes(seat));
   // Whether the table's own clock had already run out at the moment this seat's buzz was

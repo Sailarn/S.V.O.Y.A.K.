@@ -27,9 +27,9 @@ export let base: string;
 /** The sample pack, imported once per test file. */
 export let packId: string;
 
-function buildArchive(): Buffer {
+function buildArchive(xml: string): Buffer {
   const build = mkdtempSync(join(tmpdir(), 'svoyak-build-'));
-  writeFileSync(join(build, 'content.xml'), SAMPLE_PACK_XML);
+  writeFileSync(join(build, 'content.xml'), xml);
   execFileSync('zip', ['-q', '-r', join(build, 'pack.siq'), 'content.xml'], { cwd: build });
   return readFileSync(join(build, 'pack.siq'));
 }
@@ -335,13 +335,20 @@ export async function playCellCorrectly(
   await closed();
 }
 
+/** Imports a pack of a test's own, written out as `content.xml`, and hands back its id —
+ *  for what the sample pack does not carry. Call once the server is up. */
+export async function importXmlPack(xml: string): Promise<string> {
+  const imported = await importPack('extra.siq', Readable.from(buildArchive(xml)));
+  return imported.packId;
+}
+
 /** Every live test file plays against its own server, with its own data directory and its
  *  own copy of the sample pack. Called once, at the top of the file. */
 export function useLiveServer(): void {
   beforeAll(async () => {
     process.env.SVOYAK_DATA_DIR = workspace;
     resetRooms();
-    ({ packId } = await importPack('sample.siq', Readable.from(buildArchive())));
+    ({ packId } = await importPack('sample.siq', Readable.from(buildArchive(SAMPLE_PACK_XML))));
 
     server = createSvoyakServer();
     await new Promise<void>((resolve) => server.http.listen(0, '127.0.0.1', resolve));

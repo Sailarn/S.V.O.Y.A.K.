@@ -1,18 +1,43 @@
-import type { SeatView } from '@svoyak/protocol';
+import type { OpenQuestion, SeatView } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { Icon } from '@/components/core/Icon';
+
+/** What a public-price cat is worth, and under which theme, told before it is given away. */
+function PublicPrice({ open }: { open: Pick<OpenQuestion, 'secretPrice' | 'secretTheme'> }) {
+  const { t } = useTranslation();
+  const price = open.secretPrice;
+  return (
+    <>
+      {open.secretTheme ? (
+        <span className="text-fg-secondary">
+          {t('board.secret.theme', { theme: open.secretTheme })}
+        </span>
+      ) : null}
+      {price ? (
+        <span className="font-bold font-mono text-gold-400 text-xl tabular-nums">
+          {price.minimum === price.maximum
+            ? price.minimum
+            : t('board.secret.range', { minimum: price.minimum, maximum: price.maximum })}
+        </span>
+      ) : null}
+    </>
+  );
+}
 
 /** Drawn where the board was, from the moment a `secret` cell is picked until somebody has
  *  been chosen to answer it — `chooseAnswerer(pick)` (`docs/12-question-engine.md`). The
  *  question's own content stays out of it entirely: the table only learns what it is once
  *  the hand-over is done, the same surprise a real cat in the bag carries. */
 export function SecretHandoff({
+  open,
   pickerSeat,
   seats,
   canChoose,
   onChoose,
 }: {
+  /** The cat itself: its variant, and — for a public-price cat — what is being given. */
+  open: Pick<OpenQuestion, 'kind' | 'secretPrice' | 'secretTheme'>;
   pickerSeat: number | null;
   seats: SeatView[];
   /** True for the picker and for the host — whoever may act. */
@@ -28,8 +53,9 @@ export function SecretHandoff({
       <Icon name="package" size={48} />
       <div className="flex flex-col gap-1">
         <span className="font-display font-bold text-xl tracking-display">
-          {t('board.secret.title')}
+          {t(`board.secret.titles.${open.kind}`)}
         </span>
+        {open.kind === 'secretPublicPrice' ? <PublicPrice open={open} /> : null}
         <span className="text-fg-muted text-sm">
           {t('board.secret.handsOver', { name: pickerName })}
         </span>

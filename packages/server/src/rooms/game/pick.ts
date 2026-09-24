@@ -1,5 +1,5 @@
 import type { BoardRound, SecretPriceState } from '@svoyak/protocol';
-import type { Pack, PriceRange } from '@svoyak/siq';
+import { type Pack, type PriceRange, SECRET_KINDS } from '@svoyak/siq';
 import { boardCellOf, type Cell, type GameRecord, packQuestionOf } from './record.ts';
 
 /** The picker first, then the rest of the seated seats in ascending order, wrapping — a
@@ -104,13 +104,14 @@ export function pickQuestion(
           },
         }
       : {}),
-    ...(question.kind === 'secret'
+    ...(SECRET_KINDS.includes(question.kind)
       ? {
           secretPrice: secretPriceFrom(
             question.secret?.price,
             game.rounds[game.roundIndex],
             boardQuestion.price,
           ),
+          ...(question.secret?.theme ? { secretTheme: question.secret.theme } : {}),
         }
       : {}),
     ...(question.kind === 'forAll' ? { allAnswer: { pending: [...seatedSeats] } } : {}),

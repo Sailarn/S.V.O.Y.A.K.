@@ -249,12 +249,18 @@
     "reveal": "Ответ",
     "mediaFailed": "Этот файл не загружается",
     "secret": {
-      "title": "Кот в мешке",
       "handsOver": "{{name}} передаёт этот вопрос кому-то другому",
       "choose": "Выберите, кто отвечает",
       "priceTitle": "Сколько стоит вопрос?",
       "priceChoosing": "{{name}} выбирает цену",
-      "playFor": "Играть за {{amount}}"
+      "playFor": "Играть за {{amount}}",
+      "titles": {
+        "secret": "Кот в мешке",
+        "secretPublicPrice": "Кот с объявленной ценой",
+        "secretNoQuestion": "Кот без вопроса"
+      },
+      "theme": "Тема: {{theme}}",
+      "range": "от {{minimum}} до {{maximum}}"
     },
     "stake": {
       "title": "Аукцион",

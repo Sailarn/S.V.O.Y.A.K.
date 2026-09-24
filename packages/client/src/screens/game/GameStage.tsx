@@ -1,4 +1,5 @@
 import type { RoomView } from '@svoyak/protocol';
+import { SECRET_KINDS } from '@svoyak/siq';
 import { useEffect } from 'react';
 import { answererPrice } from '@/screens/game/answererPrice';
 import { armsAfterMedia } from '@/screens/game/armAfterMedia';
@@ -124,9 +125,10 @@ export function GameStage({ room }: { room: RoomView }) {
   const undecided = open.reveal === null;
   const answerer = open.race?.winnerSeat ?? null;
 
-  if (undecided && open.kind === 'secret' && open.race === null) {
+  if (undecided && SECRET_KINDS.includes(open.kind) && open.race === null) {
     return (
       <SecretHandoff
+        open={open}
         pickerSeat={game.pickerSeat}
         seats={room.seats}
         canChoose={isHost || isPicker}
@@ -173,7 +175,7 @@ export function GameStage({ room }: { room: RoomView }) {
   return (
     <QuestionStage
       packId={room.packId}
-      category={openTheme.name}
+      category={open.secretTheme ?? openTheme.name}
       value={answererPrice(open, openQuestion.price)}
       open={open}
       paused={frozen}

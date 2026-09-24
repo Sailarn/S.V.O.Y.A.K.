@@ -8,6 +8,7 @@ import {
 } from '../game/handover.ts';
 import type { RoomRecord } from '../room.ts';
 import { commit, isPickerOrHost, type Presence, seatOf, senderOf } from './session.ts';
+import { acceptIfNoQuestion } from './verdict.ts';
 
 /** The picker, or the host acting for them, hands a `secret` question to another seated
  *  player — the same authorization `handlePick` uses for opening a cell. */
@@ -20,6 +21,7 @@ export function handleChooseAnswerer(socket: WebSocket, seat: number): void {
   if (!room.members.some((entry) => entry.seat === seat)) return;
   if (!chooseAnswerer(game, seat, room.rules.answerSeconds)) return;
   commit(room);
+  void acceptIfNoQuestion(room);
 }
 
 /** Whoever a `secret` question was handed to names its price, or the host does for them
@@ -35,6 +37,7 @@ export function handleChoosePrice(socket: WebSocket, amount: number): void {
 
   if (!chooseSecretPrice(game, amount, room.rules.answerSeconds)) return;
   commit(room);
+  void acceptIfNoQuestion(room);
 }
 
 /** The seat at the front of a `stake` auction's turn, when the sender may act for it: that

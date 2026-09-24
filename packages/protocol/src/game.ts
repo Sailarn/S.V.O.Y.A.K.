@@ -168,8 +168,11 @@ export interface OpenQuestion {
    *  `race` stays null the whole time; the auction's own winner is what sets it, the same
    *  spot a won buzzer race or a `secret` hand-over reaches. */
   stake?: StakeState;
-  /** Present for a `secret` question from the moment it is picked. */
+  /** Present for a cat in the bag, of any variant, from the moment it is picked. */
   secretPrice?: SecretPriceState;
+  /** The cat's own theme, when the pack gives it one: it plays under that name once handed
+   *  over (announced before the hand-over for a public-price cat). */
+  secretTheme?: string;
   /** Present for a `forAll` question for as long as any seat is still unjudged — `race`
    *  stays null the whole time; there is no floor to give, everyone already has it. */
   allAnswer?: AllAnswerState;

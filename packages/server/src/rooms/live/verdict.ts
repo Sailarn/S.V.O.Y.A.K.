@@ -50,6 +50,24 @@ function land(
   commit(room);
 }
 
+/** A cat with no question (D-79): once it is handed over and its price is settled, the
+ *  receiver simply gets the price — scored and recorded as a right answer — and the answer
+ *  is shown. Nothing when the open question is anything else, or its price still waits. */
+export async function acceptIfNoQuestion(room: RoomRecord): Promise<void> {
+  const open = room.game?.open;
+  if (open?.kind !== 'secretNoQuestion' || open.race?.winnerSeat == null) return;
+  if (open.secretPrice?.chosen === null) return;
+
+  const pack = await packOf(room);
+  if (!pack || !room.game) return;
+  const theme = openThemeOf(room.game);
+  const result = judgeAnswer(room.game, pack, [...takenSeats(room)], true);
+  if (!result) return;
+
+  const { winnerSeat: seat, price } = result;
+  land(room, { seat, correct: true, delta: price, multiplier: 1, price, theme });
+}
+
 /** The host's verdict on whoever the race gave the floor to. Reads the pack for the
  *  question's price and right answer, the same way `handlePick` reads it for the prompt. */
 export async function handleJudge(

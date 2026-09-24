@@ -249,12 +249,18 @@
     "reveal": "Answer",
     "mediaFailed": "This file will not load",
     "secret": {
-      "title": "Cat in the bag",
       "handsOver": "{{name}} hands this question to someone else",
       "choose": "Choose who answers",
       "priceTitle": "What is it worth?",
       "priceChoosing": "{{name}} chooses the price",
-      "playFor": "Play for {{amount}}"
+      "playFor": "Play for {{amount}}",
+      "titles": {
+        "secret": "Cat in the bag",
+        "secretPublicPrice": "Cat with a public price",
+        "secretNoQuestion": "Cat with no question"
+      },
+      "theme": "Theme: {{theme}}",
+      "range": "{{minimum}} to {{maximum}}"
     },
     "stake": {
       "title": "Auction",
