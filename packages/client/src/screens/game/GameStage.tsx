@@ -7,6 +7,7 @@ import { BoardStage, type CellAction } from '@/screens/game/BoardStage';
 import { CellAnnounce } from '@/screens/game/CellAnnounce';
 import { EndScreen } from '@/screens/game/EndScreen';
 import { FinalStage } from '@/screens/game/FinalStage';
+import { GiftCard } from '@/screens/game/GiftCard';
 import { KindCard } from '@/screens/game/KindCard';
 import { LobbyStage } from '@/screens/game/LobbyStage';
 import { QuestionStage } from '@/screens/game/QuestionStage';
@@ -121,6 +122,17 @@ export function GameStage({ room }: { room: RoomView }) {
         theme={openTheme.name}
         {...(openTheme.comment ? { comment: openTheme.comment } : {})}
         price={openQuestion.price}
+      />
+    );
+  }
+
+  // A cat with no question has nothing to show but who got what (D-85).
+  if (open.kind === 'secretNoQuestion' && open.reveal && open.race?.winnerSeat != null) {
+    const receiver = open.race.winnerSeat;
+    return (
+      <GiftCard
+        name={room.seats.find((seat) => seat.seat === receiver)?.name ?? ''}
+        amount={answererPrice(open, openQuestion.price)}
       />
     );
   }

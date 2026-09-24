@@ -12,18 +12,29 @@ function biddingOrder(seatedSeats: number[], pickerSeat: number | null): number[
   return [...sorted.slice(pickerIndex), ...sorted.slice(0, pickerIndex)];
 }
 
-/** The pack's own bid range (D-52): a pack that sets none uses the board's own price as
- *  both the minimum and the step, so the auction opens at the cell's price and rises by
- *  it, rather than inventing an unrelated scale. `maximum` is `null` for no ceiling —
- *  never `Infinity`, which crosses the wire to the client as JSON. */
+/** SIGame's bid step for a round (`GameController.StakeStep`, D-86): the largest power of
+ *  ten no bigger than the round's lowest price — 100 for a 100–500 round, 10 for 10–50. */
+function roundBidStep(round: BoardRound | undefined, boardPrice: number): number {
+  const prices = (round?.themes ?? [])
+    .flatMap((theme) => theme.questions.map((question) => question.price))
+    .filter((price) => price > 0);
+  const lowest = Math.max(1, prices.length > 0 ? Math.min(...prices) : boardPrice);
+  return 10 ** Math.floor(Math.log10(lowest));
+}
+
+/** The auction's bid range (D-52, D-86): the pack's own, when it sets one; otherwise
+ *  SIGame's — the cell's price to open, any amount above it in the round's bid step, as
+ *  high as the bidder can afford. `maximum` is `null` for no ceiling — never `Infinity`,
+ *  which crosses the wire to the client as JSON. */
 function stakeRange(
   range: PriceRange | undefined,
+  round: BoardRound | undefined,
   boardPrice: number,
 ): { minimum: number; maximum: number | null; step: number } {
   return {
     minimum: range && range.minimum > 0 ? range.minimum : boardPrice,
     maximum: range && range.maximum > 0 ? range.maximum : null,
-    step: range && range.step > 0 ? range.step : boardPrice,
+    step: range && range.step > 0 ? range.step : roundBidStep(round, boardPrice),
   };
 }
 
@@ -119,7 +130,7 @@ export function pickQuestion(
             turn: biddingOrder(seatedSeats, game.pickerSeat),
             highBid: null,
             highBidder: null,
-            ...stakeRange(question.stake, boardQuestion.price),
+            ...stakeRange(question.stake, game.rounds[game.roundIndex], boardQuestion.price),
           },
         }
       : {}),

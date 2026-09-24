@@ -39,7 +39,7 @@ The pack has a logo, two authors, a date and notes on the pack, every round and 
 | | 300 | Cat: a price slider, 100–500 by 100 |
 | | 400 | Cat with its own theme («Птахи») |
 | | 500 | Cat with a public price: price and theme shown before the hand-over |
-| | 600 | Cat with no question: the receiver just gets the points |
+| | 600 | Cat with no question: a gift card, the receiver gets the points, no clock |
 | Ставки | 100 | Auction |
 | | 200 | Auction with its own range, 200–1000 by 200 |
 | | 300 | For everyone: everyone types |

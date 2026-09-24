@@ -201,3 +201,17 @@ describe('showQuestion', () => {
     expect(game.open?.shownAt).toBe(4_000);
   });
 });
+
+describe("an auction's own bids", () => {
+  it("rise in SIGame's step when the pack sets no range: a power of ten from the round's lowest price", () => {
+    const plain = structuredClone(pack);
+    const auction = plain.rounds[0]?.themes[1]?.questions[0];
+    if (!auction) throw new Error('no auction in the sample pack');
+    delete auction.stake;
+    const game = startGameRecord(plain, [1, 2]);
+
+    pickQuestion(game, plain, { themeIndex: 1, questionIndex: 0 }, [1, 2]);
+
+    expect(game.open?.stake).toMatchObject({ minimum: auction.price, maximum: null, step: 100 });
+  });
+});

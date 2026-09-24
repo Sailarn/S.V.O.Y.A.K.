@@ -262,7 +262,8 @@
         "secretNoQuestion": "Cat with no question"
       },
       "theme": "Theme: {{theme}}",
-      "range": "{{minimum}} to {{maximum}}"
+      "range": "{{minimum}} to {{maximum}}",
+      "gift": "{{name}} gets the points, no question asked"
     },
     "stake": {
       "title": "Auction",

@@ -262,7 +262,8 @@
         "secretNoQuestion": "Кіт без питання"
       },
       "theme": "Тема: {{theme}}",
-      "range": "від {{minimum}} до {{maximum}}"
+      "range": "від {{minimum}} до {{maximum}}",
+      "gift": "{{name}} отримує бали без питання"
     },
     "stake": {
       "title": "Аукціон",

@@ -23,7 +23,9 @@ export function chooseAnswerer(
   if (!open || !SECRET_KINDS.includes(open.kind)) return false;
   if (open.race !== null || seat === game.pickerSeat) return false;
 
-  if (open.secretPrice?.chosen !== null) open.answerDeadline ??= now + answerSeconds * 1000;
+  if (open.secretPrice?.chosen !== null && asksAQuestion(open)) {
+    open.answerDeadline ??= now + answerSeconds * 1000;
+  }
   open.race = { openedAt: now, winnerSeat: seat };
   return true;
 }
@@ -40,6 +42,12 @@ export function startPickerAnswering(
   if (open.answerDeadline !== null) return false;
   open.answerDeadline = now + answerSeconds * 1000;
   return true;
+}
+
+/** Whether this cat asks its receiver anything: a cat with no question simply gives them its
+ *  price (D-79, D-85), so no answer clock ever starts for it. */
+function asksAQuestion(open: OpenQuestion): boolean {
+  return open.kind !== 'secretNoQuestion';
 }
 
 function isAllowedPrice(price: SecretPriceState, amount: number): boolean {
@@ -65,7 +73,7 @@ export function chooseSecretPrice(
   if (!isAllowedPrice(price, amount)) return false;
 
   price.chosen = amount;
-  open.answerDeadline = now + answerSeconds * 1000;
+  if (asksAQuestion(open)) open.answerDeadline = now + answerSeconds * 1000;
   return true;
 }
 

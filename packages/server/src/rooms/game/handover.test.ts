@@ -341,3 +341,19 @@ describe('once the question is decided', () => {
     expect(setStake(game, 1, 0, 0)).toBe(false);
   });
 });
+
+describe('a cat with no question', () => {
+  it('starts no answer clock when it is handed over: there is nothing to answer', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickShown(game, pack, SECRET_CELL, [1, 2]);
+    const open = game.open;
+    if (!open?.secretPrice) throw new Error('not a cat');
+    open.kind = 'secretNoQuestion';
+    open.secretPrice.chosen = 300;
+
+    chooseAnswerer(game, 2, ANSWER_SECONDS, 1_000);
+
+    expect(game.open?.race?.winnerSeat).toBe(2);
+    expect(game.open?.answerDeadline).toBeNull();
+  });
+});

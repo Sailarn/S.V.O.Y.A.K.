@@ -64,6 +64,7 @@ describe("the cat's variants", () => {
     const view = await other.next('room', (message) => message.room.game?.open?.reveal != null);
 
     expect(view.room.seats.find((seat) => seat.seat === 2)?.score).toBe(100);
+    expect(view.room.game?.open?.answerDeadline).toBeNull();
     expect(view.room.game?.open?.reveal?.right).toEqual(['A gift']);
     host.close();
     picker.close();

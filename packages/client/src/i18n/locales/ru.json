@@ -262,7 +262,8 @@
         "secretNoQuestion": "Кот без вопроса"
       },
       "theme": "Тема: {{theme}}",
-      "range": "от {{minimum}} до {{maximum}}"
+      "range": "от {{minimum}} до {{maximum}}",
+      "gift": "{{name}} получает баллы без вопроса"
     },
     "stake": {
       "title": "Аукцион",
