@@ -3,6 +3,7 @@ import type { IconName } from '@/components/core/Icon';
 /** Every tool the host's menu offers. */
 export type ToolId =
   | 'round'
+  | 'picker'
   | 'board'
   | 'scores'
   | 'seats'
@@ -24,7 +25,7 @@ export interface ToolSection {
  *  another section, or reordering one, is editing this list — the menu is expected to
  *  change as the game grows. A section with nothing in it is not shown. */
 export const HOST_TOOLS: ToolSection[] = [
-  { id: 'game', tools: ['round', 'board', 'scores', 'seats'] },
+  { id: 'game', tools: ['round', 'picker', 'board', 'scores', 'seats'] },
   { id: 'settings', tools: ['falseStart', 'mediaSound', 'autoPause'] },
   { id: 'room', tools: ['invite', 'pack'] },
   { id: 'danger', tools: ['delete'] },
@@ -32,6 +33,7 @@ export const HOST_TOOLS: ToolSection[] = [
 
 export const TOOL_ICONS: Record<ToolId, IconName> = {
   round: 'arrow-right',
+  picker: 'hand',
   board: 'pencil',
   scores: 'coins',
   seats: 'users',
@@ -48,8 +50,13 @@ export const TOOL_ICONS: Record<ToolId, IconName> = {
 export const CONFIRMED_TOOLS: ReadonlySet<ToolId> = new Set(['delete']);
 
 /** Tools that open a view of their own inside the sheet rather than acting at once. */
-export type ToolView = Extract<ToolId, 'round' | 'seats' | 'falseStart'>;
-const VIEW_TOOLS: ReadonlySet<ToolId> = new Set<ToolView>(['round', 'seats', 'falseStart']);
+export type ToolView = Extract<ToolId, 'round' | 'picker' | 'seats' | 'falseStart'>;
+const VIEW_TOOLS: ReadonlySet<ToolId> = new Set<ToolView>([
+  'round',
+  'picker',
+  'seats',
+  'falseStart',
+]);
 
 export function opensView(id: ToolId): id is ToolView {
   return VIEW_TOOLS.has(id);

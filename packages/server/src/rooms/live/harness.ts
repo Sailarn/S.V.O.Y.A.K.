@@ -135,15 +135,33 @@ export async function playingRoom(overrides: Partial<CreateRoom> = {}) {
   return { room, host, picker, other };
 }
 
+/** The host moves on from a just-picked cell's theme and price to the question (D-77), once
+ *  the pick has landed — a pick reads the pack first, so a «Далі» sent straight behind it
+ *  would arrive too early. Waits for the question itself to be up. */
+export async function showPicked(
+  host: Awaited<ReturnType<typeof connect>>,
+  cell: { themeIndex: number; questionIndex: number },
+): Promise<void> {
+  const isThisCell = (message: Extract<ServerMessage, { t: 'room' }>) =>
+    message.room.game?.open?.themeIndex === cell.themeIndex &&
+    message.room.game.open.questionIndex === cell.questionIndex;
+  await host.next(
+    'room',
+    (message) => isThisCell(message) && message.room.game?.open?.announcing === true,
+  );
+  host.socket.send(JSON.stringify({ t: 'show_question' }));
+  await host.next(
+    'room',
+    (message) => isThisCell(message) && message.room.game?.open?.announcing === false,
+  );
+}
+
 /** `playingRoom`, with the picker's own first cell already open — where the buzzer race
  *  and everything after it starts from. */
 export async function openQuestion(overrides: Partial<CreateRoom> = {}) {
   const players = await playingRoom(overrides);
   players.picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 0 }));
-  await players.other.next(
-    'room',
-    (message) => message.room.game != null && message.room.game.open !== null,
-  );
+  await showPicked(players.host, { themeIndex: 0, questionIndex: 0 });
   return players;
 }
 
@@ -233,6 +251,7 @@ export async function playCellCorrectly(
   skipShow(host);
   host.socket.send(JSON.stringify({ t: 'pick', ...cell }));
   const opened = await picker.next('room', isThisCell);
+  host.socket.send(JSON.stringify({ t: 'show_question' }));
   const kind = opened.room.game?.open?.kind;
 
   // Every seated player answers at once — no race, no single winner to judge, and the

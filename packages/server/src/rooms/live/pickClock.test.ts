@@ -1,6 +1,6 @@
 import { PICK_SECONDS } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
-import { playingRoom, useLiveServer } from './harness.ts';
+import { playingRoom, showPicked, useLiveServer } from './harness.ts';
 
 useLiveServer();
 
@@ -21,6 +21,8 @@ describe("the picker's clock", () => {
     const { host, picker, other } = await playingRoom();
 
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 0 }));
+
+    await showPicked(host, { themeIndex: 0, questionIndex: 0 });
     const view = await other.next(
       'room',
       (message) => message.room.game != null && message.room.game.open !== null,

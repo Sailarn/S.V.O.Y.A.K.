@@ -46,6 +46,8 @@ export function feedLine(entry: FeedEntry): { key: string; params: LineParams } 
         key: 'feed.themeStruck',
         params: { ...params, subject: detail.subject, theme: detail.theme },
       };
+    case 'picker':
+      return { key: 'feed.pickerChanged', params: { ...params, subject: detail.subject } };
     case 'cell':
       return {
         key: 'feed.autoPicked',

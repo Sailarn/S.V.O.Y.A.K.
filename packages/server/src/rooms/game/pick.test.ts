@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pack, packWithSecretPrice, SECRET_CELL } from './fixture.ts';
-import { pickQuestion } from './pick.ts';
+import { pickQuestion, showQuestion } from './pick.ts';
 import { startGameRecord } from './record.ts';
 
 describe('pickQuestion', () => {
@@ -13,6 +13,7 @@ describe('pickQuestion', () => {
       questionIndex: 0,
       kind: 'simple',
       prompt: pack.rounds[0]?.themes[0]?.questions[0]?.prompt,
+      announcing: true,
       shownAt: 1_000,
       race: null,
       lockedOut: [],
@@ -174,5 +175,24 @@ describe('pickQuestion', () => {
 
       expect(game.open).not.toHaveProperty('secretPrice');
     });
+  });
+});
+
+describe('showQuestion', () => {
+  it('moves on from the theme and price to the question, from this moment', () => {
+    const game = startGameRecord(pack, [2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [2], 1_000);
+
+    expect(showQuestion(game, 4_000)).toBe(true);
+    expect(game.open).toMatchObject({ announcing: false, shownAt: 4_000 });
+  });
+
+  it('refuses once the question is already up', () => {
+    const game = startGameRecord(pack, [2]);
+    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [2], 1_000);
+    showQuestion(game, 4_000);
+
+    expect(showQuestion(game, 5_000)).toBe(false);
+    expect(game.open?.shownAt).toBe(4_000);
   });
 });

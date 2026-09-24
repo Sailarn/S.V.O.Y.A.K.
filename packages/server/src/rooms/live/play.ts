@@ -1,11 +1,12 @@
 import type { FeedDetail } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
-import { pickQuestion } from '../game/pick.ts';
+import { pickQuestion, showQuestion } from '../game/pick.ts';
+import { setPicker } from '../game/pickClock.ts';
 import type { GameRecord } from '../game/record.ts';
 import { closeQuestion, gameEnded, jumpToRound } from '../game/rounds.ts';
 import { startRoundShow, startShow } from '../game/show.ts';
 import { giveUpQuestion } from '../game/verdict.ts';
-import { beginPlay, note, startGame, takenSeats } from '../room.ts';
+import { beginPlay, note, seatName, startGame, takenSeats } from '../room.ts';
 import { startFinalIfDue } from './final.ts';
 import { commit, isPickerOrHost, nameOf, packOf, senderOf } from './session.ts';
 import { scheduleShow } from './show.ts';
@@ -115,4 +116,26 @@ export function handleJumpToRound(socket: WebSocket, roundIndex: number): void {
   note(sender.room, { kind: 'event', who, event: 'roundJumped', detail: roundDetail(game) });
   commit(sender.room);
   void startFinalIfDue(sender.room);
+}
+
+/** The host moves on from the picked cell's theme and price to the question itself (D-77). */
+export function handleShowQuestion(socket: WebSocket): void {
+  const sender = senderOf(socket, 'host');
+  const game = sender?.room.game;
+  if (!sender || !game || !showQuestion(game)) return;
+  commit(sender.room);
+}
+
+/** The host gives the turn to pick to another seated player; the feed says to whom. */
+export function handleSetPicker(socket: WebSocket, seat: number): void {
+  const sender = senderOf(socket, 'host');
+  const game = sender?.room.game;
+  if (!sender || !game || sender.room.endedAt !== null) return;
+
+  const { room } = sender;
+  if (!setPicker(game, seat, [...takenSeats(room)])) return;
+  const subject = seatName(room, seat) ?? '';
+  const who = nameOf(room, sender.presence);
+  note(room, { kind: 'event', who, event: 'pickerChanged', detail: { kind: 'picker', subject } });
+  commit(room);
 }

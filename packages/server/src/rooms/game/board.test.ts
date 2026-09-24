@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { setCellPlayed } from './board.ts';
-import { pack } from './fixture.ts';
-import { pickQuestion } from './pick.ts';
+import { pack, pickShown } from './fixture.ts';
 import { startGameRecord } from './record.ts';
 
 const CELL = { themeIndex: 0, questionIndex: 1 };
@@ -24,7 +23,7 @@ describe('setCellPlayed', () => {
 
   it('refuses while a question is open', () => {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
 
     expect(setCellPlayed(game, CELL, true)).toBe(false);
   });

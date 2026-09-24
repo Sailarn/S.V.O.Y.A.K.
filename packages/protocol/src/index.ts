@@ -10,7 +10,9 @@ import {
   SeatChanged,
   SetCell,
   SetLiveRules,
+  SetPicker,
   SetScore,
+  ShowQuestion,
 } from './hostMessages.ts';
 import {
   ArmBuzzers,
@@ -125,6 +127,8 @@ export const ClientMessage = z.discriminatedUnion('t', [
   ChooseStriker,
   AdvanceShow,
   ChooseFirst,
+  ShowQuestion,
+  SetPicker,
   JudgeSeat,
   ContinueGame,
   GiveUp,

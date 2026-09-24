@@ -114,11 +114,12 @@ export function gameViewOf(game: GameRecord): GameView {
   };
 }
 
-/** The open question while it can still be played. Once it is decided — answered, run out
- *  of seats to try, or given up on — nothing about it moves again except the host moving
- *  on (`closeQuestion`): no arming, buzzing, bidding, staking or second verdict. */
+/** The open question while it can still be played. Before it is shown (its theme and price
+ *  still announced, D-77) and once it is decided — answered, run out of seats to try, or
+ *  given up on — nothing about it moves except the host moving on (`showQuestion`,
+ *  `closeQuestion`): no arming, buzzing, bidding, staking or verdict. */
 export function liveQuestion(game: GameRecord): OpenQuestion | null {
-  return game.open && !game.open.reveal ? game.open : null;
+  return game.open && !game.open.reveal && !game.open.announcing ? game.open : null;
 }
 
 export function boardCellOf(game: GameRecord, cell: Cell): BoardQuestion | undefined {

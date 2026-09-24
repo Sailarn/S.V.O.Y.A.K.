@@ -4,6 +4,7 @@ import { answererPrice } from '@/screens/game/answererPrice';
 import { armsAfterMedia } from '@/screens/game/armAfterMedia';
 import { BoardEditor } from '@/screens/game/BoardEditor';
 import { BoardStage, type CellAction } from '@/screens/game/BoardStage';
+import { CellAnnounce } from '@/screens/game/CellAnnounce';
 import { EndScreen } from '@/screens/game/EndScreen';
 import { FinalStage } from '@/screens/game/FinalStage';
 import { LobbyStage } from '@/screens/game/LobbyStage';
@@ -108,6 +109,8 @@ export function GameStage({ room }: { room: RoomView }) {
       isHost || isPicker ? { kind: 'pick', onPick: pick } : { kind: 'none' };
     return <BoardStage game={game} cellAction={cellAction} />;
   }
+
+  if (open.announcing) return <CellAnnounce theme={openTheme.name} price={openQuestion.price} />;
 
   const undecided = open.reveal === null;
   const answerer = open.race?.winnerSeat ?? null;

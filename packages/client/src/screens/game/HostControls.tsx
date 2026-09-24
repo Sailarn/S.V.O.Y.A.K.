@@ -18,6 +18,10 @@ export interface HostActions {
   onGiveUp: () => void;
   /** Moves the show on to its next card (D-74). */
   onAdvanceShow: () => void;
+  /** Moves on from a picked cell's theme and price to its question (D-77). */
+  onShowQuestion: () => void;
+  /** Gives the turn to pick to another seated player. */
+  onSetPicker: (seat: number) => void;
   /** Switches sound between every device and watchers' screens only (D-57). */
   onWatchersOnlySound: (on: boolean) => void;
   /** Pauses the game for the players, or lets it run again. */

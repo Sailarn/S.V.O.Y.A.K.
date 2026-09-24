@@ -16,14 +16,14 @@ type ToolRoom = Pick<RoomView, 'phase' | 'game' | 'rules'>;
 function gameToolBlocker(id: ToolId, room: ToolRoom): string | undefined {
   if (!room.game) return 'tools.unavailable.notStarted';
   if (room.phase === 'ended') return 'tools.unavailable.ended';
-  // A score can be corrected at any moment, a question open or not.
-  if (id === 'scores') return undefined;
+  // A score can be corrected, and the turn to pick given away, at any moment.
+  if (id === 'scores' || id === 'picker') return undefined;
   // Only from the board: a question half-played is finished first, with «Далі».
   if (room.game.open !== null) return 'tools.unavailable.questionOpen';
   return undefined;
 }
 
-const GAME_TOOLS: ReadonlySet<ToolId> = new Set(['round', 'board', 'scores']);
+const GAME_TOOLS: ReadonlySet<ToolId> = new Set(['round', 'picker', 'board', 'scores']);
 
 export function toolState(id: ToolId, room: ToolRoom): ToolState {
   const state: ToolState = {

@@ -32,3 +32,12 @@ export function randomUnplayedCell(game: GameRecord, random = Math.random): Cell
   );
   return cells[Math.floor(random() * cells.length)] ?? null;
 }
+
+/** The host gives the turn to pick to another seated player (D-77). A clock already running
+ *  starts again, the whole minute theirs. Refuses a seat nobody sits in, or the picker's own. */
+export function setPicker(game: GameRecord, seat: number, seatedSeats: number[]): boolean {
+  if (!seatedSeats.includes(seat) || game.pickerSeat === seat) return false;
+  game.pickerSeat = seat;
+  game.pickDeadline = null;
+  return true;
+}

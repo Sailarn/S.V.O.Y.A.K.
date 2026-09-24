@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { ANSWER_SECONDS, handedSecret, pack, stakeGame, THINK_SECONDS } from './fixture.ts';
+import {
+  ANSWER_SECONDS,
+  handedSecret,
+  pack,
+  pickShown,
+  stakeGame,
+  THINK_SECONDS,
+} from './fixture.ts';
 import { chooseAnswerer, chooseSecretPrice, passBid, placeBid, setStake } from './handover.ts';
-import { pickQuestion } from './pick.ts';
 import { armBuzzers, resolveRace } from './race.ts';
 import { startGameRecord } from './record.ts';
 import { giveUpQuestion, judgeAnswer, judgeSeatAnswer, selectAnswer } from './verdict.ts';
@@ -10,7 +16,7 @@ import { openWriting, submitAnswer } from './writing.ts';
 describe('judgeAnswer', () => {
   function raceWonBy(seat: number) {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
     armBuzzers(game, THINK_SECONDS, 1_000);
     resolveRace(game, new Map([[seat, 1_100]]), ANSWER_SECONDS, 1_100);
     return game;
@@ -18,7 +24,7 @@ describe('judgeAnswer', () => {
 
   it('refuses when there is no winner waiting to be judged', () => {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
 
     expect(judgeAnswer(game, pack, [1, 2], true)).toBeNull();
   });
@@ -87,7 +93,7 @@ describe('judgeAnswer', () => {
 
   it('closes the question once the think clock had already run out when the winner buzzed, even with others left to try', () => {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
     armBuzzers(game, THINK_SECONDS, 1_000);
     const thinkDeadline = game.open?.thinkDeadline ?? 0;
     resolveRace(game, new Map([[1, thinkDeadline]]), ANSWER_SECONDS, thinkDeadline);
@@ -103,7 +109,7 @@ describe('judgeAnswer', () => {
 
   it('still reopens the buzzers on a wrong answer while the think clock had time left when the winner buzzed', () => {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
     armBuzzers(game, THINK_SECONDS, 1_000);
     const thinkDeadline = game.open?.thinkDeadline ?? 0;
     resolveRace(game, new Map([[1, thinkDeadline - 1]]), ANSWER_SECONDS, thinkDeadline - 1);
@@ -127,7 +133,7 @@ describe('judgeAnswer', () => {
 
   it('closes a secret question on a wrong answer instead of reopening it for the rest of the table', () => {
     const game = startGameRecord(pack, [1, 2, 3]);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 2 }, [1, 2, 3]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 2 }, [1, 2, 3]);
     chooseAnswerer(game, 2, ANSWER_SECONDS, 1_000);
     chooseSecretPrice(game, 500, ANSWER_SECONDS);
 
@@ -183,7 +189,7 @@ describe('selectAnswer', () => {
   // A Cello, B Flute, C Drum, right answer A.
   function raceWonBy(seat: number) {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 1, questionIndex: 2 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 1, questionIndex: 2 }, [1, 2]);
     armBuzzers(game, THINK_SECONDS, 1_000);
     resolveRace(game, new Map([[seat, 1_100]]), ANSWER_SECONDS, 1_100);
     return game;
@@ -191,7 +197,7 @@ describe('selectAnswer', () => {
 
   it('refuses a question the pack gave no options to', () => {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
     armBuzzers(game, THINK_SECONDS, 1_000);
     resolveRace(game, new Map([[1, 1_100]]), ANSWER_SECONDS);
 
@@ -250,7 +256,7 @@ describe('judgeSeatAnswer', () => {
   const AFTER = 1_000 + ANSWER_SECONDS * 1000;
   function forAllGame(seats: number[]) {
     const game = startGameRecord(pack, seats);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 4 }, seats);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 4 }, seats);
     openWriting(game, ANSWER_SECONDS, 1_000);
     return game;
   }
@@ -289,7 +295,7 @@ describe('judgeSeatAnswer', () => {
 
   it('refuses before writing has even opened', () => {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 4 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 4 }, [1, 2]);
 
     expect(judgeSeatAnswer(game, pack, { seat: 1, now: 99_000 })).toBeNull();
   });
@@ -309,7 +315,7 @@ describe('judgeSeatAnswer', () => {
 
   it('refuses for a question that is not forAll', () => {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
 
     expect(judgeSeatAnswer(game, pack, { seat: 1, now: AFTER })).toBeNull();
   });
@@ -322,7 +328,7 @@ describe('judgeSeatAnswer', () => {
 
   it("uses each seat's own stake as its price, once a stakeAll question reaches judging", () => {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 1, questionIndex: 1 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 1, questionIndex: 1 }, [1, 2]);
     setStake(game, 1, 300, 500);
     setStake(game, 2, 150, 500);
     openWriting(game, ANSWER_SECONDS, 1_000);
@@ -335,7 +341,7 @@ describe('judgeSeatAnswer', () => {
 describe('giveUpQuestion', () => {
   it('reveals the answer and spends the cell, without a winner to judge', () => {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
     armBuzzers(game, THINK_SECONDS);
 
     expect(giveUpQuestion(game, pack)).toBe(true);
@@ -348,7 +354,7 @@ describe('giveUpQuestion', () => {
 
   it('works with a winner still waiting to be judged, crediting nobody', () => {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
     armBuzzers(game, THINK_SECONDS);
     resolveRace(game, new Map([[1, 1_050]]), ANSWER_SECONDS);
     const pickerBefore = game.pickerSeat;
@@ -365,7 +371,7 @@ describe('giveUpQuestion', () => {
 
   it('refuses once the question is already decided', () => {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
     giveUpQuestion(game, pack);
 
     expect(giveUpQuestion(game, pack)).toBe(false);
@@ -375,13 +381,13 @@ describe('giveUpQuestion', () => {
 describe('once the question is decided', () => {
   function openCell(cell: { themeIndex: number; questionIndex: number }, seats = [1, 2]) {
     const game = startGameRecord(pack, seats);
-    pickQuestion(game, pack, cell, seats);
+    pickShown(game, pack, cell, seats);
     return game;
   }
 
   it('refuses a second verdict on the same answer', () => {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
     armBuzzers(game, THINK_SECONDS, 1_000);
     resolveRace(game, new Map([[1, 1_100]]), ANSWER_SECONDS, 1_100);
     judgeAnswer(game, pack, [1, 2], true);

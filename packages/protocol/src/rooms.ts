@@ -126,7 +126,8 @@ export type FeedEvent =
   | 'themeStruck'
   | 'autoPicked'
   | 'autoPaused'
-  | 'autoPauseChanged';
+  | 'autoPauseChanged'
+  | 'pickerChanged';
 
 /** What an event carries beyond who did it — names and numbers, never a sentence (D-37). */
 export type FeedDetail =
@@ -150,6 +151,8 @@ export type FeedDetail =
   | { kind: 'switch'; on: boolean }
   /** The false-start rule as the host just set it. */
   | { kind: 'falseStart'; on: boolean; seconds: number }
+  /** The host gave the turn to pick to `subject`. */
+  | { kind: 'picker'; subject: string }
   /** A question the server picked because the picker's time ran out. */
   | { kind: 'cell'; theme: string; price: number }
   /** A final theme struck off, and by whom. */

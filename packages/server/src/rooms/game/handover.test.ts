@@ -4,11 +4,11 @@ import {
   handedSecret,
   pack,
   packWithSecretPrice,
+  pickShown,
   SECRET_CELL,
   stakeGame,
 } from './fixture.ts';
 import { chooseAnswerer, chooseSecretPrice, passBid, placeBid, setStake } from './handover.ts';
-import { pickQuestion } from './pick.ts';
 import { startGameRecord } from './record.ts';
 import { giveUpQuestion } from './verdict.ts';
 
@@ -16,7 +16,7 @@ describe('chooseAnswerer', () => {
   it('hands the question to another seat, starting the answer clock once its price is fixed', () => {
     const fixed = packWithSecretPrice(undefined);
     const game = startGameRecord(fixed, [1, 2]);
-    pickQuestion(game, fixed, SECRET_CELL, [1, 2]);
+    pickShown(game, fixed, SECRET_CELL, [1, 2]);
 
     expect(chooseAnswerer(game, 2, ANSWER_SECONDS, 1_000)).toBe(true);
     expect(game.open?.race).toEqual({ openedAt: 1_000, winnerSeat: 2 });
@@ -32,7 +32,7 @@ describe('chooseAnswerer', () => {
 
   it('refuses to hand it to the picker themselves', () => {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 2 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 2 }, [1, 2]);
 
     expect(chooseAnswerer(game, 1, ANSWER_SECONDS)).toBe(false);
     expect(game.open?.race).toBeNull();
@@ -40,14 +40,14 @@ describe('chooseAnswerer', () => {
 
   it('refuses for a question that is not secret', () => {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
 
     expect(chooseAnswerer(game, 2, ANSWER_SECONDS)).toBe(false);
   });
 
   it('refuses once an answerer is already chosen', () => {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 2 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 2 }, [1, 2]);
     chooseAnswerer(game, 2, ANSWER_SECONDS, 1_000);
 
     expect(chooseAnswerer(game, 2, ANSWER_SECONDS, 2_000)).toBe(false);
@@ -114,7 +114,7 @@ describe('chooseSecretPrice', () => {
 
   it('refuses before the question has been handed to anyone', () => {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, SECRET_CELL, [1, 2]);
+    pickShown(game, pack, SECRET_CELL, [1, 2]);
 
     expect(chooseSecretPrice(game, 100, ANSWER_SECONDS)).toBe(false);
   });
@@ -207,7 +207,7 @@ describe('placeBid', () => {
 
   it('refuses for a question that is not an auction', () => {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
 
     expect(placeBid(game, 1, 100, 500, ANSWER_SECONDS)).toBe(false);
   });
@@ -247,7 +247,7 @@ describe('setStake', () => {
   // Cinema's second Music cell (price 200) is the sample pack's stakeAll question.
   function stakeAllGame(seats: number[]) {
     const game = startGameRecord(pack, seats);
-    pickQuestion(game, pack, { themeIndex: 1, questionIndex: 1 }, seats);
+    pickShown(game, pack, { themeIndex: 1, questionIndex: 1 }, seats);
     return game;
   }
 
@@ -292,7 +292,7 @@ describe('setStake', () => {
 
   it('refuses for a question that is not stakeAll', () => {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
 
     expect(setStake(game, 1, 100, 500)).toBe(false);
   });
@@ -312,7 +312,7 @@ describe('setStake', () => {
 describe('once the question is decided', () => {
   function openCell(cell: { themeIndex: number; questionIndex: number }, seats = [1, 2]) {
     const game = startGameRecord(pack, seats);
-    pickQuestion(game, pack, cell, seats);
+    pickShown(game, pack, cell, seats);
     return game;
   }
 

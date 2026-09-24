@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ANSWER_SECONDS, pack, THINK_SECONDS } from './fixture.ts';
+import { ANSWER_SECONDS, pack, pickShown, THINK_SECONDS } from './fixture.ts';
 import { setStake } from './handover.ts';
-import { pickQuestion } from './pick.ts';
 import { armBuzzers, resolveRace } from './race.ts';
 import { startGameRecord } from './record.ts';
 import { openWriting, submitAnswer, writingClosed } from './writing.ts';
@@ -11,7 +10,7 @@ const DEADLINE = 1_000 + ANSWER_SECONDS * 1000;
 // Cinema's fifth cell (price 500) is the sample pack's forAll question.
 function forAllGame(seats = [1, 2]) {
   const game = startGameRecord(pack, seats);
-  pickQuestion(game, pack, { themeIndex: 0, questionIndex: 4 }, seats);
+  pickShown(game, pack, { themeIndex: 0, questionIndex: 4 }, seats);
   return game;
 }
 
@@ -38,7 +37,7 @@ describe('openWriting', () => {
 
   it('waits for every stake before an everyone-stakes question can be written', () => {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 1, questionIndex: 1 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 1, questionIndex: 1 }, [1, 2]);
 
     expect(openWriting(game, ANSWER_SECONDS, 1_000)).toBe(false);
     setStake(game, 1, 0, 0);
@@ -48,7 +47,7 @@ describe('openWriting', () => {
 
   it('refuses a question answered by one seat at a time', () => {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
 
     expect(openWriting(game, ANSWER_SECONDS, 1_000)).toBe(false);
   });
@@ -85,7 +84,7 @@ describe('submitAnswer', () => {
 
   it('takes a typed answer from the seat holding the floor, instead of answering aloud', () => {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
     armBuzzers(game, THINK_SECONDS, 1_000);
     resolveRace(game, new Map([[2, 1_100]]), ANSWER_SECONDS, 1_100);
 

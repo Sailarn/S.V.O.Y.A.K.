@@ -38,6 +38,10 @@ export interface HostCommands {
   advanceShow: () => void;
   /** Settles who picks first when a round opens with the lowest score tied. */
   chooseFirst: (seat: number) => void;
+  /** Moves on from a picked cell's theme and price to the question itself (D-77). */
+  showQuestion: () => void;
+  /** Gives the turn to pick to another seated player. */
+  setPicker: (seat: number) => void;
 }
 
 /** The host's commands, for the room store to carry. `isHost` is asked at the moment each
@@ -65,5 +69,7 @@ export function hostCommands(isHost: () => boolean): HostCommands {
     chooseStriker: (seat) => send({ t: 'choose_striker', seat }),
     advanceShow: () => send({ t: 'advance_show' }),
     chooseFirst: (seat) => send({ t: 'choose_first', seat }),
+    showQuestion: () => send({ t: 'show_question' }),
+    setPicker: (seat) => send({ t: 'set_picker', seat }),
   };
 }

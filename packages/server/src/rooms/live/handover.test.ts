@@ -1,6 +1,12 @@
 import type { RoomView } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
-import { everyoneWrites, playCellCorrectly, playingRoom, useLiveServer } from './harness.ts';
+import {
+  everyoneWrites,
+  playCellCorrectly,
+  playingRoom,
+  showPicked,
+  useLiveServer,
+} from './harness.ts';
 
 useLiveServer();
 
@@ -13,6 +19,7 @@ describe('a secret question', () => {
     const { host, picker, other } = await playingRoom();
     // Cinema's third cell (price 300) is the sample pack's secret question.
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 2 }));
+    await showPicked(host, { themeIndex: 0, questionIndex: 2 });
     await picker.next('room', (message) => message.room.game?.open?.kind === 'secret');
 
     picker.socket.send(JSON.stringify({ t: 'choose_answerer', seat: 2 }));
@@ -43,6 +50,7 @@ describe('a secret question', () => {
   it('closes on a wrong answer instead of reopening for the rest of the table', async () => {
     const { host, picker, other } = await playingRoom();
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 2 }));
+    await showPicked(host, { themeIndex: 0, questionIndex: 2 });
     await picker.next('room', (message) => message.room.game?.open?.kind === 'secret');
     host.socket.send(JSON.stringify({ t: 'choose_answerer', seat: 2 }));
     await picker.next('room', (message) => message.room.game?.open?.race?.winnerSeat != null);
@@ -63,6 +71,7 @@ describe('a secret question', () => {
   it('refuses a price named by anyone but the answerer or the host', async () => {
     const { host, picker, other } = await playingRoom();
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 2 }));
+    await showPicked(host, { themeIndex: 0, questionIndex: 2 });
     await picker.next('room', (message) => message.room.game?.open?.kind === 'secret');
     host.socket.send(JSON.stringify({ t: 'choose_answerer', seat: 2 }));
     await picker.next('room', (message) => message.room.game?.open?.race?.winnerSeat != null);
@@ -84,6 +93,7 @@ describe('a secret question', () => {
   it('refuses to hand the question to the picker themselves', async () => {
     const { host, picker, other } = await playingRoom();
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 2 }));
+    await showPicked(host, { themeIndex: 0, questionIndex: 2 });
     await picker.next('room', (message) => message.room.game?.open?.kind === 'secret');
 
     picker.socket.send(JSON.stringify({ t: 'choose_answerer', seat: 1 }));
@@ -103,6 +113,7 @@ describe('a secret question', () => {
   it('lets the host choose the answerer on the picker behalf', async () => {
     const { host, picker, other } = await playingRoom();
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 2 }));
+    await showPicked(host, { themeIndex: 0, questionIndex: 2 });
     await picker.next('room', (message) => message.room.game?.open?.kind === 'secret');
 
     host.socket.send(JSON.stringify({ t: 'choose_answerer', seat: 2 }));
@@ -120,6 +131,7 @@ describe('a secret question', () => {
   it('refuses a choice from someone who is neither the picker nor the host', async () => {
     const { host, picker, other } = await playingRoom();
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 2 }));
+    await showPicked(host, { themeIndex: 0, questionIndex: 2 });
     await picker.next('room', (message) => message.room.game?.open?.kind === 'secret');
 
     other.socket.send(JSON.stringify({ t: 'choose_answerer', seat: 2 }));
@@ -143,6 +155,7 @@ describe('a stake question', () => {
     const { host, picker, other } = await playingRoom();
     // Music's first cell (price 100) is the sample pack's stake question, minimum 100.
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 1, questionIndex: 0 }));
+    await showPicked(host, { themeIndex: 1, questionIndex: 0 });
     await picker.next('room', (message) => message.room.game?.open?.kind === 'stake');
 
     picker.socket.send(JSON.stringify({ t: 'bid', amount: 100 }));
@@ -167,6 +180,7 @@ describe('a stake question', () => {
   it("refuses to pass before the picker's own opening bid", async () => {
     const { host, picker, other } = await playingRoom();
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 1, questionIndex: 0 }));
+    await showPicked(host, { themeIndex: 1, questionIndex: 0 });
     await picker.next('room', (message) => message.room.game?.open?.kind === 'stake');
 
     picker.socket.send(JSON.stringify({ t: 'pass_bid' }));
@@ -197,6 +211,7 @@ describe('a stake question', () => {
       },
     });
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 1, questionIndex: 0 }));
+    await showPicked(host, { themeIndex: 1, questionIndex: 0 });
     await picker.next('room', (message) => message.room.game?.open?.kind === 'stake');
     picker.socket.send(JSON.stringify({ t: 'bid', amount: 100 }));
     await picker.next('room', (message) => message.room.game?.open?.stake?.highBid === 100);
@@ -215,6 +230,7 @@ describe('a stake question', () => {
   it('refuses a bid from a seat whose turn it is not', async () => {
     const { host, picker, other } = await playingRoom();
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 1, questionIndex: 0 }));
+    await showPicked(host, { themeIndex: 1, questionIndex: 0 });
     await picker.next('room', (message) => message.room.game?.open?.kind === 'stake');
 
     other.socket.send(JSON.stringify({ t: 'bid', amount: 100 }));
@@ -237,6 +253,7 @@ describe('a stakeAll question', () => {
     await playCellCorrectly({ host, picker, other }, 0, { themeIndex: 0, questionIndex: 0 });
     // Music's second cell (price 200) is the sample pack's stakeAll question.
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 1, questionIndex: 1 }));
+    await showPicked(host, { themeIndex: 1, questionIndex: 1 });
     await picker.next('room', (message) => message.room.game?.open?.kind === 'stakeAll');
 
     picker.socket.send(JSON.stringify({ t: 'set_stake', amount: 100 }));
@@ -283,6 +300,7 @@ describe('a stakeAll question', () => {
     });
     await playCellCorrectly({ host, picker, other }, 0, { themeIndex: 0, questionIndex: 0 });
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 1, questionIndex: 1 }));
+    await showPicked(host, { themeIndex: 1, questionIndex: 1 });
     await picker.next('room', (message) => message.room.game?.open?.kind === 'stakeAll');
     picker.socket.send(JSON.stringify({ t: 'set_stake', amount: 100 }));
     other.socket.send(JSON.stringify({ t: 'set_stake', amount: 0 }));
@@ -306,6 +324,7 @@ describe('a stakeAll question', () => {
   it('never lets the host stake on a player behalf', async () => {
     const { host, picker, other } = await playingRoom();
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 1, questionIndex: 1 }));
+    await showPicked(host, { themeIndex: 1, questionIndex: 1 });
     await picker.next('room', (message) => message.room.game?.open?.kind === 'stakeAll');
 
     host.socket.send(JSON.stringify({ t: 'set_stake', amount: 300 }));
@@ -326,6 +345,7 @@ describe('what a player may see of the others', () => {
     const { host, picker, other } = await playingRoom();
     // Music's second cell (price 200) is the sample pack's stakeAll question.
     host.socket.send(JSON.stringify({ t: 'pick', themeIndex: 1, questionIndex: 1 }));
+    await showPicked(host, { themeIndex: 1, questionIndex: 1 });
     await other.next('room', (message) => message.room.game?.open?.kind === 'stakeAll');
 
     picker.socket.send(JSON.stringify({ t: 'set_stake', amount: 0 }));

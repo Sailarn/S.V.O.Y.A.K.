@@ -25,6 +25,8 @@ import {
   handleGiveUp,
   handleJumpToRound,
   handlePick,
+  handleSetPicker,
+  handleShowQuestion,
   handleStart,
 } from './play.ts';
 import { handleSetLiveRules } from './rules.ts';
@@ -66,6 +68,8 @@ export function handleMessage(socket: WebSocket, message: ClientMessage): void {
   if (message.t === 'judge_seat') void handleJudgeSeat(socket, message);
   if (message.t === 'advance_show') handleAdvanceShow(socket);
   if (message.t === 'choose_first') handleChooseFirst(socket, message.seat);
+  if (message.t === 'show_question') handleShowQuestion(socket);
+  if (message.t === 'set_picker') handleSetPicker(socket, message.seat);
   if (message.t === 'continue') handleContinue(socket);
   if (message.t === 'give_up') void handleGiveUp(socket);
   if (message.t === 'set_live_rules') handleSetLiveRules(socket, message.rules);

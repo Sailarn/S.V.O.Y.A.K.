@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ANSWER_SECONDS, pack, THINK_SECONDS } from './fixture.ts';
-import { pickQuestion } from './pick.ts';
+import { ANSWER_SECONDS, pack, pickShown, THINK_SECONDS } from './fixture.ts';
 import { armBuzzers, resolveRace } from './race.ts';
 import { startGameRecord } from './record.ts';
 import { closeQuestion, gameEnded, jumpToRound } from './rounds.ts';
@@ -9,7 +8,7 @@ import { judgeAnswer } from './verdict.ts';
 describe('closeQuestion', () => {
   it('returns to the board once the question is decided', () => {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
     armBuzzers(game, THINK_SECONDS);
     resolveRace(game, new Map([[1, 1_000]]), ANSWER_SECONDS);
     judgeAnswer(game, pack, [1, 2], true);
@@ -20,7 +19,7 @@ describe('closeQuestion', () => {
 
   it('refuses while the question is still live', () => {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
 
     expect(closeQuestion(game)).toBe(false);
     expect(game.open).not.toBeNull();
@@ -34,7 +33,7 @@ describe('closeQuestion', () => {
 
   it('stays on the same round while it still has unplayed cells', () => {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
     armBuzzers(game, THINK_SECONDS);
     resolveRace(game, new Map([[1, 1_000]]), ANSWER_SECONDS);
     judgeAnswer(game, pack, [1, 2], true);
@@ -46,7 +45,7 @@ describe('closeQuestion', () => {
 
   it('advances to the next round once every question in this one is played', () => {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
     armBuzzers(game, THINK_SECONDS);
     resolveRace(game, new Map([[1, 1_000]]), ANSWER_SECONDS);
     judgeAnswer(game, pack, [1, 2], true);
@@ -62,7 +61,7 @@ describe('closeQuestion', () => {
   it('leaves the last round in place once its own board is empty too', () => {
     const game = startGameRecord(pack, [1, 2]);
     game.roundIndex = game.rounds.length - 1;
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
     armBuzzers(game, THINK_SECONDS);
     resolveRace(game, new Map([[1, 1_000]]), ANSWER_SECONDS);
     judgeAnswer(game, pack, [1, 2], true);
@@ -121,7 +120,7 @@ describe('jumpToRound', () => {
 
   it('refuses while a question is open', () => {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
 
     expect(jumpToRound(game, 1)).toBe(false);
     expect(game.roundIndex).toBe(0);

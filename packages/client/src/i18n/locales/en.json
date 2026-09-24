@@ -221,7 +221,8 @@
     "autoPicked": "{{who}}: time's up — a random question, «{{theme}}» for {{price}}",
     "autoPaused": "{{who}} dropped out — the game is paused",
     "autoPauseOn": "{{who}}: auto-pause when a player drops — on",
-    "autoPauseOff": "{{who}}: auto-pause when a player drops — off"
+    "autoPauseOff": "{{who}}: auto-pause when a player drops — off",
+    "pickerChanged": "{{who}}: {{subject}} picks the question"
   },
   "board": {
     "next": "Next",
@@ -359,6 +360,10 @@
       "autoPause": {
         "title": "Auto-pause when a player drops",
         "hint": "The game pauses as soon as a player disconnects or leaves"
+      },
+      "picker": {
+        "title": "Who picks the question",
+        "hint": "Give the turn to another player — their minute starts over"
       }
     },
     "back": "Back",
@@ -393,7 +398,11 @@
       "confirm": "Scores and statistics stay with the seats — only people move.",
       "go": "Move"
     },
-    "short": "Tools"
+    "short": "Tools",
+    "picker": {
+      "seat": "Seat {{seat}} · {{score}}",
+      "current": "picking"
+    }
   },
   "forms": {
     "about": "What is this?"

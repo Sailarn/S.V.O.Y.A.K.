@@ -19,6 +19,7 @@ const unarmed: OpenQuestion = {
   questionIndex: 0,
   kind: 'simple',
   prompt: [],
+  announcing: false,
   shownAt: 0,
   race: null,
   lockedOut: [],

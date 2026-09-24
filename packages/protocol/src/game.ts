@@ -111,7 +111,10 @@ export interface OpenQuestion {
    *  (`docs/12-question-engine.md`). Answering it is still the existing buzz-and-judge
    *  flow; this only supplies the choices themselves, which nothing showed before. */
   options?: AnswerOption[];
-  /** Server time the cell was picked — the one reference every viewer's own media element
+  /** The picked cell's theme and price are on screen, the question itself not yet (D-77):
+   *  nothing about it can be played until the host moves on to it. */
+  announcing: boolean;
+  /** Server time the question itself came up — the one reference every viewer's own media element
    *  seeks against, so a video or clip that autoplays lands at roughly the same point for
    *  everyone regardless of whose connection loaded it fastest. */
   shownAt: number;

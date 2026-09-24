@@ -5,6 +5,7 @@ import {
   openQuestion,
   playingRoom,
   racedWonByOther,
+  showPicked,
   useLiveServer,
 } from './harness.ts';
 
@@ -172,6 +173,7 @@ describe('a noRisk question', () => {
     const { host, picker, other } = await playingRoom();
     // Cinema's fourth cell (price 400) is the sample pack's noRisk question.
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 3 }));
+    await showPicked(host, { themeIndex: 0, questionIndex: 3 });
     await picker.next(
       'room',
       (message) =>
@@ -212,6 +214,7 @@ describe('selecting an answer', () => {
   async function racedOnOptionsQuestion(overrides: Partial<CreateRoom> = {}) {
     const players = await playingRoom(overrides);
     players.host.socket.send(JSON.stringify({ t: 'pick', themeIndex: 1, questionIndex: 2 }));
+    await showPicked(players.host, { themeIndex: 1, questionIndex: 2 });
     await players.picker.next('room', (message) => message.room.game?.open?.options != null);
 
     players.host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
@@ -280,6 +283,7 @@ describe('a forAll question', () => {
     const { host, picker, other } = await playingRoom();
     // Cinema's fifth cell (price 500) is the sample pack's forAll question.
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 4 }));
+    await showPicked(host, { themeIndex: 0, questionIndex: 4 });
     await picker.next('room', (message) => message.room.game?.open?.kind === 'forAll');
     await everyoneWrites({ host, picker, other });
 
@@ -299,6 +303,7 @@ describe('a forAll question', () => {
   it('reveals and scores each seat once every seated player has a verdict', async () => {
     const { host, picker, other } = await playingRoom();
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 4 }));
+    await showPicked(host, { themeIndex: 0, questionIndex: 4 });
     await picker.next('room', (message) => message.room.game?.open?.kind === 'forAll');
     await everyoneWrites({ host, picker, other });
 
@@ -321,6 +326,7 @@ describe('a forAll question', () => {
   it('only the host may judge a seat', async () => {
     const { host, picker, other } = await playingRoom();
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 4 }));
+    await showPicked(host, { themeIndex: 0, questionIndex: 4 });
     await picker.next('room', (message) => message.room.game?.open?.kind === 'forAll');
 
     other.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, correct: true }));

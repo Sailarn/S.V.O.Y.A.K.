@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { playingRoom, racedWonByOther, useLiveServer } from './harness.ts';
+import { playingRoom, racedWonByOther, showPicked, useLiveServer } from './harness.ts';
 
 useLiveServer();
 
@@ -7,6 +7,7 @@ async function writingForAll() {
   const players = await playingRoom();
   // Cinema's fifth cell (price 500) is the sample pack's forAll question.
   players.picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 4 }));
+  await showPicked(players.host, { themeIndex: 0, questionIndex: 4 });
   await players.picker.next('room', (message) => message.room.game?.open?.kind === 'forAll');
   players.host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
   await players.picker.next('room', (message) => message.room.game?.open?.answerDeadline != null);

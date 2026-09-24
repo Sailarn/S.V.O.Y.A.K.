@@ -1,13 +1,12 @@
 import type { OpenQuestion } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
-import { pack } from './fixture.ts';
-import { pickQuestion } from './pick.ts';
+import { pack, pickShown } from './fixture.ts';
 import { privateTo } from './privacy.ts';
 import { startGameRecord } from './record.ts';
 
 function staking(): OpenQuestion {
   const game = startGameRecord(pack, [1, 2, 3]);
-  pickQuestion(game, pack, { themeIndex: 1, questionIndex: 1 }, [1, 2, 3]);
+  pickShown(game, pack, { themeIndex: 1, questionIndex: 1 }, [1, 2, 3]);
   const open = game.open;
   if (!open?.stakeAll) throw new Error('not a stakeAll question');
   open.stakeAll.stakes = { 1: 300, 2: 500 };
@@ -46,7 +45,7 @@ describe('privateTo', () => {
 
   it('leaves a question with nothing private untouched', () => {
     const game = startGameRecord(pack, [1, 2]);
-    pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
     const open = game.open;
     if (!open) throw new Error('no open question');
 

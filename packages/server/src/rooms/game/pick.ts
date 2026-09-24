@@ -57,6 +57,17 @@ function secretPriceFrom(
   return { minimum: range.minimum, maximum: range.maximum, step: range.step, chosen: null };
 }
 
+/** The host moves on from the picked cell's theme and price to the question itself (D-77):
+ *  it comes up for everyone from this moment, media and all. Refuses when there is no
+ *  announced question. */
+export function showQuestion(game: GameRecord, now = Date.now()): boolean {
+  const open = game.open;
+  if (!open?.announcing) return false;
+  open.announcing = false;
+  open.shownAt = now;
+  return true;
+}
+
 /** Opens a cell for the whole table, carrying the question's own prompt off the pack — the
  *  board only ever held its price. Refuses a cell that does not exist, one already played,
  *  and picking a second cell while one is still open. `pack` must be the same one the board
@@ -105,6 +116,7 @@ export function pickQuestion(
     ...(question.kind === 'stakeAll'
       ? { stakeAll: { seats: [...seatedSeats], pending: [...seatedSeats], stakes: {} } }
       : {}),
+    announcing: true,
     shownAt: now,
     race: null,
     lockedOut: [],

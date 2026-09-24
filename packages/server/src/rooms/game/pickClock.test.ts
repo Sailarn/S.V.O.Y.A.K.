@@ -1,7 +1,7 @@
 import { PICK_SECONDS } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
 import { pack } from './fixture.ts';
-import { awaitsPick, randomUnplayedCell, syncPickDeadline } from './pickClock.ts';
+import { awaitsPick, randomUnplayedCell, setPicker, syncPickDeadline } from './pickClock.ts';
 import { startGameRecord } from './record.ts';
 
 describe('awaitsPick', () => {
@@ -72,5 +72,23 @@ describe('randomUnplayedCell', () => {
     }
 
     expect(randomUnplayedCell(game)).toBeNull();
+  });
+});
+
+describe('setPicker', () => {
+  it('gives the turn to another seat, its clock starting over', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    syncPickDeadline(game, true, 1_000);
+
+    expect(setPicker(game, 2, [1, 2])).toBe(true);
+    expect(game.pickerSeat).toBe(2);
+    expect(game.pickDeadline).toBeNull();
+  });
+
+  it('refuses a seat nobody sits in', () => {
+    const game = startGameRecord(pack, [1, 2]);
+
+    expect(setPicker(game, 3, [1, 2])).toBe(false);
+    expect(game.pickerSeat).toBe(1);
   });
 });

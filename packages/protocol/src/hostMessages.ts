@@ -65,6 +65,17 @@ export const AdvanceShow = z.object({
   t: z.literal('advance_show'),
 });
 
+/** The host moves on from a picked cell's theme and price to the question itself. */
+export const ShowQuestion = z.object({
+  t: z.literal('show_question'),
+});
+
+/** The host gives the turn to pick to another seated player. */
+export const SetPicker = z.object({
+  t: z.literal('set_picker'),
+  seat: z.number().int(),
+});
+
 /** The host settles who picks first when the round opens with the lowest score tied. */
 export const ChooseFirst = z.object({
   t: z.literal('choose_first'),
@@ -81,3 +92,5 @@ export type SeatChanged = z.infer<typeof SeatChanged>;
 export type ChooseStriker = z.infer<typeof ChooseStriker>;
 export type AdvanceShow = z.infer<typeof AdvanceShow>;
 export type ChooseFirst = z.infer<typeof ChooseFirst>;
+export type ShowQuestion = z.infer<typeof ShowQuestion>;
+export type SetPicker = z.infer<typeof SetPicker>;

@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { ANSWER_SECONDS, pack, THINK_SECONDS } from './fixture.ts';
+import { ANSWER_SECONDS, pack, pickShown, THINK_SECONDS } from './fixture.ts';
 import { pauseGame, resumeGame } from './pause.ts';
-import { pickQuestion } from './pick.ts';
 import { armBuzzers, resolveRace } from './race.ts';
 import { startGameRecord } from './record.ts';
 
 function armedAt(now: number) {
   const game = startGameRecord(pack, [1, 2]);
-  pickQuestion(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2], now);
+  pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2], now);
   armBuzzers(game, THINK_SECONDS, now);
   return game;
 }

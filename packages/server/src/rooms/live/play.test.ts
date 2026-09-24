@@ -11,6 +11,7 @@ import {
   playCellCorrectly,
   playingRoom,
   racedWonByOther,
+  showPicked,
   skipShow,
   useLiveServer,
 } from './harness.ts';
@@ -127,9 +128,11 @@ describe('picking a question', () => {
     const { host, picker, other } = await playingRoom();
 
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 1 }));
+
+    await showPicked(host, { themeIndex: 0, questionIndex: 1 });
     const view = await other.next(
       'room',
-      (message) => message.room.game != null && message.room.game.open !== null,
+      (message) => message.room.game?.open?.announcing === false,
     );
 
     expect(view.room.game?.open).toEqual({
@@ -152,6 +155,7 @@ describe('picking a question', () => {
           waitForFinish: false,
         },
       ],
+      announcing: false,
       shownAt: expect.any(Number),
       race: null,
       lockedOut: [],
@@ -173,6 +177,8 @@ describe('picking a question', () => {
     const { host, picker, other } = await playingRoom();
 
     host.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 2 }));
+
+    await showPicked(host, { themeIndex: 0, questionIndex: 2 });
     const view = await other.next(
       'room',
       (message) => message.room.game != null && message.room.game.open !== null,
@@ -191,6 +197,7 @@ describe('picking a question', () => {
     // to check that the picker's own, later pick is the one that opens the board.
     other.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 3 }));
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 1 }));
+    await showPicked(host, { themeIndex: 0, questionIndex: 1 });
     const view = await other.next(
       'room',
       (message) => message.room.game != null && message.room.game.open !== null,
@@ -215,7 +222,9 @@ describe('picking a question', () => {
     skipShow(host);
 
     watcher.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 3 }));
+
     host.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 1 }));
+    await showPicked(host, { themeIndex: 0, questionIndex: 1 });
     const view = await watcher.next(
       'room',
       (message) => message.room.game != null && message.room.game.open !== null,
@@ -231,6 +240,8 @@ describe('picking a question', () => {
     const { host, picker, other } = await playingRoom();
 
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 0 }));
+
+    await showPicked(host, { themeIndex: 0, questionIndex: 0 });
     await other.next(
       'room',
       (message) => message.room.game != null && message.room.game.open !== null,

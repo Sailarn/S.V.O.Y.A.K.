@@ -122,11 +122,17 @@ export function GameFlowTier({
   room: RoomView;
   actions: Pick<
     HostActions,
-    'onArmBuzzers' | 'onJudge' | 'onJudgeSeat' | 'onContinue' | 'onGiveUp' | 'onAdvanceShow'
+    | 'onArmBuzzers'
+    | 'onJudge'
+    | 'onJudgeSeat'
+    | 'onContinue'
+    | 'onGiveUp'
+    | 'onAdvanceShow'
+    | 'onShowQuestion'
   >;
 }) {
   const { t } = useTranslation();
-  const { onArmBuzzers, onJudge, onContinue, onGiveUp, onAdvanceShow } = actions;
+  const { onArmBuzzers, onJudge, onContinue, onGiveUp, onAdvanceShow, onShowQuestion } = actions;
   const show = room.game?.show;
   // Choosing who picks first happens on the stage.
   if (show) {
@@ -141,6 +147,17 @@ export function GameFlowTier({
   }
   const open = room.game?.open;
   if (!open) return null;
+
+  // The picked cell's theme and price are up; «Далі» brings the question itself (D-77).
+  if (open.announcing) {
+    return (
+      <PanelTier>
+        <Button variant="primary" size="xl" block iconEnd="arrow-right" onClick={onShowQuestion}>
+          {t('board.next')}
+        </Button>
+      </PanelTier>
+    );
+  }
 
   if (open.reveal) {
     return (
