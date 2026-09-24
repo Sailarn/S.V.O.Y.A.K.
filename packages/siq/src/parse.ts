@@ -93,6 +93,17 @@ function number(value: string | undefined, fallback: number): number {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
+/** A content item's `duration`, in seconds: SIGame writes a .NET time span — `00:00:02`,
+ *  `00:00:02.5000000`, `1.00:00:00` with days — and a bare number is taken as seconds.
+ *  NaN when it is neither. */
+export function durationSeconds(value: string | undefined): number {
+  if (value === undefined) return Number.NaN;
+  const span = /^(?:(\d+)\.)?(\d+):(\d+):(\d+(?:\.\d+)?)$/.exec(value.trim());
+  if (!span) return number(value, Number.NaN);
+  const [, days = '0', hours = '0', minutes = '0', seconds = '0'] = span;
+  return ((Number(days) * 24 + Number(hours)) * 60 + Number(minutes)) * 60 + Number(seconds);
+}
+
 function oneOf<T extends string>(value: string | undefined, allowed: readonly T[], fallback: T): T {
   return allowed.includes(value as T) ? (value as T) : fallback;
 }
@@ -121,7 +132,7 @@ function contentItems(param: Node | undefined): ContentItem[] {
     if (typeof entry === 'string') return textItem(entry);
     const item = asNode(entry) ?? {};
     const kind = oneOf(attribute(item, 'type'), CONTENT_KINDS, 'text');
-    const seconds = number(attribute(item, 'duration'), Number.NaN);
+    const seconds = durationSeconds(attribute(item, 'duration'));
     const inPack = attribute(item, 'isRef')?.toLowerCase() === 'true';
     return {
       kind,

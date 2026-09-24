@@ -1,9 +1,9 @@
 import {
   type ContentItem,
   type ContentKind,
-  everyQuestion,
   type MediaKind,
   type Pack,
+  packContent,
 } from './model.ts';
 
 /** Where a pack keeps each kind of asset. The reference never names the folder — the
@@ -75,20 +75,10 @@ function referenceOf(item: ContentItem): MediaReference | undefined {
 
 /** Every file the pack's questions point at, in the order they are played. */
 export function mediaReferences(pack: Pack): MediaReference[] {
-  const references: MediaReference[] = [];
-  for (const question of everyQuestion(pack)) {
-    for (const item of [...question.prompt, ...question.answerContent]) {
-      const reference = referenceOf(item);
-      if (reference) references.push(reference);
-    }
-    for (const option of question.options ?? []) {
-      for (const item of option.content) {
-        const reference = referenceOf(item);
-        if (reference) references.push(reference);
-      }
-    }
-  }
-  return references;
+  return packContent(pack).flatMap((item) => {
+    const reference = referenceOf(item);
+    return reference ? [reference] : [];
+  });
 }
 
 /** Matches what the questions ask for against what the archive holds. */

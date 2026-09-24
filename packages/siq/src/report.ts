@@ -1,5 +1,5 @@
 import { isMediaKind, type MediaResolution, resolveMedia } from './media.ts';
-import { type ContentItem, everyQuestion, type MediaKind, type Pack } from './model.ts';
+import { type MediaKind, type Pack, packContent } from './model.ts';
 
 /** SIGame's own quality limits (`SIPackages/Models/Quality.cs`). They are warnings and
  *  never rejections: a pack that breaks them still plays, it just takes longer to reach
@@ -51,20 +51,11 @@ export interface ImportReport {
   failed: FailedLink[];
 }
 
-function everyItem(pack: Pack): ContentItem[] {
-  const items: ContentItem[] = [];
-  for (const question of everyQuestion(pack)) {
-    items.push(...question.prompt, ...question.answerContent);
-    for (const option of question.options ?? []) items.push(...option.content);
-  }
-  return items;
-}
-
 /** Media the pack points at on the open internet, each URL once. */
 export function externalMedia(pack: Pack): ExternalMedia[] {
   const seen = new Set<string>();
   const external: ExternalMedia[] = [];
-  for (const item of everyItem(pack)) {
+  for (const item of packContent(pack)) {
     if (item.source !== 'url' || !isMediaKind(item.kind) || item.value === '') continue;
     if (seen.has(item.value)) continue;
     seen.add(item.value);

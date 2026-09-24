@@ -193,6 +193,17 @@ export function summarise(pack: Pack): PackSummary {
   };
 }
 
+/** Every content item the pack uses, in pack order: its logo, then each question's prompt,
+ *  answer and lettered options. */
+export function packContent(pack: Pack): ContentItem[] {
+  const items: ContentItem[] = pack.logo ? [pack.logo] : [];
+  for (const question of everyQuestion(pack)) {
+    items.push(...question.prompt, ...question.answerContent);
+    for (const option of question.options ?? []) items.push(...option.content);
+  }
+  return items;
+}
+
 export function* everyQuestion(pack: Pack): Generator<Question> {
   for (const round of pack.rounds) {
     for (const theme of round.themes) {

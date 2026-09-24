@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contentSteps, everyQuestion, summarise } from './model.ts';
-import { PackParseError, parsePackage } from './parse.ts';
+import { durationSeconds, PackParseError, parsePackage } from './parse.ts';
 import { SAMPLE_PACK_XML } from './testing/fixture.ts';
 
 const pack = parsePackage(SAMPLE_PACK_XML);
@@ -201,5 +201,19 @@ describe('contentSteps', () => {
 
   it('keeps trailing items that run on as a last step', () => {
     expect(contentSteps([text('a'), text('b', false)])).toEqual([[text('a')], [text('b', false)]]);
+  });
+});
+
+describe('durationSeconds', () => {
+  it("reads SIGame's own time span", () => {
+    expect(durationSeconds('00:00:02')).toBe(2);
+    expect(durationSeconds('00:01:30.5000000')).toBe(90.5);
+    expect(durationSeconds('1.00:00:00')).toBe(86_400);
+  });
+
+  it('takes a bare number as seconds, and anything else as nothing', () => {
+    expect(durationSeconds('7')).toBe(7);
+    expect(durationSeconds('soon')).toBeNaN();
+    expect(durationSeconds(undefined)).toBeNaN();
   });
 });
