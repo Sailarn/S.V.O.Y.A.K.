@@ -30,5 +30,7 @@ export function resumeGame(game: GameRecord, now = Date.now()): boolean {
   if (open.thinkDeadline !== null && open.pausedAt === null) open.thinkDeadline += pauseMs;
   if (open.answerDeadline !== null) open.answerDeadline += pauseMs;
   open.shownAt += pauseMs;
+  if (open.stepStartedAt !== null) open.stepStartedAt += pauseMs;
+  if (open.stepUntil !== null) open.stepUntil += pauseMs;
   return true;
 }

@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import type { OpenQuestion } from './game.ts';
+import { contentOnScreen, questionClocks, stepsRemain } from './questionFlow.ts';
+
+const text = (value: string) =>
+  ({ kind: 'text', value, source: 'inline', placement: 'screen', waitForFinish: true }) as const;
+
+const plain = {
+  kind: 'simple',
+  announcing: false,
+  race: null,
+  prompt: [text('a'), text('b')],
+  step: 0,
+} as const satisfies Partial<OpenQuestion>;
+
+const rules = { thinkSeconds: 20, answerSeconds: 10 };
+
+describe('contentOnScreen', () => {
+  it('is up once the cell is no longer announced', () => {
+    expect(contentOnScreen(plain)).toBe(true);
+    expect(contentOnScreen({ ...plain, announcing: true })).toBe(false);
+  });
+
+  it('waits for a cat to be handed over and priced', () => {
+    const cat = { ...plain, kind: 'secret' } as const;
+    const price = { minimum: 100, maximum: 500, step: 0 };
+
+    expect(contentOnScreen(cat)).toBe(false);
+    const handed = { ...cat, race: { openedAt: 0, winnerSeat: 2 } };
+    expect(contentOnScreen({ ...handed, secretPrice: { ...price, chosen: null } })).toBe(false);
+    expect(contentOnScreen({ ...handed, secretPrice: { ...price, chosen: 300 } })).toBe(true);
+  });
+
+  it('waits for everyone to stake', () => {
+    const stakes = { seats: [1, 2], stakes: {} };
+
+    expect(contentOnScreen({ ...plain, stakeAll: { ...stakes, pending: [2] } })).toBe(false);
+    expect(contentOnScreen({ ...plain, stakeAll: { ...stakes, pending: [] } })).toBe(true);
+  });
+});
+
+describe('stepsRemain', () => {
+  it('is true until the last step is up', () => {
+    expect(stepsRemain(plain)).toBe(true);
+    expect(stepsRemain({ ...plain, step: 1 })).toBe(false);
+  });
+});
+
+describe('questionClocks', () => {
+  it("is the room's own clocks by default", () => {
+    expect(questionClocks({ kind: 'simple' }, rules)).toEqual({
+      thinkSeconds: 20,
+      answerSeconds: 10,
+      winnerSeconds: 10,
+    });
+  });
+
+  it("lets a question's own answer time replace both, but never the buzzer winner's", () => {
+    expect(questionClocks({ kind: 'simple', answerSeconds: 45 }, rules)).toEqual({
+      thinkSeconds: 45,
+      answerSeconds: 45,
+      winnerSeconds: 10,
+    });
+  });
+});

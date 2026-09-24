@@ -3,14 +3,22 @@ import { SAMPLE_PACK_XML } from '@svoyak/siq/testing';
 import { chooseAnswerer } from './handover.ts';
 import { pickQuestion, showQuestion } from './pick.ts';
 import { type Cell, type GameRecord, startGameRecord } from './record.ts';
+import { nextStep, startSteps } from './steps.ts';
 
 /** The sample pack every game test plays, and the room clocks they play it with. */
 export const pack = parsePackage(SAMPLE_PACK_XML);
 export const ANSWER_SECONDS = 25;
 export const THINK_SECONDS = 25;
 
-/** Picks a cell and moves straight on from its theme and price to the question itself —
- *  where everything after a pick starts from (D-77). */
+/** Plays the open question's content through to its last step, once it is on screen
+ *  (D-80) — where arming, writing and judging start from. */
+export function toLastStep(game: GameRecord, now = Date.now()): void {
+  startSteps(game, now);
+  while (nextStep(game, now));
+}
+
+/** Picks a cell and moves straight on from its theme and price to the question itself, its
+ *  content played through — where everything after a pick starts from (D-77, D-80). */
 export function pickShown(
   game: GameRecord,
   source: Pack,
@@ -18,7 +26,9 @@ export function pickShown(
   seats: number[],
   now = Date.now(),
 ): boolean {
-  return pickQuestion(game, source, cell, seats, now) && showQuestion(game, now);
+  if (!pickQuestion(game, source, cell, seats, now) || !showQuestion(game, now)) return false;
+  toLastStep(game, now);
+  return true;
 }
 
 /** The sample pack's stake question, just picked: price 100, bid range 100–1000 by 100. */

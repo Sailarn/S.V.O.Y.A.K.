@@ -43,6 +43,24 @@ export interface ContentItem {
   seconds?: number;
 }
 
+/** A question's content as SIGame plays it (`QuestionEngine`): one step at a time, each
+ *  gathering items until one that waits for its own end (`waitForFinish`, on unless the
+ *  pack says otherwise), shown together and in place of the step before. Content that ends
+ *  on an item that runs on is a last step of its own. */
+export function contentSteps(items: ContentItem[]): ContentItem[][] {
+  const steps: ContentItem[][] = [];
+  let gathering: ContentItem[] = [];
+  for (const item of items) {
+    gathering.push(item);
+    if (item.waitForFinish) {
+      steps.push(gathering);
+      gathering = [];
+    }
+  }
+  if (gathering.length > 0) steps.push(gathering);
+  return steps;
+}
+
 export interface AnswerOption {
   /** `A`, `B`, `C`, `D` — the label players pick. */
   label: string;

@@ -1,4 +1,4 @@
-import type { OpenQuestion } from '@svoyak/protocol';
+import { type OpenQuestion, stepsRemain } from '@svoyak/protocol';
 import { type QuestionKind, SECRET_KINDS } from '@svoyak/siq';
 import { type GameRecord, liveQuestion } from './record.ts';
 
@@ -23,7 +23,8 @@ const NO_RACE_KINDS: ReadonlySet<QuestionKind> = new Set([
 export function armBuzzers(game: GameRecord, thinkSeconds: number, now = Date.now()): boolean {
   const open = liveQuestion(game);
   if (!open || NO_RACE_KINDS.has(open.kind)) return false;
-  if (open.race !== null) return false;
+  // The buzzers come after the last step of the content (D-80).
+  if (open.race !== null || stepsRemain(open)) return false;
 
   if (open.thinkDeadline === null) {
     open.thinkDeadline = now + thinkSeconds * 1000;

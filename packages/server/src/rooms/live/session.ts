@@ -6,6 +6,7 @@ import type { Viewer } from '../game/privacy.ts';
 import { type RoomRecord, viewFor } from '../room.ts';
 import { remember, roomById } from '../store.ts';
 import { syncPickClock } from './pickClock.ts';
+import { syncStepClock } from './stepClock.ts';
 
 /** Who is on the other end of a socket, once they have been let in. */
 export interface Presence {
@@ -43,9 +44,10 @@ export function broadcast(room: RoomRecord): void {
   }
 }
 
-/** Saves a change and tells the whole room about it — the picker's clock brought in step
- *  with it first. */
+/** Saves a change and tells the whole room about it — the picker's clock and the question's
+ *  steps brought in line with it first. */
 export function commit(room: RoomRecord): void {
+  syncStepClock(room);
   syncPickClock(room);
   remember(room);
   broadcast(room);

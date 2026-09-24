@@ -59,11 +59,12 @@ export function QuestionStage({
   onSelectAnswer: (label: string) => void;
   /** This seat's own typed answer (D-72). */
   onSubmitAnswer: (text: string) => void;
-  /** Every clip the question waits for has played to its end — only the host's screen
-   *  listens, and opens the buzzers (D-68). */
+  /** Every clip the step on screen waits for has played to its end — only the host's
+   *  screen listens, and moves on to the next step or opens the buzzers (D-68, D-80). */
   onMediaEnded?: () => void;
 }) {
-  const { kind, prompt, options, shownAt, race, wrongLabels, reveal } = open;
+  const { kind, prompt, options, race, wrongLabels, reveal } = open;
+  const syncAt = open.stepStartedAt ?? open.shownAt;
   // Only the seat the race gave the floor to, and only before the question is decided —
   // everyone else sees the same grid, read-only, the same as a tap from them would do
   // nothing on the server either.
@@ -92,7 +93,8 @@ export function QuestionStage({
                 <PromptList
                   packId={packId}
                   prompt={prompt}
-                  shownAt={shownAt}
+                  step={open.step}
+                  syncAt={syncAt}
                   compact
                   {...(onMediaEnded ? { onAllMediaEnded: onMediaEnded } : {})}
                 />
@@ -111,7 +113,8 @@ export function QuestionStage({
           <PromptList
             packId={packId}
             prompt={prompt}
-            shownAt={shownAt}
+            step={open.step}
+            syncAt={syncAt}
             {...(onMediaEnded ? { onAllMediaEnded: onMediaEnded } : {})}
           />
         )}

@@ -1,47 +1,51 @@
 import type { OpenQuestion } from '@svoyak/protocol';
 import { useRef } from 'react';
-import { playableCount } from '@/screens/game/armAfterMedia';
 import { PromptItem } from '@/screens/game/PromptItem';
+import { stepOnScreen } from '@/screens/game/promptStep';
 
-/** The question's own content, in pack order, and — for whoever cares (the host's screen,
- *  D-68) — one call once every clip the question waits for has played to its end. The
- *  list is the pack's fixed own order, so each item's position is its stable key. */
+/** The step of the question's content that is up (D-80), and — for whoever cares (the host's
+ *  screen, D-68) — one call once every clip that step waits for has played to its end. */
 export function PromptList({
   packId,
   prompt,
-  shownAt,
+  step,
+  syncAt,
   compact = false,
   onAllMediaEnded,
 }: {
   packId: string;
   prompt: OpenQuestion['prompt'];
-  shownAt: number;
+  step: number;
+  /** When this step came up: every device's media seeks against it. */
+  syncAt: number;
   compact?: boolean;
   onAllMediaEnded?: () => void;
 }) {
-  // Keyed by the question's own opening moment, so a new question starts counting afresh.
-  const ended = useRef({ shownAt, items: new Set<number>() });
-  if (ended.current.shownAt !== shownAt) ended.current = { shownAt, items: new Set() };
-  const waitsFor = playableCount(prompt);
+  const onScreen = stepOnScreen(prompt, step);
+  // What stays on screen from an earlier step is only ever a still, so every clip here is
+  // this step's own.
+  const waited = onScreen.filter(
+    ({ item }) => (item.kind === 'audio' || item.kind === 'video') && item.waitForFinish,
+  );
+  // Keyed by the step's own moment, so each step starts counting afresh.
+  const ended = useRef({ syncAt, items: new Set<number>() });
+  if (ended.current.syncAt !== syncAt) ended.current = { syncAt, items: new Set() };
 
   const endedAt = (index: number) => () => {
     ended.current.items.add(index);
-    if (ended.current.items.size === waitsFor) onAllMediaEnded?.();
+    if (ended.current.items.size === waited.length) onAllMediaEnded?.();
   };
 
   return (
     <>
-      {prompt.map((item, index) => {
-        const counts =
-          (item.kind === 'audio' || item.kind === 'video') && item.waitForFinish !== false;
+      {onScreen.map(({ item, index }) => {
+        const counts = waited.some((entry) => entry.index === index);
         return (
           <PromptItem
-            // The pack's own fixed order, never reordered: the position is a stable key.
-            // biome-ignore lint/suspicious/noArrayIndexKey: see above.
             key={index}
             packId={packId}
             item={item}
-            syncAt={shownAt}
+            syncAt={syncAt}
             compact={compact}
             {...(counts && onAllMediaEnded ? { onMediaEnded: endedAt(index) } : {})}
           />

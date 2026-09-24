@@ -1,4 +1,4 @@
-import type { RoomView } from '@svoyak/protocol';
+import { contentOnScreen, type RoomView, stepsRemain } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { useServerTimeReached } from '@/lib/useServerTimeReached';
@@ -129,10 +129,12 @@ export function GameFlowTier({
     | 'onGiveUp'
     | 'onAdvanceShow'
     | 'onShowQuestion'
+    | 'onNextStep'
   >;
 }) {
   const { t } = useTranslation();
-  const { onArmBuzzers, onJudge, onContinue, onGiveUp, onAdvanceShow, onShowQuestion } = actions;
+  const { onArmBuzzers, onJudge, onContinue, onGiveUp, onAdvanceShow, onShowQuestion, onNextStep } =
+    actions;
   const show = room.game?.show;
   // Choosing who picks first happens on the stage.
   if (show) {
@@ -154,6 +156,21 @@ export function GameFlowTier({
       <PanelTier>
         <Button variant="primary" size="xl" block iconEnd="arrow-right" onClick={onShowQuestion}>
           {t('board.next')}
+        </Button>
+      </PanelTier>
+    );
+  }
+
+  // The content still has steps to come (D-80): «Далі» brings the next; nothing is asked
+  // of anyone before the last is up, and giving up stays reachable.
+  if (!open.reveal && contentOnScreen(open) && stepsRemain(open)) {
+    return (
+      <PanelTier>
+        <Button variant="primary" size="xl" block iconEnd="arrow-right" onClick={onNextStep}>
+          {t('board.next')}
+        </Button>
+        <Button variant="ghost" size="sm" block onClick={onGiveUp}>
+          {t('board.giveUp')}
         </Button>
       </PanelTier>
     );

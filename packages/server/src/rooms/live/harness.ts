@@ -154,6 +154,14 @@ export async function showPicked(
     'room',
     (message) => isThisCell(message) && message.room.game?.open?.announcing === false,
   );
+  skipSteps(host);
+}
+
+/** The host presses «Далі» through the question's content until its last step is up (D-80)
+ *  — ignored once there are none left. Messages are handled in order, so whatever the host
+ *  sends next finds the last step. */
+export function skipSteps(host: Awaited<ReturnType<typeof connect>>): void {
+  for (let press = 0; press < 4; press += 1) host.socket.send(JSON.stringify({ t: 'next_step' }));
 }
 
 /** `playingRoom`, with the picker's own first cell already open — where the buzzer race
@@ -198,6 +206,7 @@ export async function everyoneWrites(
   { host, picker, other }: Table,
   isThisQuestion: (message: Extract<ServerMessage, { t: 'room' }>) => boolean = () => true,
 ): Promise<void> {
+  skipSteps(host);
   host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
   await picker.next(
     'room',
@@ -252,6 +261,7 @@ export async function playCellCorrectly(
   host.socket.send(JSON.stringify({ t: 'pick', ...cell }));
   const opened = await picker.next('room', isThisCell);
   host.socket.send(JSON.stringify({ t: 'show_question' }));
+  skipSteps(host);
   const kind = opened.room.game?.open?.kind;
 
   // Every seated player answers at once — no race, no single winner to judge, and the

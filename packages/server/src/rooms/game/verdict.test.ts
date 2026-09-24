@@ -6,6 +6,7 @@ import {
   pickShown,
   stakeGame,
   THINK_SECONDS,
+  toLastStep,
 } from './fixture.ts';
 import { chooseAnswerer, chooseSecretPrice, passBid, placeBid, setStake } from './handover.ts';
 import { armBuzzers, resolveRace } from './race.ts';
@@ -331,6 +332,7 @@ describe('judgeSeatAnswer', () => {
     pickShown(game, pack, { themeIndex: 1, questionIndex: 1 }, [1, 2]);
     setStake(game, 1, 300, 500);
     setStake(game, 2, 150, 500);
+    toLastStep(game);
     openWriting(game, ANSWER_SECONDS, 1_000);
 
     expect(judgeSeatAnswer(game, pack, { seat: 1, now: AFTER })).toEqual({ price: 300 });

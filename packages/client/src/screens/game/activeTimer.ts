@@ -1,4 +1,5 @@
-import { type GameRules, type GameView, PICK_SECONDS } from '@svoyak/protocol';
+import { type GameRules, type GameView, PICK_SECONDS, questionClocks } from '@svoyak/protocol';
+import { racesForAnAnswerer } from '@/screens/game/buzzState';
 
 /** One clock for the stage's ring: when it runs out, how long its whole window is, and —
  *  while the host has the game paused — the moment it stands still at. */
@@ -28,15 +29,18 @@ export function activeTimer(
   const open = game?.open;
   const frozenAt = game?.pausedSince ?? null;
   if (!open || open.reveal) return NO_CLOCK;
+  // A question may set its own answer time (D-80); the buzzer winner's stays the room's.
+  const clocks = questionClocks(open, rules);
   // Everyone writing at once: the same answer clock, for the whole table (D-72).
   if (open.allAnswer && open.answerDeadline !== null) {
-    return { deadline: open.answerDeadline, totalMs: rules.answerSeconds * 1000, frozenAt };
+    return { deadline: open.answerDeadline, totalMs: clocks.answerSeconds * 1000, frozenAt };
   }
   if (open.race?.winnerSeat != null) {
-    return { deadline: open.answerDeadline, totalMs: rules.answerSeconds * 1000, frozenAt };
+    const seconds = racesForAnAnswerer(open.kind) ? clocks.winnerSeconds : clocks.answerSeconds;
+    return { deadline: open.answerDeadline, totalMs: seconds * 1000, frozenAt };
   }
   if (open.race && open.thinkDeadline !== null) {
-    return { deadline: open.thinkDeadline, totalMs: rules.thinkSeconds * 1000, frozenAt };
+    return { deadline: open.thinkDeadline, totalMs: clocks.thinkSeconds * 1000, frozenAt };
   }
   return NO_CLOCK;
 }

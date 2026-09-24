@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ANSWER_SECONDS, pack, pickShown, THINK_SECONDS } from './fixture.ts';
+import { ANSWER_SECONDS, pack, pickShown, THINK_SECONDS, toLastStep } from './fixture.ts';
 import { setStake } from './handover.ts';
 import { armBuzzers, resolveRace } from './race.ts';
 import { startGameRecord } from './record.ts';
@@ -42,6 +42,7 @@ describe('openWriting', () => {
     expect(openWriting(game, ANSWER_SECONDS, 1_000)).toBe(false);
     setStake(game, 1, 0, 0);
     setStake(game, 2, 0, 0);
+    toLastStep(game);
     expect(openWriting(game, ANSWER_SECONDS, 1_000)).toBe(true);
   });
 

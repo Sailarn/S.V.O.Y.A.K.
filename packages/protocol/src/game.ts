@@ -114,6 +114,16 @@ export interface OpenQuestion {
   prompt: ContentItem[];
   /** The author's note for the host alone; never sent to anyone else. */
   hostNote?: string;
+  /** Seconds to answer this one question, over the room's own clock (`answerDuration`). */
+  answerSeconds?: number;
+  /** Which step of the content is on screen (D-80), counted from 0. */
+  step: number;
+  /** Server time that step came up; null until the content is first on screen. Media in it
+   *  syncs against this. */
+  stepStartedAt: number | null;
+  /** Server time a timed step moves on by itself; null for the last step, a step that
+   *  waits for its media to end, or before the content is on screen. */
+  stepUntil: number | null;
   /** Present when the pack offers a lettered choice instead of a spoken answer — shown
    *  alongside the prompt from the moment the question opens, the same `showContent` step
    *  (`docs/12-question-engine.md`). Answering it is still the existing buzz-and-judge

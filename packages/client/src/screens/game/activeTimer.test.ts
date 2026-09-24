@@ -20,6 +20,9 @@ const unarmed: OpenQuestion = {
   kind: 'simple',
   prompt: [],
   announcing: false,
+  step: 0,
+  stepStartedAt: null,
+  stepUntil: null,
   shownAt: 0,
   race: null,
   lockedOut: [],
@@ -108,6 +111,20 @@ describe('activeTimer', () => {
       totalMs: 10_000,
       frozenAt: null,
     });
+  });
+});
+
+describe("activeTimer with a question's own answer time", () => {
+  it('runs the buzz-in window for that time', () => {
+    const own = { ...armed, answerSeconds: 45 };
+
+    expect(activeTimer({ open: own, pausedSince: null }, rules).totalMs).toBe(45_000);
+  });
+
+  it("leaves the buzzer winner the room's own answer time", () => {
+    const own = { ...held, answerSeconds: 45 };
+
+    expect(activeTimer({ open: own, pausedSince: null }, rules).totalMs).toBe(10_000);
   });
 });
 

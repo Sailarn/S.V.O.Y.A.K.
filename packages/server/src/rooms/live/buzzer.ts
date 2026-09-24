@@ -1,3 +1,4 @@
+import { questionClocks } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
 import {
   armBuzzers,
@@ -26,8 +27,9 @@ function closeRace(room: RoomRecord): void {
   const buzzes = pendingBuzzes.get(room.roomId) ?? new Map<number, number>();
   pendingBuzzes.delete(room.roomId);
 
-  if (!room.game) return;
-  resolveRace(room.game, buzzes, room.rules.answerSeconds);
+  const open = room.game?.open;
+  if (!room.game || !open) return;
+  resolveRace(room.game, buzzes, questionClocks(open, room.rules).winnerSeconds);
   commit(room);
 }
 
@@ -42,12 +44,13 @@ export function handleArmBuzzers(socket: WebSocket): void {
   if (!sender || !game) return;
 
   const { room } = sender;
+  const clocks = game.open ? questionClocks(game.open, room.rules) : room.rules;
   // An everyone-answers question has no race: the same «Далі» starts everyone writing.
-  if (openWriting(game, room.rules.answerSeconds)) {
+  if (openWriting(game, clocks.answerSeconds)) {
     commit(room);
     return;
   }
-  if (!armBuzzers(game, room.rules.thinkSeconds)) return;
+  if (!armBuzzers(game, clocks.thinkSeconds)) return;
 
   pendingBuzzes.set(room.roomId, new Map());
   commit(room);

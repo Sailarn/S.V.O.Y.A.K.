@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { everyQuestion, summarise } from './model.ts';
+import { contentSteps, everyQuestion, summarise } from './model.ts';
 import { PackParseError, parsePackage } from './parse.ts';
 import { SAMPLE_PACK_XML } from './testing/fixture.ts';
 
@@ -176,5 +176,30 @@ describe('what the sample pack does not carry', () => {
 
   it("reads the round's own note", () => {
     expect(extras.rounds[0]?.comment).toBe('About the round');
+  });
+});
+
+describe('contentSteps', () => {
+  const text = (value: string, waitForFinish = true) => ({
+    kind: 'text' as const,
+    value,
+    source: 'inline' as const,
+    placement: 'screen' as const,
+    waitForFinish,
+  });
+
+  it('makes each item a step of its own by default', () => {
+    expect(contentSteps([text('a'), text('b')])).toEqual([[text('a')], [text('b')]]);
+  });
+
+  it('gathers items that run on into the step of the next one that waits', () => {
+    expect(contentSteps([text('a', false), text('b'), text('c')])).toEqual([
+      [text('a', false), text('b')],
+      [text('c')],
+    ]);
+  });
+
+  it('keeps trailing items that run on as a last step', () => {
+    expect(contentSteps([text('a'), text('b', false)])).toEqual([[text('a')], [text('b', false)]]);
   });
 });

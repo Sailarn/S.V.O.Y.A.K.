@@ -6,6 +6,7 @@ import {
   ChooseStriker,
   JumpToRound,
   MoveSeat,
+  NextStep,
   PauseGame,
   SeatChanged,
   SetCell,
@@ -46,6 +47,7 @@ import {
 
 export * from './game.ts';
 export * from './hostMessages.ts';
+export * from './questionFlow.ts';
 export * from './roomMessages.ts';
 export * from './rooms.ts';
 
@@ -128,6 +130,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
   AdvanceShow,
   ChooseFirst,
   ShowQuestion,
+  NextStep,
   SetPicker,
   JudgeSeat,
   ContinueGame,

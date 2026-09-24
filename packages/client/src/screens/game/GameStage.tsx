@@ -1,4 +1,4 @@
-import type { RoomView } from '@svoyak/protocol';
+import { type RoomView, stepsRemain } from '@svoyak/protocol';
 import { SECRET_KINDS } from '@svoyak/siq';
 import { useEffect } from 'react';
 import { answererPrice } from '@/screens/game/answererPrice';
@@ -37,6 +37,7 @@ export function GameStage({ room }: { room: RoomView }) {
   const passBid = useRoom((state) => state.passBid);
   const setStake = useRoom((state) => state.setStake);
   const armBuzzers = useRoom((state) => state.armBuzzers);
+  const nextStep = useRoom((state) => state.nextStep);
   const strikeTheme = useRoom((state) => state.strikeTheme);
   const chooseStriker = useRoom((state) => state.chooseStriker);
   const chooseFirst = useRoom((state) => state.chooseFirst);
@@ -187,7 +188,9 @@ export function GameStage({ room }: { room: RoomView }) {
       {...(isHost
         ? {
             onMediaEnded: () => {
-              if (armsAfterMedia({ open, paused: game.pausedSince != null })) armBuzzers();
+              if (game.pausedSince != null) return;
+              if (stepsRemain(open)) nextStep();
+              else if (armsAfterMedia({ open, paused: false })) armBuzzers();
             },
           }
         : {})}

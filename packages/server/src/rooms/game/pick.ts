@@ -93,6 +93,10 @@ export function pickQuestion(
     kind: question.kind,
     prompt: question.prompt,
     ...(question.hostNote ? { hostNote: question.hostNote } : {}),
+    ...(question.answerSeconds ? { answerSeconds: question.answerSeconds } : {}),
+    step: 0,
+    stepStartedAt: null,
+    stepUntil: null,
     ...(question.options ? { options: question.options } : {}),
     ...(question.kind === 'stake'
       ? {

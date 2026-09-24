@@ -22,6 +22,8 @@ export interface HostActions {
   onShowQuestion: () => void;
   /** Gives the turn to pick to another seated player. */
   onSetPicker: (seat: number) => void;
+  /** Moves the question's content on to its next step (D-80). */
+  onNextStep: () => void;
   /** Switches sound between every device and watchers' screens only (D-57). */
   onWatchersOnlySound: (on: boolean) => void;
   /** Pauses the game for the players, or lets it run again. */

@@ -309,7 +309,8 @@
       "nobody": "Nobody plays the final — nobody has more than zero",
       "sittingOut": "sits out the final"
     },
-    "hostNote": "The author's note for the host"
+    "hostNote": "The author's note for the host",
+    "giveUp": "End the question"
   },
   "end": {
     "badge": "Game over",

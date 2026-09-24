@@ -42,6 +42,8 @@ export interface HostCommands {
   showQuestion: () => void;
   /** Gives the turn to pick to another seated player. */
   setPicker: (seat: number) => void;
+  /** Moves the question's content on to its next step (D-80). */
+  nextStep: () => void;
 }
 
 /** The host's commands, for the room store to carry. `isHost` is asked at the moment each
@@ -71,5 +73,6 @@ export function hostCommands(isHost: () => boolean): HostCommands {
     chooseFirst: (seat) => send({ t: 'choose_first', seat }),
     showQuestion: () => send({ t: 'show_question' }),
     setPicker: (seat) => send({ t: 'set_picker', seat }),
+    nextStep: () => send({ t: 'next_step' }),
   };
 }

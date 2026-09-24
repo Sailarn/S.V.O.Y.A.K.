@@ -5,6 +5,7 @@ import { setPicker } from '../game/pickClock.ts';
 import type { GameRecord } from '../game/record.ts';
 import { closeQuestion, gameEnded, jumpToRound } from '../game/rounds.ts';
 import { startRoundShow, startShow } from '../game/show.ts';
+import { nextStep } from '../game/steps.ts';
 import { giveUpQuestion } from '../game/verdict.ts';
 import { beginPlay, note, seatName, startGame, takenSeats } from '../room.ts';
 import { startFinalIfDue } from './final.ts';
@@ -138,4 +139,13 @@ export function handleSetPicker(socket: WebSocket, seat: number): void {
   const who = nameOf(room, sender.presence);
   note(room, { kind: 'event', who, event: 'pickerChanged', detail: { kind: 'picker', subject } });
   commit(room);
+}
+
+/** The host moves the question's content on to its next step (D-80), or its media ending on
+ *  the host's own screen does. */
+export function handleNextStep(socket: WebSocket): void {
+  const sender = senderOf(socket, 'host');
+  const game = sender?.room.game;
+  if (!sender || !game || !nextStep(game)) return;
+  commit(sender.room);
 }

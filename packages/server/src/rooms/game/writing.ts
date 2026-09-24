@@ -1,4 +1,4 @@
-import type { OpenQuestion } from '@svoyak/protocol';
+import { type OpenQuestion, stepsRemain } from '@svoyak/protocol';
 import { type GameRecord, liveQuestion } from './record.ts';
 
 /** How long after the answer clock runs out a typed answer is still taken: a draft sent by
@@ -10,7 +10,7 @@ const LATE_DRAFT_MS = 2_000;
  *  Waits for every stake first on an everyone-stakes question. Opens once. */
 export function openWriting(game: GameRecord, answerSeconds: number, now = Date.now()): boolean {
   const open = liveQuestion(game);
-  if (!open?.allAnswer || open.answerDeadline !== null) return false;
+  if (!open?.allAnswer || open.answerDeadline !== null || stepsRemain(open)) return false;
   open.answerDeadline = now + answerSeconds * 1000;
   return true;
 }

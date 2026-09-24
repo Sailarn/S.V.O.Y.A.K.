@@ -70,6 +70,11 @@ export const ShowQuestion = z.object({
   t: z.literal('show_question'),
 });
 
+/** The host moves the question's content on to its next step. */
+export const NextStep = z.object({
+  t: z.literal('next_step'),
+});
+
 /** The host gives the turn to pick to another seated player. */
 export const SetPicker = z.object({
   t: z.literal('set_picker'),
@@ -94,3 +99,4 @@ export type AdvanceShow = z.infer<typeof AdvanceShow>;
 export type ChooseFirst = z.infer<typeof ChooseFirst>;
 export type ShowQuestion = z.infer<typeof ShowQuestion>;
 export type SetPicker = z.infer<typeof SetPicker>;
+export type NextStep = z.infer<typeof NextStep>;
