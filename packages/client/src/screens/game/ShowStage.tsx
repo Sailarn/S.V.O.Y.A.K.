@@ -1,5 +1,5 @@
 import type { BoardTheme, GameView, PackIntro, SeatView, ShowState } from '@svoyak/protocol';
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { Icon } from '@/components/core/Icon';
@@ -8,6 +8,7 @@ import { useServerTimeReached } from '@/lib/useServerTimeReached';
 import { serverNow } from '@/net/connection';
 import { mediaUrl, packEntryOf } from '@/net/packs';
 import { entryAt, nextEntryAt } from '@/screens/game/showReveal';
+import { Lightbox } from '@/screens/inspector/Lightbox';
 
 const CARD =
   'flex h-full min-h-0 w-full flex-col items-center justify-center gap-4 overflow-y-auto p-3 text-center';
@@ -19,10 +20,21 @@ function PackCard({ packId, intro }: { packId: string; intro: PackIntro }) {
   const { t } = useTranslation();
   const logoEntry = intro.logo ? packEntryOf(intro.logo) : undefined;
   const logoUrl = logoEntry ? mediaUrl(packId, logoEntry) : intro.logo?.value;
+  const [zoomed, setZoomed] = useState(false);
   return (
     <div className={CARD}>
+      {zoomed && logoUrl ? (
+        <Lightbox source={logoUrl} alt={intro.name} onClose={() => setZoomed(false)} />
+      ) : null}
       {logoUrl ? (
-        <img src={logoUrl} alt="" className="max-h-[40%] max-w-full rounded-md object-contain" />
+        <button
+          type="button"
+          aria-label={t('board.options.magnify')}
+          onClick={() => setZoomed(true)}
+          className="flex max-h-[40%] max-w-full cursor-zoom-in justify-center"
+        >
+          <img src={logoUrl} alt="" className="max-h-full max-w-full rounded-md object-contain" />
+        </button>
       ) : (
         <Icon name="package" size={48} />
       )}

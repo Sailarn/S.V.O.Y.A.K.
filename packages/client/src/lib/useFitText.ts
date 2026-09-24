@@ -76,6 +76,10 @@ export function useFitText({
       lastWidth = width;
       lastHeight = height;
 
+      // Measured with whole words only: a word too long for the line has to shrink the text,
+      // not be split in two. Breaking inside a word stays the span's own last resort, for
+      // a name that does not fit even at `min`.
+      span.style.overflowWrap = 'normal';
       let low = min;
       let high = max;
       let best = min;
@@ -89,6 +93,7 @@ export function useFitText({
           high = mid - 0.5;
         }
       }
+      span.style.overflowWrap = '';
       self.best = best;
       if (group) syncGroup(group);
       else span.style.fontSize = `${best}px`;

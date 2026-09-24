@@ -7,6 +7,16 @@ import { withMultiplier } from '@/screens/game/verdictAmounts';
 
 const NEUTRAL_STEP = JUDGE_MULTIPLIERS.indexOf(1);
 
+/** A verdict button's own face: the word, and under it what it moves the score by. */
+function VerdictLabel({ word, points }: { word: string; points: string }) {
+  return (
+    <span className="flex min-w-0 flex-col items-center leading-tight">
+      <span className="max-w-full truncate">{word}</span>
+      <span className="font-mono tabular-nums">{points}</span>
+    </span>
+  );
+}
+
 /** The host's verdict (handoff: JudgePad) — whose answer it is, what they typed (or that
  *  they answered aloud), a multiplier for half-answers and bonuses (0.5×–2×, 1× by
  *  default), and the two verdicts, each printing the points it will actually move so the
@@ -67,12 +77,24 @@ export function JudgePad({
           {multiplier}×
         </span>
       </label>
+      {/* Two equal halves, the word over its points: a panel on a phone is narrow, and the
+          longer verdict must never push the other off the edge. */}
       <div className="flex gap-2">
-        <Button variant="accept" size="lg" block onClick={() => onVerdict(true, multiplier)}>
-          {t('board.judge.accept', { value: signed(points.right) })}
+        <Button
+          variant="accept"
+          size="lg"
+          className="min-w-0 flex-1 basis-0 px-2"
+          onClick={() => onVerdict(true, multiplier)}
+        >
+          <VerdictLabel word={t('board.judge.accept')} points={signed(points.right)} />
         </Button>
-        <Button variant="reject" size="lg" block onClick={() => onVerdict(false, multiplier)}>
-          {t('board.judge.reject', { value: signed(-points.wrong) })}
+        <Button
+          variant="reject"
+          size="lg"
+          className="min-w-0 flex-1 basis-0 px-2"
+          onClick={() => onVerdict(false, multiplier)}
+        >
+          <VerdictLabel word={t('board.judge.reject')} points={signed(-points.wrong)} />
         </Button>
       </div>
     </div>

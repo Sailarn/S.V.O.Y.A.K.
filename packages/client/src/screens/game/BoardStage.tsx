@@ -5,6 +5,11 @@ import { useElementSize } from '@/lib/useElementSize';
 import { type FitGroup, useFitGroup, useFitText } from '@/lib/useFitText';
 
 const ROW_GAP = 8;
+/** A round with few themes is laid out no taller per row than one with this many, so two
+ *  themes read as a board rather than two stretched strips. */
+const FEWEST_ROWS_SIZED_FOR = 5;
+/** A price cell is never taller than this many times its own width. */
+const TALLEST_CELL_FOR_WIDTH = 1.5;
 
 /** How much of each row the theme name keeps, as the round's widest theme grows — the
  *  same steps the design's own board takes, so a ten-column round still reads as a board
@@ -122,8 +127,15 @@ export function BoardStage({ game, cellAction }: { game: GameView; cellAction: C
 
   // Zero before the first measurement — fall back to something legible for that one
   // frame rather than collapsing every cell to nothing.
-  const rowHeight = height > 0 ? (height - (rows - 1) * ROW_GAP) / rows : 64;
   const cellWidth = width > 0 ? ((width * (100 - themeWidth)) / 100 - cols * ROW_GAP) / cols : 80;
+  const sizedRows = Math.max(rows, FEWEST_ROWS_SIZED_FOR);
+  const rowHeight =
+    height > 0
+      ? Math.min(
+          (height - (sizedRows - 1) * ROW_GAP) / sizedRows,
+          cellWidth * TALLEST_CELL_FOR_WIDTH,
+        )
+      : 64;
   const cellShort = Math.min(rowHeight, cellWidth);
 
   // No floor above what a cramped phone genuinely needs — a round with eight columns on
@@ -138,7 +150,7 @@ export function BoardStage({ game, cellAction }: { game: GameView; cellAction: C
   return (
     <div
       ref={container}
-      className="flex h-full min-h-0 w-full flex-col overflow-hidden"
+      className="flex h-full min-h-0 w-full flex-col justify-center overflow-hidden"
       style={{ gap: ROW_GAP }}
     >
       {round.themes.map((theme, themeIndex) => (

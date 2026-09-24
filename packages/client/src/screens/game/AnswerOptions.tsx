@@ -33,33 +33,45 @@ export function AnswerOptions({
         const isCorrect = correctLabels.includes(option.label);
         const isWrong = wrongLabels.includes(option.label);
         return (
-          <button
+          // The option is a box: its choose button fills it from behind, and its content sits
+          // on top, letting taps through — except a picture, which is its own tap target and
+          // opens full size (a button inside a button is invalid), for whoever taps it.
+          <div
             key={option.label}
-            type="button"
-            disabled={!interactive || isWrong}
-            onClick={() => onSelect(option.label)}
             className={cn(
-              'flex cursor-default items-center gap-2 rounded-md border px-3 py-2 text-left transition-colors',
+              'relative flex items-center gap-2 rounded-md border px-3 py-2 text-left transition-colors',
               isCorrect
                 ? 'border-green-400 bg-[#35D07E14]'
                 : isWrong
                   ? 'border-red-400 bg-[#F2445C14]'
                   : 'border-line-subtle bg-surface-1',
-              interactive && !isWrong && 'cursor-pointer hover:border-line-strong',
+              interactive && !isWrong && 'hover:border-line-strong',
             )}
           >
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-sm bg-surface-3 font-bold text-sm">
+            <button
+              type="button"
+              aria-label={option.label}
+              disabled={!interactive || isWrong}
+              onClick={() => onSelect(option.label)}
+              className={cn(
+                'absolute inset-0 cursor-default rounded-md',
+                interactive && !isWrong && 'cursor-pointer',
+              )}
+            />
+            <span className="pointer-events-none relative flex size-7 shrink-0 items-center justify-center rounded-sm bg-surface-3 font-bold text-sm">
               {option.label}
             </span>
-            <span className="min-w-0 flex-1">
+            <span className="pointer-events-none relative min-w-0 flex-1">
               {option.content.map((item, index) => (
                 // The pack's own fixed list of content for this one option, not something a
                 // player reorders — the same as the question's own prompt.
                 // biome-ignore lint/suspicious/noArrayIndexKey: see above.
-                <PromptItem key={index} packId={packId} item={item} magnifiable={false} />
+                <span key={index} className={item.kind === 'image' ? 'pointer-events-auto' : ''}>
+                  <PromptItem packId={packId} item={item} />
+                </span>
               ))}
             </span>
-          </button>
+          </div>
         );
       })}
     </div>

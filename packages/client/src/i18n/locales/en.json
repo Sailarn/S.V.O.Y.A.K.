@@ -240,8 +240,8 @@
       "early": "Wait for the signal"
     },
     "judge": {
-      "accept": "Right {{value}}",
-      "reject": "Wrong {{value}}",
+      "accept": "Right",
+      "reject": "Wrong",
       "multiplier": "multiplier",
       "aloud": "answering aloud",
       "noAnswer": "no answer"

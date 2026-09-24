@@ -26,7 +26,6 @@ export function PromptItem({
   item,
   syncAt,
   compact,
-  magnifiable = true,
   onMediaEnded,
 }: {
   packId: string;
@@ -39,10 +38,6 @@ export function PromptItem({
    *  to show does — a tap still opens it full-size (`Lightbox`), so shrinking it costs
    *  nothing. */
   compact?: boolean;
-  /** An option's own content sits inside that option's own button already — a second,
-   *  nested button to magnify it would be invalid markup, so an image there is plain,
-   *  the one place this is ever turned off. */
-  magnifiable?: boolean;
   /** This item's clip has played to its end — for the question's own clips it waits for. */
   onMediaEnded?: () => void;
 }) {
@@ -70,7 +65,6 @@ export function PromptItem({
         'max-h-full max-w-full rounded-md object-contain',
         compact && 'max-h-28 max-w-28 desk:max-h-40 desk:max-w-40',
       );
-      if (!magnifiable) return <img src={url} alt="" onError={onError} className={sizeClass} />;
       return (
         <>
           <button
