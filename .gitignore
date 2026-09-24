@@ -15,3 +15,6 @@ playwright-report/
 
 # Whiteboard (local only)
 TODO.md
+
+# The test pack is built from fixtures/test-pack/ (build.sh), not kept.
+fixtures/test-pack/svoyak-test.siq

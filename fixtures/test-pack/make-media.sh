@@ -1,0 +1,42 @@
+#!/bin/sh
+# Makes every picture, sound and clip the test pack uses, from nothing but this Mac:
+# ffmpeg (with libfreetype, libmp3lame, libx264) and `say` with the Ukrainian voice.
+set -eu
+cd "$(dirname "$0")"
+FONT=/System/Library/Fonts/Supplemental/Arial\ Bold.ttf
+mkdir -p media/Images media/Audio media/Video
+
+# A labelled card: colour, then one or two lines of text.
+card() {
+  out=$1 colour=$2 line1=$3 line2=${4:-}
+  ffmpeg -loglevel error -y -f lavfi -i "color=c=${colour}:s=800x500" -frames:v 1 \
+    -vf "drawtext=fontfile='${FONT}':text='${line1}':fontcolor=white:fontsize=72:x=(w-tw)/2:y=(h-th)/2-40,drawtext=fontfile='${FONT}':text='${line2}':fontcolor=white@0.8:fontsize=36:x=(w-tw)/2:y=(h-th)/2+60" \
+    -q:v 4 "media/Images/${out}"
+}
+
+ffmpeg -loglevel error -y -f lavfi -i "color=c=0x1b2340:s=900x320" -frames:v 1 \
+  -vf "drawtext=fontfile='${FONT}':text='ТЕСТОВИЙ ПАК':fontcolor=0xffc53d:fontsize=96:x=(w-tw)/2:y=(h-th)/2" \
+  media/Images/logo.png
+
+card only-picture.jpg 0x2e7d32 'Лише картинка' 'питання без тексту'
+card circle.jpg 0x1565c0 '●' 'текст і картинка разом'
+card step-picture.jpg 0x6a1b9a 'Крок 2 з 3' 'картинка на 2 секунди'
+card timed.jpg 0xad1457 '2 секунди' 'duration=2'
+card answer.jpg 0x00695c 'Це відповідь' 'картинка у відповіді'
+card option-a.jpg 0xc62828 'A'
+card option-b.jpg 0x1565c0 'B'
+card option-c.jpg 0x2e7d32 'C'
+card option-d.jpg 0xef6c00 'D'
+card final-picture.jpg 0x37474f 'Фінал' 'питання-картинка'
+
+# The voice, then a plain tone.
+say -v Lesya -o media/Audio/voice.aiff 'Це тестовий звук. Яке слово я сказала останнім? Кавун.'
+ffmpeg -loglevel error -y -i media/Audio/voice.aiff -ac 1 -b:a 64k media/Audio/voice.mp3
+rm media/Audio/voice.aiff
+ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=660:duration=3" -ac 1 -b:a 64k media/Audio/tone.mp3
+
+# Four seconds of test pattern with a tone under it.
+ffmpeg -loglevel error -y -f lavfi -i "testsrc2=s=640x360:d=4:r=25" \
+  -f lavfi -i "sine=frequency=440:duration=4" \
+  -c:v libx264 -pix_fmt yuv420p -preset veryfast -crf 30 -c:a aac -b:a 64k -shortest \
+  -movflags +faststart media/Video/pattern.mp4

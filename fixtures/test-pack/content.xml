@@ -1,0 +1,395 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package name="S.V.O.Y.A.K — тестовий пак" version="5" id="5f0a7c1e-2d3b-4e5f-8a9b-0c1d2e3f4a5b" date="24.09.2026" difficulty="1" language="uk-UA" logo="@logo.png" xmlns="https://github.com/VladimirKhil/SI/blob/master/assets/siq_5.xsd">
+  <tags>
+    <tag>Тест</tag>
+  </tags>
+  <info>
+    <authors>
+      <author>Тест Автор</author>
+      <author>Друга Авторка</author>
+    </authors>
+    <comments>Кожне питання перевіряє один тип або варіант і каже, що саме. Короткий пак для ручної перевірки й e2e.</comments>
+  </info>
+  <rounds>
+    <round name="Основи">
+      <info>
+        <comments>Звичайні питання: вміст, кроки й відповіді.</comments>
+      </info>
+      <themes>
+        <theme name="Вміст">
+          <info>
+            <comments>Текст, картинка, звук, відео й кроки.</comments>
+          </info>
+          <questions>
+            <question price="100">
+              <params>
+                <param name="question" type="content">
+                  <item>Лише текст. Скільки буде 2 + 2?</item>
+                </param>
+              </params>
+              <right>
+                <answer>4</answer>
+              </right>
+            </question>
+            <question price="200">
+              <params>
+                <param name="question" type="content">
+                  <item type="image" isRef="True">only-picture.jpg</item>
+                </param>
+              </params>
+              <right>
+                <answer>Лише картинка</answer>
+              </right>
+            </question>
+            <question price="300">
+              <params>
+                <param name="question" type="content">
+                  <item waitForFinish="False">Текст і картинка разом, одним кроком. Яка це фігура?</item>
+                  <item type="image" isRef="True">circle.jpg</item>
+                </param>
+              </params>
+              <right>
+                <answer>Коло</answer>
+              </right>
+            </question>
+            <question price="400">
+              <params>
+                <param name="question" type="content">
+                  <item waitForFinish="False">Звук. Яке слово голос сказав останнім?</item>
+                  <item type="audio" isRef="True">voice.mp3</item>
+                </param>
+              </params>
+              <right>
+                <answer>Кавун</answer>
+              </right>
+            </question>
+            <question price="500">
+              <params>
+                <param name="question" type="content">
+                  <item waitForFinish="False">Відео. Що показано на екрані?</item>
+                  <item type="video" isRef="True">pattern.mp4</item>
+                </param>
+              </params>
+              <right>
+                <answer>Тестова таблиця</answer>
+              </right>
+            </question>
+            <question price="600">
+              <params>
+                <param name="question" type="content">
+                  <item>Крок 1 з 3: цей текст, потім картинка на 2 секунди, потім звук під нею.</item>
+                  <item type="image" isRef="True" duration="00:00:02">step-picture.jpg</item>
+                  <item type="audio" isRef="True">tone.mp3</item>
+                </param>
+              </params>
+              <right>
+                <answer>Три кроки</answer>
+              </right>
+            </question>
+          </questions>
+        </theme>
+        <theme name="Відповіді">
+          <info>
+            <comments>Варіанти, відповідь-картинка, примітки й власний час.</comments>
+          </info>
+          <questions>
+            <question price="100">
+              <params>
+                <param name="question" type="content">
+                  <item>Варіанти текстом. Столиця України?</item>
+                </param>
+                <param name="answerType">select</param>
+                <param name="answerOptions" type="group">
+                  <param name="A" type="content">
+                    <item>Київ</item>
+                  </param>
+                  <param name="B" type="content">
+                    <item>Львів</item>
+                  </param>
+                  <param name="C" type="content">
+                    <item>Одеса</item>
+                  </param>
+                  <param name="D" type="content">
+                    <item>Харків</item>
+                  </param>
+                </param>
+              </params>
+              <right>
+                <answer>A</answer>
+              </right>
+            </question>
+            <question price="200">
+              <params>
+                <param name="question" type="content">
+                  <item>Варіанти картинками. Яка з них червона?</item>
+                </param>
+                <param name="answerType">select</param>
+                <param name="answerOptions" type="group">
+                  <param name="A" type="content">
+                    <item type="image" isRef="True">option-a.jpg</item>
+                  </param>
+                  <param name="B" type="content">
+                    <item type="image" isRef="True">option-b.jpg</item>
+                  </param>
+                  <param name="C" type="content">
+                    <item type="image" isRef="True">option-c.jpg</item>
+                  </param>
+                  <param name="D" type="content">
+                    <item type="image" isRef="True">option-d.jpg</item>
+                  </param>
+                </param>
+              </params>
+              <right>
+                <answer>A</answer>
+              </right>
+            </question>
+            <question price="300">
+              <info>
+                <comments>Примітка до питання: її бачать усі разом із відповіддю.</comments>
+                <showmanComments>Примітка лише для ведучого: гравці її не бачать.</showmanComments>
+              </info>
+              <params>
+                <param name="question" type="content">
+                  <item>Відповідь із картинкою й примітками. Скажіть будь-що.</item>
+                </param>
+                <param name="answer" type="content">
+                  <item type="image" isRef="True">answer.jpg</item>
+                </param>
+              </params>
+              <right>
+                <answer>Будь-що</answer>
+              </right>
+              <wrong>
+                <answer>Мовчання</answer>
+              </wrong>
+            </question>
+            <question price="400">
+              <params>
+                <param name="question" type="content">
+                  <item type="image" isRef="True" duration="00:00:02">timed.jpg</item>
+                  <item>Картинка трималась 2 секунди (duration), а на відповідь — 45 секунд (answerDuration).</item>
+                </param>
+                <param name="answerDuration">45</param>
+              </params>
+              <right>
+                <answer>2 і 45</answer>
+              </right>
+            </question>
+            <question price="500" type="noRisk">
+              <params>
+                <param name="question" type="content">
+                  <item>Без ризику. Неправильна відповідь нічого не коштує. Скільки днів у тижні?</item>
+                </param>
+              </params>
+              <right>
+                <answer>7</answer>
+              </right>
+            </question>
+          </questions>
+        </theme>
+      </themes>
+    </round>
+    <round name="Особливі">
+      <info>
+        <comments>Коти в мішку, ставки й питання для всіх.</comments>
+      </info>
+      <themes>
+        <theme name="Коти">
+          <info>
+            <comments>Усі види кота в мішку.</comments>
+          </info>
+          <questions>
+            <question price="100" type="secret">
+              <params>
+                <param name="question" type="content">
+                  <item>Кіт у мішку за ціною клітинки. Колір неба вдень?</item>
+                </param>
+                <param name="selectionMode">exceptCurrent</param>
+              </params>
+              <right>
+                <answer>Блакитний</answer>
+              </right>
+            </question>
+            <question price="200" type="secret">
+              <params>
+                <param name="question" type="content">
+                  <item>Кіт у мішку: мінімум або максимум раунду. Скільки ніг у павука?</item>
+                </param>
+                <param name="selectionMode">exceptCurrent</param>
+                <param name="price" type="numberSet">
+                  <numberSet minimum="0" maximum="0" step="0" />
+                </param>
+              </params>
+              <right>
+                <answer>8</answer>
+              </right>
+            </question>
+            <question price="300" type="secret">
+              <params>
+                <param name="question" type="content">
+                  <item>Кіт у мішку з повзунком: 100–500 кроком 100. Скільки континентів?</item>
+                </param>
+                <param name="selectionMode">exceptCurrent</param>
+                <param name="price" type="numberSet">
+                  <numberSet minimum="100" maximum="500" step="100" />
+                </param>
+              </params>
+              <right>
+                <answer>7</answer>
+              </right>
+            </question>
+            <question price="400" type="secret">
+              <params>
+                <param name="question" type="content">
+                  <item>Кіт зі своєю темою «Птахи». Який птах не літає й живе в Антарктиді?</item>
+                </param>
+                <param name="selectionMode">exceptCurrent</param>
+                <param name="theme">Птахи</param>
+              </params>
+              <right>
+                <answer>Пінгвін</answer>
+              </right>
+            </question>
+            <question price="500" type="secretPublicPrice">
+              <params>
+                <param name="question" type="content">
+                  <item>Кіт з оголошеною ціною: ціну й тему видно до передачі. Скільки годин у добі?</item>
+                </param>
+                <param name="selectionMode">exceptCurrent</param>
+                <param name="theme">Час</param>
+                <param name="price" type="numberSet">
+                  <numberSet minimum="200" maximum="600" step="200" />
+                </param>
+              </params>
+              <right>
+                <answer>24</answer>
+              </right>
+            </question>
+            <question price="600" type="secretNoQuestion">
+              <params>
+                <param name="question" type="content">
+                  <item>Кіт без питання.</item>
+                </param>
+                <param name="selectionMode">exceptCurrent</param>
+              </params>
+              <right>
+                <answer>Бали одразу, без питання</answer>
+              </right>
+            </question>
+          </questions>
+        </theme>
+        <theme name="Ставки">
+          <info>
+            <comments>Аукціон, для всіх і ставки для всіх.</comments>
+          </info>
+          <questions>
+            <question price="100" type="stake">
+              <params>
+                <param name="question" type="content">
+                  <item>Аукціон зі звичайними ставками. Скільки кольорів у веселці?</item>
+                </param>
+              </params>
+              <right>
+                <answer>7</answer>
+              </right>
+            </question>
+            <question price="200" type="stake">
+              <params>
+                <param name="question" type="content">
+                  <item>Аукціон зі своїми межами: 200–1000 кроком 200. Скільки хвилин у годині?</item>
+                </param>
+                <param name="price" type="numberSet">
+                  <numberSet minimum="200" maximum="1000" step="200" />
+                </param>
+              </params>
+              <right>
+                <answer>60</answer>
+              </right>
+            </question>
+            <question price="300" type="forAll">
+              <params>
+                <param name="question" type="content">
+                  <item>Для всіх: кожен пише відповідь. Назвіть будь-яку планету.</item>
+                </param>
+              </params>
+              <right>
+                <answer>Будь-яка планета</answer>
+              </right>
+            </question>
+            <question price="400" type="stakeAll">
+              <params>
+                <param name="question" type="content">
+                  <item>Ставки для всіх: кожен ставить, потім пише. Скільки місяців у році?</item>
+                </param>
+              </params>
+              <right>
+                <answer>12</answer>
+              </right>
+            </question>
+            <question price="500" type="forYourself">
+              <params>
+                <param name="question" type="content">
+                  <item>Інша назва «Без ризику» у форматі (forYourself). Скільки сторін у трикутника?</item>
+                </param>
+              </params>
+              <right>
+                <answer>3</answer>
+              </right>
+            </question>
+          </questions>
+        </theme>
+      </themes>
+    </round>
+    <round name="Фінал" type="final">
+      <info>
+        <comments>Три теми по одному питанню: викреслюйте, доки не лишиться одна.</comments>
+      </info>
+      <themes>
+        <theme name="Фінал · текст">
+          <questions>
+            <question price="0">
+              <params>
+                <param name="question" type="content">
+                  <item>Фінал текстом. Найбільша планета Сонячної системи?</item>
+                </param>
+              </params>
+              <right>
+                <answer>Юпітер</answer>
+              </right>
+            </question>
+          </questions>
+        </theme>
+        <theme name="Фінал · картинка">
+          <questions>
+            <question price="0">
+              <params>
+                <param name="question" type="content">
+                  <item waitForFinish="False">Фінал картинкою. Яке слово на картинці?</item>
+                  <item type="image" isRef="True">final-picture.jpg</item>
+                </param>
+              </params>
+              <right>
+                <answer>Фінал</answer>
+              </right>
+            </question>
+          </questions>
+        </theme>
+        <theme name="Фінал · звук">
+          <questions>
+            <question price="0">
+              <params>
+                <param name="question" type="content">
+                  <item waitForFinish="False">Фінал звуком. Яке слово голос сказав останнім?</item>
+                  <item type="audio" isRef="True">voice.mp3</item>
+                </param>
+              </params>
+              <right>
+                <answer>Кавун</answer>
+              </right>
+            </question>
+          </questions>
+        </theme>
+      </themes>
+    </round>
+  </rounds>
+</package>

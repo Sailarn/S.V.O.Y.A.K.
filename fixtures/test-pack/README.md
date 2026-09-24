@@ -1,0 +1,49 @@
+# Test pack
+
+Every question type and variant the game plays, one question each, with our own media.
+Small enough to reuse for e2e.
+
+```
+./build.sh        # → svoyak-test.siq (not kept in git)
+./make-media.sh   # remakes media/ (ffmpeg with libfreetype, libmp3lame, libx264; `say`)
+```
+
+The server's `packs/testPack.test.ts` builds and imports it on every test run.
+
+## What each question tests
+
+The pack has a logo, two authors, a date and notes on the pack, every round and every theme.
+
+**Round 1 «Основи»**
+
+| Theme | Price | Tests |
+|---|---|---|
+| Вміст | 100 | Text only |
+| | 200 | Picture only, no text |
+| | 300 | Text and picture together, one step |
+| | 400 | Text and audio together (buzzers open when the audio ends) |
+| | 500 | Text and video together |
+| | 600 | Three steps: text → picture for 2 s (`duration`) → audio over the picture |
+| Відповіді | 100 | Lettered options, text |
+| | 200 | Lettered options, pictures |
+| | 300 | Picture in the answer; a note for everyone with the answer; a note for the host only |
+| | 400 | A 2-second picture step, then text; its own 45-second answer time (`answerDuration`) |
+| | 500 | No risk |
+
+**Round 2 «Особливі»**
+
+| Theme | Price | Tests |
+|---|---|---|
+| Коти | 100 | Cat in the bag, at the cell's price |
+| | 200 | Cat: the round's lowest or highest price (two buttons) |
+| | 300 | Cat: a price slider, 100–500 by 100 |
+| | 400 | Cat with its own theme («Птахи») |
+| | 500 | Cat with a public price: price and theme shown before the hand-over |
+| | 600 | Cat with no question: the receiver just gets the points |
+| Ставки | 100 | Auction |
+| | 200 | Auction with its own range, 200–1000 by 200 |
+| | 300 | For everyone: everyone types |
+| | 400 | Everyone stakes, then types |
+| | 500 | `forYourself`, the format's other name for no risk |
+
+**Final «Фінал»:** three themes of one question each: text, picture, audio.
