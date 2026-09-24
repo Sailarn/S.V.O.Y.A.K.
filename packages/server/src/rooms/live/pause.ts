@@ -1,6 +1,6 @@
 import type { WebSocket } from 'ws';
 import { pauseGame, resumeGame } from '../game/pause.ts';
-import { note, type RoomRecord } from '../room.ts';
+import { type Member, note, type RoomRecord } from '../room.ts';
 import { commit, nameOf, senderOf } from './session.ts';
 import { scheduleShow } from './show.ts';
 
@@ -20,15 +20,24 @@ export function handlePause(socket: WebSocket, paused: boolean): void {
   scheduleShow(sender.room);
 }
 
-/** A seated player dropping off or walking out mid-game pauses it for everyone when the
- *  room plays with the automatic pause (D-76), so
- *  nobody's clock — the picker's included — runs on without them; the feed says who. The
- *  host resumes it when they choose. The caller commits. */
-export function pauseForMissingPlayer(room: RoomRecord, name: string): void {
+/** Whether this person going pauses the game (D-76): the host always — nobody is left to
+ *  run it — and a seated player when the room plays with the automatic pause; a watcher
+ *  never. */
+function pausesWhenGone(room: RoomRecord, member: Member): boolean {
+  if (member.role === 'host') return true;
+  return member.seat !== null && room.rules.autoPause;
+}
+
+/** Somebody dropping off or walking out mid-game pauses it for everyone when their going
+ *  should (`pausesWhenGone`), so nobody's clock — the picker's included — runs on without
+ *  them; the feed and the pause screen say who. The host resumes it when they choose. The
+ *  caller commits. */
+export function pauseForMissing(room: RoomRecord, member: Member): void {
   const game = room.game;
-  if (!game || !room.rules.autoPause || room.endedAt !== null || !pauseGame(game)) return;
-  game.pausedFor = name;
-  note(room, { kind: 'event', who: name, event: 'autoPaused' });
+  if (!game || room.endedAt !== null || !pausesWhenGone(room, member)) return;
+  if (!pauseGame(game)) return;
+  game.pausedFor = member.name;
+  note(room, { kind: 'event', who: member.name, event: 'autoPaused' });
 }
 
 /** What a player may do only while the game runs. The host acting for them is never

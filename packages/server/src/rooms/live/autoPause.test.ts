@@ -75,4 +75,17 @@ describe('the automatic pause', () => {
     picker.close();
     other.close();
   });
+
+  it('pauses the game when the host drops off, even with the automatic pause off', async () => {
+    const { host, picker, other } = await playingRoom();
+    host.socket.send(JSON.stringify({ t: 'set_live_rules', rules: { autoPause: false } }));
+    await picker.next('room', (message) => message.room.rules.autoPause === false);
+
+    host.close();
+    const view = await picker.next('room', (message) => message.room.game?.pausedSince != null);
+
+    expect(view.room.feed.at(-1)).toMatchObject({ event: 'autoPaused' });
+    picker.close();
+    other.close();
+  });
 });
