@@ -9,6 +9,18 @@ const PICK_URGENT_MS = 10_000;
  *  clock is drawn round the stage: the picker's seat card, or — on a phone with the panel
  *  folded away, seats and all — the folded panel's own button. Its box must be `relative`
  *  and `rounded-md`. */
+/** The seat answering right now, marked for the whole table in the timer's own yellow — a
+ *  ring that stays full, since it measures nothing. Its box must be `relative` and
+ *  `rounded-md`. */
+export function AnsweringRing() {
+  return (
+    <div
+      aria-hidden="true"
+      className="sv-timer-ring pointer-events-none absolute inset-0 rounded-md"
+    />
+  );
+}
+
 export function PickRing({ clock }: { clock: StageClock }) {
   const ringRef = useRef<HTMLDivElement>(null);
   useTimerRing(ringRef, clock, PICK_URGENT_MS);

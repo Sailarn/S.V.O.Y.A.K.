@@ -7,7 +7,7 @@ import { IconButton } from '@/components/core/IconButton';
 import { cn } from '@/lib/cn';
 import { AnswerChip } from '@/screens/game/AnswerChip';
 import type { StageClock } from '@/screens/game/activeTimer';
-import { PickRing } from '@/screens/game/PickRing';
+import { AnsweringRing, PickRing } from '@/screens/game/PickRing';
 import { ScoreInput } from '@/screens/game/ScoreInput';
 import { type SeatMark, SeatMarks } from '@/screens/game/SeatMarks';
 import type { SeatAnswer } from '@/screens/game/seatAnswers';
@@ -79,6 +79,7 @@ export function SeatCard({
   answer,
   sittingOut = false,
   passed = false,
+  answering = false,
 }: {
   seat: SeatView;
   mine: boolean;
@@ -93,6 +94,8 @@ export function SeatCard({
   sittingOut?: boolean;
   /** Passed on the open question (D-82): greyed, with no mark of its own. */
   passed?: boolean;
+  /** Holds the floor on the open question: ringed for everyone to see. */
+  answering?: boolean;
 }) {
   const { t } = useTranslation();
   const marks: SeatMark[] = [
@@ -104,6 +107,7 @@ export function SeatCard({
   return (
     <Tile faded={seat.away || passed}>
       {pickClock?.deadline != null ? <PickRing clock={pickClock} /> : null}
+      {answering ? <AnsweringRing /> : null}
       <span className={cn('w-13 shrink-0', sittingOut && 'opacity-50')}>
         <Avatar src={seat.pic} alt={seat.name} size="fluid" {...(mine ? { tone: 'you' } : {})} />
       </span>

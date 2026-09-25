@@ -8,6 +8,15 @@ export interface SeatAnswer {
   verdict?: { outcome: VerdictOutcome; delta: number };
 }
 
+/** Who holds the floor on the open question — the buzzer's winner, or the seat a cat or an
+ *  auction went to — until the verdict; null when nobody does. */
+export function answeringSeat(
+  open: Pick<OpenQuestion, 'race' | 'reveal'> | null | undefined,
+): number | null {
+  if (!open || open.reveal) return null;
+  return open.race?.winnerSeat ?? null;
+}
+
 export function seatAnswers(
   open: Pick<OpenQuestion, 'answers' | 'verdicts'> | null | undefined,
 ): Record<number, SeatAnswer> {

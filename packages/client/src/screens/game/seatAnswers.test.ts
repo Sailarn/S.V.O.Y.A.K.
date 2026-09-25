@@ -1,6 +1,6 @@
 import type { OpenQuestion } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
-import { seatAnswers } from '@/screens/game/seatAnswers.ts';
+import { answeringSeat, seatAnswers } from '@/screens/game/seatAnswers.ts';
 
 describe('seatAnswers', () => {
   it('has nothing to show between questions', () => {
@@ -18,5 +18,20 @@ describe('seatAnswers', () => {
       2: { text: null },
       3: { verdict: { outcome: 'wrong', delta: -500 } },
     });
+  });
+});
+
+describe('answeringSeat', () => {
+  it('is whoever holds the floor until the verdict', () => {
+    const race = { openedAt: 0, winnerSeat: 2 };
+
+    expect(answeringSeat({ race, reveal: null })).toBe(2);
+    expect(answeringSeat({ race, reveal: { right: ['A'], content: [] } })).toBeNull();
+  });
+
+  it('is nobody while the buzzers are open, or between questions', () => {
+    expect(answeringSeat({ race: { openedAt: 0, winnerSeat: null }, reveal: null })).toBeNull();
+    expect(answeringSeat({ race: null, reveal: null })).toBeNull();
+    expect(answeringSeat(null)).toBeNull();
   });
 });

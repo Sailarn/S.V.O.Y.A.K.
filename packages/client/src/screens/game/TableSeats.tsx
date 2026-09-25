@@ -4,7 +4,7 @@ import { Button } from '@/components/core/Button';
 import { pickTimer } from '@/screens/game/activeTimer';
 import { PlayersStrip } from '@/screens/game/PlayersStrip';
 import type { SeatHostActions } from '@/screens/game/SeatCard';
-import { seatAnswers } from '@/screens/game/seatAnswers';
+import { answeringSeat, seatAnswers } from '@/screens/game/seatAnswers';
 import { useHostEditing } from '@/state/hostEditing';
 import { useRoom } from '@/state/room';
 
@@ -46,6 +46,7 @@ export function TableSeats({ room }: { room: RoomView }) {
         answers={seatAnswers(room.game?.open)}
         finalists={room.game?.final?.seats ?? null}
         passed={room.game?.open?.passed ?? []}
+        answeringSeat={answeringSeat(room.game?.open)}
         {...(host ? { host } : {})}
       />
     </>
