@@ -16,7 +16,7 @@ import { barState } from '@/screens/game/barState';
 import { ChatPanel } from '@/screens/game/ChatPanel';
 import { useChatUnread } from '@/screens/game/chatUnread';
 import { GameStage } from '@/screens/game/GameStage';
-import { PauseOverlay } from '@/screens/game/PauseOverlay';
+import { HostPauseTag, PauseOverlay } from '@/screens/game/PauseOverlay';
 import { PickRing } from '@/screens/game/PickRing';
 import { RolePanel } from '@/screens/game/RolePanel';
 import { TableSeats } from '@/screens/game/TableSeats';
@@ -142,7 +142,11 @@ export function GameScreen({
             ) : null}
             <GameStage room={room} />
             {room.game?.pausedSince != null && room.phase !== 'ended' ? (
-              <PauseOverlay pausedFor={room.game.pausedFor} />
+              role === 'host' ? (
+                <HostPauseTag />
+              ) : (
+                <PauseOverlay pausedFor={room.game.pausedFor} />
+              )
             ) : null}
           </div>
 
