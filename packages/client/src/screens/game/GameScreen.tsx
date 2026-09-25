@@ -7,6 +7,7 @@ import { IconButton } from '@/components/core/IconButton';
 import { Logo } from '@/components/Logo';
 import { BarSpacer, Screen, ScreenBar } from '@/components/Screen';
 import { usePreloadRound } from '@/lib/preloadRound';
+import { useGameSounds } from '@/lib/sound/useGameSounds';
 import { useIndexable } from '@/lib/useIndexable';
 import { useLayout } from '@/lib/useLayout';
 import { useTimerRing } from '@/lib/useTimerRing';
@@ -91,6 +92,7 @@ export function GameScreen({
   // around the card everything else (question, handoff, auction) sits inside, rather than
   // a number ticking down inside it. Its own small overlay element (D-56), not the whole
   // card, so the question content sitting alongside it is never touched by it.
+  useGameSounds(room);
   const clock = activeTimer(room.game, room.rules);
   const pickClock = pickTimer(room.game);
   const timerRef = useRef<HTMLDivElement>(null);

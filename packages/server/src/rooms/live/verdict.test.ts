@@ -1,4 +1,4 @@
-import type { CreateRoom } from '@svoyak/protocol';
+import { type CreateRoom, DEFAULT_SOUND_MAP } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
 import {
   everyoneWrites,
@@ -80,6 +80,7 @@ describe("the host's verdict", () => {
         watchersOnlySound: false,
         finalForEveryone: false,
         autoPause: true,
+        soundMap: DEFAULT_SOUND_MAP,
       },
     });
 

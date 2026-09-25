@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router';
+import { useMenuMusic } from '@/lib/sound/useGameSounds';
 import { connection } from '@/net/connection';
 import { packRoute, ROUTES, roomRoute } from '@/routes';
 import { EntryScreen } from '@/screens/EntryScreen';
@@ -111,6 +112,9 @@ function SettingsRoute() {
 
 export function App() {
   const account = useAccount((state) => state.account);
+  // The menus and the lobby have their music; a game under way does not (D-89).
+  const gameOn = useRoom((state) => state.room?.game != null);
+  useMenuMusic(!gameOn);
 
   useEffect(() => {
     connection.connect();

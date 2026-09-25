@@ -1,3 +1,4 @@
+import { DEFAULT_SOUND_MAP } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
 import { openQuestion, useLiveServer } from './harness.ts';
 
@@ -108,6 +109,7 @@ describe('the buzzer race', () => {
         watchersOnlySound: false,
         finalForEveryone: false,
         autoPause: true,
+        soundMap: DEFAULT_SOUND_MAP,
       },
     });
 
@@ -148,6 +150,7 @@ describe('the buzzer race', () => {
         watchersOnlySound: false,
         finalForEveryone: false,
         autoPause: true,
+        soundMap: DEFAULT_SOUND_MAP,
       },
     });
 

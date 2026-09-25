@@ -1,4 +1,4 @@
-import type { RoomView } from '@svoyak/protocol';
+import { DEFAULT_SOUND_MAP, type RoomView } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
 import {
   everyoneWrites,
@@ -208,6 +208,7 @@ describe('a stake question', () => {
         watchersOnlySound: false,
         finalForEveryone: false,
         autoPause: true,
+        soundMap: DEFAULT_SOUND_MAP,
       },
     });
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 1, questionIndex: 0 }));
@@ -296,6 +297,7 @@ describe('a stakeAll question', () => {
         watchersOnlySound: false,
         finalForEveryone: false,
         autoPause: true,
+        soundMap: DEFAULT_SOUND_MAP,
       },
     });
     await playCellCorrectly({ host, picker, other }, 0, { themeIndex: 0, questionIndex: 0 });

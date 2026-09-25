@@ -21,6 +21,7 @@ import { RoundPicker } from '@/screens/game/tools/RoundPicker';
 import { SeatMover } from '@/screens/game/tools/SeatMover';
 import { ToolRow } from '@/screens/game/tools/ToolRow';
 import { toolState } from '@/screens/game/tools/toolState';
+import { SoundMapEditor } from '@/screens/parts/SoundMapEditor';
 import { useHostEditing } from '@/state/hostEditing';
 
 type SheetActions = Pick<
@@ -121,6 +122,17 @@ export function HostToolsSheet({
         onBack={() => setView(null)}
       >
         <FalseStartSettings rules={room.rules} onChange={actions.onLiveRules} />
+      </Sheet>
+    );
+  }
+
+  if (view === 'sounds') {
+    return (
+      <Sheet title={t('tools.items.sounds.title')} onClose={onClose} onBack={() => setView(null)}>
+        <SoundMapEditor
+          map={room.rules.soundMap}
+          onChange={(soundMap) => actions.onLiveRules({ soundMap })}
+        />
       </Sheet>
     );
   }

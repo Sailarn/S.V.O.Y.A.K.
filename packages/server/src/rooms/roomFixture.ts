@@ -1,4 +1,4 @@
-import type { CreateRoom } from '@svoyak/protocol';
+import { type CreateRoom, DEFAULT_SOUND_MAP } from '@svoyak/protocol';
 import { createRoom, type Member, type RoomRecord } from './room.ts';
 
 /** Rooms for the room-level tests: a request to open one, a member, a room holding them. */
@@ -16,6 +16,7 @@ export const REQUEST: CreateRoom = {
     watchersOnlySound: false,
     finalForEveryone: false,
     autoPause: true,
+    soundMap: DEFAULT_SOUND_MAP,
   },
 };
 

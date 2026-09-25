@@ -1,4 +1,4 @@
-import type { GameView, RoomView } from '@svoyak/protocol';
+import { DEFAULT_SOUND_MAP, type GameView, type RoomView } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
 import { toolState } from '@/screens/game/tools/toolState.ts';
 
@@ -25,6 +25,7 @@ const rules = {
   watchersOnlySound: false,
   finalForEveryone: false,
   autoPause: true,
+  soundMap: DEFAULT_SOUND_MAP,
 };
 const lobby: ToolRoom = { phase: 'lobby', game: null, rules };
 const board: ToolRoom = { phase: 'playing', game, rules };

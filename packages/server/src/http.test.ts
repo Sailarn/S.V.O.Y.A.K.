@@ -1,4 +1,4 @@
-import { ROOMS_PATH, type RoomList } from '@svoyak/protocol';
+import { DEFAULT_SOUND_MAP, ROOMS_PATH, type RoomList } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
 import { base, createRoom, useLiveServer } from './rooms/live/harness.ts';
 
@@ -31,6 +31,7 @@ describe('creating a room', () => {
           watchersOnlySound: false,
           finalForEveryone: false,
           autoPause: true,
+          soundMap: DEFAULT_SOUND_MAP,
         },
       }),
     });

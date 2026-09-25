@@ -1,6 +1,7 @@
 import type { QuestionKind } from '@svoyak/siq';
 import { z } from 'zod';
 import type { GameView, VerdictOutcome } from './game.ts';
+import { SoundMap } from './sounds.ts';
 
 export const ROOMS_PATH = '/api/rooms';
 
@@ -38,6 +39,8 @@ export const GameRules = z.object({
   /** A seated player dropping off or leaving mid-game pauses it for everyone (D-76). The
    *  host may switch it while the game runs. */
   autoPause: z.boolean(),
+  /** Which sound each moment of the game plays (D-89); the host may change it mid-game. */
+  soundMap: SoundMap,
 });
 export type GameRules = z.infer<typeof GameRules>;
 
@@ -48,6 +51,7 @@ export const LiveRules = GameRules.pick({
   falseStart: true,
   falseStartSeconds: true,
   autoPause: true,
+  soundMap: true,
 });
 export type LiveRules = z.infer<typeof LiveRules>;
 

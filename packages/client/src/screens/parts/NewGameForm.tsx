@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/core/Button';
 import { FormRow } from '@/components/forms/FormRow';
 import { Input } from '@/components/forms/Input';
 import { Slider } from '@/components/forms/Slider';
 import { Switch } from '@/components/forms/Switch';
+import { SoundMapEditor } from '@/screens/parts/SoundMapEditor';
 import { FALSE_START_SECONDS, PLAYER_LIMITS, useNewGame } from '@/state/newGame';
 
 const THINK_SECONDS = { min: 5, max: 60, step: 5 } as const;
@@ -12,6 +15,7 @@ const ANSWER_SECONDS = { min: 5, max: 60, step: 5 } as const;
  *  by (handoff: RulesForm). Reads and writes the new-game draft directly. */
 export function NewGameForm() {
   const { t } = useTranslation();
+  const [soundsOpen, setSoundsOpen] = useState(false);
   const state = useNewGame();
 
   return (
@@ -126,6 +130,23 @@ export function NewGameForm() {
           onChange={(checked) => state.setRule('watchersOnlySound', checked)}
         />
       </FormRow>
+      <FormRow label={t('newGame.soundMap')} hint={t('newGame.soundMapHint')} control="fit">
+        <Button
+          variant="secondary"
+          size="sm"
+          icon={soundsOpen ? 'chevron-up' : 'volume-2'}
+          aria-expanded={soundsOpen}
+          onClick={() => setSoundsOpen((open) => !open)}
+        >
+          {t('newGame.soundMapOpen')}
+        </Button>
+      </FormRow>
+      {soundsOpen ? (
+        <SoundMapEditor
+          map={state.rules.soundMap}
+          onChange={(soundMap) => state.setRule('soundMap', soundMap)}
+        />
+      ) : null}
       <p className="text-sm text-fg-muted">{t('newGame.moreRulesLater')}</p>
     </div>
   );

@@ -1,4 +1,4 @@
-import type { GameRules, PackUploadResult } from '@svoyak/protocol';
+import { DEFAULT_SOUND_MAP, type GameRules, type PackUploadResult } from '@svoyak/protocol';
 import { create } from 'zustand';
 import { uploadPack } from '@/net/uploadPack';
 
@@ -12,6 +12,7 @@ export const DEFAULT_RULES: GameRules = {
   watchersOnlySound: false,
   finalForEveryone: false,
   autoPause: true,
+  soundMap: DEFAULT_SOUND_MAP,
 };
 
 export const PLAYER_LIMITS = { min: 2, max: 10, default: 4 } as const;

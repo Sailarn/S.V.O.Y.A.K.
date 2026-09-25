@@ -51,7 +51,11 @@
     "volumeOn": "sound",
     "volumeMuted": "muted",
     "soundOff": "Sound is off",
-    "soundLevel": "Sound · {{level}}%"
+    "soundLevel": "Sound · {{level}}%",
+    "music": "Menu music",
+    "musicHint": "in the menus and in a room before the game starts",
+    "gameSounds": "Game sounds",
+    "gameSoundsHint": "the cat in the bag, the auction, applause and the rest; the volume is the general one above"
   },
   "newGame": {
     "title": "New game",
@@ -112,13 +116,16 @@
     "fetchedCount": "Pulled into the pack from the internet: {{count}}",
     "knownFile": "The server already has this pack — uploaded as “{{name}}”.",
     "knownQuestions": "The same questions as “{{name}}”, in a different file.",
-    "watchersOnlySound": "Sound only on watchers' screens",
-    "watchersOnlySoundHint": "for a game around a TV: host and players start muted until they turn their own sound on; can be changed during the game",
+    "watchersOnlySound": "Sounds and media on watchers' screens only",
+    "watchersOnlySoundHint": "for a game around a TV: game sounds and media play on watchers' screens, on the host's when there is no watcher; everyone else turns their own on; can be changed during the game",
     "falseStartSeconds": "Button lock",
     "finalForEveryone": "Final for everyone",
     "finalForEveryoneHint": "otherwise only players above zero play the final",
     "autoPause": "Auto-pause when a player drops",
-    "autoPauseHint": "A player disconnects or leaves — the game pauses until the host resumes it"
+    "autoPauseHint": "A player disconnects or leaves — the game pauses until the host resumes it",
+    "soundMap": "Game sounds",
+    "soundMapHint": "Which sound each moment of the game plays, for everyone in the room",
+    "soundMapOpen": "Set up"
   },
   "inspector": {
     "title": "Pack",
@@ -209,8 +216,8 @@
     "verdict": "{{subject}} {{change}}",
     "roundStarted": "Round {{number}} «{{name}}» started",
     "roundJumped": "{{who}} moved to round {{number}} «{{name}}»",
-    "mediaSoundOn": "{{who}}: media sound on watchers only",
-    "mediaSoundOff": "{{who}}: media sound for everyone",
+    "mediaSoundOn": "{{who}}: sounds and media on watchers only",
+    "mediaSoundOff": "{{who}}: sounds and media for everyone",
     "info": {
       "open": "Where these points came from",
       "right": "Accepted",
@@ -366,8 +373,8 @@
     },
     "items": {
       "mediaSound": {
-        "title": "Media sound on watchers only",
-        "hint": "Everyone else starts muted and turns it on themselves, on the player"
+        "title": "Sounds and media on watchers only",
+        "hint": "Everyone else starts muted and turns it on themselves: media on the player, game sounds in settings"
       },
       "invite": {
         "title": "Invite",
@@ -409,6 +416,10 @@
       "picker": {
         "title": "Who picks the question",
         "hint": "Give the turn to another player — their minute starts over"
+      },
+      "sounds": {
+        "title": "Game sounds",
+        "hint": "Which sound each moment of the game plays, for everyone in the room"
       }
     },
     "back": "Back",
@@ -479,5 +490,44 @@
   "autoNext": {
     "in": "Moves on in {{seconds}} s",
     "media": "Moves on when the media ends"
+  },
+  "sounds": {
+    "none": "No sound",
+    "preview": "Listen",
+    "library": {
+      "answer_wrong": "Wrong answer",
+      "applause_big": "Big applause",
+      "applause_final": "Final applause",
+      "applause_small": "Applause",
+      "final_delete": "Theme struck",
+      "final_think": "Thinking music",
+      "main_menu": "Menu music",
+      "question_all": "For everyone",
+      "question_noanswers": "Nobody answered",
+      "question_norisk": "No risk",
+      "question_secret": "Cat in the bag",
+      "question_stake": "Auction",
+      "question_stake_all": "Everyone stakes",
+      "round_begin": "Round begins",
+      "round_themes": "Round themes",
+      "round_timeout": "Time's up"
+    },
+    "moments": {
+      "roundBegins": "Round begins",
+      "roundThemes": "Round themes",
+      "cat": "Cat in the bag",
+      "auction": "Auction",
+      "noRisk": "No risk",
+      "forAll": "For everyone",
+      "stakeAll": "Everyone stakes",
+      "right": "Right answer",
+      "rightBig": "Right answer, 2000 or more",
+      "wrong": "Wrong answer",
+      "nobody": "Nobody answered",
+      "themeStruck": "Final theme struck",
+      "finalThinking": "Thinking in the final",
+      "winner": "End of the game"
+    },
+    "stop": "Stop"
   }
 }

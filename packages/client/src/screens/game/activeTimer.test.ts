@@ -1,4 +1,9 @@
-import { type GameRules, type OpenQuestion, PICK_SECONDS } from '@svoyak/protocol';
+import {
+  DEFAULT_SOUND_MAP,
+  type GameRules,
+  type OpenQuestion,
+  PICK_SECONDS,
+} from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
 import { activeTimer, pickTimer } from '@/screens/game/activeTimer.ts';
 
@@ -12,6 +17,7 @@ const rules: GameRules = {
   watchersOnlySound: false,
   finalForEveryone: false,
   autoPause: true,
+  soundMap: DEFAULT_SOUND_MAP,
 };
 
 const unarmed: OpenQuestion = {

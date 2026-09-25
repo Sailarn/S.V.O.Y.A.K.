@@ -1,4 +1,4 @@
-import type { CreateRoom, RoomView } from '@svoyak/protocol';
+import { type CreateRoom, DEFAULT_SOUND_MAP, type RoomView } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
 import { everyoneWrites, playingRoom, useLiveServer } from './harness.ts';
 
@@ -15,6 +15,7 @@ const EVERYONE_PLAYS: Partial<CreateRoom> = {
     watchersOnlySound: false,
     finalForEveryone: true,
     autoPause: true,
+    soundMap: DEFAULT_SOUND_MAP,
   },
 };
 

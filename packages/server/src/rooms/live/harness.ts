@@ -7,6 +7,7 @@ import { Readable } from 'node:stream';
 import {
   type CreatedRoom,
   type CreateRoom,
+  DEFAULT_SOUND_MAP,
   parseServerMessage,
   ROOMS_PATH,
   type Role,
@@ -49,6 +50,7 @@ export async function createRoom(overrides: Partial<CreateRoom> = {}): Promise<C
       watchersOnlySound: false,
       finalForEveryone: false,
       autoPause: true,
+      soundMap: DEFAULT_SOUND_MAP,
     },
     ...overrides,
   };
