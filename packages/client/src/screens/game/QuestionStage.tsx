@@ -1,4 +1,9 @@
-import type { OpenQuestion, PlaybackAction, PlaybackPart } from '@svoyak/protocol';
+import {
+  type OpenQuestion,
+  optionsShown,
+  type PlaybackAction,
+  type PlaybackPart,
+} from '@svoyak/protocol';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
@@ -101,6 +106,7 @@ export function QuestionStage({
   // everyone else sees the same grid, read-only, the same as a tap from them would do
   // nothing on the server either.
   const canSelect = mySeat !== null && race?.winnerSeat === mySeat && !reveal && !paused;
+  const promptHasImage = prompt.some((item) => item.kind === 'image');
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col gap-3">
@@ -133,20 +139,27 @@ export function QuestionStage({
               // Room under the content for the corner button once it is there.
               reveal && 'pb-12',
               options
-                ? 'items-center desk:flex-row phone:flex-col phone:text-center'
+                ? 'flex-col items-center justify-center phone:text-center'
                 : 'flex-col items-center justify-center text-center',
             )}
           >
             {options ? (
               <>
                 {prompt.length > 0 ? (
-                  <div className="flex shrink-0 flex-col items-center gap-3 desk:max-w-[38%]">
+                  // A picture takes the room above the choices on a big screen; text keeps
+                  // its own size.
+                  <div
+                    className={cn(
+                      'flex shrink-0 flex-col items-center gap-3',
+                      promptHasImage && 'desk:min-h-0 desk:w-full desk:flex-1 desk:shrink',
+                    )}
+                  >
                     <PromptList
                       packId={packId}
                       prompt={prompt}
                       step={open.step}
                       {...liveSync}
-                      compact
+                      withOptions
                       {...(onMediaEnded ? { onAllMediaEnded: onMediaEnded } : {})}
                     />
                   </div>
@@ -157,6 +170,7 @@ export function QuestionStage({
                   correctLabels={reveal?.right ?? []}
                   wrongLabels={wrongLabels}
                   interactive={canSelect}
+                  shown={optionsShown(open)}
                   onSelect={onSelectAnswer}
                 />
               </>

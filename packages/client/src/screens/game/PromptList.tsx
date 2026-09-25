@@ -1,9 +1,11 @@
 import type { OpenQuestion } from '@svoyak/protocol';
 import { useRef } from 'react';
+import { cn } from '@/lib/cn';
 import type { Followed } from '@/lib/media/useQuestionMedia';
+import { answerTextSize } from '@/screens/game/answerLayout';
 import type { MediaBarMode } from '@/screens/game/MediaBar';
 import { PromptItem } from '@/screens/game/PromptItem';
-import { stepOnScreen } from '@/screens/game/promptStep';
+import { isHostLine, lineAt, lineBeside, stepOnScreen } from '@/screens/game/promptStep';
 
 /** The step of the question's content that is up (D-80), and — for whoever cares (the host's
  *  screen, D-68) — one call once every clip that step waits for has played to its end. */
@@ -13,7 +15,7 @@ export function PromptList({
   step,
   follows,
   onControl,
-  compact = false,
+  withOptions = false,
   onAllMediaEnded,
 }: {
   packId: string;
@@ -24,7 +26,9 @@ export function PromptList({
   follows?: Followed;
   /** The host's controls over that playback; absent for everyone else. */
   onControl?: MediaBarMode & { kind: 'host' };
-  compact?: boolean;
+  /** An `options` question's own pictures sit above its choices (small on a phone);
+   *  otherwise they take whatever room the stage has left. */
+  withOptions?: boolean;
   onAllMediaEnded?: () => void;
 }) {
   const onScreen = stepOnScreen(prompt, step);
@@ -42,22 +46,45 @@ export function PromptList({
     if (ended.current.items.size === waited.length) onAllMediaEnded?.();
   };
 
+  const shown = ({ item, index }: (typeof onScreen)[number]) => {
+    const counts = waited.some((entry) => entry.index === index);
+    return (
+      <PromptItem
+        key={index}
+        packId={packId}
+        item={item}
+        {...(follows ? { follows } : {})}
+        {...(onControl ? { onControl } : {})}
+        imageLayout={withOptions ? 'withOptions' : 'fill'}
+        {...(counts && onAllMediaEnded ? { onMediaEnded: endedAt(index) } : {})}
+      />
+    );
+  };
+
+  if (withOptions || !lineBeside(prompt)) return <>{onScreen.map(shown)}</>;
+
+  // The host's line leads into what the screen shows, and stays beside it (D-95): on the
+  // left of a big screen, on top of a phone's — the clip or picture taking the rest.
+  const line = lineAt(prompt, step);
   return (
-    <>
-      {onScreen.map(({ item, index }) => {
-        const counts = waited.some((entry) => entry.index === index);
-        return (
-          <PromptItem
-            key={index}
-            packId={packId}
-            item={item}
-            {...(follows ? { follows } : {})}
-            {...(onControl ? { onControl } : {})}
-            compact={compact}
-            {...(counts && onAllMediaEnded ? { onMediaEnded: endedAt(index) } : {})}
-          />
-        );
-      })}
-    </>
+    // Both columns stretch to the full height — the clip's column needs a height to fit
+    // into; each centres its own content.
+    <div className="flex min-h-0 w-full flex-1 gap-4 desk:flex-row phone:flex-col">
+      <div className="flex shrink-0 items-center justify-center desk:w-2/5">
+        {line ? (
+          <p
+            className={cn(
+              'whitespace-pre-line text-balance font-semibold font-ui text-fg phone:text-md',
+              answerTextSize(line.item.value.length),
+            )}
+          >
+            {line.item.value}
+          </p>
+        ) : null}
+      </div>
+      <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-3">
+        {onScreen.filter((entry) => !isHostLine(entry.item)).map(shown)}
+      </div>
+    </div>
   );
 }

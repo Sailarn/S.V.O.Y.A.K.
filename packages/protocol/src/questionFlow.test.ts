@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { OpenQuestion } from './game.ts';
-import { contentOnScreen, questionClocks, stepsRemain } from './questionFlow.ts';
+import {
+  contentOnScreen,
+  optionsShown,
+  presentationSteps,
+  questionClocks,
+  stepsRemain,
+} from './questionFlow.ts';
 
 const text = (value: string) =>
   ({ kind: 'text', value, source: 'inline', placement: 'screen', waitForFinish: true }) as const;
@@ -39,10 +45,42 @@ describe('contentOnScreen', () => {
   });
 });
 
+const lettered = {
+  ...plain,
+  options: [
+    { label: 'A', content: [text('Чад')] },
+    { label: 'B', content: [text('Румыния')] },
+  ],
+};
+
 describe('stepsRemain', () => {
   it('is true until the last step is up', () => {
     expect(stepsRemain(plain)).toBe(true);
     expect(stepsRemain({ ...plain, step: 1 })).toBe(false);
+  });
+
+  it('waits for every lettered choice to appear, after the content', () => {
+    expect(stepsRemain({ ...lettered, step: 2 })).toBe(true);
+    expect(stepsRemain({ ...lettered, step: 3 })).toBe(false);
+  });
+});
+
+describe('presentationSteps', () => {
+  it('is the content’s own steps, then one a choice', () => {
+    expect(presentationSteps(plain)).toBe(2);
+    expect(presentationSteps(lettered)).toBe(4);
+  });
+});
+
+describe('optionsShown', () => {
+  it('shows no choice while the content plays, then one more a step', () => {
+    expect(optionsShown({ ...lettered, step: 1 })).toBe(0);
+    expect(optionsShown({ ...lettered, step: 2 })).toBe(1);
+    expect(optionsShown({ ...lettered, step: 3 })).toBe(2);
+  });
+
+  it('starts with the first choice when there is no content', () => {
+    expect(optionsShown({ ...lettered, prompt: [], step: 0 })).toBe(1);
   });
 });
 

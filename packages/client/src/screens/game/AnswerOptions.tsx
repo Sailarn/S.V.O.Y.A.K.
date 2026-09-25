@@ -15,10 +15,14 @@ export function AnswerOptions({
   correctLabels,
   wrongLabels,
   interactive,
+  shown = options.length,
   onSelect,
 }: {
   packId: string;
   options: NonNullable<OpenQuestion['options']>;
+  /** How many have appeared so far (D-93): the rest keep their places, unseen, so nothing
+   *  moves as each one comes in. */
+  shown?: number;
   correctLabels: string[];
   wrongLabels: string[];
   /** True only for the seat currently holding the floor, before the question is decided —
@@ -28,8 +32,8 @@ export function AnswerOptions({
   onSelect: (label: string) => void;
 }) {
   return (
-    <div className="grid w-full max-w-2xl grid-cols-1 gap-2 desk:max-w-none desk:flex-1 desk:grid-cols-2">
-      {options.map((option) => {
+    <div className="grid w-full max-w-2xl shrink-0 grid-cols-1 gap-2 desk:max-w-none desk:grid-cols-2">
+      {options.map((option, index) => {
         const isCorrect = correctLabels.includes(option.label);
         const isWrong = wrongLabels.includes(option.label);
         return (
@@ -46,6 +50,7 @@ export function AnswerOptions({
                   ? 'border-red-400 bg-[#F2445C14]'
                   : 'border-line-subtle bg-surface-1',
               interactive && !isWrong && 'hover:border-line-strong',
+              index >= shown && 'invisible',
             )}
           >
             <button

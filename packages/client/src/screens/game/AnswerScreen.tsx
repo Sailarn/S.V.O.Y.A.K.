@@ -1,17 +1,68 @@
 import type { OpenQuestion } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/core/Icon';
+import { cn } from '@/lib/cn';
 import type { Followed } from '@/lib/media/useQuestionMedia';
+import { answerTextSize, partAnswer } from '@/screens/game/answerLayout';
 import type { MediaBarMode } from '@/screens/game/MediaBar';
 import { PromptItem } from '@/screens/game/PromptItem';
 
 type Revealed = NonNullable<OpenQuestion['reveal']>;
 
+/** A "complicated" answer with words of its own (D-94): those words, sized to their
+ *  length, in place of the short right answer that usually says the same. Beside its clip
+ *  or picture on a big screen; on a phone, a strip to swipe — the words first, the clip
+ *  peeking in from the side. */
+function DetailedAnswer({
+  packId,
+  content,
+  media,
+}: {
+  packId: string;
+  content: Revealed['content'];
+  media: { follows?: Followed; onControl?: MediaBarMode & { kind: 'host' } };
+}) {
+  const { words, media: rest } = partAnswer(content);
+  const size = answerTextSize(words.reduce((total, item) => total + item.value.length, 0));
+  const said = (
+    <div className="flex flex-col items-center justify-center gap-2">
+      {words.map((item, index) => (
+        // The pack's own fixed answer content, in its own order.
+        // biome-ignore lint/suspicious/noArrayIndexKey: see above.
+        <p key={index} className={cn(ANSWER_WORDS, size)}>
+          {item.value}
+        </p>
+      ))}
+    </div>
+  );
+  if (rest.length === 0) return said;
+
+  return (
+    // Both columns stretch to the full height — the clip's column needs a height to fit
+    // into; each centres its own content.
+    <div className="flex min-h-0 w-full flex-1 gap-4 phone:snap-x phone:snap-mandatory phone:overflow-x-auto">
+      <div className="flex shrink-0 items-center justify-center desk:w-2/5 phone:w-[85%] phone:snap-center">
+        {said}
+      </div>
+      <div className="flex min-h-0 shrink-0 flex-col items-center justify-center gap-2 desk:flex-1 desk:shrink phone:w-[85%] phone:snap-center">
+        {rest.map((item, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the pack's own fixed order.
+          <PromptItem key={index} packId={packId} item={item} imageLayout="fill" {...media} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const ANSWER_WORDS =
+  'whitespace-pre-line text-balance font-bold font-display text-gold-400 tracking-display';
+
 /** The answer as its own screen, in place of the question once it is decided (D-83),
  *  SIGame's way: the right answer large; the pack's own answer content — a picture, a clip,
  *  text (a "complicated answer") — under it, playing from its start; for lettered options,
  *  the right option itself rather than just its letter; and the author's note. The seat
- *  that answered it right sees that here too. */
+ *  that answered it right sees that here too. When the answer content has words of its own,
+ *  they stand in for the short answer (`DetailedAnswer`, D-94). */
 export function AnswerScreen({
   packId,
   reveal,
@@ -34,9 +85,13 @@ export function AnswerScreen({
   // The answer's clips follow the shared playback, the host driving it (D-88).
   const answerMedia = { ...(follows ? { follows } : {}), ...(onControl ? { onControl } : {}) };
   const rightOptions = (options ?? []).filter((option) => reveal.right.includes(option.label));
+  // Lettered options answer with the option itself; otherwise the answer's own words, when
+  // it has some, stand in for the short one (D-94).
+  const detailed = rightOptions.length === 0 && partAnswer(reveal.content).words.length > 0;
 
   return (
-    <div className="flex min-h-full w-full flex-col items-center justify-center gap-3 text-center">
+    // Exactly the stage's height: its images fill what the text leaves them, never more.
+    <div className="flex h-full min-h-0 w-full flex-col items-center justify-center gap-3 text-center">
       {answeredRight ? (
         <span className="flex items-center gap-1.5 font-bold text-(--cyan-400)">
           <Icon name="check" size={16} />
@@ -47,30 +102,42 @@ export function AnswerScreen({
       )}
       {rightOptions.length > 0
         ? rightOptions.map((option) => (
-            <div key={option.label} className="flex flex-col items-center gap-2">
+            <div
+              key={option.label}
+              className={cn(
+                'flex min-h-0 w-full flex-col items-center gap-2',
+                // Only a picture needs the room; a letter alone stays centred.
+                option.content.some((item) => item.kind === 'image') && 'flex-1',
+              )}
+            >
               <span className="font-bold font-display text-far-lg text-gold-400 tracking-display">
                 {option.label}
               </span>
               {option.content.map((item, index) => (
                 // The pack's own fixed content for the option.
                 // biome-ignore lint/suspicious/noArrayIndexKey: see above.
-                <PromptItem key={index} packId={packId} item={item} />
+                <PromptItem key={index} packId={packId} item={item} imageLayout="fill" />
               ))}
             </div>
           ))
-        : reveal.right.map((answer) => (
-            <p
-              key={answer}
-              className="font-bold font-display text-far-lg text-gold-400 tracking-display"
-            >
+        : null}
+      {detailed ? (
+        <DetailedAnswer packId={packId} content={reveal.content} media={answerMedia} />
+      ) : null}
+      {rightOptions.length === 0 && !detailed
+        ? reveal.right.map((answer) => (
+            <p key={answer} className={cn(ANSWER_WORDS, 'text-far-lg')}>
               {answer}
             </p>
+          ))
+        : null}
+      {detailed
+        ? null
+        : reveal.content.map((item, index) => (
+            // The pack's own fixed answer content, in its own order.
+            // biome-ignore lint/suspicious/noArrayIndexKey: see above.
+            <PromptItem key={index} {...{ packId, item, ...answerMedia }} imageLayout="fill" />
           ))}
-      {reveal.content.map((item, index) => (
-        // The pack's own fixed answer content, in its own order.
-        // biome-ignore lint/suspicious/noArrayIndexKey: see above.
-        <PromptItem key={index} packId={packId} item={item} {...answerMedia} />
-      ))}
       {reveal.comment ? (
         <p className="max-w-xl whitespace-pre-line text-fg-secondary text-sm">{reveal.comment}</p>
       ) : null}

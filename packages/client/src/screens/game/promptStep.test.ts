@@ -1,6 +1,6 @@
 import type { ContentItem } from '@svoyak/siq';
 import { describe, expect, it } from 'vitest';
-import { stepOnScreen, waitsForClip } from '@/screens/game/promptStep.ts';
+import { lineAt, lineBeside, stepOnScreen, waitsForClip } from '@/screens/game/promptStep.ts';
 
 const item = (kind: ContentItem['kind'], value: string): ContentItem => ({
   kind,
@@ -53,5 +53,22 @@ describe('waitsForClip', () => {
   it('is true for a step that waits for its own clip, and false for a still', () => {
     expect(waitsForClip([listen, clip], 1)).toBe(true);
     expect(waitsForClip([listen, picture], 1)).toBe(false);
+  });
+});
+
+describe('the host’s line', () => {
+  const line: ContentItem = { ...item('text', 'Що трапиться?'), placement: 'replic' };
+  const film = item('video', 'car.mp4');
+
+  it('stands beside a question that has something to look at after it', () => {
+    expect(lineBeside([line, film])).toBe(true);
+    expect(lineBeside([line, clip])).toBe(false);
+    expect(lineBeside([listen, film])).toBe(false);
+  });
+
+  it('stays up from its own step on', () => {
+    expect(lineAt([line, film], 0)).toEqual({ item: line, index: 0 });
+    expect(lineAt([line, film], 1)).toEqual({ item: line, index: 0 });
+    expect(lineAt([film, line], 0)).toBeNull();
   });
 });

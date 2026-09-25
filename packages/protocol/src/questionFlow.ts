@@ -19,9 +19,25 @@ export function contentOnScreen(open: Flow): boolean {
   return !open.stakeAll || open.stakeAll.pending.length === 0;
 }
 
-/** Whether steps of the question's content are still to come after the one on screen. */
-export function stepsRemain(open: Pick<OpenQuestion, 'prompt' | 'step'>): boolean {
-  return open.step < contentSteps(open.prompt).length - 1;
+type Presented = Pick<OpenQuestion, 'prompt' | 'step' | 'options'>;
+
+/** How many steps the question presents (D-93), SIGame's way: its content's own (D-80),
+ *  then — for a question with lettered choices — each choice, one at a time. */
+export function presentationSteps(open: Pick<OpenQuestion, 'prompt' | 'options'>): number {
+  return contentSteps(open.prompt).length + (open.options?.length ?? 0);
+}
+
+/** How many of the lettered choices are on screen at the step the question is on: none
+ *  while its own content plays, then one more a step. */
+export function optionsShown(open: Presented): number {
+  const content = contentSteps(open.prompt).length;
+  return Math.min(open.options?.length ?? 0, Math.max(0, open.step - content + 1));
+}
+
+/** Whether steps of the question are still to come after the one on screen — its content,
+ *  or choices still to appear (D-93). */
+export function stepsRemain(open: Presented): boolean {
+  return open.step < presentationSteps(open) - 1;
 }
 
 /** The two clocks for this question, in seconds: the time to buzz in, and the time to

@@ -21,12 +21,32 @@ function FailedMedia() {
   );
 }
 
+/** How an image takes its place: `fill` — as big as the space left for it, never past it,
+ *  so a question never scrolls (the stage's own images); `withOptions` — an `options`
+ *  question's own picture, filling the room above the choices on a big screen and small on
+ *  a phone, where the choices need the space; `inline` — its own size, inside a choice. A
+ *  tap on any of them opens it full-size (`Lightbox`). */
+export type ImageLayout = 'fill' | 'withOptions' | 'inline';
+
+const IMAGE_LAYOUT: Record<ImageLayout, { button: string; image: string }> = {
+  fill: {
+    button: 'flex min-h-0 w-full flex-1 items-center justify-center',
+    image: 'h-full w-full object-contain',
+  },
+  withOptions: {
+    button: 'desk:flex desk:min-h-0 desk:w-full desk:flex-1 desk:items-center desk:justify-center',
+    image:
+      'max-h-28 max-w-28 rounded-md object-contain desk:h-full desk:max-h-none desk:w-full desk:max-w-none',
+  },
+  inline: { button: '', image: 'max-h-full max-w-full rounded-md object-contain' },
+};
+
 export function PromptItem({
   packId,
   item,
   follows,
   onControl,
-  compact,
+  imageLayout = 'inline',
   onMediaEnded,
 }: {
   packId: string;
@@ -36,11 +56,7 @@ export function PromptItem({
   follows?: Followed;
   /** The host's controls over that playback; absent for everyone else. */
   onControl?: MediaBarMode & { kind: 'host' };
-  /** An `options` question shares the stage with the choices themselves, so its own image
-   *  sits small, next to them, rather than filling the space the way one with nothing else
-   *  to show does — a tap still opens it full-size (`Lightbox`), so shrinking it costs
-   *  nothing. */
-  compact?: boolean;
+  imageLayout?: ImageLayout;
   /** This item's clip has played to its end — for the question's own clips it waits for. */
   onMediaEnded?: () => void;
 }) {
@@ -55,19 +71,16 @@ export function PromptItem({
 
   switch (item.kind) {
     case 'image': {
-      const sizeClass = cn(
-        'max-h-full max-w-full rounded-md object-contain',
-        compact && 'max-h-28 max-w-28 desk:max-h-40 desk:max-w-40',
-      );
+      const layout = IMAGE_LAYOUT[imageLayout];
       return (
         <>
           <button
             type="button"
             aria-label={t('board.options.magnify')}
             onClick={() => setZoomed(true)}
-            className="cursor-zoom-in"
+            className={cn('cursor-zoom-in', layout.button)}
           >
-            <img src={url} alt="" onError={onError} className={sizeClass} />
+            <img src={url} alt="" onError={onError} className={layout.image} />
           </button>
           {zoomed ? (
             <Lightbox
