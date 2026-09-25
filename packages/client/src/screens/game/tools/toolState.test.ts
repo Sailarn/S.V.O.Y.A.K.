@@ -35,6 +35,12 @@ describe('toolState', () => {
     expect(toolState('round', lobby).unavailableKey).toBe('tools.unavailable.notStarted');
   });
 
+  it('starts the game over only once there is a game', () => {
+    expect(toolState('restart', lobby).unavailableKey).toBe('tools.unavailable.notStarted');
+    expect(toolState('restart', board).unavailableKey).toBeUndefined();
+    expect(toolState('restart', { ...board, phase: 'ended' }).unavailableKey).toBeUndefined();
+  });
+
   it('refuses to change the round while a question is open, or once the game is over', () => {
     const open = { ...board, game: { ...game, open: {} as GameView['open'] } };
 

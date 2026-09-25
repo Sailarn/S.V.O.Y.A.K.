@@ -11,6 +11,7 @@ import { type VerdictChanging, VerdictInfo } from '@/screens/game/VerdictInfo';
 /** The room's own lines each carry their kind's glyph; anything about a person is a person. */
 const FEED_ICONS: Partial<Record<FeedEvent, IconName>> = {
   started: 'play',
+  restarted: 'refresh-cw',
   paused: 'pause',
   resumed: 'play',
   scoreChanged: 'coins',

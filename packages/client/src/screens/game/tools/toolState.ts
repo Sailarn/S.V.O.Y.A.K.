@@ -37,7 +37,10 @@ export function toolState(id: ToolId, room: ToolRoom): ToolState {
   // People can be put in their seats any time before the end, the lobby included.
   const seatsBlocker =
     id === 'seats' && room.phase === 'ended' ? 'tools.unavailable.ended' : undefined;
-  const blocker = GAME_TOOLS.has(id) ? gameToolBlocker(id, room) : seatsBlocker;
+  // Nothing to start over before the game has begun.
+  const restartBlocker =
+    id === 'restart' && !room.game ? 'tools.unavailable.notStarted' : undefined;
+  const blocker = GAME_TOOLS.has(id) ? gameToolBlocker(id, room) : (seatsBlocker ?? restartBlocker);
   if (blocker) state.unavailableKey = blocker;
   return state;
 }

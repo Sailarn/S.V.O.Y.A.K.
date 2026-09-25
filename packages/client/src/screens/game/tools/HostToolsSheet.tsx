@@ -27,6 +27,7 @@ import { useHostEditing } from '@/state/hostEditing';
 type SheetActions = Pick<
   HostActions,
   | 'onRemove'
+  | 'onRestart'
   | 'onOpenPack'
   | 'onWatchersOnlySound'
   | 'onJumpToRound'
@@ -197,6 +198,20 @@ export function HostToolsSheet({
           ))}
         </section>
       ))}
+      {confirming === 'restart' ? (
+        <Dialog
+          danger
+          title={t('tools.items.restart.sure')}
+          description={t('tools.items.restart.confirm')}
+          confirmLabel={t('tools.items.restart.yes')}
+          cancelLabel={t('lobby.removeNo')}
+          onConfirm={() => {
+            actions.onRestart();
+            onClose();
+          }}
+          onCancel={() => setConfirming(null)}
+        />
+      ) : null}
       {confirming === 'delete' ? (
         <Dialog
           danger

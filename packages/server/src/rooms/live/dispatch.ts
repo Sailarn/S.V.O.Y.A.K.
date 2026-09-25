@@ -27,6 +27,7 @@ import {
   handleJumpToRound,
   handleNextStep,
   handlePick,
+  handleRestart,
   handleSetPicker,
   handleShowQuestion,
   handleStart,
@@ -49,6 +50,7 @@ export function handleMessage(socket: WebSocket, message: ClientMessage): void {
   if (message.t === 'ping') send(socket, { t: 'pong', at: Date.now(), echo: message.at });
   if (message.t === 'join') handleJoin(socket, message);
   if (message.t === 'start') void handleStart(socket);
+  if (message.t === 'restart') handleRestart(socket);
   if (message.t === 'leave') handleLeave(socket);
   if (message.t === 'remove_room') handleRemoveRoom(socket);
   if (message.t === 'kick') handleKick(socket, message.seat);

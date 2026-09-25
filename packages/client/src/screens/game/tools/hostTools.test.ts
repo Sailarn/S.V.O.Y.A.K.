@@ -8,7 +8,7 @@ describe('HOST_TOOLS', () => {
     expect([...listed].sort()).toEqual(Object.keys(TOOL_ICONS).sort());
   });
 
-  it('keeps deleting the game apart, at the very bottom', () => {
-    expect(HOST_TOOLS.at(-1)).toEqual({ id: 'danger', tools: ['delete'] });
+  it('keeps what cannot be taken back apart, deleting the game at the very bottom', () => {
+    expect(HOST_TOOLS.at(-1)).toEqual({ id: 'danger', tools: ['restart', 'delete'] });
   });
 });

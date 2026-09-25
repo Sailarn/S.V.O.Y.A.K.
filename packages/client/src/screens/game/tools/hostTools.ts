@@ -13,6 +13,7 @@ export type ToolId =
   | 'sounds'
   | 'invite'
   | 'pack'
+  | 'restart'
   | 'delete';
 
 export type ToolSectionId = 'game' | 'settings' | 'room' | 'danger';
@@ -29,7 +30,7 @@ export const HOST_TOOLS: ToolSection[] = [
   { id: 'game', tools: ['round', 'picker', 'board', 'scores', 'seats'] },
   { id: 'settings', tools: ['falseStart', 'mediaSound', 'autoPause', 'sounds'] },
   { id: 'room', tools: ['invite', 'pack'] },
-  { id: 'danger', tools: ['delete'] },
+  { id: 'danger', tools: ['restart', 'delete'] },
 ];
 
 export const TOOL_ICONS: Record<ToolId, IconName> = {
@@ -44,12 +45,13 @@ export const TOOL_ICONS: Record<ToolId, IconName> = {
   sounds: 'volume-2',
   invite: 'user-plus',
   pack: 'eye',
+  restart: 'refresh-cw',
   delete: 'x',
 };
 
 /** Tools that change the game for everyone in a way that cannot be taken back, so they
  *  ask first (there is no undo). */
-export const CONFIRMED_TOOLS: ReadonlySet<ToolId> = new Set(['delete']);
+export const CONFIRMED_TOOLS: ReadonlySet<ToolId> = new Set(['restart', 'delete']);
 
 /** Tools that open a view of their own inside the sheet rather than acting at once. */
 export type ToolView = Extract<ToolId, 'round' | 'picker' | 'seats' | 'falseStart' | 'sounds'>;

@@ -220,6 +220,17 @@ export function startGame(room: RoomRecord): void {
   room.startedAt = Date.now();
 }
 
+/** Undoes `startGame` and `beginPlay` (D-91): the room is back in its lobby, with the pack,
+ *  the rules — mid-game changes included — and everyone in their seat as they are now.
+ *  The seats' bound names, the scores and the board are gone. */
+export function restartGame(room: RoomRecord): void {
+  room.startedAt = null;
+  room.endedAt = null;
+  room.bound = {};
+  room.scores = {};
+  room.game = null;
+}
+
 /** Builds the board from the pack the moment play begins. Separate from `startGame`
  *  because reading a pack off disk is asynchronous and binding seats is not — the caller
  *  awaits the pack, then calls both. Idempotent, like `startGame`. */

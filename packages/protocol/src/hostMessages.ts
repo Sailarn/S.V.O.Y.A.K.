@@ -18,6 +18,11 @@ export const PauseGame = z.object({
   paused: z.boolean(),
 });
 
+/** The host starts the game over (D-91): back to the lobby with the same pack, rules and
+ *  seats, as before «Почати гру» was pressed. Scores and the board go; the chat stays.
+ *  Host only. */
+export const RestartGame = z.object({ t: z.literal('restart') });
+
 /** The host moves the board to another round, back or forth, the final included. Only
  *  from the board — refused while a question is open. Host only. */
 export const JumpToRound = z.object({
@@ -101,6 +106,7 @@ export const ChooseFirst = z.object({
 
 export type SetLiveRules = z.infer<typeof SetLiveRules>;
 export type PauseGame = z.infer<typeof PauseGame>;
+export type RestartGame = z.infer<typeof RestartGame>;
 export type JumpToRound = z.infer<typeof JumpToRound>;
 export type SetCell = z.infer<typeof SetCell>;
 export type SetScore = z.infer<typeof SetScore>;

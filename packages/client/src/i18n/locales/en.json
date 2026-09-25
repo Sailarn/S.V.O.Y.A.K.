@@ -208,6 +208,7 @@
     "back": "{{who}} is back",
     "kicked": "{{who}} was removed",
     "started": "The game began",
+    "restarted": "{{who}} started the game over",
     "paused": "{{who}} paused the game",
     "resumed": "{{who}} resumed the game",
     "scoreChanged": "{{who}}: {{subject}} {{from}} → {{to}}",
@@ -383,6 +384,13 @@
       "pack": {
         "title": "Look inside the pack",
         "hint": "Questions and answers, for your eyes only"
+      },
+      "restart": {
+        "title": "Start over",
+        "hint": "Back to the lobby with the same settings",
+        "sure": "Start the game over?",
+        "confirm": "Scores and the board are reset, and everyone goes back to the lobby in their seats. The pack, the rules and the chat stay.",
+        "yes": "Start over"
       },
       "delete": {
         "title": "Remove the game",

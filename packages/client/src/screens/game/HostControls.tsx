@@ -10,6 +10,8 @@ import { HostToolsSheet } from '@/screens/game/tools/HostToolsSheet';
 export interface HostActions {
   onStart: () => void;
   onRemove: () => void;
+  /** Starts the game over, back in the lobby (D-91). */
+  onRestart: () => void;
   onOpenPack: () => void;
   onArmBuzzers: () => void;
   onJudge: (outcome: VerdictOutcome, multiplier: number) => void;

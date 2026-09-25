@@ -119,6 +119,7 @@ export type FeedEvent =
   | 'back'
   | 'kicked'
   | 'started'
+  | 'restarted'
   | 'paused'
   | 'resumed'
   | 'scoreChanged'

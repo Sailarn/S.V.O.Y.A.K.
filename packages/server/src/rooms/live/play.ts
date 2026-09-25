@@ -10,7 +10,7 @@ import { closeQuestion, gameEnded, jumpToRound } from '../game/rounds.ts';
 import { startRoundShow, startShow } from '../game/show.ts';
 import { nextStep } from '../game/steps.ts';
 import { giveUpQuestion } from '../game/verdict.ts';
-import { beginPlay, note, seatName, startGame, takenSeats } from '../room.ts';
+import { beginPlay, note, restartGame, seatName, startGame, takenSeats } from '../room.ts';
 import { startFinalIfDue } from './final.ts';
 import { commit, isPickerOrHost, nameOf, packOf, senderOf } from './session.ts';
 import { scheduleShow } from './show.ts';
@@ -44,6 +44,19 @@ export async function handleStart(socket: WebSocket): Promise<void> {
   beginPlay(room, pack);
   note(room, { kind: 'event', who: '', event: 'started' });
   if (room.game) startShow(room.game);
+  commit(room);
+  scheduleShow(room);
+}
+
+/** The host starts the game over (D-91) — from anywhere in it, the end screen included.
+ *  Every clock the game ran stops with it: each one checks the game is still there. */
+export function handleRestart(socket: WebSocket): void {
+  const sender = senderOf(socket, 'host');
+  if (!sender || sender.room.startedAt === null) return;
+
+  const { room } = sender;
+  restartGame(room);
+  note(room, { kind: 'event', who: nameOf(room, sender.presence), event: 'restarted' });
   commit(room);
   scheduleShow(room);
 }
