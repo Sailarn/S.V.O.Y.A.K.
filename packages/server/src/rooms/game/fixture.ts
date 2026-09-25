@@ -61,6 +61,6 @@ export function packWithSecretPrice(price: PriceRange | undefined): Pack {
 export function handedSecret(secretPack: Pack = pack) {
   const game = startGameRecord(secretPack, [1, 2]);
   pickShown(game, secretPack, SECRET_CELL, [1, 2]);
-  chooseAnswerer(game, 2, ANSWER_SECONDS, 1_000);
+  chooseAnswerer(game, 2, 1_000);
   return game;
 }

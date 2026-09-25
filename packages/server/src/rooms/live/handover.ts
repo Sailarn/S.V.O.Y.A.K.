@@ -1,4 +1,3 @@
-import { questionClocks } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
 import {
   chooseAnswerer,
@@ -14,11 +13,6 @@ import { acceptIfNoQuestion } from './verdict.ts';
 
 /** The time to answer a question one seat plays alone: the room's, unless the question
  *  sets its own (D-80). */
-function answerSecondsOf(room: RoomRecord): number {
-  const open = room.game?.open;
-  return open ? questionClocks(open, room.rules).answerSeconds : room.rules.answerSeconds;
-}
-
 /** The picker, or the host acting for them, hands a `secret` question to another seated
  *  player — the same authorization `handlePick` uses for opening a cell. */
 export function handleChooseAnswerer(socket: WebSocket, seat: number): void {
@@ -28,7 +22,7 @@ export function handleChooseAnswerer(socket: WebSocket, seat: number): void {
 
   const { room } = sender;
   if (!room.members.some((entry) => entry.seat === seat)) return;
-  if (!chooseAnswerer(game, seat, answerSecondsOf(room), clockNow(game))) return;
+  if (!chooseAnswerer(game, seat, clockNow(game))) return;
   commit(room);
   void acceptIfNoQuestion(room);
 }
@@ -44,7 +38,7 @@ export function handleChoosePrice(socket: WebSocket, amount: number): void {
   const answerer = game.open?.race?.winnerSeat;
   if (presence.role !== 'host' && (answerer == null || seatOf(room, presence) !== answerer)) return;
 
-  if (!chooseSecretPrice(game, amount, answerSecondsOf(room), clockNow(game))) return;
+  if (!chooseSecretPrice(game, amount)) return;
   commit(room);
   void acceptIfNoQuestion(room);
 }
@@ -71,7 +65,7 @@ export function handleBid(socket: WebSocket, amount: number): void {
   if (turnSeat === null) return;
 
   const seatScore = room.scores[turnSeat] ?? 0;
-  if (!placeBid(game, turnSeat, amount, seatScore, answerSecondsOf(room), clockNow(game))) return;
+  if (!placeBid(game, turnSeat, amount, seatScore, clockNow(game))) return;
   commit(room);
 }
 
@@ -85,7 +79,7 @@ export function handlePassBid(socket: WebSocket): void {
   const turnSeat = stakeTurnFor(room, sender.presence);
   if (turnSeat === null) return;
 
-  if (!passBid(game, turnSeat, answerSecondsOf(room), clockNow(game))) return;
+  if (!passBid(game, turnSeat, clockNow(game))) return;
   commit(room);
 }
 

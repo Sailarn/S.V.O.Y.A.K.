@@ -1,5 +1,6 @@
 import { questionClocks } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
+import { startFloorClock } from '../game/handover.ts';
 import { clockNow } from '../game/pause.ts';
 import {
   armBuzzers,
@@ -48,8 +49,12 @@ export function handleArmBuzzers(socket: WebSocket): void {
 
   const { room } = sender;
   const clocks = game.open ? questionClocks(game.open, room.rules) : room.rules;
-  // An everyone-answers question has no race: the same «Далі» starts everyone writing.
-  if (openWriting(game, clocks.answerSeconds, clockNow(game))) {
+  // An everyone-answers question has no race: the same «Далі» starts everyone writing; a
+  // floor already given — a cat, an auction, a no-risk question — its answer clock (D-95).
+  if (
+    openWriting(game, clocks.answerSeconds, clockNow(game)) ||
+    startFloorClock(game, clocks.answerSeconds, clockNow(game))
+  ) {
     commit(room);
     return;
   }

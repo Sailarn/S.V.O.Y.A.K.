@@ -135,8 +135,8 @@ describe('judgeAnswer', () => {
   it('closes a secret question on a wrong answer instead of reopening it for the rest of the table', () => {
     const game = startGameRecord(pack, [1, 2, 3]);
     pickShown(game, pack, { themeIndex: 0, questionIndex: 2 }, [1, 2, 3]);
-    chooseAnswerer(game, 2, ANSWER_SECONDS, 1_000);
-    chooseSecretPrice(game, 500, ANSWER_SECONDS);
+    chooseAnswerer(game, 2, 1_000);
+    chooseSecretPrice(game, 500);
 
     const result = judgeAnswer(game, pack, [1, 2, 3], 'wrong');
 
@@ -156,16 +156,16 @@ describe('judgeAnswer', () => {
 
   it("uses a secret question's chosen price, not the board price", () => {
     const game = handedSecret();
-    chooseSecretPrice(game, 100, ANSWER_SECONDS);
+    chooseSecretPrice(game, 100);
 
     expect(judgeAnswer(game, pack, [1, 2], 'right')).toEqual({ winnerSeat: 2, price: 100 });
   });
 
   it('closes a stake question on a wrong answer instead of reopening it, crediting the price it was won at', () => {
     const game = stakeGame([1, 2, 3]);
-    placeBid(game, 1, 100, 500, ANSWER_SECONDS, 1_000);
-    passBid(game, 2, ANSWER_SECONDS);
-    passBid(game, 3, ANSWER_SECONDS);
+    placeBid(game, 1, 100, 500, 1_000);
+    passBid(game, 2);
+    passBid(game, 3);
 
     const result = judgeAnswer(game, pack, [1, 2, 3], 'wrong');
 
@@ -175,9 +175,9 @@ describe('judgeAnswer', () => {
 
   it('uses the winning bid as the price, not the board price, once a stake auction resolves', () => {
     const game = stakeGame([1, 2]);
-    placeBid(game, 1, 100, 500, ANSWER_SECONDS);
-    placeBid(game, 2, 300, 500, ANSWER_SECONDS);
-    passBid(game, 1, ANSWER_SECONDS);
+    placeBid(game, 1, 100, 500);
+    placeBid(game, 2, 300, 500);
+    passBid(game, 1);
 
     const result = judgeAnswer(game, pack, [1, 2], 'right');
 

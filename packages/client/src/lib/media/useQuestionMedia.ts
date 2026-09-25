@@ -84,6 +84,15 @@ export function useQuestionMedia(media: {
   const detachedRef = useRef(false);
   const latest = useRef({ onChoose, onFailed, onEnded });
   latest.current = { onChoose, onFailed, onEnded };
+  // The clip's end, said once a play: when the browser says so, or — for a device a moment
+  // behind the shared clip, put straight onto its end — when the shared clip is past it,
+  // which a browser never reports as an end of its own.
+  const endReported = useRef(false);
+  const reportEnd = useCallback(() => {
+    if (endReported.current) return;
+    endReported.current = true;
+    latest.current.onEnded?.();
+  }, []);
 
   const applySound = useCallback((element: HTMLMediaElement, next: MediaPreference) => {
     applied.current = next;
@@ -130,15 +139,17 @@ export function useQuestionMedia(media: {
       if (Math.abs(element.currentTime - target) > DRIFT_SECONDS || ended) {
         element.currentTime = ended ? element.duration : target;
       }
+      if (ended) reportEnd();
       const running = playbackRunning(playback, frozenAt !== null) && !ended;
       if (running && element.paused) start(element);
       if (!running && !element.paused) element.pause();
     },
-    [start],
+    [start, reportEnd],
   );
 
   useEffect(() => {
     if (!container) return;
+    endReported.current = false;
     const element = mediaDeck.claim(kind) as HTMLMediaElement;
     elementRef.current = element;
     setElement(element);
@@ -159,7 +170,7 @@ export function useQuestionMedia(media: {
     // However it got going — a tap, a retry — once it really plays, nothing is blocking it.
     const onPlaying = () => setBlocked((current) => (current === 'play' ? 'none' : current));
     const onError = () => latest.current.onFailed();
-    const onClipEnded = () => latest.current.onEnded?.();
+    const onClipEnded = () => reportEnd();
 
     element.className = className;
     // The app's own player bar stands in for the browser's (D-88).
@@ -187,7 +198,7 @@ export function useQuestionMedia(media: {
       setElement(null);
       mediaDeck.release(element);
     };
-  }, [container, kind, url, className, applySound, align]);
+  }, [container, kind, url, className, applySound, align, reportEnd]);
 
   useEffect(() => {
     const element = elementRef.current;
@@ -226,8 +237,10 @@ export function useQuestionMedia(media: {
   const frozenAt = follows?.frozenAt ?? null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the playback's own fields are what change; `align` reads them through its ref.
   useEffect(() => {
-    // The host moved it: whatever this device was playing on its own, it follows again.
+    // The host moved it: whatever this device was playing on its own, it follows again, and
+    // its end is news again.
     detachedRef.current = false;
+    endReported.current = false;
     const current = elementRef.current;
     if (current) align(current);
   }, [align, playback?.playing, playback?.at, playback?.anchoredAt, playback?.heldSince, frozenAt]);

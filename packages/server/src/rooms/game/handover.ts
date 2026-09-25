@@ -1,4 +1,9 @@
-import type { OpenQuestion, SecretPriceState, StakeState } from '@svoyak/protocol';
+import {
+  type OpenQuestion,
+  type SecretPriceState,
+  type StakeState,
+  stepsRemain,
+} from '@svoyak/protocol';
 import { SECRET_KINDS } from '@svoyak/siq';
 import { type GameRecord, liveQuestion } from './record.ts';
 
@@ -7,39 +12,48 @@ import { type GameRecord, liveQuestion } from './record.ts';
 
 /** The picker hands a `secret` question straight to another seat — `chooseAnswerer(pick)`
  *  (`docs/12-question-engine.md`), no buzzer race involved. Puts that seat directly in the
- *  judged-answerer spot a won race would otherwise reach, and starts the same personal
- *  `answerDeadline` a won race would (D-54) once the question's price is settled — a price
- *  still to be chosen (D-58) starts it from `chooseSecretPrice` instead. `secret` never
- *  touches `thinkDeadline` at all, since there is no race to buzz in for. Refuses for any
- *  other kind, once already chosen, or for the picker's own seat — the whole point is
- *  handing it to somebody else. */
-export function chooseAnswerer(
-  game: GameRecord,
-  seat: number,
-  answerSeconds: number,
-  now = Date.now(),
-): boolean {
+ *  judged-answerer spot a won race would otherwise reach; its answer clock waits for the
+ *  question to be presented (`startFloorClock`, D-95). `secret` never touches
+ *  `thinkDeadline` at all, since there is no race to buzz in for. Refuses for any other
+ *  kind, once already chosen, or for the picker's own seat — the whole point is handing it
+ *  to somebody else. */
+export function chooseAnswerer(game: GameRecord, seat: number, now = Date.now()): boolean {
   const open = liveQuestion(game);
   if (!open || !SECRET_KINDS.includes(open.kind)) return false;
   if (open.race !== null || seat === game.pickerSeat) return false;
 
-  if (open.secretPrice?.chosen !== null && asksAQuestion(open)) {
-    open.answerDeadline ??= now + answerSeconds * 1000;
-  }
   open.race = { openedAt: now, winnerSeat: seat };
   return true;
 }
 
-/** A no-risk question is the picker's own (D-81): their answer clock starts the moment the
- *  question comes up. Refuses any other kind, before it is up, or once the clock runs. */
-export function startPickerAnswering(
+/** The kinds whose floor is given, not raced for: a cat's receiver, an auction's winner,
+ *  a no-risk question's picker (D-81). */
+const GIVEN_FLOOR_KINDS: readonly OpenQuestion['kind'][] = [...SECRET_KINDS, 'stake', 'noRisk'];
+
+/** Whether the seat given the floor is due its answer clock (D-95): the question asks it
+ *  something, its price is settled, and the question has been presented in full — its
+ *  content played through, every choice up. SIGame asks for the answer only then. */
+export function floorClockDue(open: OpenQuestion): boolean {
+  return (
+    GIVEN_FLOOR_KINDS.includes(open.kind) &&
+    asksAQuestion(open) &&
+    open.race?.winnerSeat != null &&
+    open.answerDeadline === null &&
+    open.reveal === null &&
+    open.secretPrice?.chosen !== null &&
+    open.stepStartedAt !== null &&
+    !stepsRemain(open)
+  );
+}
+
+/** Starts the given floor's answer clock, once it is due (D-95). */
+export function startFloorClock(
   game: GameRecord,
   answerSeconds: number,
   now = Date.now(),
 ): boolean {
   const open = liveQuestion(game);
-  if (open?.kind !== 'noRisk' || open.race?.winnerSeat == null) return false;
-  if (open.answerDeadline !== null) return false;
+  if (!open || !floorClockDue(open)) return false;
   open.answerDeadline = now + answerSeconds * 1000;
   return true;
 }
@@ -58,37 +72,26 @@ function isAllowedPrice(price: SecretPriceState, amount: number): boolean {
 }
 
 /** Whoever a `secret` question was handed to names its price, from the range the pack
- *  allows (D-58) — the question's own content, and the answerer's clock, start here.
+ *  allows (D-58) — the question's own content starts here, and the answerer's clock once
+ *  it has played (D-95).
  *  Refuses before the hand-over, once a price is settled (chosen, or fixed by the pack),
  *  and for an amount the range does not allow. Who may ask is checked by the caller. */
-export function chooseSecretPrice(
-  game: GameRecord,
-  amount: number,
-  answerSeconds: number,
-  now = Date.now(),
-): boolean {
+export function chooseSecretPrice(game: GameRecord, amount: number): boolean {
   const open = liveQuestion(game);
   const price = open?.secretPrice;
   if (!open || !price || price.chosen !== null || open.race?.winnerSeat == null) return false;
   if (!isAllowedPrice(price, amount)) return false;
 
   price.chosen = amount;
-  if (asksAQuestion(open)) open.answerDeadline = now + answerSeconds * 1000;
   return true;
 }
 
 /** Ends a `stake` auction the instant one seat is left in its turn order, putting that
  *  seat in the judged-answerer spot a won buzzer race or a `secret` hand-over otherwise
- *  reaches, and starting the same personal `answerDeadline` either would (D-54) — `stake`
- *  never touches `thinkDeadline` either, the auction itself is the only race. */
-function resolveStakeIfDone(
-  stake: StakeState,
-  open: OpenQuestion,
-  answerSeconds: number,
-  now: number,
-): void {
+ *  reaches; its answer clock waits for the question to be presented (D-95). `stake` never
+ *  touches `thinkDeadline` either, the auction itself is the only race. */
+function resolveStakeIfDone(stake: StakeState, open: OpenQuestion, now: number): void {
   if (stake.turn.length !== 1) return;
-  open.answerDeadline ??= now + answerSeconds * 1000;
   open.race = { openedAt: now, winnerSeat: stake.turn[0] as number };
 }
 
@@ -105,7 +108,6 @@ export function placeBid(
   seat: number,
   amount: number,
   seatScore: number,
-  answerSeconds: number,
   now = Date.now(),
 ): boolean {
   const open = liveQuestion(game);
@@ -130,24 +132,19 @@ export function placeBid(
   open.stake.highBid = amount;
   open.stake.highBidder = seat;
   open.stake.turn = [...open.stake.turn.slice(1), seat];
-  resolveStakeIfDone(open.stake, open, answerSeconds, now);
+  resolveStakeIfDone(open.stake, open, now);
   return true;
 }
 
 /** Whoever is at the front of a `stake` auction's turn drops out entirely — refused on the
  *  picker's own opening turn, before anyone has bid: "the picker bids first" is enforced,
  *  not a suggestion (D-52). */
-export function passBid(
-  game: GameRecord,
-  seat: number,
-  answerSeconds: number,
-  now = Date.now(),
-): boolean {
+export function passBid(game: GameRecord, seat: number, now = Date.now()): boolean {
   const open = liveQuestion(game);
   if (!open?.stake || open.stake.turn[0] !== seat || open.stake.highBid === null) return false;
 
   open.stake.turn = open.stake.turn.slice(1);
-  resolveStakeIfDone(open.stake, open, answerSeconds, now);
+  resolveStakeIfDone(open.stake, open, now);
   return true;
 }
 

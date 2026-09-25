@@ -1,6 +1,5 @@
-import { type ControlMedia, questionClocks } from '@svoyak/protocol';
+import type { ControlMedia } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
-import { startPickerAnswering } from '../game/handover.ts';
 import { clockNow } from '../game/pause.ts';
 import { pickQuestion, showQuestion } from '../game/pick.ts';
 import { setPicker } from '../game/pickClock.ts';
@@ -135,11 +134,7 @@ export function handleShowQuestion(socket: WebSocket): void {
   const sender = senderOf(socket, 'host');
   const game = sender?.room.game;
   if (!sender || !game || !showQuestion(game, clockNow(game))) return;
-  const { room } = sender;
-  if (game.open) {
-    startPickerAnswering(game, questionClocks(game.open, room.rules).answerSeconds, clockNow(game));
-  }
-  commit(room);
+  commit(sender.room);
 }
 
 /** The host gives the turn to pick to another seated player; the feed says to whom. */

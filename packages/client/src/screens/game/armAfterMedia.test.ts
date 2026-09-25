@@ -35,6 +35,15 @@ describe('armsAfterMedia', () => {
     expect(armsAfterMedia({ open: { ...waiting, kind: 'secret' }, paused: false })).toBe(false);
   });
 
+  it('starts the clock of a floor given without a race, once it has been given', () => {
+    const given = { ...waiting, kind: 'secret' as const, race: { openedAt: 1, winnerSeat: 2 } };
+
+    expect(armsAfterMedia({ open: given, paused: false })).toBe(true);
+    expect(armsAfterMedia({ open: { ...given, answerDeadline: 9_000 }, paused: false })).toBe(
+      false,
+    );
+  });
+
   it("starts everyone's writing on an everyone-answers question, once", () => {
     const forAll = { ...waiting, kind: 'forAll' as const, allAnswer: { pending: [1, 2] } };
 
