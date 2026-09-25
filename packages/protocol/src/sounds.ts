@@ -42,8 +42,32 @@ export const SOUND_MOMENTS = [
 ] as const;
 export type SoundMoment = (typeof SOUND_MOMENTS)[number];
 
+/** A sound the host added of their own (D-90): stored on the server by its content, and
+ *  named in a mapping by that content's SHA-256. */
+export type CustomSoundId = `mine:${string}`;
+const CUSTOM_SOUND_ID = /^mine:[0-9a-f]{64}$/;
+
+/** What a moment can play: one of the library's sounds, or one of the host's own. */
+export type SoundChoice = SoundId | CustomSoundId;
+
+export function isCustomSound(choice: SoundChoice): choice is CustomSoundId {
+  return choice.startsWith('mine:');
+}
+
+/** Where the host's own sounds are uploaded to (POST) and played from (GET, by hash). */
+export const SOUNDS_PATH = '/api/sounds';
+/** The biggest sound of their own a host may add. */
+export const MAX_SOUND_BYTES = 2 * 1024 * 1024;
+/** How many sounds of their own a host keeps at most. */
+export const MAX_OWN_SOUNDS = 20;
+
+/** The server's answer to an upload: the sound's id, for the mapping. */
+export interface SoundUploadResult {
+  id: CustomSoundId;
+}
+
 /** What each moment plays unless the host maps it otherwise: the sample set's choice. */
-export const DEFAULT_SOUND_MAP: Readonly<Record<SoundMoment, SoundId | null>> = {
+export const DEFAULT_SOUND_MAP: Readonly<Record<SoundMoment, SoundChoice | null>> = {
   roundBegins: 'round_begin',
   roundThemes: 'round_themes',
   cat: 'question_secret',
@@ -66,13 +90,16 @@ export const MENU_MUSIC: SoundId = 'main_menu';
 /** A right answer worth at least this much gets the big applause. */
 export const BIG_APPLAUSE_POINTS = 2_000;
 
-const SoundIdSchema = z.enum(SOUND_LIBRARY);
+const SoundChoiceSchema = z.union([
+  z.enum(SOUND_LIBRARY),
+  z.custom<CustomSoundId>((value) => typeof value === 'string' && CUSTOM_SOUND_ID.test(value)),
+]);
 
-/** The room's mapping, moment by moment: a sound from the library, or none. */
+/** The room's mapping, moment by moment: a sound from the library, one of the host's own,
+ *  or none. */
 export const SoundMap = z.object(
-  Object.fromEntries(SOUND_MOMENTS.map((moment) => [moment, SoundIdSchema.nullable()])) as Record<
-    SoundMoment,
-    z.ZodNullable<typeof SoundIdSchema>
-  >,
+  Object.fromEntries(
+    SOUND_MOMENTS.map((moment) => [moment, SoundChoiceSchema.nullable()]),
+  ) as Record<SoundMoment, z.ZodNullable<typeof SoundChoiceSchema>>,
 );
 export type SoundMap = z.infer<typeof SoundMap>;

@@ -8,6 +8,8 @@ import {
   PACKS_PATH,
   type PackUploadResult,
   ROOMS_PATH,
+  SOUNDS_PATH,
+  type SoundUploadResult,
 } from '@svoyak/protocol';
 import { PackParseError } from '@svoyak/siq';
 import { importPack, PackTooLargeError } from './packs/import.ts';
@@ -16,6 +18,13 @@ import { PackNotFound, readPack, serveMedia } from './packs/serve.ts';
 import { packSummary } from './packs/summary.ts';
 import { listingOf } from './rooms/room.ts';
 import { listRooms, openRoom, removeRoom, roomById, roomByPin } from './rooms/store.ts';
+import {
+  NotAudioError,
+  SoundTooLargeError,
+  sendSound,
+  storedSound,
+  storeSound,
+} from './sounds/store.ts';
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
@@ -63,6 +72,35 @@ async function uploadPack(req: IncomingMessage, res: ServerResponse): Promise<vo
     }
     fail(res, 400, error instanceof Error ? error.message : 'The pack could not be read.');
   }
+}
+
+/** The host adds a sound of their own (D-90): the file as the request body, answered with
+ *  its id for the mapping. */
+async function uploadSound(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  try {
+    const body: SoundUploadResult = { id: await storeSound(req) };
+    sendJson(res, 201, body);
+  } catch (error) {
+    if (error instanceof SoundTooLargeError) {
+      fail(res, 413, error.message);
+      return;
+    }
+    if (error instanceof NotAudioError) {
+      fail(res, 415, error.message);
+      return;
+    }
+    fail(res, 400, 'The sound could not be stored.');
+  }
+}
+
+/** `/api/sounds/<hash>`: one of the hosts' own sounds, played by every device in the room. */
+function getSound(hash: string, res: ServerResponse): void {
+  const sound = storedSound(hash);
+  if (!sound) {
+    fail(res, 404, 'That sound is not on the server.');
+    return;
+  }
+  void sendSound(sound, res).catch(() => res.destroy());
 }
 
 /** `/api/packs/<id>` and `/api/packs/<id>/media/<entry inside the pack>`. */
@@ -184,6 +222,18 @@ export function handleHttp(req: IncomingMessage, res: ServerResponse): void {
 
   if (req.method === 'POST' && req.url === PACKS_PATH) {
     void uploadPack(req, res);
+    return;
+  }
+
+  if (req.method === 'POST' && req.url === SOUNDS_PATH) {
+    void uploadSound(req, res);
+    return;
+  }
+
+  const sound = /^\/api\/sounds\/([0-9a-f]{64})$/.exec(req.url ?? '');
+  // HEAD lets the host's browser ask whether the server still has it.
+  if ((req.method === 'GET' || req.method === 'HEAD') && sound) {
+    getSound(sound[1] ?? '', res);
     return;
   }
 

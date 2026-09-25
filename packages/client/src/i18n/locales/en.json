@@ -528,6 +528,18 @@
       "finalThinking": "Thinking in the final",
       "winner": "End of the game"
     },
-    "stop": "Stop"
+    "stop": "Stop",
+    "librarySet": "Sample sounds",
+    "own": "My sounds",
+    "ownElsewhere": "Own sound (from another device)",
+    "add": "Add your own sound",
+    "remove": "Remove “{{name}}”",
+    "ownHint": "MP3, M4A or WAV up to 2 MB, at most {{limit}}. Kept in this browser; everyone in the game hears them.",
+    "refused": {
+      "tooLarge": "The file is larger than 2 MB.",
+      "notAudio": "That is not an MP3, M4A or WAV.",
+      "tooMany": "No room for more of your sounds — remove one first.",
+      "failed": "Could not add the sound. Try again."
+    }
   }
 }

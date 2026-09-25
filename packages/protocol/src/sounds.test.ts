@@ -15,4 +15,11 @@ describe('SoundMap', () => {
     const { wrong: _wrong, ...partial } = DEFAULT_SOUND_MAP;
     expect(SoundMap.safeParse(partial).success).toBe(false);
   });
+
+  it("takes one of the host's own sounds by its content's hash, and nothing like it", () => {
+    const own = `mine:${'a'.repeat(64)}`;
+
+    expect(SoundMap.safeParse({ ...DEFAULT_SOUND_MAP, wrong: own }).success).toBe(true);
+    expect(SoundMap.safeParse({ ...DEFAULT_SOUND_MAP, wrong: 'mine:../x' }).success).toBe(false);
+  });
 });
