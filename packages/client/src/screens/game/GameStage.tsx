@@ -58,7 +58,14 @@ export function GameStage({ room }: { room: RoomView }) {
   const { game } = room;
 
   if (room.phase === 'ended') {
-    return <EndScreen seats={room.seats} rounds={game?.rounds ?? []} role={role ?? 'watcher'} />;
+    return (
+      <EndScreen
+        seats={room.seats}
+        rounds={game?.rounds ?? []}
+        stats={room.stats}
+        role={role ?? 'watcher'}
+      />
+    );
   }
 
   if (!game) {
@@ -81,6 +88,7 @@ export function GameStage({ room }: { room: RoomView }) {
         game={game}
         show={game.show}
         seats={room.seats}
+        stats={room.stats}
         isHost={isHost}
         onChooseFirst={chooseFirst}
       />

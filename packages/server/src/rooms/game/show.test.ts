@@ -8,7 +8,7 @@ import {
   holdShow,
   ROUND_MS,
   ROUND_THEME_MS,
-  startRoundShow,
+  startRoundEnd,
   startShow,
 } from './show.ts';
 
@@ -83,10 +83,23 @@ describe('the show', () => {
     expect(game.pickerSeat).toBe(2);
   });
 
+  it('holds a round’s results until the host moves on, then announces the next round', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    startRoundEnd(game, 1_000);
+
+    const results = game.show;
+    const next = advanceShow(game, EVEN, 2_000);
+
+    expect(results).toMatchObject({ step: 'roundEnd', until: null });
+    expect(next).toBe('continued');
+    expect(game.roundIndex).toBe(1);
+    expect(game.show?.step).toBe('round');
+  });
+
   it('hands a final round over to its own striking instead', () => {
     const game = startGameRecord(pack, [1, 2]);
-    game.roundIndex = 1;
-    startRoundShow(game, 1_000);
+    startRoundEnd(game, 1_000);
+    advanceShow(game, EVEN, 1_000);
     advanceShow(game, EVEN, 1_000);
 
     expect(advanceShow(game, EVEN, 1_000)).toBe('final');

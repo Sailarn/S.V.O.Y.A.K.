@@ -4,6 +4,7 @@ import type {
   FeedDetail,
   FeedEntry,
   FeedEvent,
+  GameStats,
   Role,
   RoomListing,
   RoomView,
@@ -52,6 +53,8 @@ export interface RoomRecord {
   /** Null until the host starts the game (D-30); one actor holding the board and whose
    *  turn it is, persisted with the rest of the room. */
   game: GameRecord | null;
+  /** Who did what, round by round (D-92). */
+  stats: GameStats;
 }
 
 export function newPin(): string {
@@ -78,6 +81,7 @@ export function createRoom(request: CreateRoom, packName: string): RoomRecord {
     scores: {},
     feed: [],
     game: null,
+    stats: {},
   };
 }
 
@@ -158,6 +162,7 @@ export function viewOf(room: RoomRecord): RoomView {
     startedAt: room.startedAt,
     feed: room.feed ?? [],
     game: room.game ? gameViewOf(room.game) : null,
+    stats: room.stats ?? {},
   };
 }
 
@@ -210,8 +215,15 @@ export function listingOf(room: RoomRecord): RoomListing {
 }
 
 /** Binds every seated player's nickname to their seat, once, when play begins (D-28). */
+/** «Готовий» means ready for what comes next — the start, or the next round (D-92) — so it
+ *  is cleared once that has come. */
+export function clearReady(room: RoomRecord): void {
+  for (const member of room.members) member.ready = false;
+}
+
 export function startGame(room: RoomRecord): void {
   if (room.startedAt !== null) return;
+  clearReady(room);
   for (const member of room.members) {
     if (member.seat === null) continue;
     room.bound[member.seat] ??= member.name;
@@ -229,6 +241,7 @@ export function restartGame(room: RoomRecord): void {
   room.bound = {};
   room.scores = {};
   room.game = null;
+  room.stats = {};
 }
 
 /** Builds the board from the pack the moment play begins. Separate from `startGame`

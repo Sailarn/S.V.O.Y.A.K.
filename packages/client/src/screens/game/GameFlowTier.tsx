@@ -141,6 +141,27 @@ export function GameFlowTier({
   // Choosing who picks first happens on the stage.
   if (show) {
     if (show.step === 'chooseFirst') return null;
+    // A round's results wait for the host alone (D-92): the table says who is ready.
+    if (show.step === 'roundEnd') {
+      const ready = room.seats.filter((seat) => seat.ready).length;
+      return (
+        <PanelTier>
+          <Button
+            variant="primary"
+            size="xl"
+            block
+            iconEnd="arrow-right"
+            disabled={held}
+            onClick={onAdvanceShow}
+          >
+            {t('roundEnd.next')}
+          </Button>
+          <span className="text-center text-fg-muted text-sm">
+            {t('lobby.readyCount', { ready, players: room.seatCount })}
+          </span>
+        </PanelTier>
+      );
+    }
     return (
       <AutoNextTier
         auto={{ until: show.until, heldAt: room.game?.pausedSince ?? null }}

@@ -1,28 +1,25 @@
-import { type ControlMedia, type FeedDetail, questionClocks } from '@svoyak/protocol';
+import { type ControlMedia, questionClocks } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
 import { startPickerAnswering } from '../game/handover.ts';
 import { clockNow } from '../game/pause.ts';
 import { pickQuestion, showQuestion } from '../game/pick.ts';
 import { setPicker } from '../game/pickClock.ts';
 import { controlPlayback } from '../game/playback.ts';
-import type { GameRecord } from '../game/record.ts';
-import { closeQuestion, gameEnded, jumpToRound } from '../game/rounds.ts';
-import { startRoundShow, startShow } from '../game/show.ts';
+import {
+  closeQuestion,
+  gameEnded,
+  jumpToRound,
+  roundDetail,
+  roundFinished,
+} from '../game/rounds.ts';
+import { startRoundEnd, startShow } from '../game/show.ts';
 import { nextStep } from '../game/steps.ts';
 import { giveUpQuestion } from '../game/verdict.ts';
 import { beginPlay, note, restartGame, seatName, startGame, takenSeats } from '../room.ts';
+import { closeRoundStats } from '../stats.ts';
 import { startFinalIfDue } from './final.ts';
 import { commit, isPickerOrHost, nameOf, packOf, senderOf } from './session.ts';
 import { scheduleShow } from './show.ts';
-
-/** The round now on the board, as the feed names it: counted from 1, with its pack name. */
-function roundDetail(game: GameRecord): FeedDetail {
-  return {
-    kind: 'round',
-    number: game.roundIndex + 1,
-    name: game.rounds[game.roundIndex]?.name ?? '',
-  };
-}
 
 /** Only the host starts the game, whoever else asks, and only once — a second `start`
  *  while the pack is still being read is a no-op rather than a second attempt. Reading the
@@ -90,20 +87,16 @@ export async function handlePick(
 export function handleContinue(socket: WebSocket): void {
   const sender = senderOf(socket, 'host');
   const game = sender?.room.game;
-  const roundBefore = game?.roundIndex;
   if (!sender || !game || !closeQuestion(game)) return;
 
-  if (gameEnded(game)) sender.room.endedAt = Date.now();
-  // The last cell of a round moves the board on by itself; the table is told, and the new
-  // round opens with its own show — which starts a final, or ends a game nobody qualifies
-  // to finish, once it is over.
-  const roundChanged = game.roundIndex !== roundBefore;
-  if (roundChanged) {
-    note(sender.room, { kind: 'event', who: '', event: 'roundStarted', detail: roundDetail(game) });
-    startRoundShow(game);
-  }
-  commit(sender.room);
-  if (roundChanged) scheduleShow(sender.room);
+  const { room } = sender;
+  if (roundFinished(game)) closeRoundStats(room, game.roundIndex);
+  if (gameEnded(game)) room.endedAt = Date.now();
+  // A round with nothing left shows its results (D-92), everyone saying when they are
+  // ready, until the host opens the next — which starts a final, or ends a game nobody
+  // qualifies to finish, once its show is over.
+  else if (roundFinished(game)) startRoundEnd(game);
+  commit(room);
 }
 
 /** The host ends the question outright — the clock ran out, everyone eligible has tried,
@@ -128,7 +121,9 @@ export function handleJumpToRound(socket: WebSocket, roundIndex: number): void {
   const game = sender?.room.game;
   if (!sender || !game || sender.room.endedAt !== null) return;
 
+  const left = game.roundIndex;
   if (!jumpToRound(game, roundIndex)) return;
+  closeRoundStats(sender.room, left);
   const who = nameOf(sender.room, sender.presence);
   note(sender.room, { kind: 'event', who, event: 'roundJumped', detail: roundDetail(game) });
   commit(sender.room);

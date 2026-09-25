@@ -2,6 +2,7 @@ import type { QuestionKind } from '@svoyak/siq';
 import { z } from 'zod';
 import type { GameView, VerdictOutcome } from './game.ts';
 import { SoundMap } from './sounds.ts';
+import type { GameStats } from './stats.ts';
 
 export const ROOMS_PATH = '/api/rooms';
 
@@ -146,6 +147,8 @@ export type FeedDetail =
       /** The seat judged, and the kind of question — what changing it later needs (D-87). */
       seat: number;
       questionKind: QuestionKind;
+      /** The round it was given in, counted from 0 — for the statistics (D-92). */
+      round: number;
       outcome: VerdictOutcome;
       /** The host has changed it since; the fields above are what it is now. */
       changed?: boolean;
@@ -221,4 +224,6 @@ export interface RoomView {
   /** Null until the host starts the game (D-30), present for the rest of the room's life
    *  — including after it ends, so the end screen can still show the final board. */
   game: GameView | null;
+  /** Who did what, round by round (D-92) — empty until the first verdict. */
+  stats: GameStats;
 }

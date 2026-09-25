@@ -26,6 +26,7 @@ function stepUntil(game: GameRecord, step: ShowStep, now: number): number | null
       return now + ROUND_THEME_MS * (game.rounds[game.roundIndex]?.themes.length ?? 0);
     case 'package':
     case 'chooseFirst':
+    case 'roundEnd':
       return null;
   }
 }
@@ -39,9 +40,10 @@ export function startShow(game: GameRecord, now = Date.now()): void {
   game.show = cardOf(game, 'package', now);
 }
 
-/** Every later round opens the same way, from its own announcement. */
-export function startRoundShow(game: GameRecord, now = Date.now()): void {
-  game.show = cardOf(game, 'round', now);
+/** A round that is over shows its results (D-92) — for as long as the host wants, the next
+ *  round's announcement coming only with their «Далі». */
+export function startRoundEnd(game: GameRecord, now = Date.now()): void {
+  game.show = cardOf(game, 'roundEnd', now);
 }
 
 /** The seats tied on the lowest score — who picks first when a round begins (SIGame's own
@@ -53,8 +55,9 @@ function lowestScores(standings: Standing[]): number[] {
 }
 
 /** The show's next card: the pack, every theme of the game, the round, its themes one by
- *  one — then the board, the first pick going to the lowest score, or to the host's choice
- *  among several tied (`chooseFirst`). A final round hands over to its own striking instead
+ *  one — or, from a round's results, the next round's announcement — then the board, the
+ *  first pick going to the lowest score, or to the host's choice among several tied
+ *  (`chooseFirst`). A final round hands over to its own striking instead
  *  (D-73). Says what came of it: `continued` to another card, `board`, `final`, or `none`
  *  when there is nothing to move on from — no show, or a choice only the host can make. */
 export function advanceShow(
@@ -65,6 +68,11 @@ export function advanceShow(
   const show = game.show;
   if (!show || show.step === 'chooseFirst') return 'none';
 
+  if (show.step === 'roundEnd') {
+    game.roundIndex += 1;
+    game.show = cardOf(game, 'round', now);
+    return 'continued';
+  }
   if (show.step === 'package') {
     game.show = cardOf(game, game.intro.themes.length > 0 ? 'gameThemes' : 'round', now);
     return 'continued';

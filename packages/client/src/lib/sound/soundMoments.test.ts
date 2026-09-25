@@ -54,6 +54,7 @@ const verdict = (id: string, outcome: 'right' | 'wrong', delta: number): FeedEnt
     subject: 'Оксана',
     seat: 1,
     questionKind: 'simple',
+    round: 0,
     outcome,
     before: 0,
     delta,

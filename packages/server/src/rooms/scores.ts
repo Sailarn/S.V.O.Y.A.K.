@@ -1,6 +1,7 @@
 import { type GameRules, type VerdictOutcome, verdictDelta } from '@svoyak/protocol';
 import type { QuestionKind } from '@svoyak/siq';
 import { note, type RoomRecord, seatName } from './room.ts';
+import { countVerdict, recountVerdict } from './stats.ts';
 
 /** Moves points for a seat. Scores live on the room, not the game (D-38) — the board only
  *  ever needs to know a cell's price, never who holds what. */
@@ -47,7 +48,9 @@ export function scoreVerdict(
 ): void {
   const before = room.scores[verdict.seat] ?? 0;
   const subject = seatName(room, verdict.seat) ?? '';
+  const round = room.game?.roundIndex ?? 0;
   if (verdict.delta !== 0) addScore(room, verdict.seat, verdict.delta);
+  countVerdict(room, { round, seat: verdict.seat, outcome: verdict.outcome, delta: verdict.delta });
   note(room, {
     kind: 'event',
     who: subject,
@@ -57,6 +60,7 @@ export function scoreVerdict(
       subject,
       seat: verdict.seat,
       questionKind: verdict.questionKind,
+      round,
       outcome: verdict.outcome,
       before,
       delta: verdict.delta,
@@ -91,6 +95,11 @@ export function changeVerdict(
   });
   const difference = delta - verdict.delta;
   addScore(room, verdict.seat, difference);
+  const { round, seat } = verdict;
+  recountVerdict(room, {
+    from: { round, seat, outcome: verdict.outcome, delta: verdict.delta },
+    to: { round, seat, outcome, delta },
+  });
   const from = { outcome: verdict.outcome, multiplier: verdict.multiplier };
   entry.detail = { ...verdict, outcome, multiplier, delta, changed: true };
   note(room, {

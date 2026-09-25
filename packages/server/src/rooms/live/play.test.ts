@@ -7,6 +7,7 @@ import {
   createRoom,
   FIRST_ROUND_CELLS,
   fetchRoomList,
+  nextRound,
   openQuestion,
   playCellCorrectly,
   playingRoom,
@@ -421,13 +422,42 @@ describe('giving up on a question', () => {
 
 // The sample pack's first round: five Cinema prices, then three Music ones.
 describe('round end and the next round', () => {
-  it('moves to the next round once every question in this one is played', async () => {
+  it('shows the round’s results once every question is played', async () => {
     const { host, picker, other } = await playingRoom();
 
     for (const cell of FIRST_ROUND_CELLS) {
       await playCellCorrectly({ host, picker, other }, 0, cell);
     }
+    const view = await picker.next(
+      'room',
+      (message) => message.room.game?.show?.step === 'roundEnd',
+    );
+
+    expect(view.room.game?.roundIndex).toBe(0);
+    expect(view.room.stats[0]?.scoresAfter).toEqual(
+      Object.fromEntries(view.room.seats.map((seat) => [seat.seat, seat.score])),
+    );
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('waits for the host, then moves to the next round, everyone’s «ready» cleared', async () => {
+    const { host, picker, other } = await playingRoom();
+
+    for (const cell of FIRST_ROUND_CELLS) {
+      await playCellCorrectly({ host, picker, other }, 0, cell);
+    }
+    await picker.next('room', (message) => message.room.game?.show?.step === 'roundEnd');
+    picker.socket.send(JSON.stringify({ t: 'ready', ready: true }));
+    const readied = await other.next('room', (message) =>
+      message.room.seats.some((seat) => seat.ready),
+    );
+    skipShow(host);
     const view = await picker.next('room', (message) => message.room.game?.roundIndex === 1);
+
+    expect(readied.room.game?.show?.step).toBe('roundEnd');
+    expect(view.room.seats.every((seat) => !seat.ready)).toBe(true);
 
     expect(view.room.game?.rounds[1]?.themes.map((theme) => theme.name)).toEqual(['History']);
     expect(view.room.game?.open).toBeNull();
@@ -444,6 +474,7 @@ describe('the game ending', () => {
     for (const cell of FIRST_ROUND_CELLS) {
       await playCellCorrectly({ host, picker, other }, 0, cell);
     }
+    await nextRound({ host, picker });
     await picker.next('room', (message) => message.room.game?.roundIndex === 1);
     // The sample pack's final round: one theme, one question.
     await playCellCorrectly({ host, picker, other }, 1, { themeIndex: 0, questionIndex: 0 });
@@ -463,6 +494,7 @@ describe('the game ending', () => {
     for (const cell of FIRST_ROUND_CELLS) {
       await playCellCorrectly({ host, picker, other }, 0, cell);
     }
+    await nextRound({ host, picker });
     await picker.next('room', (message) => message.room.game?.roundIndex === 1);
     await playCellCorrectly({ host, picker, other }, 1, { themeIndex: 0, questionIndex: 0 });
     const view = await picker.next('room', (message) => message.room.phase === 'ended');

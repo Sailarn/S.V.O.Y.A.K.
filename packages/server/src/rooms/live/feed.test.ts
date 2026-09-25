@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   FIRST_ROUND_CELLS,
+  nextRound,
   playCellCorrectly,
   playingRoom,
   racedWonByOther,
@@ -23,6 +24,7 @@ describe('the feed tells what happened', () => {
       subject: 'Оксана',
       seat: 2,
       questionKind: 'simple',
+      round: 0,
       outcome: 'right',
       before: 0,
       delta: 100,
@@ -73,6 +75,7 @@ describe('the feed tells what happened', () => {
   it('says so when a round runs out and the next one starts', async () => {
     const players = await playingRoom();
     for (const cell of FIRST_ROUND_CELLS) await playCellCorrectly(players, 0, cell);
+    await nextRound(players);
 
     const view = await players.picker.next('room', (message) =>
       message.room.feed.some((entry) => entry.event === 'roundStarted'),

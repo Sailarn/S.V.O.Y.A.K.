@@ -53,6 +53,7 @@ describe('feedLine', () => {
         subject: 'Дмитро',
         seat: 1,
         questionKind: 'simple',
+        round: 0,
         outcome: delta > 0 ? 'right' : 'wrong',
         before: 0,
         delta,

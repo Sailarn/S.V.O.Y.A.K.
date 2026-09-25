@@ -112,6 +112,16 @@ export function skipShow(host: Awaited<ReturnType<typeof connect>>): void {
   host.socket.send(JSON.stringify({ t: 'choose_first', seat: 1 }));
 }
 
+/** Once a round's results are up (D-92), the host moves on through the next round's show
+ *  to its board. */
+export async function nextRound(players: {
+  host: Awaited<ReturnType<typeof connect>>;
+  picker: Awaited<ReturnType<typeof connect>>;
+}): Promise<void> {
+  await players.picker.next('room', (message) => message.room.game?.show?.step === 'roundEnd');
+  skipShow(players.host);
+}
+
 /** A room with a host and two seated players, already playing — the starting point for
  *  everything that happens once a game is under way. */
 export async function playingRoom(overrides: Partial<CreateRoom> = {}) {

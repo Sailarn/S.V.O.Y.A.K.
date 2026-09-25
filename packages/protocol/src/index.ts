@@ -55,6 +55,7 @@ export * from './questionFlow.ts';
 export * from './roomMessages.ts';
 export * from './rooms.ts';
 export * from './sounds.ts';
+export * from './stats.ts';
 
 /** The WebSocket endpoint path, shared so client and server can't drift. */
 export const SOCKET_PATH = '/ws';

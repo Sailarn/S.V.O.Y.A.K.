@@ -1,6 +1,7 @@
 import type { WebSocket } from 'ws';
+import { roundDetail } from '../game/rounds.ts';
 import { advanceShow, chooseFirst, type Standing } from '../game/show.ts';
-import type { RoomRecord } from '../room.ts';
+import { clearReady, note, type RoomRecord } from '../room.ts';
 import { startFinalIfDue } from './final.ts';
 import { commit, senderOf } from './session.ts';
 
@@ -21,8 +22,13 @@ function moveShowOn(room: RoomRecord): boolean {
   const game = room.game;
   if (!game || game.pausedSince !== null) return false;
 
+  const fromResults = game.show?.step === 'roundEnd';
   const outcome = advanceShow(game, standingsOf(room));
   if (outcome === 'none') return false;
+  if (fromResults) {
+    clearReady(room);
+    note(room, { kind: 'event', who: '', event: 'roundStarted', detail: roundDetail(game) });
+  }
   commit(room);
   scheduleShow(room);
   if (outcome === 'final') {

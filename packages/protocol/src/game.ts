@@ -250,8 +250,15 @@ export interface FinalView {
 }
 
 /** The show's opening, SIGame's way (D-74): the pack, every theme of the game, the round,
- *  its themes one by one, then who picks first. */
-export type ShowStep = 'package' | 'gameThemes' | 'round' | 'roundThemes' | 'chooseFirst';
+ *  its themes one by one, then who picks first. A round that is over gets a card of its own
+ *  first (`roundEnd`, D-92): its results, until the host starts the next. */
+export type ShowStep =
+  | 'package'
+  | 'gameThemes'
+  | 'round'
+  | 'roundThemes'
+  | 'chooseFirst'
+  | 'roundEnd';
 
 export interface ShowState {
   step: ShowStep;

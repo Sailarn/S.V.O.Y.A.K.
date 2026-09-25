@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ANSWER_SECONDS, pack, pickShown, THINK_SECONDS } from './fixture.ts';
 import { armBuzzers, resolveRace } from './race.ts';
 import { startGameRecord } from './record.ts';
-import { closeQuestion, gameEnded, jumpToRound } from './rounds.ts';
+import { closeQuestion, gameEnded, jumpToRound, roundFinished } from './rounds.ts';
 import { judgeAnswer } from './verdict.ts';
 
 describe('closeQuestion', () => {
@@ -43,7 +43,7 @@ describe('closeQuestion', () => {
     expect(game.roundIndex).toBe(0);
   });
 
-  it('advances to the next round once every question in this one is played', () => {
+  it('leaves an emptied round on the board, for its results to come up', () => {
     const game = startGameRecord(pack, [1, 2]);
     pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
     armBuzzers(game, THINK_SECONDS);
@@ -55,7 +55,8 @@ describe('closeQuestion', () => {
 
     closeQuestion(game);
 
-    expect(game.roundIndex).toBe(1);
+    expect(game.roundIndex).toBe(0);
+    expect(roundFinished(game)).toBe(true);
   });
 
   it('leaves the last round in place once its own board is empty too', () => {

@@ -1,7 +1,7 @@
-import type { BoardRound } from '@svoyak/protocol';
+import type { BoardRound, FeedDetail } from '@svoyak/protocol';
 import type { GameRecord } from './record.ts';
 
-function roundFinished(round: BoardRound | undefined): boolean {
+function finished(round: BoardRound | undefined): boolean {
   return (round?.themes ?? []).every((theme) =>
     theme.questions.every((question) => question.played),
   );
@@ -12,21 +12,31 @@ function roundFinished(round: BoardRound | undefined): boolean {
  *  way: played exactly like any other round). Nothing new is tracked for this: the same
  *  `played` flags that already decide whether to advance a round say this too. */
 export function gameEnded(game: GameRecord): boolean {
-  return game.roundIndex === game.rounds.length - 1 && roundFinished(game.rounds[game.roundIndex]);
+  return game.roundIndex === game.rounds.length - 1 && roundFinished(game);
+}
+
+/** The round on the board has nothing left to play. */
+export function roundFinished(game: GameRecord): boolean {
+  return finished(game.rounds[game.roundIndex]);
+}
+
+/** The round now on the board, as the feed names it: counted from 1, with its pack name. */
+export function roundDetail(game: GameRecord): FeedDetail {
+  return {
+    kind: 'round',
+    number: game.roundIndex + 1,
+    name: game.rounds[game.roundIndex]?.name ?? '',
+  };
 }
 
 /** The host moves on from a decided question back to the board (D-30 — nothing advances by
  *  itself, "next question" and "next round" alike). Refuses while the question is still
- *  live: judging comes first. An emptied round moves straight to the next one — its own
- *  themes are simply whatever the board now shows, nothing more to announce. The last
- *  round emptying is the end of the game (`gameEnded`); the board is left emptied. */
+ *  live: judging comes first. An emptied round is the caller's to end (`roundFinished`):
+ *  its results come up, or, for the last round, the end of the game (`gameEnded`). */
 export function closeQuestion(game: GameRecord): boolean {
   if (!game.open?.reveal) return false;
 
   game.open = null;
-  if (roundFinished(game.rounds[game.roundIndex]) && game.roundIndex + 1 < game.rounds.length) {
-    game.roundIndex += 1;
-  }
   return true;
 }
 

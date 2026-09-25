@@ -363,6 +363,22 @@
     "hostNote": "Close the game from the room tools below, whenever you're ready.",
     "note": "The host ended the game. Thanks for playing!"
   },
+  "roundEnd": {
+    "title": "Round {{number}} is over",
+    "standings": "Standings after the round",
+    "waiting": "Say you are ready — the host starts the next round.",
+    "next": "Next round"
+  },
+  "stats": {
+    "right": "Right answers",
+    "wrong": "Wrong answers",
+    "won": "Points won",
+    "lost": "Points lost",
+    "dynamics": "Score by round",
+    "player": "Player",
+    "roundShort": "R{{number}}",
+    "final": "Final"
+  },
   "tools": {
     "title": "Tools",
     "note": "For the host. Anything dangerous asks first.",
@@ -493,7 +509,8 @@
   "pauseScreen": {
     "title": "Pause",
     "byHost": "The host has paused the game",
-    "playerLeft": "{{name}} dropped out — waiting"
+    "playerLeft": "{{name}} dropped out — waiting",
+    "hostTag": "Paused — players see the pause screen"
   },
   "autoNext": {
     "in": "Moves on in {{seconds}} s",

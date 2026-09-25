@@ -1,4 +1,11 @@
-import type { BoardTheme, GameView, PackIntro, SeatView, ShowState } from '@svoyak/protocol';
+import type {
+  BoardTheme,
+  GameStats,
+  GameView,
+  PackIntro,
+  SeatView,
+  ShowState,
+} from '@svoyak/protocol';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
@@ -7,6 +14,7 @@ import { cn } from '@/lib/cn';
 import { useServerTimeReached } from '@/lib/useServerTimeReached';
 import { serverNow } from '@/net/connection';
 import { mediaUrl, packEntryOf } from '@/net/packs';
+import { RoundEndStage } from '@/screens/game/RoundEndStage';
 import { entryAt, nextEntryAt } from '@/screens/game/showReveal';
 import { Lightbox } from '@/screens/inspector/Lightbox';
 
@@ -207,13 +215,15 @@ function ChooseFirstCard({
 
 /** The show that opens the game and every round after it (D-74), SIGame's way: the pack
  *  (until the host moves on), every theme of the game scrolling past, «Раунд N», its themes
- *  one at a time — then the board, once whoever picks first is known. The timed cards move
+ *  one at a time — then the board, once whoever picks first is known. A round that is over
+ *  shows its results first (D-92). The timed cards move
  *  on by themselves; the host's «Далі» sooner. */
 export function ShowStage({
   packId,
   game,
   show,
   seats,
+  stats,
   isHost,
   onChooseFirst,
 }: {
@@ -221,6 +231,7 @@ export function ShowStage({
   game: GameView;
   show: ShowState;
   seats: SeatView[];
+  stats: GameStats;
   isHost: boolean;
   onChooseFirst: (seat: number) => void;
 }) {
@@ -242,6 +253,16 @@ export function ShowStage({
   }
   if (show.step === 'roundThemes') {
     return <RoundThemes themes={round?.themes ?? []} show={show} heldAt={heldAt} />;
+  }
+  if (show.step === 'roundEnd') {
+    return (
+      <RoundEndStage
+        roundIndex={game.roundIndex}
+        rounds={game.rounds}
+        seats={seats}
+        stats={stats}
+      />
+    );
   }
   return (
     <ChooseFirstCard

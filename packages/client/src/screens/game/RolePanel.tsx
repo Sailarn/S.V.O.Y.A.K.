@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { type HostActions, HostControls } from '@/screens/game/HostControls';
 
-/** The one thing a player controls before the start. Their name, seat and score are in the
+/** The one thing a player controls before the start, and again while a round's results are
+ *  up (D-92): saying they are ready. Their name, seat and score are in the
  *  strip a few pixels below — saying it twice is saying nothing. */
 function PlayerControls({
   room,
@@ -53,7 +54,7 @@ export function RolePanel({
   return (
     <>
       {role === 'host' ? <HostControls room={room} ready={ready} actions={hostActions} /> : null}
-      {role === 'player' && !room.game ? (
+      {role === 'player' && (!room.game || room.game.show?.step === 'roundEnd') ? (
         <PlayerControls room={room} seat={seat} onReady={onReady} />
       ) : null}
       {children}
