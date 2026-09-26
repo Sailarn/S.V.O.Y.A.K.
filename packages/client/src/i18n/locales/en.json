@@ -567,5 +567,10 @@
       "tooMany": "No room for more of your sounds — remove one first.",
       "failed": "Could not add the sound. Try again."
     }
+  },
+  "carousel": {
+    "previous": "Previous",
+    "next": "Next",
+    "item": "{{number}} of {{total}}"
   }
 }

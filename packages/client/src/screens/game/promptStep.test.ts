@@ -1,6 +1,12 @@
 import type { ContentItem } from '@svoyak/siq';
 import { describe, expect, it } from 'vitest';
-import { lineAt, lineBeside, stepOnScreen, waitsForClip } from '@/screens/game/promptStep.ts';
+import {
+  lineAt,
+  lineBeside,
+  lookBackSlides,
+  stepOnScreen,
+  waitsForClip,
+} from '@/screens/game/promptStep.ts';
 
 const item = (kind: ContentItem['kind'], value: string): ContentItem => ({
   kind,
@@ -70,5 +76,19 @@ describe('the host’s line', () => {
     expect(lineAt([line, film], 0)).toEqual({ item: line, index: 0 });
     expect(lineAt([line, film], 1)).toEqual({ item: line, index: 0 });
     expect(lineAt([film, line], 0)).toBeNull();
+  });
+});
+
+describe('lookBackSlides', () => {
+  it('is one slide a step of the content', () => {
+    const prompt = [item('text', 'ВНІМАНІЄ'), item('video', 'bike.mp4'), item('text', 'Колір?')];
+
+    expect(lookBackSlides({ prompt })).toBe(3);
+  });
+
+  it('adds a slide for the lettered choices', () => {
+    const options = [{ label: 'A', content: [item('text', 'Чад')] }];
+
+    expect(lookBackSlides({ prompt: [item('image', 'flag.jpg')], options })).toBe(2);
   });
 });

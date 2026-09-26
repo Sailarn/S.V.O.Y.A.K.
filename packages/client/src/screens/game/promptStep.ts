@@ -1,3 +1,4 @@
+import type { OpenQuestion } from '@svoyak/protocol';
 import { type ContentItem, contentSteps } from '@svoyak/siq';
 
 /** One content item on screen, with its place in the question's own content — a stable
@@ -12,7 +13,7 @@ const isVisual = (item: ContentItem) => item.kind !== 'audio';
 const isStill = (item: ContentItem) => item.kind !== 'audio' && item.kind !== 'video';
 
 /** The content's steps, each item numbered by its place in the whole content. */
-function numberedSteps(prompt: ContentItem[]): PlacedItem[][] {
+export function numberedSteps(prompt: ContentItem[]): PlacedItem[][] {
   let offset = 0;
   return contentSteps(prompt).map((group) =>
     group.map((item) => {
@@ -68,4 +69,10 @@ export function waitsForClip(prompt: ContentItem[], step: number): boolean {
   return stepOnScreen(prompt, step).some(
     ({ item }) => (item.kind === 'audio' || item.kind === 'video') && item.waitForFinish,
   );
+}
+
+/** How many slides a question looked back at takes (D-98): one a step of its content, and
+ *  one for its lettered choices. One slide needs no carousel at all. */
+export function lookBackSlides(question: Pick<OpenQuestion, 'prompt' | 'options'>): number {
+  return numberedSteps(question.prompt).length + (question.options ? 1 : 0);
 }

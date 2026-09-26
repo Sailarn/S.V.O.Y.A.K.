@@ -15,6 +15,8 @@ import { racesForAnAnswerer } from '@/screens/game/buzzState';
 import type { MediaBarMode } from '@/screens/game/MediaBar';
 import { MyBuzzer } from '@/screens/game/MyBuzzer';
 import { PromptList } from '@/screens/game/PromptList';
+import { lookBackSlides } from '@/screens/game/promptStep';
+import { QuestionLookBack } from '@/screens/game/QuestionLookBack';
 
 /** Whether this seat has a place to type on this question (D-72): every seat taking part
  *  in an everyone-answers question once writing has opened, or the seat holding the floor
@@ -131,6 +133,11 @@ export function QuestionStage({
                 mySeat !== null && race?.winnerSeat === mySeat && !open.lockedOut.includes(mySeat)
               }
             />
+          </div>
+        ) : reveal && lookBackSlides(open) > 1 ? (
+          // Looked back at, a question of several steps is all of them, one slide each (D-98).
+          <div className="flex min-h-0 flex-1 p-2 pb-12 text-center">
+            <QuestionLookBack packId={packId} question={open} right={reveal.right} />
           </div>
         ) : (
           <div
