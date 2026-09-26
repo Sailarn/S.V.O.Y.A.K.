@@ -1,4 +1,4 @@
-import type { LiveRules, RoomView, VerdictOutcome } from '@svoyak/protocol';
+import type { LiveRules, OpenQuestion, RoomView, VerdictOutcome } from '@svoyak/protocol';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
@@ -61,6 +61,24 @@ function StartTier({
   );
 }
 
+/** The answer, for the host to go by — and argue over (D-97): its words only, from the
+ *  moment a cell is picked until the table sees it revealed. Just above the chat. */
+function HostAnswer({ open }: { open: OpenQuestion | null }) {
+  const { t } = useTranslation();
+  const lines = open?.hostAnswer ?? [];
+  if (!open || open.reveal || lines.length === 0) return null;
+  return (
+    <PanelTier>
+      <span className="sv-label">{t('board.hostAnswer')}</span>
+      {lines.map((line) => (
+        <p key={line} className="whitespace-pre-line font-semibold text-gold-400 text-sm">
+          {line}
+        </p>
+      ))}
+    </PanelTier>
+  );
+}
+
 /** What the host can do: start the game (or, once it has, drive the open question forward),
  *  and everything else from the tools menu. */
 export function HostControls({
@@ -116,6 +134,7 @@ export function HostControls({
           ) : null}
         </div>
       </PanelTier>
+      <HostAnswer open={room.game?.open ?? null} />
       {toolsOpen ? (
         <HostToolsSheet room={room} actions={actions} onClose={() => setToolsOpen(false)} />
       ) : null}

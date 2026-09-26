@@ -1,5 +1,12 @@
 import type { BoardRound, SecretPriceState } from '@svoyak/protocol';
-import { type Pack, type PriceRange, type QuestionKind, SECRET_KINDS } from '@svoyak/siq';
+import {
+  type ContentItem,
+  type Pack,
+  type PriceRange,
+  type Question,
+  type QuestionKind,
+  SECRET_KINDS,
+} from '@svoyak/siq';
 import { boardCellOf, type Cell, type GameRecord, packQuestionOf } from './record.ts';
 
 /** The picker first, then the rest of the seated seats in ascending order, wrapping — a
@@ -68,6 +75,28 @@ function secretPriceFrom(
   return { minimum: range.minimum, maximum: range.maximum, step: range.step, chosen: null };
 }
 
+function wordsOf(content: ContentItem[]): string {
+  return content
+    .filter((item) => item.kind === 'text')
+    .map((item) => item.value.trim())
+    .join(' ');
+}
+
+/** The answer as the host reads it while the question is on (D-97): the short right
+ *  answers — for lettered choices, each right letter with its own words — then the
+ *  detailed answer's words, each said once. Pictures, clips and sounds are left out. */
+export function hostAnswerOf(question: Question): string[] {
+  const right = question.right.map((answer) => {
+    const option = question.options?.find((choice) => choice.label === answer);
+    const words = option ? wordsOf(option.content) : '';
+    return words ? `${answer} — ${words}` : answer;
+  });
+  const detailed = question.answerContent
+    .filter((item) => item.kind === 'text')
+    .map((item) => item.value.trim());
+  return [...new Set([...right, ...detailed].filter((line) => line !== ''))];
+}
+
 /** The special questions that get a card of their own before the question (D-84). The
  *  cat's variants do not: their hand-over screen already says what they are. */
 const KINDS_ANNOUNCED: ReadonlySet<QuestionKind> = new Set([
@@ -119,6 +148,7 @@ export function pickQuestion(
     kind: question.kind,
     prompt: question.prompt,
     ...(question.hostNote ? { hostNote: question.hostNote } : {}),
+    hostAnswer: hostAnswerOf(question),
     ...(question.answerSeconds ? { answerSeconds: question.answerSeconds } : {}),
     step: 0,
     // Nothing plays until the content is on screen: its first step starts it (D-80).

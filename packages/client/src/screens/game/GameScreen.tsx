@@ -81,7 +81,9 @@ export function GameScreen({
   useEffect(() => {
     if (started && phone && role !== 'host' && !panelTouched.current) setPanelOpen(false);
   }, [started, phone, role]);
-  const [chatOpen, setChatOpen] = useState(!phone);
+  // Folded to start with, on every screen: the table is what matters; the unread count
+  // says when there is something to read.
+  const [chatOpen, setChatOpen] = useState(false);
   // Kept here, not in the chat: it has to keep counting while the chat — or the whole
   // panel — is folded, and show on whichever launcher is on screen.
   const unread = useChatUnread(room.feed, panelOpen && chatOpen);

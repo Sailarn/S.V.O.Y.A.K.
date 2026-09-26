@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pack, packWithSecretPrice, SECRET_CELL } from './fixture.ts';
-import { pickQuestion, showQuestion } from './pick.ts';
+import { hostAnswerOf, pickQuestion, showQuestion } from './pick.ts';
 import { startGameRecord } from './record.ts';
 
 describe('pickQuestion', () => {
@@ -13,6 +13,7 @@ describe('pickQuestion', () => {
       questionIndex: 0,
       kind: 'simple',
       prompt: pack.rounds[0]?.themes[0]?.questions[0]?.prompt,
+      hostAnswer: expect.any(Array),
       announcing: true,
       kindAnnounced: false,
       step: 0,
@@ -215,5 +216,36 @@ describe("an auction's own bids", () => {
     pickQuestion(game, plain, { themeIndex: 1, questionIndex: 0 }, [1, 2]);
 
     expect(game.open?.stake).toMatchObject({ minimum: auction.price, maximum: null, step: 100 });
+  });
+});
+
+describe('hostAnswerOf', () => {
+  const text = (value: string) =>
+    ({ kind: 'text', value, source: 'inline', placement: 'screen', waitForFinish: true }) as const;
+  const video = { ...text('b.mp4'), kind: 'video' } as const;
+  const question = { price: 100, kind: 'simple' as const, prompt: [], wrong: [] };
+
+  it('says the short answer, then the detailed answer’s words, each once, no clip', () => {
+    const lines = hostAnswerOf({
+      ...question,
+      right: ['Зробиться скріншот'],
+      answerContent: [text('Зробиться скріншот'), video, text('Як у грі')],
+    });
+
+    expect(lines).toEqual(['Зробиться скріншот', 'Як у грі']);
+  });
+
+  it('names a right letter with its own words', () => {
+    const lines = hostAnswerOf({
+      ...question,
+      right: ['B'],
+      answerContent: [],
+      options: [
+        { label: 'A', content: [text('Чад')] },
+        { label: 'B', content: [text('Румыния')] },
+      ],
+    });
+
+    expect(lines).toEqual(['B — Румыния']);
   });
 });

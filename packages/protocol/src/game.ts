@@ -139,6 +139,10 @@ export interface OpenQuestion {
   prompt: ContentItem[];
   /** The author's note for the host alone; never sent to anyone else. */
   hostNote?: string;
+  /** The answer as the host reads it while the question is on (D-97): its words only — the
+   *  short right answers and the detailed answer's text, never a picture or a clip. For the
+   *  host alone; everyone else learns it at the reveal. */
+  hostAnswer?: string[];
   /** Seconds to answer this one question, over the room's own clock (`answerDuration`). */
   answerSeconds?: number;
   /** Which step of the content is on screen (D-80), counted from 0. */

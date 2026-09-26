@@ -46,8 +46,8 @@ describe('privateTo', () => {
   it('leaves a question with nothing private untouched', () => {
     const game = startGameRecord(pack, [1, 2]);
     pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
-    const open = game.open;
-    if (!open) throw new Error('no open question');
+    if (!game.open) throw new Error('no open question');
+    const { hostAnswer: _hostAnswer, ...open } = game.open;
 
     expect(privateTo(open, { host: false, seat: 1 })).toBe(open);
   });
@@ -67,5 +67,13 @@ describe('privateTo', () => {
     expect(privateTo(noted, { host: true, seat: null }).hostNote).toBe('Accept "Kyiv" too');
     expect(privateTo(noted, { host: false, seat: 1 }).hostNote).toBeUndefined();
     expect(privateTo(noted, { host: false, seat: null }).hostNote).toBeUndefined();
+  });
+
+  it('gives the answer to the host alone while the question is on', () => {
+    const answered = { ...staking(), hostAnswer: ['Kyiv'] };
+
+    expect(privateTo(answered, { host: true, seat: null }).hostAnswer).toEqual(['Kyiv']);
+    expect(privateTo(answered, { host: false, seat: 1 }).hostAnswer).toBeUndefined();
+    expect(privateTo(answered, { host: false, seat: null }).hostAnswer).toBeUndefined();
   });
 });

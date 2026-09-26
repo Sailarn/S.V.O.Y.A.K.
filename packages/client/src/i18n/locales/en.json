@@ -353,7 +353,8 @@
         "title": "Everyone stakes",
         "rule": "Each player secretly stakes part of their score, then sees the question and types an answer."
       }
-    }
+    },
+    "hostAnswer": "Answer"
   },
   "end": {
     "badge": "Game over",
