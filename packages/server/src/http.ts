@@ -1,9 +1,12 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { networkInterfaces } from 'node:os';
 import {
   type ApiError,
   CreateRoom,
   HEALTH_PATH,
   type HealthResponse,
+  NETWORK_PATH,
+  type NetworkInfo,
   PACK_NAME_HEADER,
   PACKS_PATH,
   type PackUploadResult,
@@ -12,6 +15,7 @@ import {
   type SoundUploadResult,
 } from '@svoyak/protocol';
 import { PackParseError } from '@svoyak/siq';
+import { networkInfo } from './network.ts';
 import { importPack, PackTooLargeError } from './packs/import.ts';
 import { isPlayable, markUsed } from './packs/registry.ts';
 import { PackNotFound, readPack, serveMedia } from './packs/serve.ts';
@@ -214,6 +218,12 @@ function roomsRoute(req: IncomingMessage, res: ServerResponse, url: URL): boolea
 }
 
 export function handleHttp(req: IncomingMessage, res: ServerResponse): void {
+  if (req.method === 'GET' && req.url === NETWORK_PATH) {
+    const body: NetworkInfo = networkInfo(process.env.SVOYAK_PUBLIC_URL, networkInterfaces());
+    sendJson(res, 200, body);
+    return;
+  }
+
   if (req.method === 'GET' && req.url === HEALTH_PATH) {
     const body: HealthResponse = { ok: true, serverTime: Date.now() };
     sendJson(res, 200, body);

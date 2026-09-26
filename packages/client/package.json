@@ -23,6 +23,7 @@
     "react-i18next": "^17.0.14",
     "react-router": "^8.4.0",
     "tailwind-merge": "^3.7.0",
+    "uqr": "^0.1.3",
     "zustand": "^5.0.15"
   },
   "devDependencies": {

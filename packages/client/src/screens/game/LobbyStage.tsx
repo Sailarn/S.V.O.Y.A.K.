@@ -3,9 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/components/core/Avatar';
 import { Badge } from '@/components/core/Badge';
 import { Icon } from '@/components/core/Icon';
+import { QrCode } from '@/components/core/QrCode';
 import { cn } from '@/lib/cn';
 import { useCopy } from '@/lib/useCopy';
 import { roomRoute } from '@/routes';
+import { useJoinLink } from '@/screens/game/ShareOverlay';
 
 function InviteButton({
   icon,
@@ -35,7 +37,8 @@ function InviteButton({
 }
 
 /** What the screen says before the first question: how the buzzer works, and how to get
- *  the others in. The frame around it is already the game's. */
+ *  the others in — the link, the PIN, and a QR code for a phone to scan (D-99). The frame
+ *  around it is already the game's. */
 export function LobbyStage({
   roomId,
   pin,
@@ -54,6 +57,8 @@ export function LobbyStage({
   const { t } = useTranslation();
   const { copied, failed, copy } = useCopy();
   const link = `${window.location.origin}${roomRoute(roomId)}`;
+  // The QR code carries the address other devices reach, not this page's own (D-99).
+  const joinLink = useJoinLink(roomId);
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col items-center justify-center gap-3 overflow-y-auto p-3 text-center">
@@ -81,6 +86,13 @@ export function LobbyStage({
           onClick={() => copy('pin', pin)}
         />
       </div>
+
+      {joinLink ? (
+        <div className="flex flex-col items-center gap-1">
+          <QrCode value={joinLink} label={t('share.qr')} className="desk:w-40 phone:w-28" />
+          <span className="text-fg-muted text-xs">{t('share.scan')}</span>
+        </div>
+      ) : null}
 
       {/* A browser that refuses the clipboard still has to let the host share the game,
           so the link itself comes out where it can be selected by hand. */}

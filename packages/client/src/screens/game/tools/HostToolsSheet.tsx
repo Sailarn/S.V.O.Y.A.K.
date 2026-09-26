@@ -4,8 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/core/Badge';
 import { Dialog } from '@/components/feedback/Dialog';
 import { Sheet } from '@/components/feedback/Sheet';
-import { useCopy } from '@/lib/useCopy';
-import { roomRoute } from '@/routes';
 import type { HostActions } from '@/screens/game/HostControls';
 import { FalseStartSettings } from '@/screens/game/tools/FalseStartSettings';
 import {
@@ -19,6 +17,7 @@ import {
 import { PickerChooser } from '@/screens/game/tools/PickerChooser';
 import { RoundPicker } from '@/screens/game/tools/RoundPicker';
 import { SeatMover } from '@/screens/game/tools/SeatMover';
+import { SharePanel } from '@/screens/game/tools/SharePanel';
 import { ToolRow } from '@/screens/game/tools/ToolRow';
 import { toolState } from '@/screens/game/tools/toolState';
 import { SoundMapEditor } from '@/screens/parts/SoundMapEditor';
@@ -34,6 +33,7 @@ type SheetActions = Pick<
   | 'onSetPicker'
   | 'onMoveSeat'
   | 'onLiveRules'
+  | 'onShowShare'
 >;
 
 type ToolActions = SheetActions & {
@@ -55,14 +55,11 @@ function ToolEntry({
   onOpen: (id: ToolId) => void;
 }) {
   const { t } = useTranslation();
-  const { copied, failed, copy } = useCopy();
-  const link = `${window.location.origin}${roomRoute(room.roomId)}`;
   const state = toolState(id, room);
 
   const actNow: Partial<Record<ToolId, () => void>> = {
     mediaSound: () => actions.onWatchersOnlySound(!state.switchedOn),
     autoPause: () => actions.onLiveRules({ autoPause: !state.switchedOn }),
-    invite: () => copy('link', link),
     pack: actions.onOpenPack,
     board: () => {
       useHostEditing.getState().setEditing('board');
@@ -74,10 +71,7 @@ function ToolEntry({
     },
   };
   const handsBack = CONFIRMED_TOOLS.has(id) || opensView(id);
-  // A plain-http address on the LAN is not allowed the clipboard, so the link itself is
-  // shown for copying by hand.
-  const copyHint = copied === 'link' ? t('lobby.copied') : failed === 'link' ? link : null;
-  const hint = (id === 'invite' ? copyHint : null) ?? t(state.unavailableKey ?? state.hintKey);
+  const hint = t(state.unavailableKey ?? state.hintKey);
 
   return (
     <ToolRow
@@ -123,6 +117,19 @@ export function HostToolsSheet({
         onBack={() => setView(null)}
       >
         <FalseStartSettings rules={room.rules} onChange={actions.onLiveRules} />
+      </Sheet>
+    );
+  }
+
+  if (view === 'share') {
+    return (
+      <Sheet title={t('tools.items.share.title')} onClose={onClose} onBack={() => setView(null)}>
+        <SharePanel
+          roomId={room.roomId}
+          pin={room.pin}
+          shown={room.shareShown}
+          onShow={actions.onShowShare}
+        />
       </Sheet>
     );
   }

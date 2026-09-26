@@ -67,9 +67,9 @@ describe('toolState', () => {
   });
 
   it('leaves the room tools always within reach', () => {
-    expect(toolState('invite', lobby)).toEqual({
-      titleKey: 'tools.items.invite.title',
-      hintKey: 'tools.items.invite.hint',
+    expect(toolState('share', lobby)).toEqual({
+      titleKey: 'tools.items.share.title',
+      hintKey: 'tools.items.share.hint',
     });
   });
 

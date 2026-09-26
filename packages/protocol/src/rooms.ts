@@ -226,4 +226,6 @@ export interface RoomView {
   game: GameView | null;
   /** Who did what, round by round (D-92) — empty until the first verdict. */
   stats: GameStats;
+  /** The host has put the game's QR code, PIN and link on every screen (D-99). */
+  shareShown: boolean;
 }

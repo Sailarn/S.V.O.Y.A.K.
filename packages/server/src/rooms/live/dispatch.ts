@@ -36,6 +36,7 @@ import { handleSetLiveRules } from './rules.ts';
 import { handleChangeVerdict, handleSetScore } from './scores.ts';
 import { handleMoveSeat } from './seats.ts';
 import { send } from './session.ts';
+import { handleShowShare } from './share.ts';
 import { handleAdvanceShow, handleChooseFirst } from './show.ts';
 import { handleJudge, handleJudgeSeat, handleSelectAnswer } from './verdict.ts';
 
@@ -51,6 +52,7 @@ export function handleMessage(socket: WebSocket, message: ClientMessage): void {
   if (message.t === 'join') handleJoin(socket, message);
   if (message.t === 'start') void handleStart(socket);
   if (message.t === 'restart') handleRestart(socket);
+  if (message.t === 'show_share') handleShowShare(socket, message.shown);
   if (message.t === 'leave') handleLeave(socket);
   if (message.t === 'remove_room') handleRemoveRoom(socket);
   if (message.t === 'kick') handleKick(socket, message.seat);

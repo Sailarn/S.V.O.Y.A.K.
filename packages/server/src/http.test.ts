@@ -1,4 +1,10 @@
-import { DEFAULT_SOUND_MAP, ROOMS_PATH, type RoomList } from '@svoyak/protocol';
+import {
+  DEFAULT_SOUND_MAP,
+  NETWORK_PATH,
+  type NetworkInfo,
+  ROOMS_PATH,
+  type RoomList,
+} from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
 import { base, createRoom, useLiveServer } from './rooms/live/harness.ts';
 
@@ -58,5 +64,16 @@ describe('the game list', () => {
     const response = await fetch(`${base}/api/rooms/by-pin/${room.pin}`);
 
     expect(await response.json()).toMatchObject({ roomId: room.roomId, name: 'За кодом' });
+  });
+});
+
+describe('the network the server is on', () => {
+  it('says where other devices can reach it', async () => {
+    const response = await fetch(`${base}${NETWORK_PATH}`);
+    const body = (await response.json()) as NetworkInfo;
+
+    expect(response.status).toBe(200);
+    expect(Array.isArray(body.lanAddresses)).toBe(true);
+    expect(body.publicUrl ?? null).toBe(process.env.SVOYAK_PUBLIC_URL ?? null);
   });
 });

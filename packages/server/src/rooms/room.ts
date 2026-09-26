@@ -55,6 +55,8 @@ export interface RoomRecord {
   game: GameRecord | null;
   /** Who did what, round by round (D-92). */
   stats: GameStats;
+  /** The host has put the QR code, PIN and link on every screen (D-99). */
+  shareShown: boolean;
 }
 
 export function newPin(): string {
@@ -82,6 +84,7 @@ export function createRoom(request: CreateRoom, packName: string): RoomRecord {
     feed: [],
     game: null,
     stats: {},
+    shareShown: false,
   };
 }
 
@@ -163,6 +166,7 @@ export function viewOf(room: RoomRecord): RoomView {
     feed: room.feed ?? [],
     game: room.game ? gameViewOf(room.game) : null,
     stats: room.stats ?? {},
+    shareShown: room.shareShown ?? false,
   };
 }
 

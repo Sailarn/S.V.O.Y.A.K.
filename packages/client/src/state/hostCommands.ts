@@ -14,6 +14,8 @@ export interface HostCommands {
   start: () => void;
   /** Starts the game over, back in the lobby with the same pack, rules and seats. */
   restart: () => void;
+  /** Puts the game's QR code, PIN and link on every screen, or takes it down (D-99). */
+  showShare: (shown: boolean) => void;
   /** Sends whoever sits in that seat out of the room. Host only, and not a ban. */
   kick: (seat: number) => void;
   /** The host changes a rule that may change mid-game (D-57). */
@@ -68,6 +70,7 @@ export function hostCommands(isHost: () => boolean): HostCommands {
   return {
     start: () => send({ t: 'start' }),
     restart: () => send({ t: 'restart' }),
+    showShare: (shown) => send({ t: 'show_share', shown }),
     kick: (seat) => send({ t: 'kick', seat }),
     setLiveRules: (rules) => send({ t: 'set_live_rules', rules }),
     setPaused: (paused) => send({ t: 'pause', paused }),

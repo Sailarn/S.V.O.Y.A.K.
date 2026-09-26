@@ -48,12 +48,14 @@ import {
   StrikeTheme,
   SubmitAnswer,
 } from './roomMessages.ts';
+import { ShowShare } from './share.ts';
 
 export * from './game.ts';
 export * from './hostMessages.ts';
 export * from './questionFlow.ts';
 export * from './roomMessages.ts';
 export * from './rooms.ts';
+export * from './share.ts';
 export * from './sounds.ts';
 export * from './stats.ts';
 
@@ -148,6 +150,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
   PauseGame,
   JumpToRound,
   RestartGame,
+  ShowShare,
   SetCell,
   SetScore,
   MoveSeat,

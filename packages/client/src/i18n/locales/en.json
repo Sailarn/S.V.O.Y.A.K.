@@ -394,9 +394,9 @@
         "title": "Sounds and media on watchers only",
         "hint": "Everyone else starts muted and turns it on themselves: media on the player, game sounds in settings"
       },
-      "invite": {
-        "title": "Invite",
-        "hint": "Copy the link to this game"
+      "share": {
+        "title": "Share the game",
+        "hint": "Link, PIN and QR code"
       },
       "pack": {
         "title": "Look inside the pack",
@@ -572,5 +572,15 @@
     "previous": "Previous",
     "next": "Next",
     "item": "{{number}} of {{total}}"
+  },
+  "share": {
+    "join": "Join the game",
+    "scan": "Point a phone camera at the code",
+    "qr": "QR code to join the game",
+    "pin": "PIN",
+    "pinHint": "Tap to copy",
+    "copyLink": "Copy the link",
+    "show": "Show the QR code to everyone",
+    "hide": "Hide the QR code"
   }
 }

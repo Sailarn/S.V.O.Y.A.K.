@@ -36,6 +36,8 @@ export interface HostActions {
   onMoveSeat: (from: number, to: number) => void;
   /** Changes the rules that may change mid-game (D-57, D-69). */
   onLiveRules: (rules: Partial<LiveRules>) => void;
+  /** Puts the game's QR code, PIN and link on every screen, or takes it down (D-99). */
+  onShowShare: (shown: boolean) => void;
 }
 
 function StartTier({

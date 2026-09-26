@@ -19,6 +19,7 @@ import { GameStage } from '@/screens/game/GameStage';
 import { HostPauseTag, PauseOverlay } from '@/screens/game/PauseOverlay';
 import { PickRing } from '@/screens/game/PickRing';
 import { RolePanel } from '@/screens/game/RolePanel';
+import { ShareOverlay } from '@/screens/game/ShareOverlay';
 import { TableSeats } from '@/screens/game/TableSeats';
 import { UnreadBadge } from '@/screens/game/UnreadBadge';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
@@ -63,6 +64,7 @@ export function GameScreen({
   const setPaused = useRoom((state) => state.setPaused);
   const jumpToRound = useRoom((state) => state.jumpToRound);
   const restart = useRoom((state) => state.restart);
+  const showShare = useRoom((state) => state.showShare);
   const moveSeat = useRoom((state) => state.moveSeat);
   // The panel and the chat are optional, not hidden: collapsed, each leaves its own
   // labelled way back in the same place. Open on a desk, out of the way on a phone.
@@ -143,6 +145,13 @@ export function GameScreen({
               />
             ) : null}
             <GameStage room={room} />
+            {room.shareShown ? (
+              <ShareOverlay
+                roomId={room.roomId}
+                pin={room.pin}
+                {...(role === 'host' ? { onClose: () => showShare(false) } : {})}
+              />
+            ) : null}
             {room.game?.pausedSince != null && room.phase !== 'ended' ? (
               role === 'host' ? (
                 <HostPauseTag />
@@ -187,6 +196,7 @@ export function GameScreen({
                   onStart: start,
                   onRemove: removeRoom,
                   onRestart: restart,
+                  onShowShare: showShare,
                   onOpenPack: () => onOpenPack(room.packId),
                   onArmBuzzers: armBuzzers,
                   onJudge: judge,
