@@ -35,6 +35,32 @@ describe('leaving and being sent out', () => {
     watcher.close();
   });
 
+  it('keeps a player who is already back on a new connection when the old one dies', async () => {
+    const room = await createRoom({ players: 3 });
+    const watcher = await connect();
+    watcher.join(room.roomId, 'watcher');
+    await watcher.next('joined');
+    const before = await connect();
+    before.join(room.roomId, 'player');
+    const { token } = await before.next('joined');
+    const after = await connect();
+    after.join(room.roomId, 'player', { token });
+    await after.next('joined');
+
+    before.socket.close();
+    // Nothing is broadcast when nothing changes: give the server time to see the close.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    watcher.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
+    const seen = await watcher.next('room', (message) =>
+      message.room.feed.some((entry) => entry.text === 'settled'),
+    );
+
+    expect(seen.room.seats).toHaveLength(1);
+    expect(seen.room.seats[0]?.away).toBe(false);
+    watcher.close();
+    after.close();
+  });
+
   it('lets the host send a player out, and tells them', async () => {
     const room = await createRoom({ players: 3 });
     const host = await connect();

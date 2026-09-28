@@ -54,12 +54,22 @@ export function handleLeave(socket: WebSocket): void {
   commit(room);
 }
 
+/** Whether this person is in the room on some other socket right now. */
+function stillHere(presence: { roomId: string; token: string }): boolean {
+  for (const other of present.values()) {
+    if (other.roomId === presence.roomId && other.token === presence.token) return true;
+  }
+  return false;
+}
+
 /** A socket that simply went away is somebody whose phone locked or whose train went into
- *  a tunnel. Their seat is held for them (D-28). */
+ *  a tunnel. Their seat is held for them (D-28). An old socket found dead after its owner
+ *  is already back on a new one — a phone that switched apps, reconnected, and only then
+ *  had its old socket timed out — says nothing about them: they are still here (D-101). */
 export function handleDisconnect(socket: WebSocket): void {
   const presence = present.get(socket);
   present.delete(socket);
-  if (!presence) return;
+  if (!presence || stillHere(presence)) return;
 
   const room = roomById(presence.roomId);
   if (!room) return;
