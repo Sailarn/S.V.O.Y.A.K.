@@ -39,8 +39,9 @@ function revealAndSpend(
  *  took a while (D-54) — unless every seated player has now tried, the table's own clock
  *  had already run out the moment this seat buzzed, or the kind only ever gives one seat a
  *  turn at all (`secret`, `stake` — answered alone, so a wrong guess ends it exactly like
- *  everyone having tried) — in which case the question closes anyway, revealed, with
- *  nobody having answered it. Refuses when there is no winner waiting to be judged, which
+ *  everyone having tried), or only right choices are left untried on a lettered-options
+ *  question — in which case the question closes anyway, revealed, with nobody having
+ *  answered it. Refuses when there is no winner waiting to be judged, which
  *  includes a `secret` question whose price is still to be chosen, and once the question
  *  is already decided — a verdict pressed twice scores once.
  *  Scoring the verdict is the caller's job: scores live on the room, not the game. */
@@ -71,8 +72,15 @@ export function judgeAnswer(
   // is past it, which `thinkDeadline` being paused makes irrelevant.
   const timeIsUp =
     open.thinkDeadline !== null && open.pausedAt !== null && open.pausedAt >= open.thinkDeadline;
+  // Every choice left untried is a right one: nothing is left to guess, so the answer is
+  // shown and nobody scores — SIGame's own rule (`oneOptionLeft`).
+  const onlyRightLeft =
+    open.options?.every(
+      (option) =>
+        open.wrongLabels.includes(option.label) || cells.question.right.includes(option.label),
+    ) ?? false;
   // A pass (D-87) ends the question for everyone: the answer is shown, nobody scores.
-  if (outcome !== 'wrong' || everyoneHasTried || timeIsUp) {
+  if (outcome !== 'wrong' || everyoneHasTried || timeIsUp || onlyRightLeft) {
     revealAndSpend(open, cells);
     // Whoever answered correctly picks next; a question nobody took leaves the previous
     // picker's turn untouched.

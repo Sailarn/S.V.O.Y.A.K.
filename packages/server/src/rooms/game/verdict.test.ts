@@ -218,6 +218,24 @@ describe('selectAnswer', () => {
     expect(selectAnswer(game, pack, [1, 2], 2, 'A')).toBeNull();
   });
 
+  it('ends the question, nobody scoring, once only the right choice is left untried', () => {
+    const game = startGameRecord(pack, [1, 2, 3]);
+    pickShown(game, pack, { themeIndex: 1, questionIndex: 2 }, [1, 2, 3]);
+    armBuzzers(game, THINK_SECONDS, 1_000);
+    resolveRace(game, new Map([[1, 1_100]]), ANSWER_SECONDS, 1_100);
+    selectAnswer(game, pack, [1, 2, 3], 1, 'B');
+    const afterOne = game.open?.reveal;
+    armBuzzers(game, THINK_SECONDS, 2_000);
+    resolveRace(game, new Map([[2, 2_100]]), ANSWER_SECONDS, 2_100);
+
+    const result = selectAnswer(game, pack, [1, 2, 3], 2, 'C');
+
+    expect(afterOne).toBeNull();
+    expect(result?.correct).toBe(false);
+    expect(game.open?.reveal?.right).toEqual(['A']);
+    expect(game.rounds[0]?.themes[1]?.questions[2]?.played).toBe(true);
+  });
+
   it('closes the question and scores it on the right label', () => {
     const game = raceWonBy(2);
 
