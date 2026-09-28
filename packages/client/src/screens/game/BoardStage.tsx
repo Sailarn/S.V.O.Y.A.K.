@@ -150,7 +150,9 @@ export function BoardStage({ game, cellAction }: { game: GameView; cellAction: C
   return (
     <div
       ref={container}
-      className="flex h-full min-h-0 w-full flex-col justify-center overflow-hidden"
+      // A board is tapped, never read out: a long press must not select a price or open a
+      // phone's copy menu.
+      className="flex h-full min-h-0 w-full select-none flex-col justify-center overflow-hidden [-webkit-touch-callout:none]"
       style={{ gap: ROW_GAP }}
     >
       {round.themes.map((theme, themeIndex) => (

@@ -47,7 +47,8 @@ export function FinalStage({
   const mayStrike = !tied && striker !== undefined && (isHost || mySeat === striker);
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col items-center gap-3 overflow-y-auto p-3">
+    // Themes are tapped to strike, never selected as text.
+    <div className="flex h-full min-h-0 w-full select-none flex-col items-center gap-3 overflow-y-auto p-3 [-webkit-touch-callout:none]">
       <div className="flex flex-col items-center gap-1 text-center">
         <span className="font-bold font-display text-xl tracking-display">
           {t('board.final.title')}
