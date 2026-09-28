@@ -40,6 +40,38 @@ export function pauseForMissing(room: RoomRecord, member: Member): void {
   note(room, { kind: 'event', who: member.name, event: 'autoPaused' });
 }
 
+/** How long a dropped person has to come back before the game pauses for them (D-102):
+ *  long enough for a quick look at another app, short enough that a real drop still stops
+ *  the clocks. `SVOYAK_AWAY_GRACE_SECONDS` sets it for a server. */
+const DEFAULT_AWAY_GRACE_SECONDS = 15;
+
+function awayGraceMs(): number {
+  const seconds = Number(process.env.SVOYAK_AWAY_GRACE_SECONDS ?? DEFAULT_AWAY_GRACE_SECONDS);
+  return (Number.isFinite(seconds) && seconds >= 0 ? seconds : DEFAULT_AWAY_GRACE_SECONDS) * 1000;
+}
+
+/** One pending pause per dropped person, keyed by room and token. Never persisted: after a
+ *  restart everyone reconnects anyway. */
+const awayTimers = new Map<string, NodeJS.Timeout>();
+
+/** Somebody's connection dropped (D-102): the game pauses for them only if they are still
+ *  gone once the grace is up — a player glancing at another app and coming straight back
+ *  never stops the table. A second drop starts the grace over. */
+export function pauseIfStillAway(room: RoomRecord, token: string): void {
+  const key = `${room.roomId}:${token}`;
+  clearTimeout(awayTimers.get(key));
+  const timer = setTimeout(() => {
+    awayTimers.delete(key);
+    const member = room.members.find((entry) => entry.token === token);
+    if (!member || member.connected) return;
+    const running = room.game?.pausedSince == null;
+    pauseForMissing(room, member);
+    if (running && room.game?.pausedSince != null) commit(room);
+  }, awayGraceMs());
+  timer.unref();
+  awayTimers.set(key, timer);
+}
+
 /** What a player may do only while the game runs. The host acting for them is never
  *  held back — a pause freezes the players, not the person running the game. */
 const PLAYER_MOVES: ReadonlySet<string> = new Set([

@@ -1,6 +1,6 @@
 import type { WebSocket } from 'ws';
 import { forget, markAway, removeRoom, roomById, say, setReady } from '../store.ts';
-import { pauseForMissing } from './pause.ts';
+import { pauseForMissing, pauseIfStillAway } from './pause.ts';
 import { broadcast, commit, present, senderOf } from './session.ts';
 
 /** A player marks themselves ready. Nothing waits on it — the host starts when the host
@@ -75,8 +75,7 @@ export function handleDisconnect(socket: WebSocket): void {
   if (!room) return;
 
   markAway(room, presence.token);
-  const dropped = room.members.find((member) => member.token === presence.token);
-  if (dropped) pauseForMissing(room, dropped);
+  pauseIfStillAway(room, presence.token);
   commit(room);
 }
 

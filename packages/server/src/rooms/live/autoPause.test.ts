@@ -17,6 +17,43 @@ describe('the automatic pause', () => {
     picker.close();
   });
 
+  it('gives a dropped player the grace to come back before pausing', async () => {
+    process.env.SVOYAK_AWAY_GRACE_SECONDS = '0.3';
+    const { room, host, picker, other } = await playingRoom();
+    const { token } = await other.next('joined');
+
+    other.close();
+    // The drop has registered — the seat is greyed out — before they come back.
+    await picker.next('room', (message) => message.room.seats.some((seat) => seat.away));
+    const back = await connect();
+    back.join(room.roomId, 'player', { token });
+    await back.next('joined');
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    picker.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
+    const view = await picker.next('room', (message) =>
+      message.room.feed.some((entry) => entry.text === 'settled'),
+    );
+
+    expect(view.room.game?.pausedSince).toBeNull();
+    process.env.SVOYAK_AWAY_GRACE_SECONDS = '0';
+    host.close();
+    picker.close();
+    back.close();
+  });
+
+  it('pauses once the grace is up and the player is still gone', async () => {
+    process.env.SVOYAK_AWAY_GRACE_SECONDS = '0.3';
+    const { host, picker, other } = await playingRoom();
+
+    other.close();
+    const view = await picker.next('room', (message) => message.room.game?.pausedSince != null);
+
+    expect(view.room.game?.pausedFor).toBe('Оксана');
+    process.env.SVOYAK_AWAY_GRACE_SECONDS = '0';
+    host.close();
+    picker.close();
+  });
+
   it('pauses the game when a seated player leaves', async () => {
     const { host, picker, other } = await playingRoom();
 

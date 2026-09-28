@@ -377,6 +377,8 @@ export async function importXmlPack(xml: string): Promise<string> {
 export function useLiveServer(): void {
   beforeAll(async () => {
     process.env.SVOYAK_DATA_DIR = workspace;
+    // A drop pauses at once here, as it would with no grace; the grace has tests of its own.
+    process.env.SVOYAK_AWAY_GRACE_SECONDS = '0';
     resetRooms();
     ({ packId } = await importPack('sample.siq', Readable.from(buildArchive(SAMPLE_PACK_XML))));
 
