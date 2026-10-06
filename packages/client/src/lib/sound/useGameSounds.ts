@@ -1,4 +1,4 @@
-import { MENU_MUSIC, type RoomView } from '@svoyak/protocol';
+import type { RoomView } from '@svoyak/protocol';
 import { useEffect, useRef } from 'react';
 import { type PlayingSound, playSound } from '@/lib/sound/soundBoard';
 import {
@@ -9,6 +9,7 @@ import {
 } from '@/lib/sound/soundMoments';
 import { useRoom } from '@/state/room';
 import { useSettings } from '@/state/settings';
+import { useSoundSet } from '@/state/soundSet';
 
 /** Plays the game's sounds on this device as their moments happen (D-89): each through the
  *  room's own mapping, at this device's general volume, where the device's switch and the
@@ -45,7 +46,7 @@ export function useGameSounds(room: RoomView): void {
     for (const moment of soundMomentsBetween(before, room)) {
       const sound = room.rules.soundMap[moment];
       if (!sound) continue;
-      const playing = playSound(sound, volume / 100);
+      const playing = playSound({ kind: 'room', id: sound }, volume / 100);
       if (moment === 'finalThinking') {
         thinking.current?.stop();
         thinking.current = playing;
@@ -66,23 +67,31 @@ export function useGameSounds(room: RoomView): void {
   );
 }
 
-/** The music in the menus and the lobby (D-89), the sample set's, while this device's music
- *  switch is on — stopping once a game is under way, and following the general volume. */
+/** The music in the menus and the lobby (D-89), the one this device's set names (D-103),
+ *  while its music switch is on — none until it names one; stopping once a game is under
+ *  way, and following the general volume. */
 export function useMenuMusic(active: boolean): void {
   const volume = useSettings((state) => state.volume);
   const music = useSettings((state) => state.music);
+  const track = useSoundSet((state) =>
+    state.sounds.find((sound) => sound.id === state.config.menuMusic),
+  );
   const playing = useRef<PlayingSound | null>(null);
   const plays = active && music && volume > 0;
 
   useEffect(() => {
-    if (!plays) return;
-    const sound = playSound(MENU_MUSIC, useSettings.getState().volume / 100, { loop: true });
+    if (!plays || !track) return;
+    const sound = playSound(
+      { kind: 'device', id: track.id, file: track.file },
+      useSettings.getState().volume / 100,
+      { loop: true },
+    );
     playing.current = sound;
     return () => {
       sound.stop();
       playing.current = null;
     };
-  }, [plays]);
+  }, [plays, track]);
 
   useEffect(() => {
     playing.current?.setVolume(volume / 100);

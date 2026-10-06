@@ -4,6 +4,7 @@ import { Button } from '@/components/core/Button';
 import { Icon } from '@/components/core/Icon';
 import { IconButton } from '@/components/core/IconButton';
 import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
+import { roomSoundMap } from '@/lib/sound/roomSounds';
 import { useIndexable } from '@/lib/useIndexable';
 import { useLayout } from '@/lib/useLayout';
 import { createRoom } from '@/net/rooms';
@@ -14,6 +15,7 @@ import { ScreenTools } from '@/screens/parts/ScreenTools';
 import { isReadyToCreate, useNewGame } from '@/state/newGame';
 import { useRoom } from '@/state/room';
 import { rememberCreatedRoom } from '@/state/roomMemory';
+import { useSoundSet } from '@/state/soundSet';
 
 /** Screen 2 — New game. Choose a pack, set the rules, create. Whoever creates the game is
  *  its host, and the host never plays, so there is no role row here.
@@ -38,11 +40,13 @@ export function NewGameScreen({ onClose }: { onClose: () => void }) {
     state.setStatus('creating');
 
     try {
+      // The room plays the device's own sound set (D-103): its sounds go to the server first.
+      const soundMap = await roomSoundMap(useSoundSet.getState());
       const room = await createRoom({
         name: state.name.trim(),
         packId: state.pack.packId,
         players: state.players,
-        rules: state.rules,
+        rules: { ...state.rules, soundMap },
         ...(state.password === '' ? {} : { password: state.password }),
       });
       // Creating a room does not smuggle anyone past its own password: the host enters

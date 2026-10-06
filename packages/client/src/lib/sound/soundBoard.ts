@@ -1,5 +1,11 @@
-import type { SoundChoice } from '@svoyak/protocol';
+import type { SoundId } from '@svoyak/protocol';
 import { soundUrl } from '@/net/sounds';
+
+/** A sound to play (D-103): one a room plays, from the server, or one of this device's own,
+ *  from its file — a preview, the menu music. */
+export type SoundSource =
+  | { kind: 'room'; id: SoundId }
+  | { kind: 'device'; id: string; file: Blob };
 
 /** A sound that is playing: its volume can follow the settings, and it can be stopped —
  *  at once, or faded out so it does not click off mid-note. */
@@ -12,7 +18,7 @@ export interface PlayingSound {
 const FADE_SECONDS = 0.25;
 
 let context: AudioContext | null = null;
-const loaded = new Map<SoundChoice, Promise<AudioBuffer | null>>();
+const loaded = new Map<string, Promise<AudioBuffer | null>>();
 
 /** The one audio context the game's sounds play through (D-89) — made on the person's first
  *  tap, which is what lets iPhones play anything at all. Null before that, or where the
@@ -29,21 +35,26 @@ export function unlockSounds(): void {
   if (current?.state === 'suspended') void current.resume();
 }
 
-function bufferOf(current: AudioContext, sound: SoundChoice): Promise<AudioBuffer | null> {
-  let buffer = loaded.get(sound);
+function bytesOf(sound: SoundSource): Promise<ArrayBuffer> {
+  if (sound.kind === 'device') return sound.file.arrayBuffer();
+  return fetch(soundUrl(sound.id)).then((response) => {
+    if (!response.ok) throw new Error(`${response.status}`);
+    return response.arrayBuffer();
+  });
+}
+
+function bufferOf(current: AudioContext, sound: SoundSource): Promise<AudioBuffer | null> {
+  const key = `${sound.kind}:${sound.id}`;
+  let buffer = loaded.get(key);
   if (!buffer) {
-    buffer = fetch(soundUrl(sound))
-      .then((response) => {
-        if (!response.ok) throw new Error(`${response.status}`);
-        return response.arrayBuffer();
-      })
+    buffer = bytesOf(sound)
       .then((bytes) => current.decodeAudioData(bytes))
       .catch(() => {
-        // Not kept: a host's sound the server lost comes back once their browser resends it.
-        loaded.delete(sound);
+        // Not kept: a room's sound not on the server yet may be there next time.
+        loaded.delete(key);
         return null;
       });
-    loaded.set(sound, buffer);
+    loaded.set(key, buffer);
   }
   return buffer;
 }
@@ -52,7 +63,7 @@ function bufferOf(current: AudioContext, sound: SoundChoice): Promise<AudioBuffe
  *  error — before the person's first tap, or when the file will not load: a sound is never
  *  something the game waits on. */
 export function playSound(
-  sound: SoundChoice,
+  sound: SoundSource,
   level: number,
   options: { loop?: boolean; onEnded?: () => void } = {},
 ): PlayingSound {

@@ -142,10 +142,8 @@ export function NewGameForm() {
         </Button>
       </FormRow>
       {soundsOpen ? (
-        <SoundMapEditor
-          map={state.rules.soundMap}
-          onChange={(soundMap) => state.setRule('soundMap', soundMap)}
-        />
+        // The device's own set (D-103): the room is given it when the game is created.
+        <SoundMapEditor />
       ) : null}
       <p className="text-sm text-fg-muted">{t('newGame.moreRulesLater')}</p>
     </div>

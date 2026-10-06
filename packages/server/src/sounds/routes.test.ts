@@ -18,9 +18,9 @@ describe('a host’s own sound', () => {
     const first = (await (await upload(MP3)).json()) as SoundUploadResult;
     const again = (await (await upload(MP3)).json()) as SoundUploadResult;
 
-    const served = await fetch(`${base}${SOUNDS_PATH}/${first.id.slice('mine:'.length)}`);
+    const served = await fetch(`${base}${SOUNDS_PATH}/${first.id}`);
 
-    expect(first.id).toMatch(/^mine:[0-9a-f]{64}$/);
+    expect(first.id).toMatch(/^[0-9a-f]{64}$/);
     expect(again.id).toBe(first.id);
     expect(served.headers.get('content-type')).toBe('audio/mpeg');
     expect(served.headers.get('x-content-type-options')).toBe('nosniff');
@@ -42,7 +42,7 @@ describe('a host’s own sound', () => {
   it('says whether the server has it, without sending it', async () => {
     const { id } = (await (await upload(MP3)).json()) as SoundUploadResult;
 
-    const present = await fetch(`${base}${SOUNDS_PATH}/${id.slice('mine:'.length)}`, {
+    const present = await fetch(`${base}${SOUNDS_PATH}/${id}`, {
       method: 'HEAD',
     });
     const missing = await fetch(`${base}${SOUNDS_PATH}/${'a'.repeat(64)}`, { method: 'HEAD' });

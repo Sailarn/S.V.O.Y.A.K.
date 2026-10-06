@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/core/Badge';
 import { Dialog } from '@/components/feedback/Dialog';
 import { Sheet } from '@/components/feedback/Sheet';
+import { roomSoundMap } from '@/lib/sound/roomSounds';
 import type { HostActions } from '@/screens/game/HostControls';
 import { FalseStartSettings } from '@/screens/game/tools/FalseStartSettings';
 import {
@@ -22,6 +23,7 @@ import { ToolRow } from '@/screens/game/tools/ToolRow';
 import { toolState } from '@/screens/game/tools/toolState';
 import { SoundMapEditor } from '@/screens/parts/SoundMapEditor';
 import { useHostEditing } from '@/state/hostEditing';
+import { useSoundSet } from '@/state/soundSet';
 
 type SheetActions = Pick<
   HostActions,
@@ -137,9 +139,14 @@ export function HostToolsSheet({
   if (view === 'sounds') {
     return (
       <Sheet title={t('tools.items.sounds.title')} onClose={onClose} onBack={() => setView(null)}>
+        {/* The device's own set (D-103): a change is kept for the next game too, and the
+            room is sent what it now plays. */}
         <SoundMapEditor
-          map={room.rules.soundMap}
-          onChange={(soundMap) => actions.onLiveRules({ soundMap })}
+          onMappingChange={() =>
+            void roomSoundMap(useSoundSet.getState()).then((soundMap) =>
+              actions.onLiveRules({ soundMap }),
+            )
+          }
         />
       </Sheet>
     );
