@@ -553,7 +553,19 @@
       "setFull": "The set is full (50 MB) — remove a sound first."
     },
     "noneYet": "No sounds yet. Add your own below, then give them to the moments of the game.",
-    "menuMusic": "Menu music"
+    "menuMusic": "Menu music",
+    "import": "Import a set",
+    "export": "Export the set",
+    "exportHint": "Save your set so you don’t lose it",
+    "imported": {
+      "done": "Set imported.",
+      "notASet": "That isn’t a sound set.",
+      "notAudio": "The set has a file that isn’t a sound.",
+      "tooLarge": "The set has a sound larger than 2 MB.",
+      "tooMany": "Together that would be over 50 sounds — remove some first.",
+      "setFull": "Together that would be over 50 MB — remove some sounds first.",
+      "failed": "Couldn’t import the set."
+    }
   },
   "carousel": {
     "previous": "Previous",

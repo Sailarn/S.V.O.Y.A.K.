@@ -3,7 +3,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { IconButton } from '@/components/core/IconButton';
+import { saveFile } from '@/lib/saveFile';
 import { type PlayingSound, playSound } from '@/lib/sound/soundBoard';
+import type { ImportRefusal } from '@/lib/sound/soundSetFile';
 import { useSettings } from '@/state/settings';
 import { type DeviceSound, type SoundRefusal, useSoundSet } from '@/state/soundSet';
 
@@ -11,6 +13,7 @@ const NO_SOUND = '';
 const AUDIO_FILES = '.mp3,.m4a,.wav,audio/mpeg,audio/mp4,audio/wav';
 /** The menu music's own row, beside the game's moments. */
 const MENU_MUSIC_ROW = 'menuMusic';
+const SOUND_SET_FILE_NAME = 'svoyak-sounds.zip';
 
 /** One row: what it is for, the sound it plays — one of the device's, or none — and a ▶ to
  *  hear it. */
@@ -128,6 +131,7 @@ export function SoundMapEditor({ onMappingChange }: { onMappingChange?: () => vo
         />
       </ul>
       <OwnSounds
+        onImported={() => onMappingChange?.()}
         onRemove={(id) => {
           stopPreview();
           const used = SOUND_MOMENTS.some((moment) => config.moments[moment] === id);
@@ -139,20 +143,42 @@ export function SoundMapEditor({ onMappingChange }: { onMappingChange?: () => vo
   );
 }
 
-/** The device's sounds (D-103): each with ✕, and a button to add another. A removed sound
- *  leaves every moment it played for silent (`onRemove`). */
-function OwnSounds({ onRemove }: { onRemove: (id: string) => void }) {
+/** The device's sounds (D-103): each with ✕, a button to add another, and the whole set
+ *  exported to a zip, or imported from one. A removed sound leaves every moment it played
+ *  for silent (`onRemove`); an imported set replaces what the moments play (`onImported`). */
+function OwnSounds({
+  onRemove,
+  onImported,
+}: {
+  onRemove: (id: string) => void;
+  onImported: () => void;
+}) {
   const { t } = useTranslation();
-  const sounds = useSoundSet((state) => state.sounds);
-  const add = useSoundSet((state) => state.add);
+  const { sounds, add, exportSet, importSet } = useSoundSet();
   const fileInput = useRef<HTMLInputElement>(null);
-  const [adding, setAdding] = useState(false);
+  const setInput = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<SoundRefusal | null>(null);
+  const [imported, setImported] = useState<ImportRefusal | 'failed' | 'done' | null>(null);
 
   const addFile = async (file: File) => {
-    setAdding(true);
+    setBusy(true);
+    setImported(null);
     setRefusal(await add(file));
-    setAdding(false);
+    setBusy(false);
+  };
+  const importFile = async (file: File) => {
+    setBusy(true);
+    setRefusal(null);
+    const outcome = await importSet(file);
+    setImported(outcome ?? 'done');
+    setBusy(false);
+    if (outcome === null) onImported();
+  };
+  const exportFile = async () => {
+    setBusy(true);
+    saveFile(await exportSet(), SOUND_SET_FILE_NAME, 'application/zip');
+    setBusy(false);
   };
 
   return (
@@ -162,7 +188,7 @@ function OwnSounds({ onRemove }: { onRemove: (id: string) => void }) {
         <Button
           size="sm"
           icon="plus"
-          disabled={adding || sounds.length >= MAX_OWN_SOUNDS}
+          disabled={busy || sounds.length >= MAX_OWN_SOUNDS}
           onClick={() => fileInput.current?.click()}
         >
           {t('sounds.add')}
@@ -170,6 +196,25 @@ function OwnSounds({ onRemove }: { onRemove: (id: string) => void }) {
       </div>
       <p className="text-fg-muted text-sm">{t('sounds.ownHint', { limit: MAX_OWN_SOUNDS })}</p>
       {refusal ? <p className="text-red-300 text-sm">{t(`sounds.refused.${refusal}`)}</p> : null}
+      {imported ? (
+        <p className={imported === 'done' ? 'text-green-400 text-sm' : 'text-red-300 text-sm'}>
+          {t(`sounds.imported.${imported}`)}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" icon="upload" disabled={busy} onClick={() => setInput.current?.click()}>
+          {t('sounds.import')}
+        </Button>
+        {/* Once there is something to lose, the way to keep it (D-103). */}
+        {sounds.length > 0 ? (
+          <>
+            <Button size="sm" icon="download" disabled={busy} onClick={() => void exportFile()}>
+              {t('sounds.export')}
+            </Button>
+            <span className="text-fg-muted text-xs">{t('sounds.exportHint')}</span>
+          </>
+        ) : null}
+      </div>
       {sounds.length > 0 ? (
         <ul className="flex flex-col gap-1">
           {sounds.map((sound) => (
@@ -186,6 +231,17 @@ function OwnSounds({ onRemove }: { onRemove: (id: string) => void }) {
           ))}
         </ul>
       ) : null}
+      <input
+        ref={setInput}
+        type="file"
+        accept=".zip,application/zip"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (file) void importFile(file);
+        }}
+      />
       <input
         ref={fileInput}
         type="file"

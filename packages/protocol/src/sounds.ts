@@ -76,3 +76,19 @@ export function audioKindOf(bytes: Uint8Array): AudioKind | null {
   if (ascii(4, 8) === 'ftyp') return 'm4a';
   return null;
 }
+
+/** The file a sound set travels in (D-103): a zip with this config at its root and the
+ *  sounds themselves under `sounds/`, named as people read them. The app writes it; nobody
+ *  is expected to. */
+export const SOUND_SET_CONFIG = 'sound-set.json';
+export const SOUND_SET_FORMAT = 1;
+
+export const SoundSetFile = z.object({
+  format: z.literal(SOUND_SET_FORMAT),
+  /** Every sound in the set: its file in the zip, and the name it goes by. */
+  sounds: z.array(z.object({ file: z.string(), name: z.string() })).max(MAX_OWN_SOUNDS),
+  /** What each moment plays, by file — a moment this app doesn't know is ignored. */
+  moments: z.record(z.string(), z.string().nullable()),
+  menuMusic: z.string().nullable(),
+});
+export type SoundSetFile = z.infer<typeof SoundSetFile>;
