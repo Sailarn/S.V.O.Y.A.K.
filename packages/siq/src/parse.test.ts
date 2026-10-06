@@ -157,6 +157,19 @@ describe('what the sample pack does not carry', () => {
     ]);
   });
 
+  it('reads a picture-point question and its tolerance', () => {
+    const pointed = parsePackage(
+      EXTRAS_XML.replace(
+        '<param name="question" type="content"><item>a</item></param>',
+        '<param name="question" type="content"><item>a</item></param><param name="answerType">point</param><param name="answerDeviation">0.05</param>',
+      ),
+    );
+    const [first] = [...everyQuestion(pointed)];
+
+    expect(first?.point).toEqual({ deviation: 0.05 });
+    expect(extraQuestions[0]?.point).toBeUndefined();
+  });
+
   it('plays a type it does not know as a plain question, and keeps its name', () => {
     const odd = parsePackage(EXTRAS_XML.replace('type="secretPublicPrice"', 'type="duel"'));
     const [first] = [...everyQuestion(odd)];

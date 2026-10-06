@@ -2,6 +2,7 @@ import {
   answererPrice,
   type BoardQuestion,
   type OpenQuestion,
+  parseRightPoint,
   type VerdictOutcome,
 } from '@svoyak/protocol';
 import { type Pack, type Question, SECRET_KINDS } from '@svoyak/siq';
@@ -27,7 +28,14 @@ function revealAndSpend(
   cells: { boardQuestion: BoardQuestion; question: Question },
 ): void {
   const { right, answerContent: content, comment } = cells.question;
-  open.reveal = { right, content, ...(comment ? { comment } : {}) };
+  const spot = open.point ? parseRightPoint(right[0]) : null;
+  open.reveal = {
+    right,
+    content,
+    ...(comment ? { comment } : {}),
+    // A picture-point question shows its right spot on the picture (D-106).
+    ...(spot ? { point: { x: spot.x, y: spot.y } } : {}),
+  };
   cells.boardQuestion.played = true;
 }
 

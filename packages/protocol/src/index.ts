@@ -29,6 +29,7 @@ import {
   JoinRefused,
   JoinRoom,
   JudgeAnswer,
+  JudgePoints,
   JudgeSeat,
   Kicked,
   KickSeat,
@@ -37,6 +38,7 @@ import {
   PassQuestion,
   PickQuestion,
   PlaceBid,
+  PointAnswer,
   RemoveRoom,
   RoomChanged,
   RoomRemoved,
@@ -52,6 +54,7 @@ import { ShowShare } from './share.ts';
 
 export * from './game.ts';
 export * from './hostMessages.ts';
+export * from './points.ts';
 export * from './questionFlow.ts';
 export * from './roomMessages.ts';
 export * from './rooms.ts';
@@ -133,6 +136,8 @@ export const ClientMessage = z.discriminatedUnion('t', [
   PassQuestion,
   JudgeAnswer,
   SelectAnswer,
+  PointAnswer,
+  JudgePoints,
   SubmitAnswer,
   StrikeTheme,
   ChooseStriker,

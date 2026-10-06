@@ -1,4 +1,11 @@
-import type { BoardRound, HostAnswer, SecretPriceState } from '@svoyak/protocol';
+import {
+  type BoardRound,
+  type HostAnswer,
+  type OpenQuestion,
+  parseRightPoint,
+  pointTolerance,
+  type SecretPriceState,
+} from '@svoyak/protocol';
 import {
   type ContentItem,
   type Pack,
@@ -103,6 +110,19 @@ export function hostAnswerOf(question: Question): HostAnswer {
   };
 }
 
+/** A picture-point question as it opens (D-106): its tolerance, its picture's ratio, no taps
+ *  yet — or, when its pack broke it (no picture, a right answer that is no spot), flagged to
+ *  play as a plain one, the host told. Nothing for any other question. */
+function pointOf(question: Question): Pick<OpenQuestion, 'point' | 'pointBroken'> {
+  if (!question.point) return {};
+  const right = parseRightPoint(question.right[0]);
+  const hasPicture = question.prompt.some((item) => item.kind === 'image');
+  if (!right || !hasPicture) return { pointBroken: true };
+  return {
+    point: { tolerance: pointTolerance(question.point.deviation), ratio: right.ratio, taps: [] },
+  };
+}
+
 /** The special questions that get a card of their own before the question (D-84). The
  *  cat's variants do not: their hand-over screen already says what they are. */
 const KINDS_ANNOUNCED: ReadonlySet<QuestionKind> = new Set([
@@ -155,6 +175,7 @@ export function pickQuestion(
     prompt: question.prompt,
     ...(question.hostNote ? { hostNote: question.hostNote } : {}),
     ...(question.unknownType ? { unknownType: question.unknownType } : {}),
+    ...pointOf(question),
     hostAnswer: hostAnswerOf(question),
     ...(question.answerSeconds ? { answerSeconds: question.answerSeconds } : {}),
     step: 0,

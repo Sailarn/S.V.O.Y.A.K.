@@ -84,6 +84,7 @@ const PLAYER_MOVES: ReadonlySet<string> = new Set([
   'buzz',
   'pass_question',
   'select_answer',
+  'point_answer',
   'submit_answer',
   'strike_theme',
 ]);

@@ -1,4 +1,5 @@
 import type { AnswerOption, ContentItem, QuestionKind } from '@svoyak/siq';
+import type { PointQuestion, PointSpot } from './points.ts';
 
 /** The answer as the host reads it (D-97): lines to accept, and the pack's lines not to. */
 export interface HostAnswer {
@@ -71,6 +72,8 @@ export interface RevealedAnswer {
   content: ContentItem[];
   /** The author's note on the question, shown with its answer. */
   comment?: string;
+  /** The right spot, on a picture-point question (D-106). */
+  point?: PointSpot;
 }
 
 /** A `stake` question's auction (D-52), `chooseAnswerer(bid)`
@@ -199,6 +202,12 @@ export interface OpenQuestion {
    *  answers next can see what is already ruled out. Empty for a question with no options
    *  at all, the same as for one nobody has gotten wrong yet. */
   wrongLabels: string[];
+  /** Present on a picture-point question (D-106): answered by a spot on its picture, judged
+   *  by the tolerance, every judged tap kept for the table to see. */
+  point?: PointQuestion;
+  /** A picture-point question its pack broke — no picture, or a right answer that is no
+   *  spot: it plays as a plain one, and the host is told (D-106). */
+  pointBroken?: true;
   /** The table's own `thinkSeconds` clock — how long it has to produce a buzz before this
    *  attempt at the question closes for lack of one (D-54). Set on the first arm, and
    *  pushed forward (never restarted) by however long each pause (`pausedAt`) lasts, so the

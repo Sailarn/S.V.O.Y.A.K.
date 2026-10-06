@@ -1,10 +1,11 @@
-import { type VerdictOutcome, verdictDelta } from '@svoyak/protocol';
+import { type PointSpot, spotAsAnswer, type VerdictOutcome, verdictDelta } from '@svoyak/protocol';
 import type { QuestionKind } from '@svoyak/siq';
 import type { WebSocket } from 'ws';
 import { clockNow } from '../game/pause.ts';
+import { answerPoint, judgePoints } from '../game/points.ts';
 import type { GameRecord } from '../game/record.ts';
 import { judgeAnswer, judgeSeatAnswer, selectAnswer } from '../game/verdict.ts';
-import { recordVerdict } from '../game/writing.ts';
+import { recordVerdict, submitAnswer } from '../game/writing.ts';
 import { type RoomRecord, takenSeats } from '../room.ts';
 import { scoreVerdict } from '../scores.ts';
 import { commit, packOf, seatOf, senderOf } from './session.ts';
@@ -126,4 +127,55 @@ export async function handleJudgeSeat(
   const { price } = result;
   const delta = verdictDelta(room.rules, questionKind, { outcome, price, multiplier });
   land(room, { seat, outcome, questionKind, delta, multiplier, price, theme });
+}
+
+/** A spot on a picture-point question (D-106): the seat holding the floor's is judged at
+ *  once, by the tolerance; on an everyone-answers question it is that seat's answer, kept
+ *  until the host checks every spot. */
+export async function handlePointAnswer(socket: WebSocket, spot: PointSpot): Promise<void> {
+  const sender = senderOf(socket, 'player');
+  const game = sender?.room.game;
+  if (!sender || !game?.open?.point) return;
+
+  const { room } = sender;
+  const seat = seatOf(room, sender.presence);
+  if (seat === null) return;
+  if (game.open.allAnswer) {
+    if (submitAnswer(game, { seat, text: spotAsAnswer(spot), now: Date.now() })) commit(room);
+    return;
+  }
+
+  const pack = await packOf(room);
+  if (!pack || !room.game?.open) return;
+  const questionKind = room.game.open.kind;
+  const theme = openThemeOf(room.game);
+  const result = answerPoint(room.game, pack, [...takenSeats(room)], {
+    seat,
+    spot,
+    now: clockNow(room.game),
+  });
+  if (!result) return;
+
+  const { price } = result;
+  const outcome = result.correct ? 'right' : 'wrong';
+  const delta = verdictDelta(room.rules, questionKind, { outcome, price, multiplier: 1 });
+  land(room, { seat, outcome, questionKind, delta, multiplier: 1, price, theme });
+}
+
+/** The host checks every spot of an everyone-answers picture-point question at once
+ *  (D-106): each seat's verdict lands as the host's own would. */
+export async function handleJudgePoints(socket: WebSocket): Promise<void> {
+  const sender = senderOf(socket, 'host');
+  if (!sender?.room.game) return;
+
+  const { room } = sender;
+  const pack = await packOf(room);
+  const questionKind = room.game?.open?.kind;
+  if (!pack || !room.game || !questionKind) return;
+
+  const theme = openThemeOf(room.game);
+  for (const { seat, outcome, price } of judgePoints(room.game, pack, Date.now())) {
+    const delta = verdictDelta(room.rules, questionKind, { outcome, price, multiplier: 1 });
+    land(room, { seat, outcome, questionKind, delta, multiplier: 1, price, theme });
+  }
 }

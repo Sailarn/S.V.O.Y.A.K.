@@ -86,6 +86,9 @@ export interface Question {
   /** The type the pack names when it is none this reader knows: played as a plain question,
    *  and the host told (D-105). */
   unknownType?: string;
+  /** Answered by a spot on the question's picture (`answerType="point"`, D-106): the
+   *  pack's `answerDeviation`, the right spot itself being the right answer. */
+  point?: { deviation: number };
   /** What players see and hear while the question runs. */
   prompt: ContentItem[];
   /** SIGame's complicated answer: media, text or both, shown at the reveal. Often the

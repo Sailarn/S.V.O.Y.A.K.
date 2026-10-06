@@ -158,6 +158,19 @@ export const StrikeTheme = z.object({
   themeIndex: z.number().int().min(0),
 });
 
+/** A spot on a picture-point question's picture (D-106), each 0–1 of its width and height:
+ *  judged at once when sent by the seat holding the floor; kept, like a typed answer, until
+ *  the host checks every spot on an everyone-answers question. */
+export const PointAnswer = z.object({
+  t: z.literal('point_answer'),
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+});
+
+/** The host judges every spot of an everyone-answers picture-point question at once, by its
+ *  tolerance, once the writing is over (D-106). */
+export const JudgePoints = z.object({ t: z.literal('judge_points') });
+
 /** The host's verdict on one seat of a `forAll` question — every seated player answered at
  *  once, so there is no single floor to judge, one seat at a time instead. The question
  *  closes and reveals itself once every seat has one. */
@@ -219,6 +232,8 @@ export type Buzz = z.infer<typeof Buzz>;
 export type PassQuestion = z.infer<typeof PassQuestion>;
 export type JudgeAnswer = z.infer<typeof JudgeAnswer>;
 export type SelectAnswer = z.infer<typeof SelectAnswer>;
+export type PointAnswer = z.infer<typeof PointAnswer>;
+export type JudgePoints = z.infer<typeof JudgePoints>;
 export type SubmitAnswer = z.infer<typeof SubmitAnswer>;
 export type StrikeTheme = z.infer<typeof StrikeTheme>;
 export type JudgeSeat = z.infer<typeof JudgeSeat>;

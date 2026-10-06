@@ -203,6 +203,10 @@ function parseQuestion(node: Node): Question {
   const options = answerOptions(params);
   if (options) question.options = options;
 
+  if (textOf(params.get('answerType')) === 'point') {
+    question.point = { deviation: number(textOf(params.get('answerDeviation')), 0) };
+  }
+
   const answerSeconds = number(textOf(params.get('answerDuration')), Number.NaN);
   if (answerSeconds > 0) question.answerSeconds = answerSeconds;
 

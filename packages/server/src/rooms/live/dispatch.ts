@@ -38,7 +38,13 @@ import { handleMoveSeat } from './seats.ts';
 import { send } from './session.ts';
 import { handleShowShare } from './share.ts';
 import { handleAdvanceShow, handleChooseFirst } from './show.ts';
-import { handleJudge, handleJudgeSeat, handleSelectAnswer } from './verdict.ts';
+import {
+  handleJudge,
+  handleJudgePoints,
+  handleJudgeSeat,
+  handlePointAnswer,
+  handleSelectAnswer,
+} from './verdict.ts';
 
 /** Hands one checked message from a browser to whatever acts on it. Each handler decides
  *  for itself whether this sender may ask for it; a player's move during a pause never
@@ -72,6 +78,8 @@ export function handleMessage(socket: WebSocket, message: ClientMessage): void {
   if (message.t === 'choose_striker') handleChooseStriker(socket, message.seat);
   if (message.t === 'judge') void handleJudge(socket, message);
   if (message.t === 'select_answer') void handleSelectAnswer(socket, message.label);
+  if (message.t === 'point_answer') void handlePointAnswer(socket, { x: message.x, y: message.y });
+  if (message.t === 'judge_points') void handleJudgePoints(socket);
   if (message.t === 'judge_seat') void handleJudgeSeat(socket, message);
   if (message.t === 'advance_show') handleAdvanceShow(socket);
   if (message.t === 'choose_first') handleChooseFirst(socket, message.seat);
