@@ -1,10 +1,16 @@
 import { createHash } from 'node:crypto';
-import { createReadStream, existsSync } from 'node:fs';
+import { createReadStream, existsSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { mkdir, stat, writeFile } from 'node:fs/promises';
 import type { ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import { type AudioKind, audioKindOf, MAX_SOUND_BYTES, type SoundId } from '@svoyak/protocol';
+import {
+  type AudioKind,
+  audioKindOf,
+  MAX_SOUND_BYTES,
+  MAX_SOUND_SET_BYTES,
+  type SoundId,
+} from '@svoyak/protocol';
 import { soundsDir } from '../storage/paths.ts';
 
 /** How each kind of audio a host may add (D-90) is sent back to the browsers. */
@@ -16,6 +22,16 @@ const AUDIO_KINDS: Readonly<Record<AudioKind, { contentType: string }>> = {
 
 export class SoundTooLargeError extends Error {}
 export class NotAudioError extends Error {}
+
+/** A room's own sounds live in a folder of their own, gone with the room (D-103). */
+function roomFolder(roomId: string): string {
+  return join(soundsDir(), roomId);
+}
+
+function bytesIn(folder: string): number {
+  if (!existsSync(folder)) return 0;
+  return readdirSync(folder).reduce((total, name) => total + statSync(join(folder, name)).size, 0);
+}
 
 async function readCapped(body: AsyncIterable<Uint8Array>): Promise<Buffer> {
   const chunks: Buffer[] = [];
@@ -30,27 +46,53 @@ async function readCapped(body: AsyncIterable<Uint8Array>): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
-/** Stores a host's own sound (D-90): refused past the size limit or when it is not audio;
- *  kept once, by its content's hash, however many times it arrives. Hands back its id. */
-export async function storeSound(body: AsyncIterable<Uint8Array>): Promise<SoundId> {
+/** Stores one of a room's sounds, sent by its host (D-103): refused past the size limit, past
+ *  the room's own total, or when it is not audio; kept once, by its content's hash, however
+ *  many times it arrives. Hands back the id the room plays it under. */
+export async function storeSound(
+  roomId: string,
+  body: AsyncIterable<Uint8Array>,
+): Promise<SoundId> {
   const bytes = await readCapped(body);
   const kind = audioKindOf(bytes);
   if (!kind) throw new NotAudioError('Only MP3, M4A and WAV sounds are accepted.');
 
   const hash = createHash('sha256').update(bytes).digest('hex');
-  await mkdir(soundsDir(), { recursive: true });
-  const path = join(soundsDir(), `${hash}.${kind}`);
-  if (!existsSync(path)) await writeFile(path, bytes);
+  const folder = roomFolder(roomId);
+  const path = join(folder, `${hash}.${kind}`);
+  if (existsSync(path)) return hash;
+  if (bytesIn(folder) + bytes.length > MAX_SOUND_SET_BYTES) {
+    throw new SoundTooLargeError('This game holds as many sounds as it can.');
+  }
+  await mkdir(folder, { recursive: true });
+  await writeFile(path, bytes);
   return hash;
 }
 
-/** Where a stored sound is, and how to label it — null when the server does not have it. */
-export function storedSound(hash: string): { path: string; contentType: string } | null {
+/** Where one of a room's sounds is, and how to label it — null when it has no such sound. */
+export function storedSound(
+  roomId: string,
+  hash: string,
+): { path: string; contentType: string } | null {
   for (const [kind, { contentType }] of Object.entries(AUDIO_KINDS)) {
-    const path = join(soundsDir(), `${hash}.${kind}`);
+    const path = join(roomFolder(roomId), `${hash}.${kind}`);
     if (existsSync(path)) return { path, contentType };
   }
   return null;
+}
+
+/** A room is gone, and its sounds with it. */
+export function forgetRoomSounds(roomId: string): void {
+  rmSync(roomFolder(roomId), { recursive: true, force: true });
+}
+
+/** Clears out what no room holds any more: folders of rooms that are gone, and anything
+ *  else loose in the sounds folder (D-103). */
+export function sweepSounds(liveRooms: Set<string>): void {
+  if (!existsSync(soundsDir())) return;
+  for (const entry of readdirSync(soundsDir())) {
+    if (!liveRooms.has(entry)) rmSync(join(soundsDir(), entry), { recursive: true, force: true });
+  }
 }
 
 /** Sends a stored sound as audio and nothing else: its own type, and the browser told not

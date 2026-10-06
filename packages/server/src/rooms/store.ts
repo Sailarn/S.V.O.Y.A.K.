@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { CreateRoom, FeedEvent, Role, RoomListing } from '@svoyak/protocol';
+import { forgetRoomSounds } from '../sounds/store.ts';
 import { dataDir } from '../storage/paths.ts';
 import {
   createRoom,
@@ -88,6 +89,12 @@ export function listRooms(query = ''): RoomListing[] {
     .filter((room) => needle === '' || room.name.toLowerCase().includes(needle))
     .sort((left, right) => right.createdAt - left.createdAt)
     .map(listingOf);
+}
+
+/** Every room the server holds right now. */
+export function roomIds(): Set<string> {
+  load();
+  return new Set(rooms.keys());
 }
 
 export function packsInUse(): Set<string> {
@@ -196,6 +203,7 @@ export function say(room: RoomRecord, token: string, text: string): void {
 export function removeRoom(roomId: string): void {
   load();
   rooms.delete(roomId);
+  forgetRoomSounds(roomId);
   try {
     rmSync(fileOf(roomId), { force: true });
   } catch {

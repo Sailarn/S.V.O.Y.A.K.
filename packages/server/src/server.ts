@@ -6,7 +6,8 @@ import { expireMedia } from './packs/registry.ts';
 import { handleMessage } from './rooms/live/dispatch.ts';
 import { handleDisconnect } from './rooms/live/membership.ts';
 import { send } from './rooms/live/session.ts';
-import { packsInUse } from './rooms/store.ts';
+import { packsInUse, roomIds } from './rooms/store.ts';
+import { sweepSounds } from './sounds/store.ts';
 
 const HEARTBEAT_MS = 15_000;
 const SWEEP_MS = 24 * 60 * 60 * 1000;
@@ -64,8 +65,13 @@ export function createSvoyakServer(): SvoyakServer {
   const heartbeat = startHeartbeat(sockets);
   // Packs nobody is playing let go of their media after a fortnight. Once a day is often
   // enough for something measured in days, and the first sweep happens at startup.
-  expireMedia(packsInUse());
-  const sweep = setInterval(() => expireMedia(packsInUse()), SWEEP_MS);
+  // Sounds no room holds any more go the same way (D-103).
+  const tidy = () => {
+    expireMedia(packsInUse());
+    sweepSounds(roomIds());
+  };
+  tidy();
+  const sweep = setInterval(tidy, SWEEP_MS);
   sweep.unref();
 
   return {

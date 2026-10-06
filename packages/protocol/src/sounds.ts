@@ -25,13 +25,24 @@ export type SoundMoment = (typeof SOUND_MOMENTS)[number];
 export type SoundId = string;
 const SOUND_ID = /^[0-9a-f]{64}$/;
 
-/** Where a room's sounds are uploaded to (POST) and played from (GET, by hash). */
-export const SOUNDS_PATH = '/api/sounds';
+/** A room's own sounds (D-103): uploaded by its host (POST), played by every device (GET,
+ *  by hash), gone with the room. */
+export function roomSoundsPath(roomId: string): string {
+  return `/api/rooms/${roomId}/sounds`;
+}
+
+/** What a room plays, set by its host (PUT, a `SoundMap`). */
+export function roomSoundMapPath(roomId: string): string {
+  return `/api/rooms/${roomId}/sound-map`;
+}
+
+/** The header the browser that opened a room proves it with (D-41). */
+export const HOST_KEY_HEADER = 'x-host-key';
 /** The biggest sound one may add. */
 export const MAX_SOUND_BYTES = 2 * 1024 * 1024;
 /** How many sounds a device's set holds at most (D-103). */
 export const MAX_OWN_SOUNDS = 50;
-/** How much a device's set may hold in all (D-103). */
+/** How much a device's set may hold in all (D-103) — and a room's own sounds on the server. */
 export const MAX_SOUND_SET_BYTES = 50 * 1024 * 1024;
 
 /** The server's answer to an upload: the sound's id, for the room's mapping. */

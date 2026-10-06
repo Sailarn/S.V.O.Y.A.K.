@@ -4,7 +4,7 @@ import { soundUrl } from '@/net/sounds';
 /** A sound to play (D-103): one a room plays, from the server, or one of this device's own,
  *  from its file — a preview, the menu music. */
 export type SoundSource =
-  | { kind: 'room'; id: SoundId }
+  | { kind: 'room'; roomId: string; id: SoundId }
   | { kind: 'device'; id: string; file: Blob };
 
 /** A sound that is playing: its volume can follow the settings, and it can be stopped —
@@ -37,7 +37,7 @@ export function unlockSounds(): void {
 
 function bytesOf(sound: SoundSource): Promise<ArrayBuffer> {
   if (sound.kind === 'device') return sound.file.arrayBuffer();
-  return fetch(soundUrl(sound.id)).then((response) => {
+  return fetch(soundUrl(sound.roomId, sound.id)).then((response) => {
     if (!response.ok) throw new Error(`${response.status}`);
     return response.arrayBuffer();
   });

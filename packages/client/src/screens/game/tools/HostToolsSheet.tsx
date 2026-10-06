@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/core/Badge';
 import { Dialog } from '@/components/feedback/Dialog';
 import { Sheet } from '@/components/feedback/Sheet';
-import { roomSoundMap } from '@/lib/sound/roomSounds';
+import { sendSoundSet } from '@/lib/sound/roomSounds';
 import type { HostActions } from '@/screens/game/HostControls';
 import { FalseStartSettings } from '@/screens/game/tools/FalseStartSettings';
 import {
@@ -23,6 +23,7 @@ import { ToolRow } from '@/screens/game/tools/ToolRow';
 import { toolState } from '@/screens/game/tools/toolState';
 import { SoundMapEditor } from '@/screens/parts/SoundMapEditor';
 import { useHostEditing } from '@/state/hostEditing';
+import { hostKeyFor } from '@/state/roomMemory';
 import { useSoundSet } from '@/state/soundSet';
 
 type SheetActions = Pick<
@@ -142,12 +143,16 @@ export function HostToolsSheet({
         {/* The device's own set (D-103): a change is kept for the next game too, and the
             room is sent what it now plays. */}
         <SoundMapEditor
-          onMappingChange={() =>
-            void roomSoundMap(useSoundSet.getState()).then((soundMap) =>
-              actions.onLiveRules({ soundMap }),
-            )
-          }
+          onMappingChange={() => {
+            const hostKey = hostKeyFor(room.roomId);
+            if (hostKey)
+              void sendSoundSet({ roomId: room.roomId, hostKey }, useSoundSet.getState());
+          }}
         />
+        {/* The room's sounds are the opening browser's to give (D-41, D-103). */}
+        {hostKeyFor(room.roomId) ? null : (
+          <p className="text-fg-muted text-sm">{t('sounds.notThisDevice')}</p>
+        )}
       </Sheet>
     );
   }

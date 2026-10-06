@@ -565,7 +565,8 @@
       "tooMany": "Together that would be over 50 sounds — remove some first.",
       "setFull": "Together that would be over 50 MB — remove some sounds first.",
       "failed": "Couldn’t import the set."
-    }
+    },
+    "notThisDevice": "Only the device that created this game can change its sounds."
   },
   "carousel": {
     "previous": "Previous",

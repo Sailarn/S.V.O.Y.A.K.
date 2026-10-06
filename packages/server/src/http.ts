@@ -5,13 +5,14 @@ import {
   CreateRoom,
   HEALTH_PATH,
   type HealthResponse,
+  HOST_KEY_HEADER,
   NETWORK_PATH,
   type NetworkInfo,
   PACK_NAME_HEADER,
   PACKS_PATH,
   type PackUploadResult,
   ROOMS_PATH,
-  SOUNDS_PATH,
+  SoundMap,
   type SoundUploadResult,
 } from '@svoyak/protocol';
 import { PackParseError } from '@svoyak/siq';
@@ -20,7 +21,8 @@ import { importPack, PackTooLargeError } from './packs/import.ts';
 import { isPlayable, markUsed } from './packs/registry.ts';
 import { PackNotFound, readPack, serveMedia } from './packs/serve.ts';
 import { packSummary } from './packs/summary.ts';
-import { listingOf } from './rooms/room.ts';
+import { commit } from './rooms/live/session.ts';
+import { listingOf, type RoomRecord } from './rooms/room.ts';
 import { listRooms, openRoom, removeRoom, roomById, roomByPin } from './rooms/store.ts';
 import {
   NotAudioError,
@@ -78,11 +80,24 @@ async function uploadPack(req: IncomingMessage, res: ServerResponse): Promise<vo
   }
 }
 
-/** The host adds a sound of their own (D-90): the file as the request body, answered with
- *  its id for the mapping. */
-async function uploadSound(req: IncomingMessage, res: ServerResponse): Promise<void> {
+/** Whether this request comes from the browser that opened the room (D-41). */
+function fromHost(req: IncomingMessage, room: RoomRecord): boolean {
+  return req.headers[HOST_KEY_HEADER] === room.hostKey;
+}
+
+/** The host sends one of the room's sounds (D-103): the file as the request body, answered
+ *  with the id the room plays it under. */
+async function uploadSound(
+  req: IncomingMessage,
+  res: ServerResponse,
+  room: RoomRecord,
+): Promise<void> {
+  if (!fromHost(req, room)) {
+    fail(res, 403, 'Only the host can give this game its sounds.');
+    return;
+  }
   try {
-    const body: SoundUploadResult = { id: await storeSound(req) };
+    const body: SoundUploadResult = { id: await storeSound(room.roomId, req) };
     sendJson(res, 201, body);
   } catch (error) {
     if (error instanceof SoundTooLargeError) {
@@ -97,14 +112,39 @@ async function uploadSound(req: IncomingMessage, res: ServerResponse): Promise<v
   }
 }
 
-/** `/api/sounds/<hash>`: one of the hosts' own sounds, played by every device in the room. */
-function getSound(hash: string, res: ServerResponse): void {
-  const sound = storedSound(hash);
+/** One of the room's sounds, played by every device in it. */
+function getSound(room: RoomRecord, hash: string, res: ServerResponse): void {
+  const sound = storedSound(room.roomId, hash);
   if (!sound) {
     fail(res, 404, 'That sound is not on the server.');
     return;
   }
   void sendSound(sound, res).catch(() => res.destroy());
+}
+
+/** The host sets what the room plays (D-103) — at its creation and mid-game alike — and
+ *  every device is told. */
+async function setSoundMap(
+  req: IncomingMessage,
+  res: ServerResponse,
+  room: RoomRecord,
+): Promise<void> {
+  if (!fromHost(req, room)) {
+    fail(res, 403, 'Only the host can give this game its sounds.');
+    return;
+  }
+  try {
+    const parsed = SoundMap.safeParse(await readBody(req));
+    if (!parsed.success) {
+      fail(res, 400, 'That is not a sound map the server understands.');
+      return;
+    }
+    room.rules = { ...room.rules, soundMap: parsed.data };
+    commit(room);
+    res.writeHead(204).end();
+  } catch {
+    fail(res, 400, 'That is not a sound map the server understands.');
+  }
 }
 
 /** `/api/packs/<id>` and `/api/packs/<id>/media/<entry inside the pack>`. */
@@ -189,6 +229,24 @@ function roomsRoute(req: IncomingMessage, res: ServerResponse, url: URL): boolea
     return true;
   }
 
+  // A room's own sounds, and what it plays (D-103).
+  const sounds = /^\/api\/rooms\/([0-9a-f-]{36})\/(sounds|sound-map)(?:\/([0-9a-f]{64}))?$/.exec(
+    url.pathname,
+  );
+  if (sounds) {
+    const [, roomId = '', part, hash] = sounds;
+    const room = roomById(roomId);
+    if (!room) fail(res, 404, 'That game is gone.');
+    else if (part === 'sound-map' && req.method === 'PUT' && !hash)
+      void setSoundMap(req, res, room);
+    else if (part === 'sounds' && req.method === 'POST' && !hash) void uploadSound(req, res, room);
+    // HEAD tells a device the sound is there without sending it.
+    else if (part === 'sounds' && hash && (req.method === 'GET' || req.method === 'HEAD')) {
+      getSound(room, hash, res);
+    } else fail(res, 405, 'Not something this address does.');
+    return true;
+  }
+
   const byId = /^\/api\/rooms\/([0-9a-f-]{36})$/.exec(url.pathname);
   if (byId) {
     const room = roomById(byId[1] ?? '');
@@ -232,18 +290,6 @@ export function handleHttp(req: IncomingMessage, res: ServerResponse): void {
 
   if (req.method === 'POST' && req.url === PACKS_PATH) {
     void uploadPack(req, res);
-    return;
-  }
-
-  if (req.method === 'POST' && req.url === SOUNDS_PATH) {
-    void uploadSound(req, res);
-    return;
-  }
-
-  const sound = /^\/api\/sounds\/([0-9a-f]{64})$/.exec(req.url ?? '');
-  // HEAD lets the host's browser ask whether the server still has it.
-  if ((req.method === 'GET' || req.method === 'HEAD') && sound) {
-    getSound(sound[1] ?? '', res);
     return;
   }
 

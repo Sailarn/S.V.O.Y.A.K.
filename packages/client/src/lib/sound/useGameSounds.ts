@@ -46,7 +46,7 @@ export function useGameSounds(room: RoomView): void {
     for (const moment of soundMomentsBetween(before, room)) {
       const sound = room.rules.soundMap[moment];
       if (!sound) continue;
-      const playing = playSound({ kind: 'room', id: sound }, volume / 100);
+      const playing = playSound({ kind: 'room', roomId: room.roomId, id: sound }, volume / 100);
       if (moment === 'finalThinking') {
         thinking.current?.stop();
         thinking.current = playing;
