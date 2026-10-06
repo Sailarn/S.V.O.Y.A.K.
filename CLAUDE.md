@@ -19,7 +19,8 @@ modules respectively.
 
 ## Design docs are the source of truth
 
-`docs/` (gitignored, local only) holds the product design.
+`docs/` holds the product design and the decision log. They are kept privately (gitignored),
+so they exist only on the author's machine; code comments cite them as `D-xx`.
 
 - **`docs/08-decisions.md` is authoritative.** Numbered `D-xx` entries with rationale and
   rejected alternatives. Never re-open one without being asked.
@@ -104,7 +105,7 @@ pnpm build           # production build
 - One coherent unit per commit.
 - **Never commit without explicit user instruction.**
 - **Never push without explicit user instruction.**
-- Remote: `git@github.com:Sailarn/S.V.O.Y.A.K..git` (private).
+- Remote: `git@github.com:Sailarn/S.V.O.Y.A.K..git`.
 
 ## Skills
 
