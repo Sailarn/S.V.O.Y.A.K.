@@ -181,6 +181,7 @@ export function pickQuestion(
             boardQuestion.price,
           ),
           ...(question.secret?.theme ? { secretTheme: question.secret.theme } : {}),
+          ...(question.secret?.selectionMode === 'any' ? { secretKeepable: true } : {}),
         }
       : {}),
     ...(question.kind === 'forAll' ? { allAnswer: { pending: [...seatedSeats] } } : {}),

@@ -15,12 +15,12 @@ import { type GameRecord, liveQuestion } from './record.ts';
  *  judged-answerer spot a won race would otherwise reach; its answer clock waits for the
  *  question to be presented (`startFloorClock`, D-95). `secret` never touches
  *  `thinkDeadline` at all, since there is no race to buzz in for. Refuses for any other
- *  kind, once already chosen, or for the picker's own seat — the whole point is handing it
- *  to somebody else. */
+ *  kind, once already chosen, or for the picker's own seat — unless the pack lets its
+ *  picker keep it (`selectionMode` `any`, D-105). */
 export function chooseAnswerer(game: GameRecord, seat: number, now = Date.now()): boolean {
   const open = liveQuestion(game);
   if (!open || !SECRET_KINDS.includes(open.kind)) return false;
-  if (open.race !== null || seat === game.pickerSeat) return false;
+  if (open.race !== null || (seat === game.pickerSeat && !open.secretKeepable)) return false;
 
   open.race = { openedAt: now, winnerSeat: seat };
   return true;

@@ -229,6 +229,9 @@ export interface OpenQuestion {
   /** The cat's own theme, when the pack gives it one: it plays under that name once handed
    *  over (announced before the hand-over for a public-price cat). */
   secretTheme?: string;
+  /** The cat may stay with its picker (`selectionMode` `any`, D-105); without it, it goes
+   *  to somebody else. */
+  secretKeepable?: boolean;
   /** Present for a `forAll` question for as long as any seat is still unjudged — `race`
    *  stays null the whole time; there is no floor to give, everyone already has it. */
   allAnswer?: AllAnswerState;

@@ -157,9 +157,9 @@ describe('what the sample pack does not carry', () => {
     ]);
   });
 
-  it('keeps the hand-over settings for every cat variant', () => {
-    expect(extraQuestions[0]?.secret?.selectionMode).toBe('any');
-    expect(extraQuestions[1]?.secret?.selectionMode).toBe('any');
+  it('sends a cat that names no hand-over rule to somebody else, as SIGame does', () => {
+    expect(extraQuestions[0]?.secret?.selectionMode).toBe('exceptCurrent');
+    expect(extraQuestions[1]?.secret?.selectionMode).toBe('exceptCurrent');
   });
 
   it("reads a question's own answer time", () => {

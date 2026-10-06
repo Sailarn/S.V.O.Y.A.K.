@@ -37,7 +37,7 @@ export function SecretHandoff({
   onChoose,
 }: {
   /** The cat itself: its variant, and — for a public-price cat — what is being given. */
-  open: Pick<OpenQuestion, 'kind' | 'secretPrice' | 'secretTheme'>;
+  open: Pick<OpenQuestion, 'kind' | 'secretPrice' | 'secretTheme' | 'secretKeepable'>;
   pickerSeat: number | null;
   seats: SeatView[];
   /** True for the picker and for the host — whoever may act. */
@@ -46,7 +46,8 @@ export function SecretHandoff({
 }) {
   const { t } = useTranslation();
   const pickerName = seats.find((seat) => seat.seat === pickerSeat)?.name ?? '';
-  const choices = seats.filter((seat) => seat.seat !== pickerSeat);
+  // A cat the pack lets its picker keep lists them too (D-105).
+  const choices = open.secretKeepable ? seats : seats.filter((seat) => seat.seat !== pickerSeat);
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col items-center justify-center gap-4 overflow-y-auto p-3 text-center">
@@ -57,7 +58,9 @@ export function SecretHandoff({
         </span>
         {open.kind === 'secretPublicPrice' ? <PublicPrice open={open} /> : null}
         <span className="text-fg-muted text-sm">
-          {t('board.secret.handsOver', { name: pickerName })}
+          {t(open.secretKeepable ? 'board.secret.handsOverOrKeeps' : 'board.secret.handsOver', {
+            name: pickerName,
+          })}
         </span>
       </div>
       {canChoose ? (
@@ -66,7 +69,7 @@ export function SecretHandoff({
           <div className="flex flex-wrap justify-center gap-2">
             {choices.map((seat) => (
               <Button key={seat.seat} variant="secondary" onClick={() => onChoose(seat.seat)}>
-                {seat.name}
+                {seat.seat === pickerSeat ? t('board.secret.keep', { name: seat.name }) : seat.name}
               </Button>
             ))}
           </div>

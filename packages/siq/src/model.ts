@@ -96,6 +96,8 @@ export interface Question {
   answerSeconds?: number;
   /** The cat in the bag and its variants only: who may be handed it, and for how much. */
   secret?: {
+    /** Who it may be handed to: `any` lets its picker keep it; anything else — SIGame's
+     *  `exceptCurrent`, and the default — sends it to somebody else (D-105). */
     selectionMode: string;
     theme?: string;
     price?: PriceRange;

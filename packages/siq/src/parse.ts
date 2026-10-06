@@ -198,7 +198,7 @@ function parseQuestion(node: Node): Question {
   if (SECRET_KINDS.includes(question.kind)) {
     const theme = textOf(params.get('theme'));
     question.secret = {
-      selectionMode: textOf(params.get('selectionMode')) || 'any',
+      selectionMode: textOf(params.get('selectionMode')) || 'exceptCurrent',
       ...(theme === '' ? {} : { theme }),
       ...(priceRange(params.get('price')) ? { price: priceRange(params.get('price')) } : {}),
     };

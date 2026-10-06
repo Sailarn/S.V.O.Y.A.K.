@@ -46,6 +46,17 @@ describe('chooseAnswerer', () => {
     expect(game.open?.race).toBeNull();
   });
 
+  it('lets the picker keep a cat the pack says may be kept', () => {
+    const keepable = structuredClone(pack);
+    const cat = keepable.rounds[0]?.themes[0]?.questions[2];
+    if (cat?.secret) cat.secret.selectionMode = 'any';
+    const game = startGameRecord(keepable, [1, 2]);
+    pickShown(game, keepable, { themeIndex: 0, questionIndex: 2 }, [1, 2]);
+
+    expect(chooseAnswerer(game, 1, 1_000)).toBe(true);
+    expect(game.open?.race).toEqual({ openedAt: 1_000, winnerSeat: 1 });
+  });
+
   it('refuses for a question that is not secret', () => {
     const game = startGameRecord(pack, [1, 2]);
     pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);

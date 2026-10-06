@@ -277,7 +277,9 @@
       },
       "theme": "Theme: {{theme}}",
       "range": "{{minimum}} to {{maximum}}",
-      "gift": "{{name}} gets the points, no question asked"
+      "gift": "{{name}} gets the points, no question asked",
+      "keep": "{{name}} — keep it",
+      "handsOverOrKeeps": "{{name}} gives this question away, or keeps it"
     },
     "stake": {
       "title": "Auction",
