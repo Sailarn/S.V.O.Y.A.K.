@@ -21,9 +21,9 @@
   /* 4px base — the handoff's --space-N is Tailwind's N. */
   --spacing: 4px;
 
-  --font-display: 'Unbounded', 'Arial Black', system-ui, sans-serif;
-  --font-ui: 'Onest', 'Helvetica Neue', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-display: 'Unbounded Variable', 'Arial Black', system-ui, sans-serif;
+  --font-ui: 'Onest Variable', 'Helvetica Neue', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 
   /* Near scale: phone and laptop UI read at 30–50cm. */
   --text-2xs: 11px;

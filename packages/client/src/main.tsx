@@ -5,6 +5,11 @@ import { App } from '@/App';
 import { initI18n } from '@/i18n';
 import { installMediaUnlock } from '@/lib/media/browserDeck';
 import { useAccount } from '@/state/account';
+// The game's own fonts ship with it (OFL): a table with no internet looks the same, and
+// nothing is fetched from anyone else.
+import '@fontsource-variable/jetbrains-mono';
+import '@fontsource-variable/onest';
+import '@fontsource-variable/unbounded';
 import '@/styles/index.css';
 
 const language = useAccount.getState().language;
