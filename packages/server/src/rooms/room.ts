@@ -27,6 +27,9 @@ export interface Member {
   connected: boolean;
   /** Said they are ready to play. Only players ever set it. */
   ready: boolean;
+  /** When they dropped, while they are away: the place is held for them only so long
+   *  (D-107). */
+  awaySince?: number;
 }
 
 export interface RoomRecord {

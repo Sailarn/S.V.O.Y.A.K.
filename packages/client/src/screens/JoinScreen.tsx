@@ -10,6 +10,7 @@ import { Input } from '@/components/forms/Input';
 import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
 import { useIndexable } from '@/lib/useIndexable';
 import { fetchRoom, findRoomByPin } from '@/net/rooms';
+import { JoinRefusal } from '@/screens/parts/JoinRefusal';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
 import { useRoom } from '@/state/room';
 
@@ -33,6 +34,7 @@ export function JoinScreen({ roomId, onClose }: { roomId?: string; onClose: () =
   const [notFound, setNotFound] = useState(false);
   const join = useRoom((state) => state.join);
   const refused = useRoom((state) => state.refusedBecause);
+  const freesAt = useRoom((state) => state.refusedFreesAt);
   const kicked = useRoom((state) => state.kickedFromRoomId);
   useIndexable(false);
 
@@ -123,7 +125,7 @@ export function JoinScreen({ roomId, onClose }: { roomId?: string; onClose: () =
               {t(`join.role.${role}`)}
             </Button>
           ))}
-          {refused ? <p className="text-sm text-red-300">{t(`join.refused.${refused}`)}</p> : null}
+          {refused ? <JoinRefusal reason={refused} freesAt={freesAt} /> : null}
         </div>
       </Screen>
     );
@@ -175,7 +177,7 @@ export function JoinScreen({ roomId, onClose }: { roomId?: string; onClose: () =
           </Button>
           {kicked ? <p className="text-sm text-amber-300">{t('lobby.kicked')}</p> : null}
           {notFound ? <p className="text-sm text-red-300">{t('join.noSuchPin')}</p> : null}
-          {refused ? <p className="text-sm text-red-300">{t(`join.refused.${refused}`)}</p> : null}
+          {refused ? <JoinRefusal reason={refused} freesAt={freesAt} /> : null}
         </section>
 
         <section className="flex flex-col gap-2">

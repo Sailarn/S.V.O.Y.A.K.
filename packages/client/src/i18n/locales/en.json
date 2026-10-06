@@ -166,7 +166,9 @@
       "room_full": "Every seat is taken. You can watch.",
       "ended": "The game has ended."
     },
-    "find": "Find the game"
+    "find": "Find the game",
+    "seatFreesIn": "A seat frees up in {{time}} — try again then.",
+    "seatFreesNow": "A seat is freeing up — try again."
   },
   "lobby": {
     "emptySeat": "Seat {{seat}}",
@@ -204,6 +206,7 @@
   "feed": {
     "joined": "{{who}} joined",
     "left": "{{who}} left",
+    "seatReleased": "{{who}} was away too long — the seat is free",
     "away": "{{who}} dropped — the seat is held",
     "back": "{{who}} is back",
     "kicked": "{{who}} was removed",

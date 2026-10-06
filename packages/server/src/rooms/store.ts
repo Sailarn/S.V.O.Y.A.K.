@@ -50,8 +50,13 @@ function load(): void {
     if (!name.endsWith('.json')) continue;
     try {
       const room = JSON.parse(readFileSync(join(directory, name), 'utf8')) as RoomRecord;
-      // Nobody is connected to a room the server has only just read back.
-      for (const member of room.members) member.connected = false;
+      // Nobody is connected to a room the server has only just read back — and everyone's
+      // hold on their place starts afresh from now (D-107).
+      const now = Date.now();
+      for (const member of room.members) {
+        member.connected = false;
+        member.awaySince = now;
+      }
       rooms.set(room.roomId, room);
     } catch {
       // A half-written room from a crash is skipped rather than stopping the server.
@@ -91,6 +96,12 @@ export function listRooms(query = ''): RoomListing[] {
     .map(listingOf);
 }
 
+/** Every room the server holds right now, as it is. */
+export function everyRoom(): RoomRecord[] {
+  load();
+  return [...rooms.values()];
+}
+
 /** Every room the server holds right now. */
 export function roomIds(): Set<string> {
   load();
@@ -128,6 +139,7 @@ export function admit(
     returning.name = person.name;
     returning.pic = person.pic;
     returning.connected = true;
+    delete returning.awaySince;
     if (wasAway) note(room, { kind: 'event', who: returning.name, event: 'back' });
     remember(room);
     return { member: returning, room };
@@ -160,6 +172,7 @@ export function markAway(room: RoomRecord, token: string): void {
   if (!member) return;
 
   member.connected = false;
+  member.awaySince = Date.now();
   // Ready is a claim about right now. Somebody whose phone is in their pocket is not
   // ready, and the host counting them would be counting a ghost.
   member.ready = false;

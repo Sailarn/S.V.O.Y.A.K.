@@ -22,6 +22,8 @@ interface RoomState extends HostCommands {
   role: Role | null;
   seat: number | null;
   refusedBecause: JoinRefusedReason | null;
+  /** When a full room's away seat is freed, from the last refusal (D-107). */
+  refusedFreesAt: number | null;
   /** The room that was just closed, so whoever is looking at it can be taken away. */
   removedRoomId: string | null;
   /** Set when the host sent this person out, so the screen can say so. */
@@ -77,6 +79,7 @@ export const useRoom = create<RoomState>((set, get) => ({
   role: null,
   seat: null,
   refusedBecause: null,
+  refusedFreesAt: null,
   removedRoomId: null,
   kickedFromRoomId: null,
 
@@ -265,7 +268,11 @@ connection.onMessage((message) => {
   }
 
   if (message.t === 'join_refused') {
-    useRoom.setState({ status: 'refused', refusedBecause: message.reason });
+    useRoom.setState({
+      status: 'refused',
+      refusedBecause: message.reason,
+      refusedFreesAt: message.freesAt ?? null,
+    });
   }
 });
 

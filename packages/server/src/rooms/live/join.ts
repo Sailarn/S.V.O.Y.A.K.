@@ -1,6 +1,8 @@
-import type { JoinRoom, Role } from '@svoyak/protocol';
+import type { JoinRefusedReason, JoinRoom, Role } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
+import { logRefusedJoin } from '../../logs/joinLog.ts';
 import { freeRoles, holderOf, type RoomRecord, viewFor } from '../room.ts';
+import { seatFreesAt } from '../seatHold.ts';
 import { admit, forget, roomById } from '../store.ts';
 import { broadcast, present, send, viewerOf } from './session.ts';
 
@@ -22,16 +24,36 @@ function leavePreviousRoom(socket: WebSocket): void {
   }
 }
 
+/** Turns a join away (D-107): the reason — and, for a full room with an away seat, when that
+ *  seat is freed — and a line in the log of refused joins, to read afterwards. */
+function refuse(
+  socket: WebSocket,
+  request: JoinRoom,
+  reason: JoinRefusedReason,
+  room: RoomRecord | undefined,
+): void {
+  const freesAt = reason === 'room_full' && room ? seatFreesAt(room) : null;
+  send(socket, { t: 'join_refused', reason, ...(freesAt === null ? {} : { freesAt }) });
+  logRefusedJoin({
+    roomId: request.roomId,
+    role: request.role,
+    name: request.name,
+    reason,
+    tokenGiven: request.token !== undefined,
+    tokenKnown: room?.members.some((member) => member.token === request.token) ?? false,
+  });
+}
+
 export function handleJoin(socket: WebSocket, request: JoinRoom): void {
   leavePreviousRoom(socket);
 
   const room = roomById(request.roomId);
   if (!room) {
-    send(socket, { t: 'join_refused', reason: 'no_such_room' });
+    refuse(socket, request, 'no_such_room', undefined);
     return;
   }
   if (room.endedAt !== null) {
-    send(socket, { t: 'join_refused', reason: 'ended' });
+    refuse(socket, request, 'ended', room);
     return;
   }
 
@@ -52,10 +74,7 @@ export function handleJoin(socket: WebSocket, request: JoinRoom): void {
   // Whether the role is free is asked first, so somebody told "wrong password" really did
   // get the password wrong.
   if ((!returning || hostTakenByAnother) && !mayTakeRole(room, request.role)) {
-    send(socket, {
-      t: 'join_refused',
-      reason: request.role === 'player' ? 'room_full' : 'role_taken',
-    });
+    refuse(socket, request, request.role === 'player' ? 'room_full' : 'role_taken', room);
     return;
   }
 
@@ -68,7 +87,7 @@ export function handleJoin(socket: WebSocket, request: JoinRoom): void {
   // in the room. Leaving or being sent out takes the place away, and then the password is
   // asked again like anybody else's first visit.
   if (room.password !== '' && !returning && !knowsPin && request.password !== room.password) {
-    send(socket, { t: 'join_refused', reason: 'wrong_password' });
+    refuse(socket, request, 'wrong_password', room);
     return;
   }
 
@@ -79,7 +98,7 @@ export function handleJoin(socket: WebSocket, request: JoinRoom): void {
     ...(returning && request.token !== undefined ? { token: request.token } : {}),
   });
   if (!admission) {
-    send(socket, { t: 'join_refused', reason: 'room_full' });
+    refuse(socket, request, 'room_full', room);
     return;
   }
 

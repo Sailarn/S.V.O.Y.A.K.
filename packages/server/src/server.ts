@@ -5,11 +5,14 @@ import { handleHttp } from './http.ts';
 import { expireMedia } from './packs/registry.ts';
 import { handleMessage } from './rooms/live/dispatch.ts';
 import { handleDisconnect } from './rooms/live/membership.ts';
+import { releaseAwayEverywhere } from './rooms/live/release.ts';
 import { send } from './rooms/live/session.ts';
 import { packsInUse, roomIds } from './rooms/store.ts';
 import { sweepSounds } from './sounds/store.ts';
 
 const HEARTBEAT_MS = 15_000;
+/** How often held places are checked for having run out (D-107). */
+const RELEASE_CHECK_MS = 15_000;
 const SWEEP_MS = 24 * 60 * 60 * 1000;
 
 export interface SvoyakServer {
@@ -63,6 +66,9 @@ export function createSvoyakServer(): SvoyakServer {
   });
 
   const heartbeat = startHeartbeat(sockets);
+  // Places held for people who dropped are freed once their time is up (D-107).
+  const release = setInterval(() => releaseAwayEverywhere(Date.now()), RELEASE_CHECK_MS);
+  release.unref();
   // Packs nobody is playing let go of their media after a fortnight. Once a day is often
   // enough for something measured in days, and the first sweep happens at startup.
   // Sounds no room holds any more go the same way (D-103).
@@ -79,6 +85,7 @@ export function createSvoyakServer(): SvoyakServer {
     close: () =>
       new Promise((resolve, reject) => {
         clearInterval(heartbeat);
+        clearInterval(release);
         clearInterval(sweep);
         for (const socket of sockets.clients) socket.terminate();
         sockets.close();

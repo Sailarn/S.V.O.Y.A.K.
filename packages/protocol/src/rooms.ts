@@ -116,6 +116,7 @@ export interface SeatView {
 export type FeedEvent =
   | 'joined'
   | 'left'
+  | 'seatReleased'
   | 'away'
   | 'back'
   | 'kicked'
