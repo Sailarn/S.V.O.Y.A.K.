@@ -1,4 +1,5 @@
 import { XMLParser } from 'fast-xml-parser';
+import { upgradeLegacyPack } from './legacy/upgrade.ts';
 import {
   type AnswerOption,
   type ContentItem,
@@ -13,6 +14,7 @@ import {
   SECRET_KINDS,
   type Theme,
 } from './model.ts';
+import { asNode, asNodes, attribute, type Node, text, textOf } from './xmlNode.ts';
 
 /** `.siq` version 5 — what every pack written by a current SIGame produces. */
 export const SUPPORTED_FORMAT = 5;
@@ -39,8 +41,6 @@ const PLACEMENTS: readonly Placement[] = ['screen', 'background', 'replic'];
 /** Options are lettered params sitting beside the question's own params. */
 const OPTION_LABEL = /^[A-Z]$/;
 
-type Node = Record<string, unknown>;
-
 const parser = new XMLParser({
   ignoreAttributes: false,
   attributeNamePrefix: '@',
@@ -55,33 +55,6 @@ const parser = new XMLParser({
       name,
     ),
 });
-
-function asNode(value: unknown): Node | undefined {
-  return typeof value === 'object' && value !== null ? (value as Node) : undefined;
-}
-
-function asNodes(value: unknown): Node[] {
-  if (Array.isArray(value)) return value.filter((entry) => asNode(entry) !== undefined) as Node[];
-  const single = asNode(value);
-  return single ? [single] : [];
-}
-
-function attribute(node: Node | undefined, name: string): string | undefined {
-  const value = node?.[`@${name}`];
-  return typeof value === 'string' ? value : undefined;
-}
-
-function text(node: Node | undefined): string {
-  if (node === undefined) return '';
-  const value = node['#text'];
-  return typeof value === 'string' ? value : '';
-}
-
-/** A node that is only text parses to a bare string, not an object. */
-function textOf(value: unknown): string {
-  if (typeof value === 'string') return value;
-  return text(asNode(value));
-}
 
 function textList(value: unknown): string[] {
   if (Array.isArray(value)) return value.map(textOf);
@@ -268,15 +241,17 @@ function manifest(node: Node): ManifestFile[] {
 /** Reads a pack's `content.xml`. Pure: no zip, no filesystem, no network. */
 export function parsePackage(xml: string): Pack {
   const document = asNode(parser.parse(xml));
-  const pack = asNode(document?.package);
-  if (!pack) throw new PackParseError('content.xml has no <package> element');
+  const written = asNode(document?.package);
+  if (!written) throw new PackParseError('content.xml has no <package> element');
 
-  const formatVersion = number(attribute(pack, 'version'), 0);
+  const formatVersion = number(attribute(written, 'version'), 0);
   if (formatVersion > SUPPORTED_FORMAT) {
     throw new PackParseError(
       `Pack format version ${formatVersion} is newer than this reader supports (${SUPPORTED_FORMAT}).`,
     );
   }
+  // An older pack is turned into today's shape first; nothing below reads the old one.
+  const pack = formatVersion < SUPPORTED_FORMAT ? upgradeLegacyPack(written) : written;
 
   const difficulty = number(attribute(pack, 'difficulty'), Number.NaN);
   const comment = textOf(asNode(pack.info)?.comments);
