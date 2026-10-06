@@ -29,6 +29,11 @@ card option-c.jpg 0x2e7d32 'C'
 card option-d.jpg 0xef6c00 'D'
 card final-picture.jpg 0x37474f 'Фінал' 'питання-картинка'
 
+# A picture-point question's picture: one yellow square to find, centred at 600,350 of
+# 800x500 — the right answer 0.75,0.7 with the ratio 1.6.
+ffmpeg -loglevel error -y -f lavfi -i "color=c=0x263238:s=800x500" -frames:v 1 \
+  -vf "drawbox=x=580:y=330:w=40:h=40:color=0xffc53d:t=fill" -q:v 4 media/Images/point.jpg
+
 # The voice, then a plain tone.
 say -v Lesya -o media/Audio/voice.aiff 'Це тестовий звук. Яке слово я сказала останнім? Кавун.'
 ffmpeg -loglevel error -y -i media/Audio/voice.aiff -ac 1 -b:a 64k media/Audio/voice.mp3

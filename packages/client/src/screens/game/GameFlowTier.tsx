@@ -23,7 +23,7 @@ function EveryoneTier({
 }: {
   room: RoomView;
   pending: number[];
-  actions: Pick<HostActions, 'onArmBuzzers' | 'onJudgeSeat' | 'onGiveUp'>;
+  actions: Pick<HostActions, 'onArmBuzzers' | 'onJudgeSeat' | 'onGiveUp' | 'onJudgePoints'>;
 }) {
   const { t } = useTranslation();
   // A pause means the game stands still: nothing here moves it on until it resumes (D-84).
@@ -48,6 +48,24 @@ function EveryoneTier({
         </span>
         <Button variant="ghost" size="sm" block disabled={held} onClick={actions.onGiveUp}>
           {t('board.next')}
+        </Button>
+      </PanelTier>
+    );
+  }
+
+  // Spots are judged by the pack's own tolerance, all at once (D-106).
+  if (open.point) {
+    return (
+      <PanelTier>
+        <Button
+          variant="primary"
+          size="xl"
+          block
+          icon="crosshair"
+          disabled={held}
+          onClick={actions.onJudgePoints}
+        >
+          {t('board.point.judge')}
         </Button>
       </PanelTier>
     );
@@ -125,6 +143,7 @@ export function GameFlowTier({
     | 'onArmBuzzers'
     | 'onJudge'
     | 'onJudgeSeat'
+    | 'onJudgePoints'
     | 'onContinue'
     | 'onGiveUp'
     | 'onAdvanceShow'

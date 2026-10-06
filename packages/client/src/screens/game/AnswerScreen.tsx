@@ -1,10 +1,11 @@
-import type { OpenQuestion } from '@svoyak/protocol';
+import type { OpenQuestion, PointSpot } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/core/Icon';
 import { cn } from '@/lib/cn';
 import type { Followed } from '@/lib/media/useQuestionMedia';
 import { answerTextSize, partAnswer } from '@/screens/game/answerLayout';
 import type { MediaBarMode } from '@/screens/game/MediaBar';
+import { type PointMarker, PointPicture } from '@/screens/game/PointPicture';
 import { PromptItem } from '@/screens/game/PromptItem';
 
 type Revealed = NonNullable<OpenQuestion['reveal']>;
@@ -70,6 +71,7 @@ export function AnswerScreen({
   answeredRight,
   follows,
   onControl,
+  point,
 }: {
   packId: string;
   reveal: Revealed;
@@ -80,6 +82,13 @@ export function AnswerScreen({
   follows?: Followed;
   /** The host's controls over it; absent for everyone else. */
   onControl?: MediaBarMode & { kind: 'host' };
+  /** A picture-point question's picture, its right spot ringed and every tap on it (D-106):
+   *  it stands in for the right answer, which is only the spot's numbers. */
+  point?: {
+    url: string;
+    markers: PointMarker[];
+    ring: PointSpot & { tolerance: number; ratio: number };
+  };
 }) {
   const { t } = useTranslation();
   // The answer's clips follow the shared playback, the host driving it (D-88).
@@ -124,7 +133,8 @@ export function AnswerScreen({
       {detailed ? (
         <DetailedAnswer packId={packId} content={reveal.content} media={answerMedia} />
       ) : null}
-      {rightOptions.length === 0 && !detailed
+      {point ? <PointPicture url={point.url} markers={point.markers} ring={point.ring} /> : null}
+      {rightOptions.length === 0 && !detailed && !point
         ? reveal.right.map((answer) => (
             <p key={answer} className={cn(ANSWER_WORDS, 'text-far-lg')}>
               {answer}

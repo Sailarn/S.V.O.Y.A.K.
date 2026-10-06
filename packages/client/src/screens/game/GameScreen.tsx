@@ -65,6 +65,7 @@ export function GameScreen({
   const jumpToRound = useRoom((state) => state.jumpToRound);
   const restart = useRoom((state) => state.restart);
   const showShare = useRoom((state) => state.showShare);
+  const judgePoints = useRoom((state) => state.judgePoints);
   const moveSeat = useRoom((state) => state.moveSeat);
   // The panel and the chat are optional, not hidden: collapsed, each leaves its own
   // labelled way back in the same place. Open on a desk, out of the way on a phone.
@@ -197,6 +198,7 @@ export function GameScreen({
                   onRemove: removeRoom,
                   onRestart: restart,
                   onShowShare: showShare,
+                  onJudgePoints: judgePoints,
                   onOpenPack: () => onOpenPack(room.packId),
                   onArmBuzzers: armBuzzers,
                   onJudge: judge,

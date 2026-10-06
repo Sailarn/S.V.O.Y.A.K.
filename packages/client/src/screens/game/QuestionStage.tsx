@@ -3,18 +3,24 @@ import {
   optionsShown,
   type PlaybackAction,
   type PlaybackPart,
+  type PointSpot,
+  stepsRemain,
 } from '@svoyak/protocol';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { cn } from '@/lib/cn';
+import { mediaUrl, packEntryOf } from '@/net/packs';
 import { AnswerInput } from '@/screens/game/AnswerInput';
 import { AnswerOptions } from '@/screens/game/AnswerOptions';
 import { AnswerScreen } from '@/screens/game/AnswerScreen';
 import { racesForAnAnswerer } from '@/screens/game/buzzState';
 import type { MediaBarMode } from '@/screens/game/MediaBar';
 import { MyBuzzer } from '@/screens/game/MyBuzzer';
+import { PointPicker } from '@/screens/game/PointPicker';
+import { PointPicture } from '@/screens/game/PointPicture';
 import { PromptList } from '@/screens/game/PromptList';
+import { answersByPoint, pointMarkers, pointPictureOf, sentSpot } from '@/screens/game/pointView';
 import { lookBackSlides } from '@/screens/game/promptStep';
 import { QuestionLookBack } from '@/screens/game/QuestionLookBack';
 
@@ -49,6 +55,8 @@ export function QuestionStage({
   onPass,
   onSelectAnswer,
   onSubmitAnswer,
+  onPointAnswer,
+  seatNames,
   onMediaEnded,
   pausedSince,
   onControlMedia,
@@ -73,6 +81,10 @@ export function QuestionStage({
   /** The seat currently holding the floor taps one of `options` directly, in place of
    *  answering aloud and waiting on the host's own verdict. */
   onSelectAnswer: (label: string) => void;
+  /** This seat's spot on a picture-point question (D-106). */
+  onPointAnswer: (spot: PointSpot) => void;
+  /** Who sits where, to name every tap at the reveal. */
+  seatNames: Record<number, string>;
   /** This seat's own typed answer (D-72). */
   onSubmitAnswer: (text: string) => void;
   /** Every clip the step on screen waits for has played to its end — only the host's
@@ -109,6 +121,22 @@ export function QuestionStage({
   // nothing on the server either.
   const canSelect = mySeat !== null && race?.winnerSeat === mySeat && !reveal && !paused;
   const promptHasImage = prompt.some((item) => item.kind === 'image');
+  // A picture-point question (D-106): its picture, and whether this seat answers on it now.
+  const picture = open.point ? pointPictureOf(prompt) : undefined;
+  const pictureEntry = picture ? packEntryOf(picture) : undefined;
+  const pictureUrl = picture
+    ? pictureEntry
+      ? mediaUrl(packId, pictureEntry)
+      : picture.value
+    : null;
+  const pointsHere =
+    pictureUrl !== null && mySeat !== null && !paused && answersByPoint(open, mySeat);
+  const [picking, setPicking] = useState(false);
+  // The floor is this seat's: the picture opens full-screen for it, at once.
+  useEffect(() => {
+    if (pointsHere) setPicking(true);
+  }, [pointsHere]);
+  const markers = pointMarkers(open, { seat: mySeat, names: seatNames });
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col gap-3">
@@ -132,7 +160,26 @@ export function QuestionStage({
               answeredRight={
                 mySeat !== null && race?.winnerSeat === mySeat && !open.lockedOut.includes(mySeat)
               }
+              {...(pictureUrl && reveal.point && open.point
+                ? {
+                    point: {
+                      url: pictureUrl,
+                      markers,
+                      ring: {
+                        ...reveal.point,
+                        tolerance: open.point.tolerance,
+                        ratio: open.point.ratio,
+                      },
+                    },
+                  }
+                : {})}
             />
+          </div>
+        ) : pictureUrl && !reveal && !stepsRemain(open) ? (
+          // Played through, a picture-point question is its picture: every wrong tap on it so
+          // far, and this seat's own spot once sent (D-106).
+          <div className="flex min-h-0 flex-1 flex-col p-2">
+            <PointPicture url={pictureUrl} markers={markers} />
           </div>
         ) : reveal && lookBackSlides(open) > 1 ? (
           // Looked back at, a question of several steps is all of them, one slide each (D-98).
@@ -204,8 +251,26 @@ export function QuestionStage({
           </Button>
         ) : null}
       </div>
-      {mySeat !== null && writesHere(open, mySeat) ? (
+      {pointsHere ? (
+        <div className="flex shrink-0 flex-col items-center gap-1">
+          <Button variant="primary" size="lg" icon="crosshair" onClick={() => setPicking(true)}>
+            {t('board.point.open')}
+          </Button>
+          {sentSpot(open, mySeat) ? (
+            <span className="text-fg-muted text-sm">{t('board.point.sent')}</span>
+          ) : null}
+        </div>
+      ) : !open.point && mySeat !== null && writesHere(open, mySeat) ? (
         <AnswerInput open={open} seat={mySeat} onSubmit={onSubmitAnswer} />
+      ) : null}
+      {picking && pointsHere && pictureUrl ? (
+        <PointPicker
+          url={pictureUrl}
+          wrong={markers.filter((marker) => marker.tone === 'wrong')}
+          sent={sentSpot(open, mySeat)}
+          onAnswer={onPointAnswer}
+          onClose={() => setPicking(false)}
+        />
       ) : null}
       {/* Once the answer is shown the buzzer has nothing left to offer, and its row would only
           push the stage down: the answer says whether this seat got it right. */}

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
+import { parseRightPoint } from '@svoyak/protocol';
 import { contentSteps, everyQuestion, parsePackage } from '@svoyak/siq';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type ImportedPack, importPack } from './import.ts';
@@ -72,5 +73,13 @@ describe('the test pack', () => {
       true,
     );
     expect(questions.some((question) => question.answerSeconds === 45)).toBe(true);
+  });
+
+  it('has a picture-point question with a picture and a spot to find', () => {
+    const pointed = questions.find((question) => question.point);
+
+    expect(pointed?.point).toEqual({ deviation: 0.05 });
+    expect(parseRightPoint(pointed?.right[0])).toEqual({ x: 0.75, y: 0.7, ratio: 1.6 });
+    expect(pointed?.prompt.some((item) => item.kind === 'image')).toBe(true);
   });
 });

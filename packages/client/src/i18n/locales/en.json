@@ -358,7 +358,16 @@
     },
     "hostAnswer": "Answer",
     "hostWrong": "Do not accept",
-    "unknownType": "Question type “{{type}}” isn’t supported — it plays as a plain question."
+    "unknownType": "Question type “{{type}}” isn’t supported — it plays as a plain question.",
+    "point": {
+      "open": "Choose a spot",
+      "choose": "Tap the place on the picture",
+      "close": "Close",
+      "answer": "Answer",
+      "sent": "Spot sent — you can change it while the clock runs",
+      "judge": "Check the spots",
+      "broken": "This picture-point question is broken in the pack — it plays as a plain one; judge it yourself."
+    }
   },
   "end": {
     "badge": "Game over",

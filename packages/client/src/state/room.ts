@@ -1,4 +1,4 @@
-import type { JoinRefusedReason, Role, RoomView } from '@svoyak/protocol';
+import type { JoinRefusedReason, PointSpot, Role, RoomView } from '@svoyak/protocol';
 import { create } from 'zustand';
 import { connection } from '@/net/connection';
 import { useAccount } from '@/state/account';
@@ -64,6 +64,8 @@ interface RoomState extends HostCommands {
    *  when the question offers them, instead of answering aloud — judged the instant it
    *  arrives, the same verdict `judge` would reach by the host's hand. */
   selectAnswer: (label: string) => void;
+  /** This seat's spot on a picture-point question (D-106). */
+  pointAnswer: (spot: PointSpot) => void;
 }
 
 /** The room a person is in right now. The server owns the truth; this is the projection
@@ -188,6 +190,10 @@ export const useRoom = create<RoomState>((set, get) => ({
 
   submitAnswer: (text) => {
     if (get().role === 'player') connection.send({ t: 'submit_answer', text });
+  },
+
+  pointAnswer: (spot) => {
+    if (get().role === 'player') connection.send({ t: 'point_answer', ...spot });
   },
 
   selectAnswer: (label) => {

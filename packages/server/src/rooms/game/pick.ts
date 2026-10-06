@@ -94,7 +94,9 @@ function wordsOf(content: ContentItem[]): string {
  *  detailed answer's words, each said once; not to accept, the pack's wrong answers.
  *  Pictures, clips and sounds are left out. */
 export function hostAnswerOf(question: Question): HostAnswer {
-  const right = question.right.map((answer) => {
+  // A picture-point question's right answer is a spot, not words to read out (D-106).
+  const said = question.point ? [] : question.right;
+  const right = said.map((answer) => {
     const option = question.options?.find((choice) => choice.label === answer);
     const words = option ? wordsOf(option.content) : '';
     return words ? `${answer} — ${words}` : answer;

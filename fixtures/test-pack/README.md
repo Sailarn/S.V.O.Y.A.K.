@@ -29,6 +29,7 @@ The pack has a logo, two authors, a date and notes on the pack, every round and 
 | | 300 | Picture in the answer; a note for everyone with the answer; a note for the host only |
 | | 400 | A 2-second picture step, then text; its own 45-second answer time (`answerDuration`) |
 | | 500 | No risk |
+| | 600 | Picture-point: tap the yellow square on the picture, 5% tolerance (`answerType="point"`) |
 
 **Round 2 «Особливі»**
 

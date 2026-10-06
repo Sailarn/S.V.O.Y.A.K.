@@ -185,6 +185,19 @@
                 <answer>7</answer>
               </right>
             </question>
+            <question price="600">
+              <params>
+                <param name="question" type="content">
+                  <item waitForFinish="False">Точка на зображенні. Торкніться жовтого квадрата.</item>
+                  <item type="image" isRef="True">point.jpg</item>
+                </param>
+                <param name="answerType">point</param>
+                <param name="answerDeviation">0.05</param>
+              </params>
+              <right>
+                <answer>0.75,0.7,1.6</answer>
+              </right>
+            </question>
           </questions>
         </theme>
       </themes>

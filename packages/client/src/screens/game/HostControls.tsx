@@ -12,6 +12,8 @@ export interface HostActions {
   onRemove: () => void;
   /** Starts the game over, back in the lobby (D-91). */
   onRestart: () => void;
+  /** Judges every spot of an everyone-answers picture-point question at once (D-106). */
+  onJudgePoints: () => void;
   onOpenPack: () => void;
   onArmBuzzers: () => void;
   onJudge: (outcome: VerdictOutcome, multiplier: number) => void;
@@ -110,6 +112,11 @@ export function HostControls({
 
   return (
     <>
+      {room.game?.open?.pointBroken ? (
+        <PanelTier>
+          <p className="text-amber-300 text-sm">{t('board.point.broken')}</p>
+        </PanelTier>
+      ) : null}
       {room.game?.open?.unknownType ? (
         <PanelTier>
           <p className="text-amber-300 text-sm">

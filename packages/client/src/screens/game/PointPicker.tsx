@@ -1,0 +1,63 @@
+import type { PointSpot } from '@svoyak/protocol';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/core/Button';
+import { IconButton } from '@/components/core/IconButton';
+import { type PointMarker, PointPicture } from '@/screens/game/PointPicture';
+
+/** Choosing a spot, for whoever answers a picture-point question (D-106): the picture
+ *  full-screen, a tap places the marker, «Відповісти» sends it — a slip is never an answer.
+ *  The wrong taps so far stay on it. */
+export function PointPicker({
+  url,
+  wrong,
+  sent,
+  onAnswer,
+  onClose,
+}: {
+  url: string;
+  /** Taps already judged wrong, for whoever answers next to see. */
+  wrong: PointSpot[];
+  /** This seat's spot already sent, on an everyone-answers question. */
+  sent: PointSpot | null;
+  onAnswer: (spot: PointSpot) => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const [chosen, setChosen] = useState<PointSpot | null>(sent);
+  const markers: PointMarker[] = [
+    ...wrong.map((spot) => ({ ...spot, tone: 'wrong' as const })),
+    ...(chosen ? [{ ...chosen, tone: 'chosen' as const }] : []),
+  ];
+
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col gap-3 bg-surface-1 p-3">
+      <div className="flex shrink-0 items-center gap-2">
+        <span className="flex-1 font-display font-bold text-lg tracking-display">
+          {t('board.point.choose')}
+        </span>
+        <IconButton icon="x" label={t('board.point.close')} variant="quiet" onClick={onClose} />
+      </div>
+      <PointPicture
+        url={url}
+        markers={markers}
+        onTap={setChosen}
+        tapLabel={t('board.point.choose')}
+      />
+      <Button
+        variant="primary"
+        size="lg"
+        block
+        icon="check"
+        disabled={chosen === null}
+        onClick={() => {
+          if (!chosen) return;
+          onAnswer(chosen);
+          onClose();
+        }}
+      >
+        {t('board.point.answer')}
+      </Button>
+    </div>
+  );
+}
