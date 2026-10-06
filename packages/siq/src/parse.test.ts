@@ -157,6 +157,14 @@ describe('what the sample pack does not carry', () => {
     ]);
   });
 
+  it('plays a type it does not know as a plain question, and keeps its name', () => {
+    const odd = parsePackage(EXTRAS_XML.replace('type="secretPublicPrice"', 'type="duel"'));
+    const [first] = [...everyQuestion(odd)];
+
+    expect(first).toMatchObject({ kind: 'simple', unknownType: 'duel' });
+    expect(extraQuestions[0]?.unknownType).toBeUndefined();
+  });
+
   it('sends a cat that names no hand-over rule to somebody else, as SIGame does', () => {
     expect(extraQuestions[0]?.secret?.selectionMode).toBe('exceptCurrent');
     expect(extraQuestions[1]?.secret?.selectionMode).toBe('exceptCurrent');

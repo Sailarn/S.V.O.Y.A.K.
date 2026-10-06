@@ -357,7 +357,8 @@
       }
     },
     "hostAnswer": "Answer",
-    "hostWrong": "Do not accept"
+    "hostWrong": "Do not accept",
+    "unknownType": "Question type “{{type}}” isn’t supported — it plays as a plain question."
   },
   "end": {
     "badge": "Game over",

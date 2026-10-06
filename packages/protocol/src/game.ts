@@ -145,6 +145,9 @@ export interface OpenQuestion {
   prompt: ContentItem[];
   /** The author's note for the host alone; never sent to anyone else. */
   hostNote?: string;
+  /** The pack's own type for this question, when it is none the game knows: it plays as a
+   *  plain one, and the host is told (D-105). */
+  unknownType?: string;
   /** The answer as the host reads it while the question is on (D-97): its words only — what
    *  to accept (the short right answers and the detailed answer's text) and what not to (the
    *  pack's wrong answers), never a picture or a clip. For the host alone; everyone else

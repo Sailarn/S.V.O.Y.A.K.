@@ -154,6 +154,7 @@ export function pickQuestion(
     kind: question.kind,
     prompt: question.prompt,
     ...(question.hostNote ? { hostNote: question.hostNote } : {}),
+    ...(question.unknownType ? { unknownType: question.unknownType } : {}),
     hostAnswer: hostAnswerOf(question),
     ...(question.answerSeconds ? { answerSeconds: question.answerSeconds } : {}),
     step: 0,

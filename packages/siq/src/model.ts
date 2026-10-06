@@ -83,6 +83,9 @@ export interface Question {
   comment?: string;
   /** The author's note for the host alone, while the question is on (`showmanComments`). */
   hostNote?: string;
+  /** The type the pack names when it is none this reader knows: played as a plain question,
+   *  and the host told (D-105). */
+  unknownType?: string;
   /** What players see and hear while the question runs. */
   prompt: ContentItem[];
   /** SIGame's complicated answer: media, text or both, shown at the reveal. Often the

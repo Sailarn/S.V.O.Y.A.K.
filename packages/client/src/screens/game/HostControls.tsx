@@ -110,6 +110,13 @@ export function HostControls({
 
   return (
     <>
+      {room.game?.open?.unknownType ? (
+        <PanelTier>
+          <p className="text-amber-300 text-sm">
+            {t('board.unknownType', { type: room.game.open.unknownType })}
+          </p>
+        </PanelTier>
+      ) : null}
       {room.game?.open?.hostNote ? (
         <PanelTier>
           <span className="sv-label">{t('board.hostNote')}</span>

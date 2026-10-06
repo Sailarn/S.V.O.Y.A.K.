@@ -156,6 +156,15 @@ function questionKind(type: string | undefined): QuestionKind {
   return KIND_ALIASES[type ?? ''] ?? oneOf(type, QUESTION_KINDS, 'simple');
 }
 
+/** A type the pack names that this reader does not know — none at all is a plain question,
+ *  not an unknown one. */
+function unknownTypeOf(type: string | undefined): string | undefined {
+  if (!type || KIND_ALIASES[type] || QUESTION_KINDS.includes(type as QuestionKind)) {
+    return undefined;
+  }
+  return type;
+}
+
 /** The pack's logo: `@name` is one of its own images, anything else a link elsewhere. */
 function logoOf(value: string | undefined): ContentItem | undefined {
   if (!value) return undefined;
@@ -187,6 +196,8 @@ function parseQuestion(node: Node): Question {
   };
 
   if (comment !== '') question.comment = comment;
+  const unknownType = unknownTypeOf(attribute(node, 'type'));
+  if (unknownType) question.unknownType = unknownType;
   if (hostNote !== '') question.hostNote = hostNote;
 
   const options = answerOptions(params);
