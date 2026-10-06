@@ -13,7 +13,7 @@ describe('pickQuestion', () => {
       questionIndex: 0,
       kind: 'simple',
       prompt: pack.rounds[0]?.themes[0]?.questions[0]?.prompt,
-      hostAnswer: expect.any(Array),
+      hostAnswer: expect.objectContaining({ right: expect.any(Array) }),
       announcing: true,
       kindAnnounced: false,
       step: 0,
@@ -232,7 +232,18 @@ describe('hostAnswerOf', () => {
       answerContent: [text('Зробиться скріншот'), video, text('Як у грі')],
     });
 
-    expect(lines).toEqual(['Зробиться скріншот', 'Як у грі']);
+    expect(lines.right).toEqual(['Зробиться скріншот', 'Як у грі']);
+  });
+
+  it('lists the pack’s wrong answers, not to be accepted', () => {
+    const lines = hostAnswerOf({
+      ...question,
+      right: ['Морской лев'],
+      wrong: ['Морской котик', ' Морской котик '],
+      answerContent: [],
+    });
+
+    expect(lines).toEqual({ right: ['Морской лев'], wrong: ['Морской котик'] });
   });
 
   it('names a right letter with its own words', () => {
@@ -246,6 +257,6 @@ describe('hostAnswerOf', () => {
       ],
     });
 
-    expect(lines).toEqual(['B — Румыния']);
+    expect(lines.right).toEqual(['B — Румыния']);
   });
 });

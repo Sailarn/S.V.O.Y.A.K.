@@ -1,4 +1,4 @@
-import type { BoardRound, SecretPriceState } from '@svoyak/protocol';
+import type { BoardRound, HostAnswer, SecretPriceState } from '@svoyak/protocol';
 import {
   type ContentItem,
   type Pack,
@@ -82,10 +82,11 @@ function wordsOf(content: ContentItem[]): string {
     .join(' ');
 }
 
-/** The answer as the host reads it while the question is on (D-97): the short right
- *  answers — for lettered choices, each right letter with its own words — then the
- *  detailed answer's words, each said once. Pictures, clips and sounds are left out. */
-export function hostAnswerOf(question: Question): string[] {
+/** The answer as the host reads it while the question is on (D-97): to accept, the short
+ *  right answers — for lettered choices, each right letter with its own words — then the
+ *  detailed answer's words, each said once; not to accept, the pack's wrong answers.
+ *  Pictures, clips and sounds are left out. */
+export function hostAnswerOf(question: Question): HostAnswer {
   const right = question.right.map((answer) => {
     const option = question.options?.find((choice) => choice.label === answer);
     const words = option ? wordsOf(option.content) : '';
@@ -94,7 +95,12 @@ export function hostAnswerOf(question: Question): string[] {
   const detailed = question.answerContent
     .filter((item) => item.kind === 'text')
     .map((item) => item.value.trim());
-  return [...new Set([...right, ...detailed].filter((line) => line !== ''))];
+  return {
+    right: [...new Set([...right, ...detailed].filter((line) => line !== ''))],
+    wrong: [...new Set(question.wrong.map((answer) => answer.trim()))].filter(
+      (answer) => answer !== '',
+    ),
+  };
 }
 
 /** The special questions that get a card of their own before the question (D-84). The

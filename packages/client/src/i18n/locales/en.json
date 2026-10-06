@@ -354,7 +354,8 @@
         "rule": "Each player secretly stakes part of their score, then sees the question and types an answer."
       }
     },
-    "hostAnswer": "Answer"
+    "hostAnswer": "Answer",
+    "hostWrong": "Do not accept"
   },
   "end": {
     "badge": "Game over",

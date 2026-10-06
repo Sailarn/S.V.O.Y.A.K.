@@ -70,9 +70,9 @@ describe('privateTo', () => {
   });
 
   it('gives the answer to the host alone while the question is on', () => {
-    const answered = { ...staking(), hostAnswer: ['Kyiv'] };
+    const answered = { ...staking(), hostAnswer: { right: ['Kyiv'], wrong: ['Lviv'] } };
 
-    expect(privateTo(answered, { host: true, seat: null }).hostAnswer).toEqual(['Kyiv']);
+    expect(privateTo(answered, { host: true, seat: null }).hostAnswer?.wrong).toEqual(['Lviv']);
     expect(privateTo(answered, { host: false, seat: 1 }).hostAnswer).toBeUndefined();
     expect(privateTo(answered, { host: false, seat: null }).hostAnswer).toBeUndefined();
   });

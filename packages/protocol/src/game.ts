@@ -1,5 +1,11 @@
 import type { AnswerOption, ContentItem, QuestionKind } from '@svoyak/siq';
 
+/** The answer as the host reads it (D-97): lines to accept, and the pack's lines not to. */
+export interface HostAnswer {
+  right: string[];
+  wrong: string[];
+}
+
 /** One cell on the board, as everyone at the table sees it. The question's own content —
  *  its text, its media, its answer — is never in this view; it appears only once the cell
  *  is picked, which is a later engine step (`docs/12-question-engine.md`). */
@@ -139,10 +145,11 @@ export interface OpenQuestion {
   prompt: ContentItem[];
   /** The author's note for the host alone; never sent to anyone else. */
   hostNote?: string;
-  /** The answer as the host reads it while the question is on (D-97): its words only — the
-   *  short right answers and the detailed answer's text, never a picture or a clip. For the
-   *  host alone; everyone else learns it at the reveal. */
-  hostAnswer?: string[];
+  /** The answer as the host reads it while the question is on (D-97): its words only — what
+   *  to accept (the short right answers and the detailed answer's text) and what not to (the
+   *  pack's wrong answers), never a picture or a clip. For the host alone; everyone else
+   *  learns it at the reveal. */
+  hostAnswer?: HostAnswer;
   /** Seconds to answer this one question, over the room's own clock (`answerDuration`). */
   answerSeconds?: number;
   /** Which step of the content is on screen (D-80), counted from 0. */
