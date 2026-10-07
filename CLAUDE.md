@@ -13,6 +13,7 @@ Monorepo, pnpm workspaces, TypeScript everywhere.
 | `packages/protocol` | The client ↔ server message contract (zod schemas + types). Imported by both sides. |
 | `packages/server` | The one Node process: HTTP, WebSocket, storage, rooms. |
 | `packages/client` | React 19 + Vite SPA. |
+| `packages/e2e` | Playwright: a table of browsers (host, phones, TV) against the real server and client. Selectors come from `uk.json`, never test-only markup. |
 
 `core`, `siq`, `sandbox` and `module-sdk` arrive with the game engine, pack import and
 modules respectively.
@@ -38,6 +39,7 @@ Never cite `D-xx` / `Q-xx` at the user in conversation — describe the thing in
 ```
 pnpm dev             # server (7777) + client (5173, --host for phones on the LAN)
 pnpm test            # Vitest in every package
+pnpm e2e             # Playwright, headless Chromium, own ports (7788, 5174) and temp data
 pnpm typecheck       # tsc in every package
 pnpm check           # Biome lint + format, writes fixes
 pnpm check:ci        # Biome, no writes — must be clean before pushing

@@ -1,0 +1,49 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { defineConfig } from '@playwright/test';
+
+/** The test server and app run on ports of their own, beside `pnpm dev`. */
+const SERVER_PORT = 7788;
+const APP_PORT = 5174;
+/** A data folder of the run's own, cleared before it (`support/globalSetup.ts`). */
+export const DATA_DIR = join(tmpdir(), 'svoyak-e2e');
+
+const repo = join(import.meta.dirname, '..', '..');
+
+export default defineConfig({
+  testDir: 'tests',
+  globalSetup: './support/globalSetup.ts',
+  // A whole table of browsers plays each test; one test at a time keeps them honest.
+  workers: 1,
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
+  reporter: [['list']],
+  use: {
+    baseURL: `http://localhost:${APP_PORT}`,
+    browserName: 'chromium',
+    trace: 'retain-on-failure',
+  },
+  webServer: [
+    {
+      command: 'pnpm --filter @svoyak/server exec tsx src/main.ts',
+      cwd: repo,
+      url: `http://127.0.0.1:${SERVER_PORT}/api/health`,
+      reuseExistingServer: false,
+      env: {
+        PORT: String(SERVER_PORT),
+        SVOYAK_DATA_DIR: DATA_DIR,
+        // A dropped player is noticed at once, not after a real table's 15 s.
+        SVOYAK_AWAY_GRACE_SECONDS: '1',
+      },
+    },
+    {
+      command: `pnpm --filter @svoyak/client exec vite --port ${APP_PORT} --strictPort`,
+      cwd: repo,
+      url: `http://localhost:${APP_PORT}`,
+      reuseExistingServer: false,
+      // Vite's proxy reports every socket a closing browser drops; those are not failures.
+      stderr: 'ignore',
+      env: { SVOYAK_SERVER: `http://127.0.0.1:${SERVER_PORT}` },
+    },
+  ],
+});

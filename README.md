@@ -77,6 +77,7 @@ are shared. None are included. A test pack covering every question type is built
 pnpm check:ci    # lint and formatting (Biome)
 pnpm typecheck   # TypeScript, every package
 pnpm test        # Vitest, every package
+pnpm e2e         # Playwright: a whole table in Chromium (host, phones, TV)
 ```
 
 A pnpm monorepo, TypeScript throughout:
@@ -87,6 +88,7 @@ A pnpm monorepo, TypeScript throughout:
 | `packages/siq` | The `.siq` pack reader, with its legacy layer for older packs |
 | `packages/server` | One Node process: HTTP, WebSocket, storage, the game engine |
 | `packages/client` | React 19 + Vite, Tailwind CSS v4, zustand, i18next |
+| `packages/e2e` | Playwright tests that seat a table and play through the real server and app |
 
 The design documents and the decision log are kept privately; code comments cite
 decisions as `D-xx`.
