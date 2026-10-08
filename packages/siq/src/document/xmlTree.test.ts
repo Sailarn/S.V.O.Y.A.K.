@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PackParseError } from '../parse.ts';
+import { EVERYTHING_XML } from './fixtures/everything.ts';
 import { parseXml, rootOf, serializeXml } from './xmlTree.ts';
 
 describe('parseXml and serializeXml', () => {
@@ -55,11 +56,33 @@ describe('parseXml and serializeXml', () => {
     expect(long).toEqual(short);
   });
 
+  it('keeps no whitespace outside the root element, which XML ignores', () => {
+    const written = serializeXml(parseXml('<!-- c -->\n<p>\n  <x />\n</p>\n'));
+
+    expect(written).toBe('<!-- c --><p>\n  <x />\n</p>');
+  });
+
   it('refuses a document that is not well-formed', () => {
     expect(() => parseXml('<p><x></p>')).toThrow(PackParseError);
   });
 
   it('refuses a document with no element', () => {
     expect(() => rootOf(parseXml('<!-- nothing -->'))).toThrow(PackParseError);
+  });
+});
+
+describe('a pack using every part of the format', () => {
+  it('comes back byte for byte', () => {
+    const written = serializeXml(parseXml(EVERYTHING_XML));
+
+    expect(written).toBe(EVERYTHING_XML);
+  });
+
+  it('reads back as the same tree', () => {
+    const document = parseXml(EVERYTHING_XML);
+
+    const again = parseXml(serializeXml(document));
+
+    expect(again).toEqual(document);
   });
 });
