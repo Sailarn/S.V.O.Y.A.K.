@@ -24,10 +24,8 @@ import {
   withRoundPrices,
   withTags,
   withThemePrices,
-  type XmlDocument,
-  type XmlElement,
 } from '@svoyak/siq/document';
-import { createContext, useContext, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/core/IconButton';
 import { Switch } from '@/components/forms/Switch';
@@ -38,29 +36,10 @@ import {
   PricesForm,
   wholeNumber,
 } from '@/screens/editor/fields';
+import { PackContext, type PackEditing, useItem, usePack } from '@/screens/editor/packEditing';
+import { QuestionEditor } from '@/screens/editor/QuestionEditor';
 import { TreeNode } from '@/screens/editor/TreeNode';
 import { type EditorPack, useEditor } from '@/state/editor';
-
-/** The pack being edited, and how to change it: every row reads and edits through this. */
-interface PackEditing {
-  document: XmlDocument;
-  change: (next: XmlDocument) => void;
-  changeItem: (path: ItemPath, change: (item: XmlElement) => XmlElement) => void;
-}
-
-const PackContext = createContext<PackEditing | null>(null);
-
-function usePack(): PackEditing {
-  const editing = useContext(PackContext);
-  if (!editing) throw new Error('A tree row outside its pack.');
-  return editing;
-}
-
-/** An item's properties are read from the tree each time: the tree is the one truth. */
-function useItem(path: ItemPath): XmlElement | undefined {
-  const { document } = usePack();
-  return itemAt(document, path);
-}
 
 /** Add (when the item has children), up, down, duplicate, delete. Deleting asks nothing:
  *  undo is there (D-119). */
@@ -183,6 +162,7 @@ function QuestionNode({ path, question }: { path: ItemPath; question: QuestionOu
               changeItem(path, (element) => withAttribute(element, 'price', value))
             }
           />
+          <QuestionEditor path={path} />
           <ItemInfoFields path={path} />
         </>
       }

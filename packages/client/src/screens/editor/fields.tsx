@@ -184,3 +184,46 @@ export function PricesForm({ onApply }: { onApply: (base: number, step: number) 
     </fieldset>
   );
 }
+
+/** A number with a fraction (`0.25`, `0,25`), or null. */
+export function decimalNumber(draft: string): string | null {
+  const trimmed = draft.trim().replace(',', '.');
+  return /^-?\d+(\.\d+)?$/.test(trimmed) ? String(Number(trimmed)) : null;
+}
+
+/** A choice from a short list, with the platform's own picker. */
+export function SelectField<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: readonly { value: T; label: string }[];
+  onChange: (value: T) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className="font-semibold font-ui text-fg-secondary text-xs/[1.2]">
+        {label}
+      </label>
+      <select
+        id={id}
+        value={value}
+        onChange={(event) => {
+          const chosen = options.find((option) => option.value === event.target.value);
+          if (chosen) onChange(chosen.value);
+        }}
+        className="min-h-11 rounded-md border border-line bg-sunken px-3 text-fg text-sm outline-none focus:border-(--focus-ring) focus:shadow-[var(--ring-focus)]"
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
