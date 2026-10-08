@@ -10,6 +10,7 @@ export * from './edit.ts';
 export * from './factories.ts';
 export * from './info.ts';
 export * from './manifest.ts';
+export * from './normalize.ts';
 export * from './outline.ts';
 export * from './question.ts';
 export * from './search.ts';
