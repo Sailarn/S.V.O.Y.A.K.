@@ -154,6 +154,8 @@ export interface EditorState {
   moveTo(fromId: string, path: ItemPath, toId: string, target: ItemPath | null): Promise<void>;
   /** Marks the files nothing uses, for the next save to leave out. */
   removeUnusedFiles(id: string): void;
+  /** Marks one file for the next save to leave out — only if nothing uses it (D-121). */
+  removeFile(id: string, path: string): void;
   undo(id: string): void;
   redo(id: string): void;
   save(id: string): Promise<boolean>;
@@ -531,6 +533,12 @@ export function createEditorStore(services: EditorServices): UseBoundStore<Store
           .map((entry) => pathOfEntry(entry.name))
           .filter((path) => MEDIA_FOLDER.test(path));
         update(id, () => ({ removed: new Set(unusedOf(pack.history.present, media)) }));
+      },
+
+      removeFile: (id, path) => {
+        const pack = find(id);
+        if (!pack || unusedOf(pack.history.present, [path]).length === 0) return;
+        update(id, (current) => ({ removed: new Set(current.removed).add(path) }));
       },
 
       edit: (id, document) => changeHistory(id, (history) => record(history, document)),

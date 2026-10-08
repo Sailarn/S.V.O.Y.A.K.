@@ -501,3 +501,22 @@ describe('removing unused files', () => {
     expect(names).toEqual(['content.xml', 'Images/boat.png']);
   });
 });
+
+describe('removing one file', () => {
+  it('marks an unused file, and leaves a used one alone', async () => {
+    const file = diskFile(
+      'Pack.siq',
+      packWithFiles('Pack', true, { 'Images/boat.png': 'b', 'Images/old.png': 'o' }),
+    );
+    const { services } = fakeServices({ pickPacks: async () => [file.handle] });
+    const store = createEditorStore(services);
+    await store.getState().open();
+    const [pack] = store.getState().packs;
+    if (!pack) throw new Error('no pack');
+
+    store.getState().removeFile(pack.id, 'Images/boat.png');
+    store.getState().removeFile(pack.id, 'Images/old.png');
+
+    expect([...(store.getState().packs[0]?.removed ?? [])]).toEqual(['Images/old.png']);
+  });
+});

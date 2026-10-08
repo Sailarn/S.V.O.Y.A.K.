@@ -9,9 +9,12 @@ import { useIndexable } from '@/lib/useIndexable';
 import { CheckStrip } from '@/screens/editor/CheckStrip';
 import { RestoreDialog, UnsavedDialog } from '@/screens/editor/EditorDialogs';
 import { newPackDetails } from '@/screens/editor/newPackDetails';
+import { PackEditingProvider } from '@/screens/editor/PackEditingProvider';
 import { PackTabs } from '@/screens/editor/PackTabs';
-import { PackToolbar } from '@/screens/editor/PackToolbar';
+import { type EditorView, PackToolbar } from '@/screens/editor/PackToolbar';
 import { PackTree } from '@/screens/editor/PackTree';
+import { SidePanel } from '@/screens/editor/SidePanel';
+import { TilesView } from '@/screens/editor/TilesView';
 import { useEditorKeys } from '@/screens/editor/useEditorKeys';
 import { useLeaveGuard } from '@/screens/editor/useLeaveGuard';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
@@ -104,6 +107,8 @@ function Editor({ onClose }: { onClose: () => void }) {
   const dismissError = useEditor((state) => state.dismissError);
   const [closing, setClosing] = useState<string | null>(null);
   const [seenUpgrade, setSeenUpgrade] = useState<string[]>([]);
+  const [view, setView] = useState<EditorView>('tree');
+  const [panel, setPanel] = useState(false);
 
   useEffect(() => {
     void start();
@@ -138,14 +143,25 @@ function Editor({ onClose }: { onClose: () => void }) {
       {error ? <Notice text={t(`editor.errors.${error}`)} onDismiss={dismissError} /> : null}
       {active ? (
         <>
-          <PackToolbar pack={active} />
+          <PackToolbar
+            pack={active}
+            view={view}
+            onView={setView}
+            panel={panel}
+            onPanel={setPanel}
+          />
           {active.file.upgraded && !seenUpgrade.includes(active.id) ? (
             <Notice
               text={t('editor.upgraded')}
               onDismiss={() => setSeenUpgrade((seen) => [...seen, active.id])}
             />
           ) : null}
-          <PackTree key={active.id} pack={active} />
+          <PackEditingProvider pack={active}>
+            <div className="flex min-h-0 flex-1">
+              {panel ? <SidePanel pack={active} /> : null}
+              {view === 'tree' ? <PackTree key={active.id} /> : <TilesView key={active.id} />}
+            </div>
+          </PackEditingProvider>
           <CheckStrip pack={active} />
         </>
       ) : (

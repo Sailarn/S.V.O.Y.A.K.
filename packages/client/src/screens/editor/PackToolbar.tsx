@@ -1,4 +1,4 @@
-import { outlineOf, searchPack } from '@svoyak/siq/document';
+import { outlineOf, searchPack, withTypography } from '@svoyak/siq/document';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
@@ -157,8 +157,23 @@ function SearchBox({ pack }: { pack: EditorPack }) {
 }
 
 /** SIQuester's document toolbar. */
-export function PackToolbar({ pack }: { pack: EditorPack }) {
+export type EditorView = 'tree' | 'tiles';
+
+export function PackToolbar({
+  pack,
+  view,
+  onView,
+  panel,
+  onPanel,
+}: {
+  pack: EditorPack;
+  view: EditorView;
+  onView: (view: EditorView) => void;
+  panel: boolean;
+  onPanel: (open: boolean) => void;
+}) {
   const { t } = useTranslation();
+  const edit = useEditor((state) => state.edit);
   const busy = useEditor((state) => state.busy);
   const undo = useEditor((state) => state.undo);
   const redo = useEditor((state) => state.redo);
@@ -167,6 +182,14 @@ export function PackToolbar({ pack }: { pack: EditorPack }) {
 
   return (
     <div className="flex shrink-0 items-center gap-1 border-b border-line-subtle bg-surface-2 px-3 py-1.5">
+      <IconButton
+        icon="panel-left"
+        size="sm"
+        variant={panel ? 'on' : 'quiet'}
+        label={t('editor.panel.toggle')}
+        aria-pressed={panel}
+        onClick={() => onPanel(!panel)}
+      />
       <SaveButton pack={pack} busy={busy} />
       <IconButton
         icon="undo"
@@ -188,6 +211,10 @@ export function PackToolbar({ pack }: { pack: EditorPack }) {
         label={t('editor.actions.title')}
         items={[
           { label: t('editor.actions.removeUnused'), onClick: () => removeUnusedFiles(pack.id) },
+          {
+            label: t('editor.actions.typography'),
+            onClick: () => edit(pack.id, withTypography(pack.history.present)),
+          },
         ]}
       />
       {pack.removed.size ? (
@@ -196,6 +223,24 @@ export function PackToolbar({ pack }: { pack: EditorPack }) {
         </span>
       ) : null}
       <span className="min-w-0 flex-1" />
+      <fieldset aria-label={t('editor.view.label')} className="m-0 flex gap-0.5 border-0 p-0">
+        <IconButton
+          icon="list-tree"
+          size="sm"
+          variant={view === 'tree' ? 'on' : 'quiet'}
+          label={t('editor.view.tree')}
+          aria-pressed={view === 'tree'}
+          onClick={() => onView('tree')}
+        />
+        <IconButton
+          icon="layout-grid"
+          size="sm"
+          variant={view === 'tiles' ? 'on' : 'quiet'}
+          label={t('editor.view.tiles')}
+          aria-pressed={view === 'tiles'}
+          onClick={() => onView('tiles')}
+        />
+      </fieldset>
       <span title={t('editor.counter')} className="font-mono text-fg-muted text-sm tabular-nums">
         {outline.filled}/{outline.total}
       </span>

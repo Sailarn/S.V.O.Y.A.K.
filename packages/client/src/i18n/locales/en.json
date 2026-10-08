@@ -217,7 +217,30 @@
       "unusedFile": "File {{detail}} is used nowhere",
       "largeFile": "File {{detail}} is too large — players will wait"
     },
-    "removedMark": "Left out on saving: {{count}}"
+    "removedMark": "Left out on saving: {{count}}",
+    "panel": {
+      "toggle": "Side panel",
+      "images": "Pictures",
+      "audio": "Sounds",
+      "video": "Video",
+      "html": "HTML",
+      "authors": "Authors",
+      "sources": "Sources",
+      "empty": "Nothing here",
+      "uses": "used: {{count}}",
+      "unused": "used nowhere",
+      "delete": "Remove the file",
+      "deleteUsed": "The file is in use — take it out of the questions first",
+      "sharedHint": "The pack’s shared records; questions refer to them as @id"
+    },
+    "view": {
+      "label": "View",
+      "tree": "Tree",
+      "tiles": "Tiles"
+    },
+    "tiles": {
+      "choose": "Pick a question on the board"
+    }
   },
   "continue": {
     "title": "Your last game",

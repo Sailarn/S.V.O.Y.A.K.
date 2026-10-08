@@ -17,7 +17,6 @@ import {
   removeItem,
   type ThemeOutline,
   tagsOf,
-  updateItem,
   withAttribute,
   withInfo,
   withOptionalAttribute,
@@ -36,10 +35,9 @@ import {
   PricesForm,
   wholeNumber,
 } from '@/screens/editor/fields';
-import { PackContext, type PackEditing, useItem, usePack } from '@/screens/editor/packEditing';
+import { useItem, usePack } from '@/screens/editor/packEditing';
 import { QuestionEditor } from '@/screens/editor/QuestionEditor';
 import { TreeNode } from '@/screens/editor/TreeNode';
-import { type EditorPack, mediaFile, mediaNames, useEditor } from '@/state/editor';
 
 /** Add (when the item has children), up, down, duplicate, delete. Deleting asks nothing:
  *  undo is there (D-119). */
@@ -130,17 +128,40 @@ function Untitled({ name }: { name: string }) {
   );
 }
 
-function QuestionNode({ path, question }: { path: ItemPath; question: QuestionOutline }) {
+/** A question's properties: its price, everything inside it, its info. In the tree's row,
+ *  and in the tiles view's panel. */
+export function QuestionProperties({ path }: { path: ItemPath }) {
   const { t } = useTranslation();
   const { changeItem } = usePack();
-  const price = String(question.price);
+  const question = useItem(path);
+  if (!question) return null;
+  const price = attributeValue(question, 'price') ?? '0';
+  return (
+    <>
+      <CommitField
+        key={price}
+        label={t('editor.tree.price')}
+        value={price}
+        inputMode="numeric"
+        accept={wholeNumber}
+        className="w-32"
+        onCommit={(value) => changeItem(path, (element) => withAttribute(element, 'price', value))}
+      />
+      <QuestionEditor path={path} />
+      <ItemInfoFields path={path} />
+    </>
+  );
+}
+
+function QuestionNode({ path, question }: { path: ItemPath; question: QuestionOutline }) {
+  const { t } = useTranslation();
   return (
     <TreeNode
       path={path}
       title={
         <>
           <span className="w-12 shrink-0 font-mono text-gold-400 text-sm tabular-nums">
-            {price}
+            {question.price}
           </span>
           {question.filled ? (
             <span className="truncate text-fg-secondary text-sm">{question.preview}</span>
@@ -150,23 +171,7 @@ function QuestionNode({ path, question }: { path: ItemPath; question: QuestionOu
         </>
       }
       actions={<ItemActions path={path} />}
-      details={
-        <>
-          <CommitField
-            key={price}
-            label={t('editor.tree.price')}
-            value={price}
-            inputMode="numeric"
-            accept={wholeNumber}
-            className="w-32"
-            onCommit={(value) =>
-              changeItem(path, (element) => withAttribute(element, 'price', value))
-            }
-          />
-          <QuestionEditor path={path} />
-          <ItemInfoFields path={path} />
-        </>
-      }
+      details={<QuestionProperties path={path} />}
     />
   );
 }
@@ -311,34 +316,12 @@ function PackFields() {
 
 /** SIQuester's tree view: the pack, its rounds, themes and questions, each opening into its
  *  properties (D-117). What is inside a question comes with the question editor. */
-export function PackTree({ pack }: { pack: EditorPack }) {
+export function PackTree() {
   const { t } = useTranslation();
-  const edit = useEditor((state) => state.edit);
-  const addMedia = useEditor((state) => state.addMedia);
-  const selectItem = useEditor((state) => state.selectItem);
-  const moveTo = useEditor((state) => state.moveTo);
-  const document = pack.history.present;
+  const { document, change } = usePack();
   const outline = useMemo(() => outlineOf(document), [document]);
-  const editing = useMemo<PackEditing>(
-    () => ({
-      document,
-      change: (next) => edit(pack.id, next),
-      changeItem: (path, change) => edit(pack.id, updateItem(document, path, change)),
-      media: {
-        names: (kind) => mediaNames(pack, kind),
-        file: (path) => mediaFile(pack, path),
-        add: (kind, file) => addMedia(pack.id, kind, file),
-      },
-      packId: pack.id,
-      selected: pack.selected,
-      reveal: pack.reveal,
-      select: (path) => selectItem(pack.id, path),
-      dropHere: (piece, target) => void moveTo(piece.packId, piece.path, pack.id, target),
-    }),
-    [document, edit, addMedia, selectItem, moveTo, pack],
-  );
   const addRound = () =>
-    editing.change(
+    change(
       insertItem(
         document,
         [],
@@ -348,39 +331,37 @@ export function PackTree({ pack }: { pack: EditorPack }) {
     );
 
   return (
-    <PackContext.Provider value={editing}>
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
-        <ul className="flex flex-col">
-          <TreeNode
-            path={[]}
-            defaultOpen
-            title={
-              <span className="font-bold font-display text-lg">
-                <Untitled name={outline.name} />
-              </span>
-            }
-            actions={
-              <IconButton
-                icon="plus"
-                size="sm"
-                variant="quiet"
-                label={t('editor.tree.addRound')}
-                onClick={addRound}
-              />
-            }
-            details={<PackFields />}
-          >
-            {outline.rounds.length === 0 ? (
-              <li className="py-2 pl-9 text-fg-muted text-sm">{t('editor.tree.noRounds')}</li>
-            ) : (
-              outline.rounds.map((round, index) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: rounds may share a name; a round is its place in the pack
-                <RoundNode key={index} path={[index]} round={round} />
-              ))
-            )}
-          </TreeNode>
-        </ul>
-      </div>
-    </PackContext.Provider>
+    <div className="min-h-0 flex-1 overflow-y-auto p-4">
+      <ul className="flex flex-col">
+        <TreeNode
+          path={[]}
+          defaultOpen
+          title={
+            <span className="font-bold font-display text-lg">
+              <Untitled name={outline.name} />
+            </span>
+          }
+          actions={
+            <IconButton
+              icon="plus"
+              size="sm"
+              variant="quiet"
+              label={t('editor.tree.addRound')}
+              onClick={addRound}
+            />
+          }
+          details={<PackFields />}
+        >
+          {outline.rounds.length === 0 ? (
+            <li className="py-2 pl-9 text-fg-muted text-sm">{t('editor.tree.noRounds')}</li>
+          ) : (
+            outline.rounds.map((round, index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: rounds may share a name; a round is its place in the pack
+              <RoundNode key={index} path={[index]} round={round} />
+            ))
+          )}
+        </TreeNode>
+      </ul>
+    </div>
   );
 }
