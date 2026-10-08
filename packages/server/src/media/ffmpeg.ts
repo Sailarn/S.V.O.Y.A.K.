@@ -1,0 +1,94 @@
+import { execFile } from 'node:child_process';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
+import type { ConvertTarget } from '@svoyak/protocol';
+
+const run = promisify(execFile);
+
+/** A conversion longer than this is given up: a pack's clip, not a film. */
+export const CONVERT_TIMEOUT_MS = 10 * 60_000;
+
+/** What ffmpeg is asked to write, per target (D-122): video every browser and phone plays,
+ *  sound as MP3, a picture as PNG. */
+const OUTPUT_ARGUMENTS: Record<ConvertTarget, readonly string[]> = {
+  mp4: [
+    '-c:v',
+    'libx264',
+    '-preset',
+    'veryfast',
+    '-crf',
+    '23',
+    '-pix_fmt',
+    'yuv420p',
+    // H.264 wants even sides.
+    '-vf',
+    'scale=trunc(iw/2)*2:trunc(ih/2)*2',
+    '-c:a',
+    'aac',
+    '-b:a',
+    '128k',
+    '-movflags',
+    '+faststart',
+  ],
+  mp3: ['-vn', '-c:a', 'libmp3lame', '-q:a', '4'],
+  png: ['-frames:v', '1'],
+};
+
+let checked: Promise<boolean> | null = null;
+
+/** Whether this machine has ffmpeg and ffprobe; asked once. */
+export function hasFfmpeg(): Promise<boolean> {
+  checked ??= Promise.all([run('ffmpeg', ['-version']), run('ffprobe', ['-version'])]).then(
+    () => true,
+    () => false,
+  );
+  return checked;
+}
+
+/** The codecs of a file's first video and audio streams, or null for none. */
+export async function probe(path: string): Promise<{ video: string | null; audio: string | null }> {
+  const { stdout } = await run('ffprobe', [
+    '-v',
+    'error',
+    '-show_entries',
+    'stream=codec_type,codec_name',
+    '-of',
+    'json',
+    path,
+  ]);
+  const streams: { codec_type?: string; codec_name?: string }[] =
+    (JSON.parse(stdout) as { streams?: { codec_type?: string; codec_name?: string }[] }).streams ??
+    [];
+  const codecOf = (type: string) =>
+    streams.find((stream) => stream.codec_type === type)?.codec_name ?? null;
+  return { video: codecOf('video'), audio: codecOf('audio') };
+}
+
+/** H.264 video, with AAC sound or none: plays everywhere as it is. */
+function playsEverywhere(streams: { video: string | null; audio: string | null }): boolean {
+  return streams.video === 'h264' && (streams.audio === null || streams.audio === 'aac');
+}
+
+/** The file converted to `target`; null when `ifNeeded` and an MP4 already plays everywhere.
+ *  Works in a temporary folder, removed whatever happens. Throws when ffmpeg can't read it. */
+export async function convert(
+  input: Buffer,
+  target: ConvertTarget,
+  ifNeeded: boolean,
+): Promise<Buffer | null> {
+  const folder = await mkdtemp(join(tmpdir(), 'svoyak-media-'));
+  try {
+    const source = join(folder, 'source');
+    await writeFile(source, input);
+    if (ifNeeded && target === 'mp4' && playsEverywhere(await probe(source))) return null;
+    const output = join(folder, `converted.${target}`);
+    await run('ffmpeg', ['-v', 'error', '-y', '-i', source, ...OUTPUT_ARGUMENTS[target], output], {
+      timeout: CONVERT_TIMEOUT_MS,
+    });
+    return await readFile(output);
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+}
