@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { attributeValue, childElement } from './edit.ts';
 import { newQuestion } from './factories.ts';
 import { EVERYTHING_XML } from './fixtures/everything.ts';
-import { infoOf, tagsOf, withInfo, withOptionalAttribute, withTags } from './info.ts';
+import {
+  infoOf,
+  sharedRecords,
+  tagsOf,
+  withInfo,
+  withOptionalAttribute,
+  withTags,
+} from './info.ts';
 import { itemAt } from './structure.ts';
 import { parseXml, rootOf, serializeXml, type XmlElement } from './xmlTree.ts';
 
@@ -89,5 +96,21 @@ describe('withOptionalAttribute', () => {
     expect(attributeValue(set, 'publisher')).toBe('Someone');
     expect(attributeValue(cleared, 'publisher')).toBeUndefined();
     expect(serializeXml({ nodes: [cleared] })).not.toContain('publisher=');
+  });
+});
+
+describe('sharedRecords', () => {
+  it('reads the pack’s shared authors and sources, by id', () => {
+    expect(sharedRecords(parseXml(EVERYTHING_XML))).toEqual({
+      authors: [{ id: 'a1', text: 'Ivan Petrovych Example, Ukraine, Kyiv' }],
+      sources: [{ id: 's1', text: 'Some author, A book, 2001, A publisher, Lviv' }],
+    });
+  });
+
+  it('is empty for a pack without them', () => {
+    expect(sharedRecords(parseXml('<package name="P" version="5" />'))).toEqual({
+      authors: [],
+      sources: [],
+    });
   });
 });

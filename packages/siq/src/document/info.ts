@@ -8,7 +8,7 @@ import {
 } from './children.ts';
 import { attributeValue, childElement, childElements, textOf, withAttribute } from './edit.ts';
 import { encodeText } from './text.ts';
-import type { XmlElement } from './xmlTree.ts';
+import { rootOf, type XmlDocument, type XmlElement } from './xmlTree.ts';
 
 /** The authors, sources and comments any level of a pack may carry. */
 export interface ItemInfo {
@@ -124,5 +124,42 @@ export function withOptionalAttribute(
   return {
     ...element,
     attributes: element.attributes.filter((attribute) => attribute.name !== name),
+  };
+}
+
+/** A shared author or source record (`global`), read only in the editor (D-114). */
+export interface SharedRecord {
+  id: string;
+  text: string;
+}
+
+/** The pack's shared author and source records: each by its id, its parts in one line —
+ *  an author's name first, as SIGame shows them. */
+export function sharedRecords(pack: XmlDocument): {
+  authors: SharedRecord[];
+  sources: SharedRecord[];
+} {
+  const global = childElement(rootOf(pack), 'global');
+  const records = (container: string, item: string, order: readonly string[]) => {
+    const holder = global && childElement(global, container);
+    return (holder ? childElements(holder, item) : []).map((record) => {
+      const part = (name: string) => {
+        const element = childElement(record, name);
+        return element ? textOf(element).trim() : '';
+      };
+      const [first = '', ...rest] = order;
+      const name =
+        first === 'Name'
+          ? [part('Name'), part('SecondName'), part('Surname')].filter(Boolean).join(' ')
+          : part(first);
+      return {
+        id: attributeValue(record, 'id') ?? '',
+        text: [name, ...rest.map(part)].filter(Boolean).join(', '),
+      };
+    });
+  };
+  return {
+    authors: records('Authors', 'Author', ['Name', 'Country', 'City']),
+    sources: records('Sources', 'Source', ['Author', 'Title', 'Year', 'Publish', 'City']),
   };
 }

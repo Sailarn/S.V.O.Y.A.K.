@@ -102,6 +102,16 @@ export function usedMediaIn(element: XmlElement): Set<string> {
   return used;
 }
 
+/** How many times each file is used by the pack's content. */
+export function mediaUses(document: XmlDocument): Map<string, number> {
+  const uses = new Map<string, number>();
+  for (const item of collectItems(rootOf(document), [])) {
+    const path = itemPath(item);
+    if (path) uses.set(path, (uses.get(path) ?? 0) + 1);
+  }
+  return uses;
+}
+
 /** Every file the pack uses: its content's and its logo (`@name`). */
 export function usedMedia(document: XmlDocument): Set<string> {
   const root = rootOf(document);

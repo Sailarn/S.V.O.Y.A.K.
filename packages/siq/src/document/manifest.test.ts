@@ -4,6 +4,7 @@ import {
   entryNameOf,
   manifestOf,
   mediaPath,
+  mediaUses,
   pathOfEntry,
   usedMedia,
   usedMediaIn,
@@ -98,6 +99,24 @@ describe('a piece’s media', () => {
 
     expect(usedMediaIn(renamed)).toEqual(
       new Set(['Images/picture (2).png', 'Audio/sound.mp3', 'Images/answer.png']),
+    );
+  });
+});
+
+describe('mediaUses', () => {
+  it('counts how many times each file is used', () => {
+    const document = parseXml(
+      '<package name="P" version="5"><rounds><round name="R"><themes><theme name="T"><questions>' +
+        '<question price="1"><params><param name="question" type="content"><item type="image" isRef="True">a.png</item></param></params></question>' +
+        '<question price="2"><params><param name="question" type="content"><item type="image" isRef="True">a.png</item><item type="audio" isRef="True">b.mp3</item></param></params></question>' +
+        '</questions></theme></themes></round></rounds></package>',
+    );
+
+    expect(mediaUses(document)).toEqual(
+      new Map([
+        ['Images/a.png', 2],
+        ['Audio/b.mp3', 1],
+      ]),
     );
   });
 });
