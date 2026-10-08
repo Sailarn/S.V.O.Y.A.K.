@@ -7,12 +7,14 @@ import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
 import { canEditFiles } from '@/lib/editor/fileAccess';
 import { useIndexable } from '@/lib/useIndexable';
 import { RestoreDialog, UnsavedDialog } from '@/screens/editor/EditorDialogs';
+import { newPackDetails } from '@/screens/editor/newPackDetails';
 import { PackTabs } from '@/screens/editor/PackTabs';
 import { PackToolbar } from '@/screens/editor/PackToolbar';
 import { PackTree } from '@/screens/editor/PackTree';
 import { useEditorKeys } from '@/screens/editor/useEditorKeys';
 import { useLeaveGuard } from '@/screens/editor/useLeaveGuard';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
+import { useAccount } from '@/state/account';
 import { isDirty, useEditor } from '@/state/editor';
 
 function Bar({ onClose, children }: { onClose: () => void; children?: ReactNode }) {
@@ -69,8 +71,27 @@ function Notice({ text, onDismiss }: { text: string; onDismiss: () => void }) {
   );
 }
 
+/** «Новий»: a pack in SIGame's standard shape, its words in the app's language, its author
+ *  the person's profile name (D-119). */
+function useCreatePack(): () => void {
+  const { t, i18n } = useTranslation();
+  const create = useEditor((state) => state.create);
+  const author = useAccount((state) => state.account?.name ?? '');
+  return () =>
+    void create(
+      newPackDetails({
+        translate: (key, values) => t(key, values),
+        author,
+        language: i18n.language,
+        now: new Date(),
+        id: crypto.randomUUID(),
+      }),
+    );
+}
+
 function Editor({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
+  const createPack = useCreatePack();
   const packs = useEditor((state) => state.packs);
   const activeId = useEditor((state) => state.activeId);
   const drafts = useEditor((state) => state.drafts);
@@ -96,7 +117,10 @@ function Editor({ onClose }: { onClose: () => void }) {
   return (
     <Screen>
       <Bar onClose={onClose}>
-        <Button size="sm" icon="folder-open" className="ml-3" onClick={() => void open()}>
+        <Button size="sm" icon="file-plus" className="ml-3" onClick={createPack}>
+          {t('editor.new')}
+        </Button>
+        <Button size="sm" icon="folder-open" onClick={() => void open()}>
           {t('editor.open')}
         </Button>
       </Bar>
@@ -128,9 +152,14 @@ function Editor({ onClose }: { onClose: () => void }) {
             {t('editor.empty.title')}
           </h1>
           <p className="max-w-md text-fg-secondary">{t('editor.empty.hint')}</p>
-          <Button variant="primary" icon="folder-open" onClick={() => void open()}>
-            {t('editor.open')}
-          </Button>
+          <div className="flex gap-2">
+            <Button icon="file-plus" onClick={createPack}>
+              {t('editor.new')}
+            </Button>
+            <Button variant="primary" icon="folder-open" onClick={() => void open()}>
+              {t('editor.open')}
+            </Button>
+          </div>
         </div>
       )}
       {closingPack ? <UnsavedDialog pack={closingPack} onDone={() => setClosing(null)} /> : null}

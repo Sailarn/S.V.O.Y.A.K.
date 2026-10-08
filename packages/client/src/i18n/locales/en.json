@@ -48,8 +48,8 @@
     "upgraded": "An older-format pack: it will be saved in the new format.",
     "dismiss": "Close",
     "empty": {
-      "title": "Open a pack",
-      "hint": "A .siq file from your computer. Changes are saved back into it."
+      "title": "Open or create a pack",
+      "hint": "A .siq file from your computer, or a new one in SIGame’s standard shape. Changes are saved to the file."
     },
     "unsupported": {
       "title": "The editor works in Chrome on a computer",

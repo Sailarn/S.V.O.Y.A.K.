@@ -1,147 +1,389 @@
 import {
   attributeValue,
+  cloneItem,
+  type ItemPath,
+  infoOf,
+  insertItem,
+  itemAt,
+  itemCount,
+  moveItem,
+  newQuestion,
+  newRound,
+  newTheme,
+  nextPrice,
   outlineOf,
+  type QuestionOutline,
   type RoundOutline,
-  rootOf,
+  removeItem,
   type ThemeOutline,
+  tagsOf,
+  updateItem,
   withAttribute,
-  withRoot,
+  withInfo,
+  withOptionalAttribute,
+  withRoundPrices,
+  withTags,
+  withThemePrices,
+  type XmlDocument,
+  type XmlElement,
 } from '@svoyak/siq/document';
-import { type ReactNode, useMemo, useState } from 'react';
+import { createContext, useContext, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/core/IconButton';
-import { Input } from '@/components/forms/Input';
+import { Switch } from '@/components/forms/Switch';
+import {
+  CommitField,
+  CommitLines,
+  InfoFields,
+  PricesForm,
+  wholeNumber,
+} from '@/screens/editor/fields';
+import { TreeNode } from '@/screens/editor/TreeNode';
 import { type EditorPack, useEditor } from '@/state/editor';
 
-/** A field that commits on Enter or when it loses focus, like the host's score field: the
- *  editor records one step per change, not per key (D-113). */
-function CommitField({
-  label,
-  value,
-  onCommit,
+/** The pack being edited, and how to change it: every row reads and edits through this. */
+interface PackEditing {
+  document: XmlDocument;
+  change: (next: XmlDocument) => void;
+  changeItem: (path: ItemPath, change: (item: XmlElement) => XmlElement) => void;
+}
+
+const PackContext = createContext<PackEditing | null>(null);
+
+function usePack(): PackEditing {
+  const editing = useContext(PackContext);
+  if (!editing) throw new Error('A tree row outside its pack.');
+  return editing;
+}
+
+/** An item's properties are read from the tree each time: the tree is the one truth. */
+function useItem(path: ItemPath): XmlElement | undefined {
+  const { document } = usePack();
+  return itemAt(document, path);
+}
+
+/** Add (when the item has children), up, down, duplicate, delete. Deleting asks nothing:
+ *  undo is there (D-119). */
+function ItemActions({
+  path,
+  addLabel,
+  onAdd,
 }: {
-  label: string;
-  value: string;
-  onCommit: (value: string) => void;
+  path: ItemPath;
+  addLabel?: string;
+  onAdd?: () => void;
 }) {
-  const [draft, setDraft] = useState(value);
-  const commit = () => {
-    if (draft !== value) onCommit(draft);
-  };
+  const { t } = useTranslation();
+  const { document, change } = usePack();
+  const index = path.at(-1) ?? 0;
+  const siblings = itemCount(document, path.slice(0, -1));
   return (
-    <Input
+    <>
+      {onAdd && addLabel ? (
+        <IconButton icon="plus" size="sm" variant="quiet" label={addLabel} onClick={onAdd} />
+      ) : null}
+      <IconButton
+        icon="chevron-up"
+        size="sm"
+        variant="quiet"
+        label={t('editor.tree.moveUp')}
+        disabled={index === 0}
+        onClick={() => change(moveItem(document, path, -1))}
+      />
+      <IconButton
+        icon="chevron-down"
+        size="sm"
+        variant="quiet"
+        label={t('editor.tree.moveDown')}
+        disabled={index >= siblings - 1}
+        onClick={() => change(moveItem(document, path, 1))}
+      />
+      <IconButton
+        icon="copy"
+        size="sm"
+        variant="quiet"
+        label={t('editor.tree.clone')}
+        onClick={() => change(cloneItem(document, path))}
+      />
+      <IconButton
+        icon="trash"
+        size="sm"
+        variant="danger"
+        label={t('editor.tree.delete')}
+        onClick={() => change(removeItem(document, path))}
+      />
+    </>
+  );
+}
+
+function NameField({ path, label }: { path: ItemPath; label: string }) {
+  const { changeItem } = usePack();
+  const item = useItem(path);
+  const name = item ? (attributeValue(item, 'name') ?? '') : '';
+  return (
+    <CommitField
+      key={name}
       label={label}
-      value={draft}
-      onChange={(event) => setDraft(event.target.value)}
-      onBlur={commit}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') event.currentTarget.blur();
-        if (event.key === 'Escape') setDraft(value);
-      }}
+      value={name}
+      onCommit={(value) => changeItem(path, (element) => withAttribute(element, 'name', value))}
     />
   );
 }
 
-/** A row that opens and closes what is under it. */
-function Branch({ label, children }: { label: ReactNode; children: ReactNode }) {
-  const { t } = useTranslation();
-  const [open, setOpen] = useState(true);
+function ItemInfoFields({ path }: { path: ItemPath }) {
+  const { changeItem } = usePack();
+  const item = useItem(path);
+  if (!item) return null;
   return (
-    <li className="flex flex-col">
-      <div className="flex items-center gap-1">
-        <IconButton
-          icon={open ? 'chevron-down' : 'chevron-right'}
-          size="sm"
-          variant="quiet"
-          label={open ? t('editor.tree.collapse') : t('editor.tree.expand')}
-          aria-expanded={open}
-          onClick={() => setOpen((was) => !was)}
-        />
-        {label}
-      </div>
-      {open ? <ul className="flex flex-col gap-0.5 pl-6">{children}</ul> : null}
-    </li>
+    <InfoFields
+      info={infoOf(item)}
+      onChange={(info) => changeItem(path, (element) => withInfo(element, info))}
+    />
   );
 }
 
-function ThemeBranch({ theme }: { theme: ThemeOutline }) {
+function Untitled({ name }: { name: string }) {
   const { t } = useTranslation();
+  return name ? (
+    <span className="truncate">{name}</span>
+  ) : (
+    <span className="text-fg-disabled italic">{t('editor.tree.untitled')}</span>
+  );
+}
+
+function QuestionNode({ path, question }: { path: ItemPath; question: QuestionOutline }) {
+  const { t } = useTranslation();
+  const { changeItem } = usePack();
+  const price = String(question.price);
   return (
-    <Branch label={<span className="font-semibold text-fg">{theme.name}</span>}>
-      {theme.questions.map((question, index) => (
-        // A question has no name of its own; its place is its identity until phase 3 gives
-        // rows stable ids for moving.
-        // biome-ignore lint/suspicious/noArrayIndexKey: a question's place is what identifies it here
-        <li key={index} className="flex items-baseline gap-3 py-1 pl-8 text-sm">
-          <span className="w-12 shrink-0 font-mono text-gold-400 tabular-nums">
-            {question.price}
+    <TreeNode
+      title={
+        <>
+          <span className="w-12 shrink-0 font-mono text-gold-400 text-sm tabular-nums">
+            {price}
           </span>
           {question.filled ? (
-            <span className="truncate text-fg-secondary">{question.preview}</span>
+            <span className="truncate text-fg-secondary text-sm">{question.preview}</span>
           ) : (
-            <span className="text-fg-disabled italic">{t('editor.tree.empty')}</span>
+            <span className="text-fg-disabled text-sm italic">{t('editor.tree.empty')}</span>
           )}
-        </li>
-      ))}
-    </Branch>
+        </>
+      }
+      actions={<ItemActions path={path} />}
+      details={
+        <>
+          <CommitField
+            key={price}
+            label={t('editor.tree.price')}
+            value={price}
+            inputMode="numeric"
+            accept={wholeNumber}
+            className="w-32"
+            onCommit={(value) =>
+              changeItem(path, (element) => withAttribute(element, 'price', value))
+            }
+          />
+          <ItemInfoFields path={path} />
+        </>
+      }
+    />
   );
 }
 
-function RoundBranch({ round }: { round: RoundOutline }) {
+function ThemeNode({
+  path,
+  theme,
+  final,
+}: {
+  path: ItemPath;
+  theme: ThemeOutline;
+  final: boolean;
+}) {
   const { t } = useTranslation();
+  const { document, change, changeItem } = usePack();
+  const addQuestion = () => {
+    const price = nextPrice(
+      theme.questions.map((question) => question.price),
+      final,
+    );
+    change(insertItem(document, path, theme.questions.length, newQuestion(price)));
+  };
   return (
-    <Branch
-      label={
-        <span className="font-display font-bold text-fg">
-          {round.name}
+    <TreeNode
+      title={
+        <span className="font-semibold">
+          <Untitled name={theme.name} />
+        </span>
+      }
+      actions={
+        <ItemActions path={path} addLabel={t('editor.tree.addQuestion')} onAdd={addQuestion} />
+      }
+      details={
+        <>
+          <NameField path={path} label={t('editor.tree.themeName')} />
+          <PricesForm
+            onApply={(base, step) =>
+              changeItem(path, (element) => withThemePrices(element, base, step))
+            }
+          />
+          <ItemInfoFields path={path} />
+        </>
+      }
+    >
+      {theme.questions.map((question, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a question is its place in the theme; it has no name
+        <QuestionNode key={index} path={[...path, index]} question={question} />
+      ))}
+    </TreeNode>
+  );
+}
+
+function RoundNode({ path, round }: { path: ItemPath; round: RoundOutline }) {
+  const { t } = useTranslation();
+  const { document, change, changeItem } = usePack();
+  const addTheme = () => change(insertItem(document, path, round.themes.length, newTheme('', [])));
+  return (
+    <TreeNode
+      defaultOpen
+      title={
+        <span className="flex min-w-0 items-baseline gap-2 font-bold font-display">
+          <Untitled name={round.name} />
           {round.final ? (
-            <span className="ml-2 font-ui font-semibold text-gold-400 text-xs">
+            <span className="font-semibold font-ui text-gold-400 text-xs">
               {t('editor.tree.final')}
             </span>
           ) : null}
         </span>
       }
+      actions={<ItemActions path={path} addLabel={t('editor.tree.addTheme')} onAdd={addTheme} />}
+      details={
+        <>
+          <NameField path={path} label={t('editor.tree.roundName')} />
+          <Switch
+            label={t('editor.tree.finalRound')}
+            checked={round.final}
+            onChange={(final) =>
+              changeItem(path, (element) =>
+                withOptionalAttribute(element, 'type', final ? 'final' : ''),
+              )
+            }
+          />
+          <PricesForm
+            onApply={(base, step) =>
+              changeItem(path, (element) => withRoundPrices(element, base, step))
+            }
+          />
+          <ItemInfoFields path={path} />
+        </>
+      }
     >
       {round.themes.map((theme, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: themes may share a name; place identifies them until phase 3
-        <ThemeBranch key={index} theme={theme} />
+        // biome-ignore lint/suspicious/noArrayIndexKey: themes may share a name; a theme is its place in the round
+        <ThemeNode key={index} path={[...path, index]} theme={theme} final={round.final} />
       ))}
-    </Branch>
+    </TreeNode>
   );
 }
 
-/** SIQuester's tree view: the pack, its rounds, themes and questions. Phase 2 edits the
- *  pack's name; the rest is read only until phase 3. */
+/** The pack's own attributes; an empty one is removed, not kept empty (D-119). */
+const PACK_ATTRIBUTES = ['date', 'publisher', 'difficulty', 'restriction', 'language'] as const;
+
+function PackFields() {
+  const { t } = useTranslation();
+  const { document, changeItem } = usePack();
+  const root = itemAt(document, []);
+  if (!root) return null;
+  return (
+    <>
+      <NameField path={[]} label={t('editor.tree.packName')} />
+      <div className="grid grid-cols-2 gap-3">
+        {PACK_ATTRIBUTES.map((name) => {
+          const value = attributeValue(root, name) ?? '';
+          return (
+            <CommitField
+              key={`${name}:${value}`}
+              label={t(`editor.pack.${name}`)}
+              value={value}
+              accept={
+                name === 'difficulty'
+                  ? (draft) => (draft.trim() === '' ? '' : wholeNumber(draft))
+                  : undefined
+              }
+              onCommit={(next) =>
+                changeItem([], (element) => withOptionalAttribute(element, name, next))
+              }
+            />
+          );
+        })}
+      </div>
+      <CommitLines
+        label={t('editor.pack.tags')}
+        values={tagsOf(root)}
+        onCommit={(tags) => changeItem([], (element) => withTags(element, tags))}
+      />
+      <ItemInfoFields path={[]} />
+    </>
+  );
+}
+
+/** SIQuester's tree view: the pack, its rounds, themes and questions, each opening into its
+ *  properties (D-117). What is inside a question comes with the question editor. */
 export function PackTree({ pack }: { pack: EditorPack }) {
   const { t } = useTranslation();
   const edit = useEditor((state) => state.edit);
   const document = pack.history.present;
   const outline = useMemo(() => outlineOf(document), [document]);
-  const name = attributeValue(rootOf(document), 'name') ?? '';
+  const editing = useMemo<PackEditing>(
+    () => ({
+      document,
+      change: (next) => edit(pack.id, next),
+      changeItem: (path, change) => edit(pack.id, updateItem(document, path, change)),
+    }),
+    [document, edit, pack.id],
+  );
+  const addRound = () =>
+    editing.change(
+      insertItem(
+        document,
+        [],
+        outline.rounds.length,
+        newRound(t('editor.newPack.round', { number: outline.rounds.length + 1 }), false),
+      ),
+    );
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto p-4">
-      <div className="mb-4 max-w-xl">
-        <CommitField
-          // A fresh field whenever the name changes under it (undo), so it never shows a stale draft.
-          key={name}
-          label={t('editor.tree.packName')}
-          value={name}
-          onCommit={(value) =>
-            edit(pack.id, withRoot(document, withAttribute(rootOf(document), 'name', value)))
-          }
-        />
-      </div>
-      {outline.rounds.length === 0 ? (
-        <p className="text-fg-muted text-sm">{t('editor.tree.noRounds')}</p>
-      ) : (
-        <ul className="flex flex-col gap-1">
-          {outline.rounds.map((round, index) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: rounds may share a name; place identifies them until phase 3
-            <RoundBranch key={index} round={round} />
-          ))}
+    <PackContext.Provider value={editing}>
+      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+        <ul className="flex flex-col">
+          <TreeNode
+            defaultOpen
+            title={
+              <span className="font-bold font-display text-lg">
+                <Untitled name={outline.name} />
+              </span>
+            }
+            actions={
+              <IconButton
+                icon="plus"
+                size="sm"
+                variant="quiet"
+                label={t('editor.tree.addRound')}
+                onClick={addRound}
+              />
+            }
+            details={<PackFields />}
+          >
+            {outline.rounds.length === 0 ? (
+              <li className="py-2 pl-9 text-fg-muted text-sm">{t('editor.tree.noRounds')}</li>
+            ) : (
+              outline.rounds.map((round, index) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: rounds may share a name; a round is its place in the pack
+                <RoundNode key={index} path={[index]} round={round} />
+              ))
+            )}
+          </TreeNode>
         </ul>
-      )}
-    </div>
+      </div>
+    </PackContext.Provider>
   );
 }
