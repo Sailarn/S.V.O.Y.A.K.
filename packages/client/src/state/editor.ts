@@ -1,23 +1,33 @@
+import { normaliseName } from '@svoyak/siq';
 import {
   CONTENT_ENTRY,
+  type ItemPath,
+  insertItem,
+  itemAt,
+  kindOfPath,
   type MediaItemKind,
   manifestOf,
   mediaPath,
   type NewPackDetails,
   newPack,
   openSiq,
+  type PackFile,
   PackParseError,
   PackTooNewError,
   parseXml,
   pathOfEntry,
   readZipEntry,
+  removeItem,
   type SiqFile,
   saveSiq,
   serializeXml,
   usedMedia,
+  usedMediaIn,
   withManifest,
+  withRenamedMedia,
   writeZip,
   type XmlDocument,
+  type XmlElement,
   ZipFormatError,
 } from '@svoyak/siq/document';
 import { create, type StoreApi, type UseBoundStore } from 'zustand';
@@ -39,6 +49,7 @@ import {
   undo,
 } from '@/lib/editor/history';
 import { freeName, sha256Hex } from '@/lib/editor/media';
+import { pasteTarget } from '@/lib/editor/placement';
 import { type SessionLocks, sessionLocks } from '@/lib/editor/sessionLocks';
 import {
   type Directory,
@@ -88,6 +99,12 @@ export interface EditorPack {
   copy: WorkingCopy;
   /** Files added since the last save, by their path in the pack; not part of undo. */
   added: ReadonlyMap<string, AddedFile>;
+  /** Files marked to be left out of the next save, by their path (D-121). */
+  removed: ReadonlySet<string>;
+  /** The selected round, theme or question; `[]` is the pack. */
+  selected: ItemPath | null;
+  /** Counts the asks to bring the selection into view: the tree opens down to it. */
+  reveal: number;
   release: () => void;
 }
 
@@ -100,12 +117,22 @@ export interface DraftOffer {
 
 export type EditorError = 'notPack' | 'tooNew' | 'denied' | 'failed';
 
+/** A round, theme or question copied or dragged: the piece and the files it uses, so it can
+ *  land in another pack with its media (D-121). */
+export interface Piece {
+  /** 1 a round, 2 a theme, 3 a question. */
+  depth: number;
+  item: XmlElement;
+  files: ReadonlyMap<string, Blob>;
+}
+
 export interface EditorState {
   packs: EditorPack[];
   activeId: string | null;
   drafts: DraftOffer[];
   error: EditorError | null;
   busy: boolean;
+  clipboard: Piece | null;
   /** Finds what a closed editor left: offers its drafts, clears the rest. */
   start(): Promise<void>;
   open(): Promise<void>;
@@ -117,6 +144,16 @@ export interface EditorState {
    *  bytes already there are that file, a taken name gets a number (D-120). Null when it
    *  couldn't be added. */
   addMedia(id: string, kind: MediaItemKind, file: File): Promise<string | null>;
+  selectItem(id: string, path: ItemPath | null): void;
+  /** Selects an item and opens the tree down to it: a warning's or a search's jump. */
+  revealItem(id: string, path: ItemPath): void;
+  copy(id: string): Promise<void>;
+  /** Puts the clipboard's piece where the selection says; nothing when it has no place. */
+  paste(id: string): Promise<void>;
+  /** A piece dropped on another pack: it lands after `target`, and leaves its own pack. */
+  moveTo(fromId: string, path: ItemPath, toId: string, target: ItemPath | null): Promise<void>;
+  /** Marks the files nothing uses, for the next save to leave out. */
+  removeUnusedFiles(id: string): void;
   undo(id: string): void;
   redo(id: string): void;
   save(id: string): Promise<boolean>;
@@ -130,7 +167,22 @@ export interface EditorState {
 }
 
 export function isDirty(pack: EditorPack): boolean {
-  return pack.history.present !== pack.saved;
+  return pack.history.present !== pack.saved || pack.removed.size > 0;
+}
+
+/** The pack's files as the next save would hold them, with their sizes: for the check. */
+export function packFiles(pack: EditorPack): PackFile[] {
+  const saved = pack.file.entries
+    .map((entry) => ({ path: pathOfEntry(entry.name), size: entry.size }))
+    .filter((file) => !pack.removed.has(file.path));
+  const added = [...pack.added].map(([path, file]) => ({ path, size: file.file.size }));
+  return [...saved, ...added];
+}
+
+/** Paths nothing in the document uses, compared the way the game finds files. */
+function unusedOf(document: XmlDocument, paths: Iterable<string>): string[] {
+  const used = new Set([...usedMedia(document)].map(normaliseName));
+  return [...paths].filter((path) => !used.has(normaliseName(path)));
 }
 
 export { canRedo, canUndo };
@@ -169,13 +221,14 @@ async function withListedFiles(
   pack: EditorPack,
   document: XmlDocument,
   added: readonly (readonly [string, AddedFile])[],
+  removed: ReadonlySet<string>,
 ): Promise<XmlDocument> {
   const listed = manifestOf(document);
   if (!listed) return document;
   const files = new Map<string, string>();
   for (const entry of pack.file.entries) {
     const path = pathOfEntry(entry.name);
-    if (!MEDIA_FOLDER.test(path)) continue;
+    if (!MEDIA_FOLDER.test(path) || removed.has(path)) continue;
     const bytes = async () =>
       new Blob([new Uint8Array(await readZipEntry(pack.file.archive, entry))]);
     files.set(path, listed.get(path) || (await sha256Hex(await bytes())));
@@ -254,11 +307,55 @@ export function createEditorStore(services: EditorServices): UseBoundStore<Store
       keepDraft(id);
     };
 
-    const addPack = (pack: Omit<EditorPack, 'release'>) =>
+    const addPack = (pack: Omit<EditorPack, 'release' | 'removed' | 'selected' | 'reveal'>) =>
       set((state) => ({
-        packs: [...state.packs, { ...pack, release: services.sessions.hold(pack.id) }],
+        packs: [
+          ...state.packs,
+          {
+            ...pack,
+            removed: new Set(),
+            selected: null,
+            reveal: 0,
+            release: services.sessions.hold(pack.id),
+          },
+        ],
         activeId: pack.id,
       }));
+
+    /** The piece at `path`, with the files it uses. */
+    const pieceOf = async (pack: EditorPack, path: ItemPath): Promise<Piece | null> => {
+      const item = itemAt(pack.history.present, path);
+      if (!item || path.length === 0) return null;
+      const files = new Map<string, Blob>();
+      for (const file of usedMediaIn(item)) {
+        const bytes = await mediaFile(pack, file);
+        if (bytes) files.set(file, bytes);
+      }
+      return { depth: path.length, item, files };
+    };
+
+    /** Lands a piece in a pack where `at` says, its files added the usual way and its
+     *  references following any new name. False when it has no place there. */
+    const placeInto = async (id: string, piece: Piece, at: ItemPath | null): Promise<boolean> => {
+      const target = find(id);
+      const place = target && pasteTarget(target.history.present, piece.depth, at);
+      if (!place) return false;
+      const renames = new Map<string, string>();
+      for (const [path, bytes] of piece.files) {
+        const kind = kindOfPath(path);
+        if (!kind) continue;
+        const name = path.slice(path.indexOf('/') + 1);
+        const given = await get().addMedia(id, kind, new File([bytes], name));
+        if (given === null) return false;
+        if (mediaPath(kind, given) !== path) renames.set(path, mediaPath(kind, given));
+      }
+      const current = find(id);
+      if (!current) return false;
+      const item = withRenamedMedia(structuredClone(piece.item), renames);
+      get().edit(id, insertItem(current.history.present, place.parent, place.index, item));
+      get().revealItem(id, [...place.parent, place.index]);
+      return true;
+    };
 
     const openOne = async (handle: PackHandle) => {
       for (const pack of get().packs) {
@@ -314,11 +411,14 @@ export function createEditorStore(services: EditorServices): UseBoundStore<Store
         const document = pack.history.present;
         const used = usedMedia(document);
         const added = [...pack.added].filter(([path]) => used.has(path));
-        const listed = await withListedFiles(pack, document, added);
+        // A file marked for removal but used again since is kept.
+        const removed = new Set(unusedOf(document, pack.removed));
+        const listed = await withListedFiles(pack, document, added, removed);
         const written = await saveSiq(
           pack.file,
           listed,
           new Map(added.map(([path, file]) => [path, file.file])),
+          removed,
         );
         await services.writePack(handle, written);
         const archive = await pack.copy.replaceArchive(written);
@@ -330,6 +430,7 @@ export function createEditorStore(services: EditorServices): UseBoundStore<Store
           handle,
           fileName: handle.name,
           added: new Map(),
+          removed: new Set(),
         }));
         keepDraft(id);
         return true;
@@ -347,6 +448,7 @@ export function createEditorStore(services: EditorServices): UseBoundStore<Store
       drafts: [],
       error: null,
       busy: false,
+      clipboard: null,
 
       start: async () => {
         const root = await services.storage();
@@ -395,6 +497,41 @@ export function createEditorStore(services: EditorServices): UseBoundStore<Store
       },
 
       select: (id) => set({ activeId: id }),
+
+      selectItem: (id, path) => update(id, () => ({ selected: path })),
+
+      revealItem: (id, path) => update(id, (pack) => ({ selected: path, reveal: pack.reveal + 1 })),
+
+      copy: async (id) => {
+        const pack = find(id);
+        const path = pack?.selected;
+        if (!pack || !path) return;
+        const piece = await pieceOf(pack, path);
+        if (piece) set({ clipboard: piece });
+      },
+
+      paste: async (id) => {
+        const piece = get().clipboard;
+        if (piece) await placeInto(id, piece, find(id)?.selected ?? null);
+      },
+
+      moveTo: async (fromId, path, toId, target) => {
+        const source = find(fromId);
+        if (!source || fromId === toId) return;
+        const piece = await pieceOf(source, path);
+        if (!piece || !(await placeInto(toId, piece, target))) return;
+        const current = find(fromId);
+        if (current) get().edit(fromId, removeItem(current.history.present, path));
+      },
+
+      removeUnusedFiles: (id) => {
+        const pack = find(id);
+        if (!pack) return;
+        const media = pack.file.entries
+          .map((entry) => pathOfEntry(entry.name))
+          .filter((path) => MEDIA_FOLDER.test(path));
+        update(id, () => ({ removed: new Set(unusedOf(pack.history.present, media)) }));
+      },
 
       edit: (id, document) => changeHistory(id, (history) => record(history, document)),
 

@@ -397,3 +397,107 @@ describe('media files', () => {
     );
   });
 });
+
+/** A pack with one theme of questions; the first shows `boat.png` when `picture` is given,
+ *  and the archive holds the files given. */
+function packWithFiles(name: string, picture: boolean, files: Record<string, string>): Blob {
+  const first = picture
+    ? '<item>Look</item><item type="image" isRef="True">boat.png</item>'
+    : '<item>Look</item>';
+  const xml = `<?xml version="1.0" encoding="utf-8"?><package name="${name}" version="5"><rounds><round name="R"><themes><theme name="T"><questions><question price="100"><params><param name="question" type="content">${first}</param></params><right><answer>A</answer></right></question></questions></theme></themes></round></rounds></package>`;
+  const entries = Object.fromEntries(
+    Object.entries(files).map(([path, bytes]) => [path, strToU8(bytes)]),
+  );
+  return new Blob([zipSync({ 'content.xml': strToU8(xml), ...entries })]);
+}
+
+async function twoPacks(target: Blob) {
+  const source = diskFile(
+    'Source.siq',
+    packWithFiles('Source', true, { 'Images/boat.png': 'boat' }),
+  );
+  const into = diskFile('Target.siq', target);
+  const { services } = fakeServices({ pickPacks: async () => [source.handle, into.handle] });
+  const store = createEditorStore(services);
+  await store.getState().open();
+  const [from, to] = store.getState().packs;
+  if (!from || !to) throw new Error('two packs expected');
+  return { store, into, from: from.id, to: to.id };
+}
+
+function questionCount(store: ReturnType<typeof createEditorStore>, index: number): number {
+  const pack = store.getState().packs[index];
+  return pack ? outlineOf(pack.history.present).total : -1;
+}
+
+describe('across packs', () => {
+  it('copies a question with its picture into another pack', async () => {
+    const { store, into, from, to } = await twoPacks(packWithFiles('Target', false, {}));
+    store.getState().selectItem(from, [0, 0, 0]);
+    await store.getState().copy(from);
+    store.getState().selectItem(to, [0, 0]);
+
+    await store.getState().paste(to);
+    await store.getState().save(to);
+
+    expect(questionCount(store, 1)).toBe(2);
+    const names = (await readZipIndex(into.written[0] ?? new Blob())).map((entry) => entry.name);
+    expect(names).toContain('Images/boat.png');
+  });
+
+  it('follows a new name when the target has a different file under the same one', async () => {
+    const { store, from, to } = await twoPacks(
+      packWithFiles('Target', false, { 'Images/boat.png': 'other boat' }),
+    );
+    store.getState().selectItem(from, [0, 0, 0]);
+    await store.getState().copy(from);
+    store.getState().selectItem(to, [0, 0, 0]);
+
+    await store.getState().paste(to);
+
+    const target = store.getState().packs[1];
+    expect(target && serializeXml(target.history.present)).toContain('boat (2).png');
+  });
+
+  it('moves a question: it leaves one pack and lands in the other', async () => {
+    const { store, from, to } = await twoPacks(packWithFiles('Target', false, {}));
+
+    await store.getState().moveTo(from, [0, 0, 0], to, [0, 0, 0]);
+
+    expect([questionCount(store, 0), questionCount(store, 1)]).toEqual([0, 2]);
+  });
+
+  it('pastes nothing where a piece has no place', async () => {
+    const { store, from, to } = await twoPacks(packWithFiles('Target', false, {}));
+    store.getState().selectItem(from, [0, 0, 0]);
+    await store.getState().copy(from);
+    store.getState().selectItem(to, null);
+
+    await store.getState().paste(to);
+
+    expect(questionCount(store, 1)).toBe(1);
+  });
+});
+
+describe('removing unused files', () => {
+  it('marks them, makes the pack unsaved, and leaves them out of the save', async () => {
+    const file = diskFile(
+      'Pack.siq',
+      packWithFiles('Pack', true, { 'Images/boat.png': 'b', 'Images/old.png': 'o' }),
+    );
+    const { services } = fakeServices({ pickPacks: async () => [file.handle] });
+    const store = createEditorStore(services);
+    await store.getState().open();
+    const [pack] = store.getState().packs;
+    if (!pack) throw new Error('no pack');
+
+    store.getState().removeUnusedFiles(pack.id);
+    const marked = store.getState().packs[0];
+    await store.getState().save(pack.id);
+
+    expect(marked && [...marked.removed]).toEqual(['Images/old.png']);
+    expect(marked && isDirty(marked)).toBe(true);
+    const names = (await readZipIndex(file.written[0] ?? new Blob())).map((entry) => entry.name);
+    expect(names).toEqual(['content.xml', 'Images/boat.png']);
+  });
+});

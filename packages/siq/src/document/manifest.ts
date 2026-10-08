@@ -5,6 +5,18 @@ import { attributeValue, childElement, childElements, textOf, withRoot } from '.
 import { encodeAttribute, encodeText } from './text.ts';
 import { rootOf, type XmlDocument, type XmlElement } from './xmlTree.ts';
 
+const FOLDER_KINDS: Readonly<Record<string, MediaItemKind>> = {
+  Images: 'image',
+  Audio: 'audio',
+  Video: 'video',
+  Html: 'html',
+};
+
+/** The kind of file a pack path holds, by its folder; undefined outside the media folders. */
+export function kindOfPath(path: string): MediaItemKind | undefined {
+  return FOLDER_KINDS[path.slice(0, path.indexOf('/'))];
+}
+
 /** Where a file of a kind lives in the pack: `Images/boat.png`. Names are unescaped. */
 export function mediaPath(kind: MediaItemKind, fileName: string): string {
   return `${folderFor(kind)}/${fileName}`;

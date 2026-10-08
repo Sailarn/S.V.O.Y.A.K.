@@ -1,8 +1,8 @@
 import { normaliseName } from '../media.ts';
 import { SIZE_LIMITS } from '../report.ts';
-import { type ContentPlace, contentItemsAt, itemView, type MediaItemKind } from './content.ts';
+import { type ContentPlace, contentItemsAt, itemView } from './content.ts';
 import { attributeValue, childElement, childElements, textOf } from './edit.ts';
-import { mediaPath, usedMedia } from './manifest.ts';
+import { kindOfPath, mediaPath, usedMedia } from './manifest.ts';
 import { optionLabels } from './question.ts';
 import type { ItemPath } from './structure.ts';
 import { rootOf, type XmlDocument, type XmlElement } from './xmlTree.ts';
@@ -31,13 +31,6 @@ export interface PackFile {
   path: string;
   size: number;
 }
-
-const FOLDER_KINDS: Record<string, MediaItemKind> = {
-  Images: 'image',
-  Audio: 'audio',
-  Video: 'video',
-  Html: 'html',
-};
 
 function listOf(parent: XmlElement, container: string, item: string): XmlElement[] {
   const holder = childElement(parent, container);
@@ -93,10 +86,6 @@ function questionWarnings(
   return warnings;
 }
 
-function kindOfFile(path: string): MediaItemKind | undefined {
-  return FOLDER_KINDS[path.slice(0, path.indexOf('/'))];
-}
-
 /** The pack's problems, in the tree's order, then its files' (D-121). */
 export function checkPack(document: XmlDocument, files: readonly PackFile[]): PackWarning[] {
   const root = rootOf(document);
@@ -129,7 +118,7 @@ export function checkPack(document: XmlDocument, files: readonly PackFile[]): Pa
 
   const used = new Set([...usedMedia(document)].map(normaliseName));
   for (const file of files) {
-    const kind = kindOfFile(file.path);
+    const kind = kindOfPath(file.path);
     if (!kind) continue;
     if (!used.has(normaliseName(file.path))) {
       warnings.push({ kind: 'unusedFile', path: null, detail: file.path });
