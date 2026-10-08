@@ -1,4 +1,5 @@
-import type { XmlElement, XmlNode } from './xmlTree.ts';
+import { childElement } from './edit.ts';
+import { parseXml, rootOf, type XmlElement, type XmlNode } from './xmlTree.ts';
 
 /** Changing an element's children while keeping the file readable: a new child takes its
  *  siblings' indentation, a removed one takes its line's (D-119). */
@@ -60,4 +61,21 @@ export function removeChild(parent: XmlElement, element: XmlElement): XmlElement
     ...parent,
     children: [...parent.children.slice(0, from), ...parent.children.slice(position + 1)],
   };
+}
+
+/** An element written as XML: the simplest way to make one well-formed. */
+export function elementOf(xml: string): XmlElement {
+  return rootOf(parseXml(xml));
+}
+
+export function emptyElement(name: string): XmlElement {
+  return { kind: 'element', name, attributes: [], children: [] };
+}
+
+/** The parent with its child `name` replaced, added at the end, or removed (`null`). */
+export function withPart(parent: XmlElement, name: string, part: XmlElement | null): XmlElement {
+  const existing = childElement(parent, name);
+  if (existing && part) return withChild(parent, existing, part);
+  if (existing) return removeChild(parent, existing);
+  return part ? insertChild(parent, part) : parent;
 }

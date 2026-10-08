@@ -1,7 +1,14 @@
-import { insertChild, removeChild, withChild } from './children.ts';
+import {
+  elementOf,
+  emptyElement,
+  insertChild,
+  removeChild,
+  withChild,
+  withPart,
+} from './children.ts';
 import { attributeValue, childElement, childElements, textOf, withAttribute } from './edit.ts';
 import { encodeText } from './text.ts';
-import { parseXml, rootOf, type XmlElement } from './xmlTree.ts';
+import type { XmlElement } from './xmlTree.ts';
 
 /** The authors, sources and comments any level of a pack may carry. */
 export interface ItemInfo {
@@ -11,24 +18,6 @@ export interface ItemInfo {
 }
 
 const INFO = 'info';
-
-function elementOf(xml: string): XmlElement {
-  return rootOf(parseXml(xml));
-}
-
-/** `<container><item>…</item>…</container>`, or nothing for no values. */
-function listElement(container: string, item: string, values: readonly string[]): XmlElement {
-  const items = values.map((value) => `<${item}>${encodeText(value)}</${item}>`).join('');
-  return elementOf(`<${container}>${items}</${container}>`);
-}
-
-/** The parent with its child `name` replaced, added at the end, or removed (`null`). */
-function withPart(parent: XmlElement, name: string, part: XmlElement | null): XmlElement {
-  const existing = childElement(parent, name);
-  if (existing && part) return withChild(parent, existing, part);
-  if (existing) return removeChild(parent, existing);
-  return part ? insertChild(parent, part) : parent;
-}
 
 function listValues(parent: XmlElement, container: string, item: string): string[] {
   const holder = childElement(parent, container);
@@ -56,32 +45,62 @@ export function infoOf(element: XmlElement): ItemInfo {
   };
 }
 
-/** The element with its info set. What else the info holds (the host's comments, an
- *  extension) stays; parts left empty go, and so does an info left with nothing in it. */
-export function withInfo(element: XmlElement, info: ItemInfo): XmlElement {
+/** `<container><item>…</item>…</container>`. */
+function listElement(container: string, item: string, values: readonly string[]): XmlElement {
+  const items = values.map((value) => `<${item}>${encodeText(value)}</${item}>`).join('');
+  return elementOf(`<${container}>${items}</${container}>`);
+}
+
+/** A text child of the info, or none for empty text. */
+function textPart(name: string, text: string): XmlElement | null {
+  return text.trim() ? elementOf(`<${name}>${encodeText(text)}</${name}>`) : null;
+}
+
+/** The element with its info changed. An info left with nothing in it goes; a new one
+ *  goes first in a question, which SIGame's schema orders, and last anywhere else. */
+function changeInfo(element: XmlElement, change: (info: XmlElement) => XmlElement): XmlElement {
   const existing = childElement(element, INFO);
-  const empty: XmlElement = { kind: 'element', name: INFO, attributes: [], children: [] };
-  const comments = info.comments.trim();
-  const written = withPart(
-    withList(
-      withList(existing ?? empty, 'authors', 'author', info.authors),
-      'sources',
-      'source',
-      info.sources,
-    ),
-    'comments',
-    comments ? elementOf(`<comments>${encodeText(info.comments)}</comments>`) : null,
-  );
+  const written = change(existing ?? emptyElement(INFO));
   const saysNothing = !written.children.some((child) => child.kind === 'element');
 
-  if (existing)
+  if (existing) {
     return saysNothing ? removeChild(element, existing) : withChild(element, existing, written);
+  }
   if (saysNothing) return element;
-  // SIGame's schema orders a question's parts, info first; every other level takes any order.
   const first = element.children.find((child): child is XmlElement => child.kind === 'element');
   return element.name === 'question' && first
     ? insertChild(element, written, first)
     : insertChild(element, written);
+}
+
+/** The element with its info set. What else the info holds (the host's comments, an
+ *  extension) stays; parts left empty go. */
+export function withInfo(element: XmlElement, info: ItemInfo): XmlElement {
+  return changeInfo(element, (current) =>
+    withPart(
+      withList(
+        withList(current, 'authors', 'author', info.authors),
+        'sources',
+        'source',
+        info.sources,
+      ),
+      'comments',
+      textPart('comments', info.comments),
+    ),
+  );
+}
+
+/** What only the host sees of a question. */
+export function hostCommentOf(question: XmlElement): string {
+  const info = childElement(question, INFO);
+  const comment = info && childElement(info, 'showmanComments');
+  return comment ? textOf(comment) : '';
+}
+
+export function withHostComment(question: XmlElement, comment: string): XmlElement {
+  return changeInfo(question, (info) =>
+    withPart(info, 'showmanComments', textPart('showmanComments', comment)),
+  );
 }
 
 export function tagsOf(pack: XmlElement): string[] {
