@@ -1,7 +1,11 @@
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
+import { strToU8, zipSync } from 'fflate';
 import { TEST_PACK } from '../support/globalSetup.ts';
 import { t } from '../support/i18n.ts';
 import { person } from '../support/table.ts';
@@ -22,7 +26,7 @@ const PICTURES = join(
  *  "on disk" holding the test pack, which every pick returns and every save writes into.
  *  Everything else — the working copy in private storage, locks, the store, the screen —
  *  is the browser's own. */
-async function withPackOnDisk(page: Page): Promise<void> {
+async function withPackOnDisk(page: Page, pack = TEST_PACK): Promise<void> {
   await page.addInitScript((packBase64: string) => {
     const bytes = Uint8Array.from(atob(packBase64), (character) => character.charCodeAt(0));
     const written: Blob[] = [];
@@ -44,7 +48,7 @@ async function withPackOnDisk(page: Page): Promise<void> {
       showSaveFilePicker: async () => handle,
       writtenPacks: written,
     });
-  }, readFileSync(TEST_PACK).toString('base64'));
+  }, readFileSync(pack).toString('base64'));
 }
 
 /** The last pack the editor wrote, as a file the game can be given. */
@@ -396,6 +400,89 @@ test('the typography fix makes dots an ellipsis and quotes «», one undo away',
   await expect(prompt).toHaveValue('He said «wait…»');
   await page.keyboard.press('Control+z');
   await expect(prompt).toHaveValue('He said "wait..."');
+});
+
+function hasFfmpeg(): boolean {
+  try {
+    execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** A second of silence as a WAV: a sound in a format that doesn't play everywhere. */
+function silentWav(): Uint8Array {
+  const rate = 8000;
+  const header = new DataView(new ArrayBuffer(44));
+  const text = (at: number, value: string) => {
+    for (const [index, character] of [...value].entries()) {
+      header.setUint8(at + index, character.charCodeAt(0));
+    }
+  };
+  text(0, 'RIFF');
+  header.setUint32(4, 36 + rate, true);
+  text(8, 'WAVEfmt ');
+  header.setUint32(16, 16, true);
+  header.setUint16(20, 1, true);
+  header.setUint16(22, 1, true);
+  header.setUint32(24, rate, true);
+  header.setUint32(28, rate, true);
+  header.setUint16(32, 1, true);
+  header.setUint16(34, 8, true);
+  text(36, 'data');
+  header.setUint32(40, rate, true);
+  return new Uint8Array([...new Uint8Array(header.buffer), ...new Uint8Array(rate).fill(128)]);
+}
+
+/** A pack with a picture linked from `origin` and a WAV: both things normalizing fixes. */
+function packNeedingNormalizing(origin: string): string {
+  const question = (price: number, item: string) =>
+    `<question price="${price}"><params><param name="question" type="content"><item>Look</item>${item}</param></params><right><answer>A</answer></right></question>`;
+  const questions = [
+    question(100, `<item type="image">${origin}/boat.jpg</item>`),
+    question(200, '<item type="audio" isRef="True">tone.wav</item>'),
+  ].join('');
+  const xml = `<?xml version="1.0" encoding="utf-8"?><package name="Links" version="5"><rounds><round name="R"><themes><theme name="T"><questions>${questions}</questions></theme></themes></round></rounds></package>`;
+  const path = join(mkdtempSync(join(tmpdir(), 'svoyak-links-')), 'links.siq');
+  writeFileSync(path, zipSync({ 'content.xml': strToU8(xml), 'Audio/tone.wav': silentWav() }));
+  return path;
+}
+
+test('a pack with a link and a WAV is normalized, and the game finds every file', async ({
+  browser,
+}) => {
+  test.skip(!hasFfmpeg(), 'needs ffmpeg on this machine');
+  const picture = readFileSync(join(PICTURES, 'circle.jpg'));
+  const internet = createServer((_request, response) => {
+    response.writeHead(200, { 'content-type': 'image/jpeg' }).end(picture);
+  });
+  await new Promise<void>((resolve) => internet.listen(0, '127.0.0.1', resolve));
+  const origin = `http://127.0.0.1:${(internet.address() as AddressInfo).port}`;
+  const author = await person(browser, 'Автор', 'desktop');
+  const { page } = author;
+  await withPackOnDisk(page, packNeedingNormalizing(origin));
+
+  await page.goto('/');
+  await page.getByRole('button', { name: t('menu.editor') }).click();
+  await page
+    .getByRole('button', { name: t('editor.open') })
+    .first()
+    .click();
+  await expect(page.getByText(t('editor.normalize.links', { count: 1 }))).toBeVisible();
+  await page.getByRole('button', { name: t('editor.normalize.start'), exact: true }).click();
+  await page.getByRole('button', { name: t('editor.normalize.close'), exact: true }).click();
+  await expect(page.getByText(t('editor.check.clean'))).toBeVisible();
+  await page.getByRole('button', { name: t('editor.save'), exact: true }).click();
+  await expect(page.getByRole('img', { name: t('editor.unsavedMark') })).toHaveCount(0);
+  const saved = await lastWrittenPack(page);
+  internet.close();
+
+  await page.goto('/');
+  await page.getByRole('button', { name: t('menu.newGame') }).click();
+  await page.locator('input[type="file"]').setInputFiles(saved);
+  await expect(page.getByText(t('newGame.questionsCount', { count: 2 })).first()).toBeVisible();
+  await expect(page.getByText(t('newGame.packClean'))).toBeVisible();
 });
 
 test('a phone gets no editor on the menu', async ({ browser }) => {

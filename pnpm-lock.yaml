@@ -108,6 +108,9 @@ importers:
       '@types/node':
         specifier: ^24.13.5
         version: 24.13.5
+      fflate:
+        specifier: ^0.8.3
+        version: 0.8.3
 
   packages/protocol:
     dependencies:
