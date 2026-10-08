@@ -32,7 +32,9 @@ Russian and English.
 
 ## Running it
 
-Requirements: Node 24 and pnpm 10.
+Requirements: Node 24 and pnpm 10. Optional: [ffmpeg](https://ffmpeg.org) on the machine
+running the server, for the pack editor to convert video and sound into formats every
+device plays.
 
 ```sh
 pnpm install
