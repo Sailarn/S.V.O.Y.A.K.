@@ -339,6 +339,65 @@ test('a warning jumps to its question', async ({ browser }) => {
   await expect(page.locator('[aria-current="true"]')).toContainText('100');
 });
 
+test('the side panel lists the pack’s pictures and how often each is used', async ({ browser }) => {
+  const author = await person(browser, 'Автор', 'desktop');
+  const { page } = author;
+  await withPackOnDisk(page);
+  await openEditorWithPack(page);
+
+  await page.getByRole('button', { name: t('editor.panel.toggle') }).click();
+
+  await expect(page.getByText('point.jpg')).toBeVisible();
+  await expect(page.getByText(t('editor.panel.uses', { count: 1 })).first()).toBeVisible();
+});
+
+test('the tiles view opens a question from its tile', async ({ browser }) => {
+  const author = await person(browser, 'Автор', 'desktop');
+  const { page } = author;
+  await withPackOnDisk(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: t('menu.editor') }).click();
+  await page
+    .getByRole('button', { name: t('editor.new') })
+    .first()
+    .click();
+
+  await page.getByRole('button', { name: t('editor.view.tiles') }).click();
+  await expect(page.getByText(t('editor.tiles.choose'))).toBeVisible();
+  await page.getByRole('button', { name: '300', exact: true }).first().click();
+
+  await expect(page.getByLabel(t('editor.tree.price'))).toHaveValue('300');
+});
+
+test('the typography fix makes dots an ellipsis and quotes «», one undo away', async ({
+  browser,
+}) => {
+  const author = await person(browser, 'Автор', 'desktop');
+  const { page } = author;
+  await withPackOnDisk(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: t('menu.editor') }).click();
+  await page
+    .getByRole('button', { name: t('editor.new') })
+    .first()
+    .click();
+  await page
+    .getByRole('button', { name: t('editor.tree.expand') })
+    .first()
+    .click();
+  await openDetails(page, 3);
+  const prompt = page.getByLabel(t('editor.question.itemText'));
+  await prompt.fill('He said "wait..."');
+  await prompt.blur();
+
+  await page.getByRole('button', { name: t('editor.actions.title') }).click();
+  await page.getByRole('button', { name: t('editor.actions.typography') }).click();
+
+  await expect(prompt).toHaveValue('He said «wait…»');
+  await page.keyboard.press('Control+z');
+  await expect(prompt).toHaveValue('He said "wait..."');
+});
+
 test('a phone gets no editor on the menu', async ({ browser }) => {
   const player = await person(browser, 'Гравець', 'phone');
 
