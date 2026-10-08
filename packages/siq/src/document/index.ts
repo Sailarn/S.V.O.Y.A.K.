@@ -3,5 +3,8 @@ export { upgradeLegacyXml } from '../legacy/upgradeXml.ts';
 export { ZipFormatError } from '../zip/format.ts';
 export { readZipEntry, readZipIndex, type ZipEntry } from '../zip/readZip.ts';
 export { writeZip, type ZipPart } from '../zip/writeZip.ts';
+export * from './edit.ts';
+export * from './outline.ts';
 export { CONTENT_ENTRY, openSiq, type SiqFile, saveSiq } from './siqFile.ts';
+export * from './text.ts';
 export * from './xmlTree.ts';
