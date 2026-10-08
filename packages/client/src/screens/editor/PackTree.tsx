@@ -136,6 +136,7 @@ function QuestionNode({ path, question }: { path: ItemPath; question: QuestionOu
   const price = String(question.price);
   return (
     <TreeNode
+      path={path}
       title={
         <>
           <span className="w-12 shrink-0 font-mono text-gold-400 text-sm tabular-nums">
@@ -190,6 +191,7 @@ function ThemeNode({
   };
   return (
     <TreeNode
+      path={path}
       title={
         <span className="font-semibold">
           <Untitled name={theme.name} />
@@ -224,6 +226,7 @@ function RoundNode({ path, round }: { path: ItemPath; round: RoundOutline }) {
   const addTheme = () => change(insertItem(document, path, round.themes.length, newTheme('', [])));
   return (
     <TreeNode
+      path={path}
       defaultOpen
       title={
         <span className="flex min-w-0 items-baseline gap-2 font-bold font-display">
@@ -312,6 +315,8 @@ export function PackTree({ pack }: { pack: EditorPack }) {
   const { t } = useTranslation();
   const edit = useEditor((state) => state.edit);
   const addMedia = useEditor((state) => state.addMedia);
+  const selectItem = useEditor((state) => state.selectItem);
+  const moveTo = useEditor((state) => state.moveTo);
   const document = pack.history.present;
   const outline = useMemo(() => outlineOf(document), [document]);
   const editing = useMemo<PackEditing>(
@@ -324,8 +329,13 @@ export function PackTree({ pack }: { pack: EditorPack }) {
         file: (path) => mediaFile(pack, path),
         add: (kind, file) => addMedia(pack.id, kind, file),
       },
+      packId: pack.id,
+      selected: pack.selected,
+      reveal: pack.reveal,
+      select: (path) => selectItem(pack.id, path),
+      dropHere: (piece, target) => void moveTo(piece.packId, piece.path, pack.id, target),
     }),
-    [document, edit, addMedia, pack],
+    [document, edit, addMedia, selectItem, moveTo, pack],
   );
   const addRound = () =>
     editing.change(
@@ -342,6 +352,7 @@ export function PackTree({ pack }: { pack: EditorPack }) {
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         <ul className="flex flex-col">
           <TreeNode
+            path={[]}
             defaultOpen
             title={
               <span className="font-bold font-display text-lg">

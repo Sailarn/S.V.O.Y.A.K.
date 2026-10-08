@@ -188,7 +188,36 @@
       "usePicture": "Картинка",
       "useText": "Текст замість картинки",
       "noPicture": "У питанні немає картинки — додайте її, щоб обрати місце клацанням"
-    }
+    },
+    "actions": {
+      "title": "Дії",
+      "removeUnused": "Прибрати файли, яких ніщо не використовує",
+      "typography": "Виправити типографіку"
+    },
+    "search": {
+      "label": "Пошук у паку",
+      "previous": "Попередній",
+      "next": "Наступний",
+      "position": "{{current}} / {{total}}",
+      "nothing": "нічого"
+    },
+    "check": {
+      "title": "Попередження: {{count}}",
+      "clean": "Попереджень немає",
+      "show": "Показати",
+      "hide": "Сховати",
+      "pack": "Пак",
+      "files": "Файли",
+      "missingFile": "Немає файлу {{detail}}",
+      "externalLink": "Посилання в інтернет: {{detail}}",
+      "nothingToAsk": "Питання нічого не питає",
+      "noRightAnswer": "Немає правильної відповіді",
+      "misplacedType": "Тип «{{detail}}» не грається у фіналі",
+      "missingLogo": "Немає логотипу {{detail}}",
+      "unusedFile": "Файл {{detail}} ніде не використано",
+      "largeFile": "Файл {{detail}} завеликий — гравці чекатимуть"
+    },
+    "removedMark": "Буде прибрано під час збереження: {{count}}"
   },
   "continue": {
     "title": "Ваша остання гра",

@@ -188,7 +188,36 @@
       "usePicture": "Picture",
       "useText": "Text instead of the picture",
       "noPicture": "The question has no picture — add one to pick the spot by clicking"
-    }
+    },
+    "actions": {
+      "title": "Actions",
+      "removeUnused": "Remove files nothing uses",
+      "typography": "Fix typography"
+    },
+    "search": {
+      "label": "Search the pack",
+      "previous": "Previous",
+      "next": "Next",
+      "position": "{{current}} / {{total}}",
+      "nothing": "nothing"
+    },
+    "check": {
+      "title": "Warnings: {{count}}",
+      "clean": "No warnings",
+      "show": "Show",
+      "hide": "Hide",
+      "pack": "Pack",
+      "files": "Files",
+      "missingFile": "No file {{detail}}",
+      "externalLink": "A link to the internet: {{detail}}",
+      "nothingToAsk": "The question asks nothing",
+      "noRightAnswer": "No right answer",
+      "misplacedType": "Type “{{detail}}” doesn’t play in the final",
+      "missingLogo": "No logo {{detail}}",
+      "unusedFile": "File {{detail}} is used nowhere",
+      "largeFile": "File {{detail}} is too large — players will wait"
+    },
+    "removedMark": "Left out on saving: {{count}}"
   },
   "continue": {
     "title": "Your last game",

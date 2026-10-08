@@ -6,6 +6,7 @@ import { IconButton } from '@/components/core/IconButton';
 import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
 import { canEditFiles } from '@/lib/editor/fileAccess';
 import { useIndexable } from '@/lib/useIndexable';
+import { CheckStrip } from '@/screens/editor/CheckStrip';
 import { RestoreDialog, UnsavedDialog } from '@/screens/editor/EditorDialogs';
 import { newPackDetails } from '@/screens/editor/newPackDetails';
 import { PackTabs } from '@/screens/editor/PackTabs';
@@ -145,6 +146,7 @@ function Editor({ onClose }: { onClose: () => void }) {
             />
           ) : null}
           <PackTree key={active.id} pack={active} />
+          <CheckStrip pack={active} />
         </>
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">

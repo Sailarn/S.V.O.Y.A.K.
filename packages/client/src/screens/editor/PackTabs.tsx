@@ -2,6 +2,7 @@ import { packTitle } from '@svoyak/siq/document';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/core/IconButton';
 import { cn } from '@/lib/cn';
+import { draggedPiece } from '@/screens/editor/packEditing';
 import { type EditorPack, isDirty } from '@/state/editor';
 
 /** SIQuester's document tabs: one per open pack, a dot while it has unsaved changes. */
@@ -42,6 +43,13 @@ export function PackTabs({
               title={pack.fileName}
               className="flex min-w-0 cursor-pointer items-center gap-2 border-0 bg-transparent py-2 font-semibold text-sm text-inherit"
               onClick={() => onSelect(pack.id)}
+              onDragOver={(event) => {
+                // A piece dragged over another pack's tab opens that pack to drop it in (D-110).
+                const piece = draggedPiece();
+                if (!piece || piece.packId === pack.id) return;
+                event.preventDefault();
+                if (!active) onSelect(pack.id);
+              }}
             >
               <span className="truncate">{title}</span>
               {isDirty(pack) ? (
