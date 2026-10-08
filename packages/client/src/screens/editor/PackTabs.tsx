@@ -1,0 +1,67 @@
+import { packTitle } from '@svoyak/siq/document';
+import { useTranslation } from 'react-i18next';
+import { IconButton } from '@/components/core/IconButton';
+import { cn } from '@/lib/cn';
+import { type EditorPack, isDirty } from '@/state/editor';
+
+/** SIQuester's document tabs: one per open pack, a dot while it has unsaved changes. */
+export function PackTabs({
+  packs,
+  activeId,
+  onSelect,
+  onClose,
+}: {
+  packs: EditorPack[];
+  activeId: string | null;
+  onSelect: (id: string) => void;
+  onClose: (id: string) => void;
+}) {
+  const { t } = useTranslation();
+  if (packs.length === 0) return null;
+
+  return (
+    <div
+      role="tablist"
+      className="flex shrink-0 gap-1 overflow-x-auto border-b border-line-subtle px-3 pt-2"
+    >
+      {packs.map((pack) => {
+        const title = packTitle(pack.history.present) || pack.fileName;
+        const active = pack.id === activeId;
+        return (
+          <div
+            key={pack.id}
+            className={cn(
+              'flex max-w-64 items-center gap-1 rounded-t-md border border-b-0 pl-3',
+              active ? 'border-line bg-surface-2 text-fg' : 'border-transparent text-fg-muted',
+            )}
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={active}
+              title={pack.fileName}
+              className="flex min-w-0 cursor-pointer items-center gap-2 border-0 bg-transparent py-2 font-semibold text-sm text-inherit"
+              onClick={() => onSelect(pack.id)}
+            >
+              <span className="truncate">{title}</span>
+              {isDirty(pack) ? (
+                <span
+                  role="img"
+                  aria-label={t('editor.unsavedMark')}
+                  className="size-2 shrink-0 rounded-full bg-gold-400"
+                />
+              ) : null}
+            </button>
+            <IconButton
+              icon="x"
+              size="sm"
+              variant="quiet"
+              label={t('editor.closePack', { name: title })}
+              onClick={() => onClose(pack.id)}
+            />
+          </div>
+        );
+      })}
+    </div>
+  );
+}

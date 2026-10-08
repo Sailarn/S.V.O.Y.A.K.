@@ -1,0 +1,146 @@
+import { type ReactNode, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/core/Button';
+import { Icon } from '@/components/core/Icon';
+import { IconButton } from '@/components/core/IconButton';
+import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
+import { canEditFiles } from '@/lib/editor/fileAccess';
+import { useIndexable } from '@/lib/useIndexable';
+import { RestoreDialog, UnsavedDialog } from '@/screens/editor/EditorDialogs';
+import { PackTabs } from '@/screens/editor/PackTabs';
+import { PackToolbar } from '@/screens/editor/PackToolbar';
+import { PackTree } from '@/screens/editor/PackTree';
+import { useEditorKeys } from '@/screens/editor/useEditorKeys';
+import { useLeaveGuard } from '@/screens/editor/useLeaveGuard';
+import { ScreenTools } from '@/screens/parts/ScreenTools';
+import { isDirty, useEditor } from '@/state/editor';
+
+function Bar({ onClose, children }: { onClose: () => void; children?: ReactNode }) {
+  const { t } = useTranslation();
+  return (
+    <ScreenBar>
+      <IconButton
+        icon="arrow-left"
+        label={t('bar.back')}
+        variant="quiet"
+        size="sm"
+        onClick={onClose}
+      />
+      <Wordmark>S.V.O.Y.A.K</Wordmark>
+      <span className="font-semibold text-fg-secondary text-sm">{t('editor.title')}</span>
+      {children}
+      <BarSpacer />
+      <ScreenTools />
+    </ScreenBar>
+  );
+}
+
+/** A browser that can't open files on disk: the editor's whole screen says so (D-109). */
+function Unsupported({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <Screen>
+      <Bar onClose={onClose} />
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+        <Icon name="info" size={32} className="text-fg-muted" />
+        <h1 className="font-bold font-display text-xl tracking-display">
+          {t('editor.unsupported.title')}
+        </h1>
+        <p className="max-w-md text-fg-secondary">{t('editor.unsupported.hint')}</p>
+      </div>
+    </Screen>
+  );
+}
+
+function Notice({ text, onDismiss }: { text: string; onDismiss: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex shrink-0 items-center gap-2 border-b border-line-subtle bg-surface-3 px-4 py-2 text-fg-secondary text-sm">
+      <Icon name="info" size={16} />
+      <span className="flex-1">{text}</span>
+      <IconButton
+        icon="x"
+        size="sm"
+        variant="quiet"
+        label={t('editor.dismiss')}
+        onClick={onDismiss}
+      />
+    </div>
+  );
+}
+
+function Editor({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
+  const packs = useEditor((state) => state.packs);
+  const activeId = useEditor((state) => state.activeId);
+  const drafts = useEditor((state) => state.drafts);
+  const error = useEditor((state) => state.error);
+  const start = useEditor((state) => state.start);
+  const open = useEditor((state) => state.open);
+  const select = useEditor((state) => state.select);
+  const close = useEditor((state) => state.close);
+  const dismissError = useEditor((state) => state.dismissError);
+  const [closing, setClosing] = useState<string | null>(null);
+  const [seenUpgrade, setSeenUpgrade] = useState<string[]>([]);
+
+  useEffect(() => {
+    void start();
+  }, [start]);
+  useEditorKeys();
+  useLeaveGuard(packs.some(isDirty));
+
+  const active = packs.find((pack) => pack.id === activeId) ?? null;
+  const closingPack = packs.find((pack) => pack.id === closing) ?? null;
+  const [draft] = drafts;
+
+  return (
+    <Screen>
+      <Bar onClose={onClose}>
+        <Button size="sm" icon="folder-open" className="ml-3" onClick={() => void open()}>
+          {t('editor.open')}
+        </Button>
+      </Bar>
+      <PackTabs
+        packs={packs}
+        activeId={activeId}
+        onSelect={select}
+        onClose={(id) => {
+          const pack = packs.find((each) => each.id === id);
+          if (pack && isDirty(pack)) setClosing(id);
+          else void close(id);
+        }}
+      />
+      {error ? <Notice text={t(`editor.errors.${error}`)} onDismiss={dismissError} /> : null}
+      {active ? (
+        <>
+          <PackToolbar pack={active} />
+          {active.file.upgraded && !seenUpgrade.includes(active.id) ? (
+            <Notice
+              text={t('editor.upgraded')}
+              onDismiss={() => setSeenUpgrade((seen) => [...seen, active.id])}
+            />
+          ) : null}
+          <PackTree key={active.id} pack={active} />
+        </>
+      ) : (
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+          <h1 className="font-bold font-display text-xl tracking-display">
+            {t('editor.empty.title')}
+          </h1>
+          <p className="max-w-md text-fg-secondary">{t('editor.empty.hint')}</p>
+          <Button variant="primary" icon="folder-open" onClick={() => void open()}>
+            {t('editor.open')}
+          </Button>
+        </div>
+      )}
+      {closingPack ? <UnsavedDialog pack={closingPack} onDone={() => setClosing(null)} /> : null}
+      {!closingPack && draft ? <RestoreDialog draft={draft} /> : null}
+    </Screen>
+  );
+}
+
+/** The pack editor (D-109…D-117): SIQuester's layout in the game's design. */
+export function EditorScreen({ onClose }: { onClose: () => void }) {
+  useIndexable(false);
+  return canEditFiles() ? <Editor onClose={onClose} /> : <Unsupported onClose={onClose} />;
+}
