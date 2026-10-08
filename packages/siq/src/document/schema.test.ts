@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { upgradeLegacyXml } from '../legacy/upgradeXml.ts';
 import { SAMPLE_PACK_XML } from '../testing/fixture.ts';
+import { newPack } from './factories.ts';
 import { parseXml, serializeXml } from './xmlTree.ts';
 
 const SCHEMA = join(import.meta.dirname, 'fixtures', 'siq_5.xsd');
@@ -39,6 +40,20 @@ describe.skipIf(!hasXmllint())('a saved pack against SIGame’s schema (needs xm
     const saved = serializeXml(parseXml(SAMPLE_PACK_XML));
 
     expect(schemaErrors(saved)).toBe('');
+  });
+
+  it('is valid when made new, in SIGame’s standard shape', () => {
+    const pack = newPack({
+      pack: 'New',
+      round: (number) => `Round ${number}`,
+      final: 'Final',
+      author: 'Author',
+      language: 'en-US',
+      date: '09.10.2026',
+      id: '00000000-0000-0000-0000-000000000001',
+    });
+
+    expect(schemaErrors(serializeXml(pack))).toBe('');
   });
 
   it('is valid once converted from the old format', () => {
