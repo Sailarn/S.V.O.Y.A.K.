@@ -54,6 +54,7 @@ import { ShowShare } from './share.ts';
 
 export * from './game.ts';
 export * from './hostMessages.ts';
+export * from './media.ts';
 export * from './points.ts';
 export * from './questionFlow.ts';
 export * from './roomMessages.ts';
