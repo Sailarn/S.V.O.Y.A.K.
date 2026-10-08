@@ -31,7 +31,58 @@
   },
   "menu": {
     "newGame": "New game",
-    "joinByPin": "Join with PIN"
+    "joinByPin": "Join with PIN",
+    "editor": "Pack editor"
+  },
+  "editor": {
+    "title": "Editor",
+    "open": "Open",
+    "save": "Save",
+    "saveAs": "Save as…",
+    "moreSaving": "More ways to save",
+    "undo": "Undo",
+    "redo": "Redo",
+    "closePack": "Close “{{name}}”",
+    "unsavedMark": "Unsaved changes",
+    "counter": "Filled questions / all questions",
+    "upgraded": "An older-format pack: it will be saved in the new format.",
+    "dismiss": "Close",
+    "empty": {
+      "title": "Open a pack",
+      "hint": "A .siq file from your computer. Changes are saved back into it."
+    },
+    "unsupported": {
+      "title": "The editor works in Chrome on a computer",
+      "hint": "It needs access to files on disk, which Chrome, Edge and other Chromium browsers have."
+    },
+    "unsaved": {
+      "title": "Save changes to “{{name}}”?",
+      "description": "Without saving, the changes are lost.",
+      "save": "Save",
+      "discard": "Don't save",
+      "cancel": "Cancel"
+    },
+    "restore": {
+      "title": "Unsaved changes in “{{name}}”",
+      "description": "The editor closed without saving them ({{time}}). Restore them?",
+      "restore": "Restore",
+      "discard": "Discard",
+      "later": "Later"
+    },
+    "errors": {
+      "notPack": "This is not a pack: the file has no content.xml, or it is damaged.",
+      "tooNew": "The pack is in a newer format than the editor reads.",
+      "denied": "No permission to write the file. Save it as a new one.",
+      "failed": "That didn't work. Try again."
+    },
+    "tree": {
+      "packName": "Pack name",
+      "final": "Final",
+      "empty": "empty",
+      "expand": "Expand",
+      "collapse": "Collapse",
+      "noRounds": "The pack has no rounds yet"
+    }
   },
   "continue": {
     "title": "Your last game",

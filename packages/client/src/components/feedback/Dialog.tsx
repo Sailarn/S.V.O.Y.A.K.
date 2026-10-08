@@ -10,6 +10,7 @@ export function Dialog({
   danger = false,
   confirmLabel,
   cancelLabel,
+  alternative,
   onConfirm,
   onCancel,
   children,
@@ -19,6 +20,8 @@ export function Dialog({
   danger?: boolean;
   confirmLabel: string;
   cancelLabel: string;
+  /** A third way out, set apart on the left: «Не зберігати» beside Save and Cancel. */
+  alternative?: { label: string; onClick: () => void };
   onConfirm: () => void;
   onCancel: () => void;
   children?: ReactNode;
@@ -43,6 +46,11 @@ export function Dialog({
         {description ? <p className="text-fg-secondary text-sm">{description}</p> : null}
         {children}
         <div className="flex justify-end gap-2">
+          {alternative ? (
+            <Button variant="danger" size="lg" className="mr-auto" onClick={alternative.onClick}>
+              {alternative.label}
+            </Button>
+          ) : null}
           <Button variant="ghost" size="lg" onClick={onCancel}>
             {cancelLabel}
           </Button>
