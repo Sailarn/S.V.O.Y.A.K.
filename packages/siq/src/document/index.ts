@@ -12,6 +12,7 @@ export * from './info.ts';
 export * from './manifest.ts';
 export * from './outline.ts';
 export * from './question.ts';
+export * from './search.ts';
 export { CONTENT_ENTRY, openSiq, PackTooNewError, type SiqFile, saveSiq } from './siqFile.ts';
 export * from './structure.ts';
 export * from './text.ts';
