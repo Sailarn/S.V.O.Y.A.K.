@@ -181,7 +181,13 @@
         "stakeAll": "Everyone stakes",
         "noRisk": "No risk",
         "forAll": "For everyone"
-      }
+      },
+      "fromDisk": "From disk…",
+      "fromPack": "From the pack",
+      "missingFile": "The pack has no file “{{name}}”",
+      "usePicture": "Picture",
+      "useText": "Text instead of the picture",
+      "noPicture": "The question has no picture — add one to pick the spot by clicking"
     }
   },
   "continue": {

@@ -9,6 +9,7 @@ import {
   MAX_OPTIONS,
   MIN_OPTIONS,
   type NumberSet,
+  newMediaItem,
   newTextItem,
   optionLabels,
   QUESTION_TYPES,
@@ -30,8 +31,8 @@ import {
   withSelectionMode,
   type XmlElement,
 } from '@svoyak/siq/document';
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/core/Button';
 import { Switch } from '@/components/forms/Switch';
 import { ContentList } from '@/screens/editor/ContentList';
 import {
@@ -42,6 +43,7 @@ import {
   SelectField,
   wholeNumber,
 } from '@/screens/editor/fields';
+import { MediaMenu, MediaPreview } from '@/screens/editor/media';
 import { useItem, usePack } from '@/screens/editor/packEditing';
 
 const SECRET_TYPES: readonly string[] = ['secret', 'secretPublicPrice', 'secretNoQuestion'];
@@ -178,6 +180,24 @@ function OptionFields({
         const place = ['answerOptions', label];
         const [first] = contentItemsAt(question, place);
         const view = first ? itemView(first) : null;
+        // An option is one text or one picture: setting it replaces what it was.
+        const setOption = (item: XmlElement) =>
+          change((each) =>
+            first
+              ? updateContentItem(each, place, 0, () => item)
+              : insertContentItem(each, place, 0, item),
+          );
+        if (view?.kind === 'image') {
+          return (
+            <div key={label} className="flex items-start gap-3">
+              <span className="w-6 pt-1 font-semibold text-fg-secondary">{label}</span>
+              <MediaPreview kind="image" name={view.value} />
+              <Button size="sm" onClick={() => setOption(newTextItem(''))}>
+                {t('editor.question.useText')}
+              </Button>
+            </div>
+          );
+        }
         if (view && view.kind !== 'text') {
           return (
             <p key={label} className="text-fg-secondary text-sm">
@@ -187,27 +207,55 @@ function OptionFields({
         }
         const text = view?.value ?? '';
         return (
-          <CommitField
-            key={`${label}:${text}`}
-            label={label}
-            value={text}
-            onCommit={(value) =>
-              change((each) =>
+          <div key={label} className="flex items-end gap-2">
+            <CommitField
+              key={`${label}:${text}`}
+              label={label}
+              value={text}
+              className="flex-1"
+              onCommit={(value) =>
                 first
-                  ? updateContentItem(each, place, 0, (item) => withItemText(item, value))
-                  : insertContentItem(each, place, 0, newTextItem(value)),
-              )
-            }
-          />
+                  ? change((each) =>
+                      updateContentItem(each, place, 0, (item) => withItemText(item, value)),
+                    )
+                  : setOption(newTextItem(value))
+              }
+            />
+            <MediaMenu
+              kind="image"
+              icon="image"
+              label={t('editor.question.usePicture')}
+              onChosen={(name) => setOption(newMediaItem('image', name))}
+            />
+          </div>
         );
       })}
     </>
   );
 }
 
-/** A point question's right spot and tolerance, typed as fractions of the picture. */
-function PointFields({ settings, change }: { settings: QuestionSettings; change: Change }) {
+/** The question's own picture, which a point question is answered on. */
+function questionPicture(question: XmlElement): string | null {
+  const picture = contentItemsAt(question, ['question'])
+    .map(itemView)
+    .find((view) => view.kind === 'image' && view.inPack);
+  return picture?.value ?? null;
+}
+
+/** A point question's right spot and tolerance: clicked on the question's picture, or
+ *  typed as fractions of it (D-120). */
+function PointFields({
+  path,
+  settings,
+  change,
+}: {
+  path: ItemPath;
+  settings: QuestionSettings;
+  change: Change;
+}) {
   const { t } = useTranslation();
+  const question = useItem(path);
+  const picture = question ? questionPicture(question) : null;
   const [x = '0.5', y = '0.5'] = (settings.right[0] ?? '').split(',').map((part) => part.trim());
   const deviation = settings.deviation ?? DEFAULT_DEVIATION;
   const write = (next: { x?: string; y?: string; deviation?: string }) =>
@@ -225,6 +273,26 @@ function PointFields({ settings, change }: { settings: QuestionSettings; change:
         {t('editor.question.spot')}
         <span className="ml-2 font-normal text-fg-muted">{t('editor.question.spotHint')}</span>
       </legend>
+      {picture ? (
+        <MediaPreview
+          kind="image"
+          name={picture}
+          onPictureClick={(clickedX, clickedY) =>
+            write({ x: String(clickedX), y: String(clickedY) })
+          }
+        >
+          <span
+            className="pointer-events-none absolute aspect-square -translate-1/2 rounded-full border-2 border-gold-300 bg-white/10"
+            style={{
+              left: `${Number(x) * 100}%`,
+              top: `${Number(y) * 100}%`,
+              width: `${deviation * 200}%`,
+            }}
+          />
+        </MediaPreview>
+      ) : (
+        <p className="text-fg-muted text-sm">{t('editor.question.noPicture')}</p>
+      )}
       <div className="grid grid-cols-3 gap-3">
         <CommitField
           key={`x:${x}`}
@@ -284,7 +352,7 @@ function AnsweringFields({
         </p>
       )}
       {known === 'select' ? <OptionFields path={path} settings={settings} change={change} /> : null}
-      {known === 'point' ? <PointFields settings={settings} change={change} /> : null}
+      {known === 'point' ? <PointFields path={path} settings={settings} change={change} /> : null}
       {known === 'text' ? (
         <CommitLines
           label={t('editor.question.right')}
@@ -303,13 +371,7 @@ function AnsweringFields({
 
 /** Everything inside a question (D-120), in SIQuester's order: its type, its content, how
  *  it is answered, the host's note and the time. */
-export function QuestionEditor({
-  path,
-  addMedia,
-}: {
-  path: ItemPath;
-  addMedia?: (place: readonly string[], index: number) => ReactNode;
-}) {
+export function QuestionEditor({ path }: { path: ItemPath }) {
   const { t } = useTranslation();
   const { changeItem } = usePack();
   const question = useItem(path);
@@ -321,19 +383,9 @@ export function QuestionEditor({
   return (
     <div className="flex flex-col gap-3">
       <TypeFields settings={settings} change={change} />
-      <ContentList
-        path={path}
-        place={['question']}
-        title={t('editor.question.questionContent')}
-        addMedia={addMedia ? (index) => addMedia(['question'], index) : undefined}
-      />
+      <ContentList path={path} place={['question']} title={t('editor.question.questionContent')} />
       <AnsweringFields path={path} settings={settings} change={change} />
-      <ContentList
-        path={path}
-        place={['answer']}
-        title={t('editor.question.answerContent')}
-        addMedia={addMedia ? (index) => addMedia(['answer'], index) : undefined}
-      />
+      <ContentList path={path} place={['answer']} title={t('editor.question.answerContent')} />
       <CommitArea
         key={settings.hostComment}
         label={t('editor.question.hostComment')}

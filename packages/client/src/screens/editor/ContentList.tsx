@@ -6,7 +6,9 @@ import {
   type ItemPlacement,
   insertContentItem,
   itemView,
+  type MediaItemKind,
   moveContentItem,
+  newMediaItem,
   newTextItem,
   removeContentItem,
   updateContentItem,
@@ -19,9 +21,11 @@ import {
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
+import type { IconName } from '@/components/core/Icon';
 import { IconButton } from '@/components/core/IconButton';
 import { Switch } from '@/components/forms/Switch';
 import { CommitArea, CommitField, decimalNumber, SelectField } from '@/screens/editor/fields';
+import { MediaMenu, MediaPreview } from '@/screens/editor/media';
 import { useItem, usePack } from '@/screens/editor/packEditing';
 
 const PLACEMENT_LABELS: Record<ItemPlacement, string> = {
@@ -30,6 +34,12 @@ const PLACEMENT_LABELS: Record<ItemPlacement, string> = {
   replic: 'editor.question.placementReplic',
 };
 const PLACEMENTS = Object.keys(PLACEMENT_LABELS) as ItemPlacement[];
+
+const MEDIA_BUTTONS: readonly { kind: MediaItemKind; label: string; icon: IconName }[] = [
+  { kind: 'image', label: 'editor.question.addImage', icon: 'image' },
+  { kind: 'audio', label: 'editor.question.addAudio', icon: 'volume-2' },
+  { kind: 'video', label: 'editor.question.addVideo', icon: 'play' },
+];
 
 /** One item's own editor: what it shows, where, for how long, and whether the next waits. */
 function ItemFields({
@@ -55,12 +65,12 @@ function ItemFields({
     body = (
       <p className="text-fg-secondary text-sm">{t('editor.question.link', { url: view.value })}</p>
     );
-  } else {
+  } else if (view.kind === 'html') {
     body = (
-      <p className="text-fg-secondary text-sm">
-        {view.kind === 'html' ? t('editor.question.html', { name: view.value }) : view.value}
-      </p>
+      <p className="text-fg-secondary text-sm">{t('editor.question.html', { name: view.value })}</p>
     );
+  } else {
+    body = <MediaPreview kind={view.kind} name={view.value} />;
   }
 
   return (
@@ -102,13 +112,10 @@ export function ContentList({
   path,
   place,
   title,
-  addMedia,
 }: {
   path: ItemPath;
   place: ContentPlace;
   title: string;
-  /** Buttons for adding a picture, sound or video, given where they would go. */
-  addMedia?: (index: number) => ReactNode;
 }) {
   const { t } = useTranslation();
   const { changeItem } = usePack();
@@ -172,7 +179,19 @@ export function ContentList({
         >
           {t('editor.question.addText')}
         </Button>
-        {addMedia?.(items.length)}
+        {MEDIA_BUTTONS.map(({ kind, label, icon }) => (
+          <MediaMenu
+            key={kind}
+            kind={kind}
+            label={t(label)}
+            icon={icon}
+            onChosen={(name) =>
+              change((each) =>
+                insertContentItem(each, place, items.length, newMediaItem(kind, name)),
+              )
+            }
+          />
+        ))}
       </div>
     </fieldset>
   );

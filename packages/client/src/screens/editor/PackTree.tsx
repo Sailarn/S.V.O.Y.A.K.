@@ -39,7 +39,7 @@ import {
 import { PackContext, type PackEditing, useItem, usePack } from '@/screens/editor/packEditing';
 import { QuestionEditor } from '@/screens/editor/QuestionEditor';
 import { TreeNode } from '@/screens/editor/TreeNode';
-import { type EditorPack, useEditor } from '@/state/editor';
+import { type EditorPack, mediaFile, mediaNames, useEditor } from '@/state/editor';
 
 /** Add (when the item has children), up, down, duplicate, delete. Deleting asks nothing:
  *  undo is there (D-119). */
@@ -311,6 +311,7 @@ function PackFields() {
 export function PackTree({ pack }: { pack: EditorPack }) {
   const { t } = useTranslation();
   const edit = useEditor((state) => state.edit);
+  const addMedia = useEditor((state) => state.addMedia);
   const document = pack.history.present;
   const outline = useMemo(() => outlineOf(document), [document]);
   const editing = useMemo<PackEditing>(
@@ -318,8 +319,13 @@ export function PackTree({ pack }: { pack: EditorPack }) {
       document,
       change: (next) => edit(pack.id, next),
       changeItem: (path, change) => edit(pack.id, updateItem(document, path, change)),
+      media: {
+        names: (kind) => mediaNames(pack, kind),
+        file: (path) => mediaFile(pack, path),
+        add: (kind, file) => addMedia(pack.id, kind, file),
+      },
     }),
-    [document, edit, pack.id],
+    [document, edit, addMedia, pack],
   );
   const addRound = () =>
     editing.change(
