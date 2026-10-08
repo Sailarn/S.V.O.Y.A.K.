@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest';
+import { checkPack } from './check.ts';
+import { parseXml } from './xmlTree.ts';
+
+function pack(questions: string, extra = '', attributes = ''): string {
+  return `<package name="P" version="5"${attributes}><rounds><round name="R"><themes><theme name="T"><questions>${questions}</questions></theme></themes></round>${extra}</rounds></package>`;
+}
+
+const ASKS =
+  '<params><param name="question" type="content"><item>Q</item></param></params><right><answer>A</answer></right>';
+
+describe('checkPack', () => {
+  it('finds nothing wrong with a sound pack', () => {
+    const document = parseXml(pack(`<question price="100">${ASKS}</question>`));
+
+    expect(checkPack(document, [])).toEqual([]);
+  });
+
+  it('names a file a question uses that the pack hasn’t got, at that question', () => {
+    const document = parseXml(
+      pack(
+        '<question price="100"><params><param name="question" type="content"><item type="image" isRef="True">boat.png</item></param></params><right><answer>A</answer></right></question>',
+      ),
+    );
+
+    expect(checkPack(document, [])).toEqual([
+      { kind: 'missingFile', path: [0, 0, 0], detail: 'Images/boat.png' },
+    ]);
+  });
+
+  it('names links, and a question with nothing to ask or no right answer', () => {
+    const document = parseXml(
+      pack(
+        '<question price="100"><params><param name="question" type="content"><item type="image">https://example.com/a.png</item></param></params><right><answer>A</answer></right></question>' +
+          '<question price="200"><params><param name="question" type="content"><item /></param></params><right><answer>A</answer></right></question>' +
+          '<question price="300"><params><param name="question" type="content"><item>Q</item></param></params><right><answer /></right></question>',
+      ),
+    );
+
+    expect(checkPack(document, [])).toEqual([
+      { kind: 'externalLink', path: [0, 0, 0], detail: 'https://example.com/a.png' },
+      { kind: 'nothingToAsk', path: [0, 0, 1], detail: '' },
+      { kind: 'noRightAnswer', path: [0, 0, 2], detail: '' },
+    ]);
+  });
+
+  it('takes an answer shown on screen as an answer', () => {
+    const document = parseXml(
+      pack(
+        '<question price="100"><params><param name="question" type="content"><item>Q</item></param><param name="answer" type="content"><item>Shown</item></param></params><right><answer /></right></question>',
+      ),
+    );
+
+    expect(checkPack(document, [])).toEqual([]);
+  });
+
+  it('finds a file the way the game does, whatever its letters’ case', () => {
+    const document = parseXml(
+      pack(
+        '<question price="100"><params><param name="question" type="content"><item type="image" isRef="True">Boat.PNG</item></param></params><right><answer>A</answer></right></question>',
+      ),
+    );
+
+    expect(checkPack(document, [{ path: 'Images/boat.png', size: 10 }])).toEqual([]);
+  });
+
+  it('names a type that doesn’t fit the final round', () => {
+    const document = parseXml(
+      pack(
+        `<question price="100">${ASKS}</question>`,
+        `<round name="F" type="final"><themes><theme name="T"><questions><question price="0" type="stake">${ASKS}</question></questions></theme></themes></round>`,
+      ),
+    );
+
+    expect(checkPack(document, [])).toEqual([
+      { kind: 'misplacedType', path: [1, 0, 0], detail: 'stake' },
+    ]);
+  });
+
+  it('names unused and oversized files, and a missing logo', () => {
+    const document = parseXml(
+      pack(`<question price="100">${ASKS}</question>`, '', ' logo="@logo.png"'),
+    );
+
+    const warnings = checkPack(document, [
+      { path: 'Images/unused.png', size: 10 },
+      { path: 'Video/huge.mp4', size: 50 * 1024 * 1024 },
+    ]);
+
+    expect(warnings).toEqual([
+      { kind: 'missingLogo', path: [], detail: 'Images/logo.png' },
+      { kind: 'unusedFile', path: null, detail: 'Images/unused.png' },
+      { kind: 'unusedFile', path: null, detail: 'Video/huge.mp4' },
+      { kind: 'largeFile', path: null, detail: 'Video/huge.mp4' },
+    ]);
+  });
+});
