@@ -240,6 +240,27 @@
     },
     "tiles": {
       "choose": "Pick a question on the board"
+    },
+    "normalize": {
+      "action": "Normalize the pack…",
+      "title": "Normalize the pack",
+      "intro": "Make the pack self-contained and playable everywhere:",
+      "links": "links to the internet: {{count}} — they become files in the pack",
+      "conversions": "files in formats that don’t play everywhere: {{count}}",
+      "largePictures": "oversized pictures: {{count}} — they will be scaled down",
+      "checkVideo": "MP4 video is checked, and converted only if it needs to be.",
+      "nothing": "The pack is already in order: no links, awkward formats or oversized pictures.",
+      "noFfmpeg": "The server has no ffmpeg — video and sound aren’t converted. Install ffmpeg for that too.",
+      "start": "Normalize",
+      "later": "Later",
+      "cancel": "Cancel",
+      "progress": "{{done}} of {{total}}",
+      "summary": "Changed: {{done}} · unchanged: {{unchanged}} · skipped: {{skipped}} · failed: {{failed}}",
+      "smaller": "The pack got {{size}} smaller.",
+      "bigger": "The pack got {{size}} bigger: its links are files in it now.",
+      "failures": "Failed:",
+      "close": "Close",
+      "undoHint": "All of it is one step: Ctrl/Cmd+Z undoes it."
     }
   },
   "continue": {

@@ -165,12 +165,14 @@ export function PackToolbar({
   onView,
   panel,
   onPanel,
+  onNormalize,
 }: {
   pack: EditorPack;
   view: EditorView;
   onView: (view: EditorView) => void;
   panel: boolean;
   onPanel: (open: boolean) => void;
+  onNormalize: () => void;
 }) {
   const { t } = useTranslation();
   const edit = useEditor((state) => state.edit);
@@ -211,6 +213,7 @@ export function PackToolbar({
         label={t('editor.actions.title')}
         items={[
           { label: t('editor.actions.removeUnused'), onClick: () => removeUnusedFiles(pack.id) },
+          { label: t('editor.normalize.action'), onClick: onNormalize },
           {
             label: t('editor.actions.typography'),
             onClick: () => edit(pack.id, withTypography(pack.history.present)),

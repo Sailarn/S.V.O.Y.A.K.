@@ -49,6 +49,7 @@ import {
   undo,
 } from '@/lib/editor/history';
 import { freeName, sha256Hex } from '@/lib/editor/media';
+import type { NormalizeResult } from '@/lib/editor/normalize';
 import { pasteTarget } from '@/lib/editor/placement';
 import { type SessionLocks, sessionLocks } from '@/lib/editor/sessionLocks';
 import {
@@ -156,6 +157,8 @@ export interface EditorState {
   removeUnusedFiles(id: string): void;
   /** Marks one file for the next save to leave out — only if nothing uses it (D-121). */
   removeFile(id: string, path: string): void;
+  /** A normalizing run's result as one edit, its replaced files marked for removal (D-122). */
+  applyNormalized(id: string, result: NormalizeResult): void;
   undo(id: string): void;
   redo(id: string): void;
   save(id: string): Promise<boolean>;
@@ -533,6 +536,12 @@ export function createEditorStore(services: EditorServices): UseBoundStore<Store
           .map((entry) => pathOfEntry(entry.name))
           .filter((path) => MEDIA_FOLDER.test(path));
         update(id, () => ({ removed: new Set(unusedOf(pack.history.present, media)) }));
+      },
+
+      applyNormalized: (id, result) => {
+        get().edit(id, result.document);
+        // A save keeps any of these something still uses (D-121).
+        update(id, (pack) => ({ removed: new Set([...pack.removed, ...result.removed]) }));
       },
 
       removeFile: (id, path) => {

@@ -520,3 +520,25 @@ describe('removing one file', () => {
     expect([...(store.getState().packs[0]?.removed ?? [])]).toEqual(['Images/old.png']);
   });
 });
+
+describe('applying a normalized pack', () => {
+  it('makes it one undo step, and marks the replaced files for removal', async () => {
+    const file = diskFile('Pack.siq', packWithFiles('Pack', true, { 'Images/boat.png': 'b' }));
+    const { services } = fakeServices({ pickPacks: async () => [file.handle] });
+    const store = createEditorStore(services);
+    await store.getState().open();
+    const [pack] = store.getState().packs;
+    if (!pack) throw new Error('no pack');
+    const normalized = renamed(pack.history.present, 'Normalized');
+
+    store
+      .getState()
+      .applyNormalized(pack.id, { document: normalized, removed: ['Images/boat.png'], steps: [] });
+    const applied = store.getState().packs[0];
+    store.getState().undo(pack.id);
+
+    expect(applied?.history.present).toBe(normalized);
+    expect(applied && [...applied.removed]).toEqual(['Images/boat.png']);
+    expect(store.getState().packs[0]?.history.present).toBe(pack.history.present);
+  });
+});

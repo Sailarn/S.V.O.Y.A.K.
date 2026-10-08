@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/core/IconButton';
 import { cn } from '@/lib/cn';
+import { fileSize } from '@/lib/editor/fileSize';
 import { usePack } from '@/screens/editor/packEditing';
 import { type EditorPack, packFiles, useEditor } from '@/state/editor';
 
@@ -17,16 +18,6 @@ const TABS: readonly { tab: Tab; label: string }[] = [
   { tab: 'authors', label: 'editor.panel.authors' },
   { tab: 'sources', label: 'editor.panel.sources' },
 ];
-
-/** A file's size the way the person's language writes it: «1,2 МБ», «340 KB». */
-function sizeOf(bytes: number, language: string): string {
-  const megabytes = bytes >= 1_000_000;
-  return new Intl.NumberFormat(language, {
-    style: 'unit',
-    unit: megabytes ? 'megabyte' : 'kilobyte',
-    maximumFractionDigits: 1,
-  }).format(megabytes ? bytes / 1_000_000 : Math.max(bytes / 1000, 0.1));
-}
 
 /** The pack's files of a kind: name, size, how often used; an unused one can be removed. */
 function FileList({ pack, kind }: { pack: EditorPack; kind: MediaItemKind }) {
@@ -57,7 +48,7 @@ function FileList({ pack, kind }: { pack: EditorPack; kind: MediaItemKind }) {
                 {name}
               </span>
               <span className={cn('text-xs', used ? 'text-fg-muted' : 'text-amber-300')}>
-                {sizeOf(file.size, i18n.language)} ·{' '}
+                {fileSize(file.size, i18n.language)} ·{' '}
                 {used ? t('editor.panel.uses', { count: used }) : t('editor.panel.unused')}
               </span>
             </div>

@@ -1,3 +1,4 @@
+import { normalizationNeeds, offerReasons } from '@svoyak/siq/document';
 import { type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
@@ -8,6 +9,7 @@ import { canEditFiles } from '@/lib/editor/fileAccess';
 import { useIndexable } from '@/lib/useIndexable';
 import { CheckStrip } from '@/screens/editor/CheckStrip';
 import { RestoreDialog, UnsavedDialog } from '@/screens/editor/EditorDialogs';
+import { NormalizeDialog } from '@/screens/editor/NormalizeDialog';
 import { newPackDetails } from '@/screens/editor/newPackDetails';
 import { PackEditingProvider } from '@/screens/editor/PackEditingProvider';
 import { PackTabs } from '@/screens/editor/PackTabs';
@@ -19,7 +21,7 @@ import { useEditorKeys } from '@/screens/editor/useEditorKeys';
 import { useLeaveGuard } from '@/screens/editor/useLeaveGuard';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
 import { useAccount } from '@/state/account';
-import { isDirty, useEditor } from '@/state/editor';
+import { isDirty, packFiles, useEditor } from '@/state/editor';
 
 function Bar({ onClose, children }: { onClose: () => void; children?: ReactNode }) {
   const { t } = useTranslation();
@@ -109,6 +111,8 @@ function Editor({ onClose }: { onClose: () => void }) {
   const [seenUpgrade, setSeenUpgrade] = useState<string[]>([]);
   const [view, setView] = useState<EditorView>('tree');
   const [panel, setPanel] = useState(false);
+  const [normalizing, setNormalizing] = useState<string | null>(null);
+  const [offered, setOffered] = useState<string[]>([]);
 
   useEffect(() => {
     void start();
@@ -117,6 +121,15 @@ function Editor({ onClose }: { onClose: () => void }) {
   useLeaveGuard(packs.some(isDirty));
 
   const active = packs.find((pack) => pack.id === activeId) ?? null;
+
+  // A pack that needs normalizing is offered it once, when it opens (D-112).
+  useEffect(() => {
+    if (!active || offered.includes(active.id)) return;
+    setOffered((seen) => [...seen, active.id]);
+    const reasons = offerReasons(normalizationNeeds(active.history.present, packFiles(active)));
+    if (reasons.links || reasons.conversions || reasons.largePictures) setNormalizing(active.id);
+  }, [active, offered]);
+  const normalizingPack = packs.find((pack) => pack.id === normalizing) ?? null;
   const closingPack = packs.find((pack) => pack.id === closing) ?? null;
   const [draft] = drafts;
 
@@ -149,6 +162,7 @@ function Editor({ onClose }: { onClose: () => void }) {
             onView={setView}
             panel={panel}
             onPanel={setPanel}
+            onNormalize={() => setNormalizing(active.id)}
           />
           {active.file.upgraded && !seenUpgrade.includes(active.id) ? (
             <Notice
@@ -182,6 +196,9 @@ function Editor({ onClose }: { onClose: () => void }) {
       )}
       {closingPack ? <UnsavedDialog pack={closingPack} onDone={() => setClosing(null)} /> : null}
       {!closingPack && draft ? <RestoreDialog draft={draft} /> : null}
+      {normalizingPack ? (
+        <NormalizeDialog pack={normalizingPack} onClose={() => setNormalizing(null)} />
+      ) : null}
     </Screen>
   );
 }
