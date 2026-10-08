@@ -7,6 +7,8 @@ export const ROUTES = {
   newGame: '/new',
   /** The pack inspector, opened with a pack's id. */
   pack: '/pack/:packId',
+  /** The pack editor (D-109). */
+  editor: '/editor',
   join: '/join',
   /** A room, by its id. The link a host shares. */
   room: '/room/:roomId',

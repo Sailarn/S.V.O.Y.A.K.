@@ -6,6 +6,7 @@ import { ROUTES } from '@/routes';
  *  ```
  *  menu ─┬─ new game ── pack
  *        ├─ join ── room ── pack
+ *        ├─ editor
  *        ├─ profile
  *        └─ settings
  *  ```

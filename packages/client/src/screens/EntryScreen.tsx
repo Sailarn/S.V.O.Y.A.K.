@@ -6,6 +6,7 @@ import { Icon } from '@/components/core/Icon';
 import { Logo } from '@/components/Logo';
 import { Menu, MenuButton } from '@/components/menu/MenuButton';
 import { BarSpacer, Screen, ScreenBar } from '@/components/Screen';
+import { useLayout } from '@/lib/useLayout';
 import { connection } from '@/net/connection';
 import { ROUTES } from '@/routes';
 import { ConnectionBadge } from '@/screens/parts/ConnectionBadge';
@@ -14,8 +15,8 @@ import { ScreenTools } from '@/screens/parts/ScreenTools';
 import { useAccount } from '@/state/account';
 import { useConnection } from '@/state/connection';
 
-/** The front door. Two ways in and nothing else: there is no pack editor in v1, no solo
- *  play and no sign-up, so the menu does not pretend otherwise. */
+/** The front door: a new game, joining one, and — on a computer — the pack editor (D-117).
+ *  No solo play and no sign-up, so the menu does not pretend otherwise. */
 export function EntryScreen() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -23,6 +24,7 @@ export function EntryScreen() {
   const status = useConnection((state) => state.status);
   const retryIn = useConnection((state) => state.retryIn);
   const offline = status === 'offline';
+  const desk = useLayout() === 'd';
 
   return (
     <Screen>
@@ -67,6 +69,12 @@ export function EntryScreen() {
           <MenuButton icon="keyboard" disabled={offline} onClick={() => void navigate(ROUTES.join)}>
             {t('menu.joinByPin')}
           </MenuButton>
+          {/* Not held back offline: the editor needs no server (D-109). */}
+          {desk ? (
+            <MenuButton icon="pencil" onClick={() => void navigate(ROUTES.editor)}>
+              {t('menu.editor')}
+            </MenuButton>
+          ) : null}
         </Menu>
 
         {offline ? (

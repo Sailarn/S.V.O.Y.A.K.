@@ -4,6 +4,7 @@ import { useMenuMusic } from '@/lib/sound/useGameSounds';
 import { checkWhenPageReturns, connection } from '@/net/connection';
 import { packRoute, ROUTES, roomRoute } from '@/routes';
 import { EntryScreen } from '@/screens/EntryScreen';
+import { EditorScreen } from '@/screens/editor/EditorScreen';
 import { GameScreen } from '@/screens/game/GameScreen';
 import { PackInspectorScreen } from '@/screens/inspector/PackInspectorScreen';
 import { JoinScreen } from '@/screens/JoinScreen';
@@ -29,6 +30,11 @@ function FirstProfileRoute() {
 function NewGameRoute() {
   const navigate = useNavigate();
   return <NewGameScreen onClose={() => void navigate(ROUTES.entry)} />;
+}
+
+function EditorRoute() {
+  const navigate = useNavigate();
+  return <EditorScreen onClose={() => void navigate(ROUTES.entry)} />;
 }
 
 /** The inspector opens from New game and from a room, so it goes back to whichever one
@@ -141,6 +147,7 @@ export function App() {
       <Route path={ROUTES.profile} element={<ProfileRoute mode="edit" />} />
       <Route path={ROUTES.newGame} element={<NewGameRoute />} />
       <Route path={ROUTES.pack} element={<PackRoute />} />
+      <Route path={ROUTES.editor} element={<EditorRoute />} />
       <Route path={ROUTES.join} element={<JoinRoute />} />
       <Route path={ROUTES.room} element={<RoomRoute />} />
       <Route path={ROUTES.settings} element={<SettingsRoute />} />
