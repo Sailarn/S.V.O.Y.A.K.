@@ -1,9 +1,9 @@
 import { folderFor } from '../media.ts';
 import { elementOf, withPart } from './children.ts';
 import type { MediaItemKind } from './content.ts';
-import { attributeValue, childElement, childElements, withRoot } from './edit.ts';
+import { attributeValue, childElement, childElements, textOf, withRoot } from './edit.ts';
 import { encodeAttribute } from './text.ts';
-import { rootOf, type XmlDocument } from './xmlTree.ts';
+import { rootOf, type XmlDocument, type XmlElement } from './xmlTree.ts';
 
 /** Where a file of a kind lives in the pack: `Images/boat.png`. Names are unescaped. */
 export function mediaPath(kind: MediaItemKind, fileName: string): string {
@@ -53,4 +53,35 @@ export function withManifest(
     document,
     withPart(rootOf(document), 'files', elementOf(`<files>${listed}</files>`)),
   );
+}
+
+const MEDIA_KINDS: readonly MediaItemKind[] = ['image', 'audio', 'video', 'html'];
+
+function isMediaKind(kind: string | undefined): kind is MediaItemKind {
+  return MEDIA_KINDS.some((each) => each === kind);
+}
+
+function collectItems(element: XmlElement, into: XmlElement[]): XmlElement[] {
+  for (const child of element.children) {
+    if (child.kind !== 'element') continue;
+    if (child.name === 'item') into.push(child);
+    else collectItems(child, into);
+  }
+  return into;
+}
+
+/** Every file in the pack something uses: content items marked as the pack's own, and the
+ *  logo (`@name`). Paths unescaped, `Images/boat.png`. */
+export function usedMedia(document: XmlDocument): Set<string> {
+  const root = rootOf(document);
+  const used = new Set<string>();
+  const logo = attributeValue(root, 'logo');
+  if (logo?.startsWith('@')) used.add(mediaPath('image', logo.slice(1)));
+  for (const item of collectItems(root, [])) {
+    const kind = attributeValue(item, 'type');
+    if (!isMediaKind(kind) || attributeValue(item, 'isRef')?.toLowerCase() !== 'true') continue;
+    const name = textOf(item).trim();
+    if (name) used.add(mediaPath(kind, name.startsWith('@') ? name.slice(1) : name));
+  }
+  return used;
 }

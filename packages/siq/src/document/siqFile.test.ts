@@ -117,3 +117,19 @@ describe('saveSiq', () => {
     expect((await contentXmlOf(saved)).startsWith(BOM)).toBe(true);
   });
 });
+
+describe('saving added files', () => {
+  it('writes each added file under its escaped entry name', async () => {
+    const file = await openSiq(packOf(EVERYTHING_XML));
+    const added = new Map([['Images/моя картинка.png', new Blob([PICTURE])]]);
+
+    const saved = await saveSiq(file, renamed(file.document, 'With a picture'), added);
+
+    const entry = (await readZipIndex(saved)).find(
+      (each) =>
+        each.name ===
+        'Images/%D0%BC%D0%BE%D1%8F%20%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%BA%D0%B0.png',
+    );
+    expect(entry && (await readZipEntry(saved, entry))).toEqual(PICTURE);
+  });
+});

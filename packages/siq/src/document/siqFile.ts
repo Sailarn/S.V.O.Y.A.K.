@@ -2,6 +2,7 @@ import { upgradeLegacyXml } from '../legacy/upgradeXml.ts';
 import { PackParseError, SUPPORTED_FORMAT } from '../parse.ts';
 import { readZipEntry, readZipIndex, type ZipEntry } from '../zip/readZip.ts';
 import { writeZip, type ZipPart } from '../zip/writeZip.ts';
+import { entryNameOf } from './manifest.ts';
 import { parseXml, rootOf, serializeXml, type XmlDocument } from './xmlTree.ts';
 
 /** The entry every pack keeps its questions in. */
@@ -58,11 +59,17 @@ export async function openSiq(archive: Blob): Promise<SiqFile> {
 
 /** The pack as a new `.siq`, with `document` as its `content.xml`. Every other file is
  *  copied untouched; `content.xml` too, unless the document was edited (a new tree, the
- *  editor never changes one in place) or converted from an old format. */
-export async function saveSiq(file: SiqFile, document: XmlDocument): Promise<Blob> {
+ *  editor never changes one in place) or converted from an old format. `added` are new
+ *  files, by their path in the pack (`Images/boat.png`), written under SIGame's escaped
+ *  entry names (D-120). */
+export async function saveSiq(
+  file: SiqFile,
+  document: XmlDocument,
+  added: ReadonlyMap<string, Blob> = new Map(),
+): Promise<Blob> {
   const rewrite = file.upgraded || document !== file.document;
   const xml = `${file.byteOrderMark ? BYTE_ORDER_MARK : ''}${serializeXml(document)}`;
-  const parts = file.entries.map(
+  const kept = file.entries.map(
     (entry): ZipPart =>
       entry.name === CONTENT_ENTRY && rewrite
         ? {
@@ -73,5 +80,15 @@ export async function saveSiq(file: SiqFile, document: XmlDocument): Promise<Blo
           }
         : { kind: 'copy', archive: file.archive, entry },
   );
-  return writeZip(parts);
+  const newFiles = await Promise.all(
+    [...added].map(
+      async ([path, blob]): Promise<ZipPart> => ({
+        kind: 'new',
+        name: entryNameOf(path),
+        bytes: new Uint8Array(await blob.arrayBuffer()),
+        modified: new Date(),
+      }),
+    ),
+  );
+  return writeZip([...kept, ...newFiles]);
 }

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { EVERYTHING_XML } from './fixtures/everything.ts';
-import { entryNameOf, manifestOf, mediaPath, pathOfEntry, withManifest } from './manifest.ts';
+import {
+  entryNameOf,
+  manifestOf,
+  mediaPath,
+  pathOfEntry,
+  usedMedia,
+  withManifest,
+} from './manifest.ts';
 import { parseXml, serializeXml } from './xmlTree.ts';
 
 describe('manifestOf', () => {
@@ -56,5 +63,13 @@ describe('names', () => {
 
   it('reads an unescaped entry name as it is', () => {
     expect(pathOfEntry('Images/100%.png')).toBe('Images/100%.png');
+  });
+});
+
+describe('usedMedia', () => {
+  it('names every file the pack’s content and logo use', () => {
+    expect(usedMedia(parseXml(EVERYTHING_XML))).toEqual(
+      new Set(['Images/logo.png', 'Images/picture.png', 'Audio/sound.mp3', 'Images/answer.png']),
+    );
   });
 });
