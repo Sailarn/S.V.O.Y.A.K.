@@ -1,5 +1,6 @@
 import { SIQ_NAMESPACE } from '../legacy/upgradeXml.ts';
 import { SUPPORTED_FORMAT } from '../parse.ts';
+import { withChild } from './children.ts';
 import { childElement, withAttribute } from './edit.ts';
 import { encodeAttribute, encodeText } from './text.ts';
 import { parseXml, rootOf, type XmlDocument, type XmlElement } from './xmlTree.ts';
@@ -165,11 +166,7 @@ function withEachChild(
     position += 1;
     return changed;
   });
-  const changedHolder = { ...holder, children };
-  return {
-    ...parent,
-    children: parent.children.map((child) => (child === holder ? changedHolder : child)),
-  };
+  return withChild(parent, holder, { ...holder, children });
 }
 
 /** A theme's questions priced base, base + step, base + 2 × step, … */

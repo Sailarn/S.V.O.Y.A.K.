@@ -6,6 +6,7 @@ export { readZipEntry, readZipIndex, type ZipEntry } from '../zip/readZip.ts';
 export { writeZip, type ZipPart } from '../zip/writeZip.ts';
 export * from './edit.ts';
 export * from './factories.ts';
+export * from './info.ts';
 export * from './outline.ts';
 export { CONTENT_ENTRY, openSiq, PackTooNewError, type SiqFile, saveSiq } from './siqFile.ts';
 export * from './structure.ts';
