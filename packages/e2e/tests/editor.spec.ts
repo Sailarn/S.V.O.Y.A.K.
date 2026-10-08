@@ -246,6 +246,99 @@ test('a question is built with a picture and A–D options, and the game finds e
   await expect(page.getByText(t('newGame.packClean'))).toBeVisible();
 });
 
+/** Opens the editor with the test pack in one tab and a new pack in another, active. */
+async function testPackAndNewPack(page: Page): Promise<void> {
+  await openEditorWithPack(page);
+  await page
+    .getByRole('button', { name: t('editor.new') })
+    .first()
+    .click();
+  await expect(page.getByTitle(t('editor.counter'))).toHaveText('0/97');
+}
+
+/** Selects an item by searching for what only it holds. */
+async function findAndSelect(page: Page, text: string): Promise<void> {
+  const search = page.getByLabel(t('editor.search.label'));
+  await search.fill(text);
+  await search.press('Enter');
+  await search.blur();
+}
+
+test.describe('across packs', () => {
+  test('a question with a picture is copied into another pack, picture and all', async ({
+    browser,
+  }) => {
+    const author = await person(browser, 'Автор', 'desktop');
+    const { page } = author;
+    await withPackOnDisk(page);
+    await testPackAndNewPack(page);
+    await page.getByRole('tab').first().click();
+
+    await findAndSelect(page, 'point.jpg');
+    await page.keyboard.press('Control+c');
+    await page.getByRole('tab').nth(1).click();
+    await openDetails(page, 2);
+    await page.keyboard.press('Control+v');
+
+    await expect(page.getByTitle(t('editor.counter'))).toHaveText('1/98');
+    await page.getByRole('button', { name: t('editor.save'), exact: true }).click();
+    await expect(page.getByRole('img', { name: t('editor.unsavedMark') })).toHaveCount(0);
+    const saved = await lastWrittenPack(page);
+    await page.goto('/');
+    await page.getByRole('button', { name: t('menu.newGame') }).click();
+    await page.locator('input[type="file"]').setInputFiles(saved);
+    await expect(page.getByText(t('newGame.questionsCount', { count: 98 }))).toBeVisible();
+    await expect(page.getByText(t('newGame.packClean'))).toBeVisible();
+  });
+
+  test('a question dragged onto another pack’s tab moves there', async ({ browser }) => {
+    const author = await person(browser, 'Автор', 'desktop');
+    const { page } = author;
+    await withPackOnDisk(page);
+    await testPackAndNewPack(page);
+    await page.getByRole('tab').first().click();
+    await findAndSelect(page, 'point.jpg');
+    const questionRow = page.locator('[aria-current="true"]').locator('xpath=..');
+    const before = await page.getByTitle(t('editor.counter')).textContent();
+
+    await questionRow.hover();
+    await page.mouse.down();
+    await page.getByRole('tab').nth(1).hover();
+    await page
+      .getByRole('tab')
+      .nth(1)
+      .hover({ position: { x: 10, y: 10 } });
+    await page.getByTitle(t('editor.tree.details')).nth(2).hover();
+    await page.mouse.up();
+
+    await expect(page.getByTitle(t('editor.counter'))).toHaveText('1/98');
+    await page.getByRole('tab').first().click();
+    await expect(page.getByTitle(t('editor.counter'))).not.toHaveText(before ?? '');
+  });
+});
+
+test('a warning jumps to its question', async ({ browser }) => {
+  const author = await person(browser, 'Автор', 'desktop');
+  const { page } = author;
+  await withPackOnDisk(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: t('menu.editor') }).click();
+  await page
+    .getByRole('button', { name: t('editor.new') })
+    .first()
+    .click();
+
+  const [warningsWord = ''] = t('editor.check.title', { count: 'N' }).split('N');
+  await page.getByRole('button', { name: new RegExp(`^${warningsWord}`) }).click();
+  await page
+    .getByRole('button', { name: new RegExp(t('editor.check.nothingToAsk')) })
+    .first()
+    .click();
+
+  await expect(page.getByLabel(t('editor.tree.price'))).toBeVisible();
+  await expect(page.locator('[aria-current="true"]')).toContainText('100');
+});
+
 test('a phone gets no editor on the menu', async ({ browser }) => {
   const player = await person(browser, 'Гравець', 'phone');
 

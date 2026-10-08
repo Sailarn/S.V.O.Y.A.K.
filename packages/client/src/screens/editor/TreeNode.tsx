@@ -40,8 +40,9 @@ export function TreeNode({
   const leadsToSelected = selected !== null && isWithin(selected, path);
 
   // A jump (a warning, a search, a paste) opens the way down and shows the item; a row
-  // already open stays as the person left it otherwise.
-  const seenReveal = useRef(reveal);
+  // already open stays as the person left it otherwise. The jumped-to row may only appear
+  // once its theme opens, so a row that appears selected still takes the jump.
+  const seenReveal = useRef(isSelected ? reveal - 1 : reveal);
   useEffect(() => {
     if (reveal === seenReveal.current) return;
     seenReveal.current = reveal;
