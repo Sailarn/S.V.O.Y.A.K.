@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
 import { TEST_PACK } from '../support/globalSetup.ts';
 import { t } from '../support/i18n.ts';
@@ -33,6 +35,23 @@ async function withPackOnDisk(page: Page): Promise<void> {
   }, readFileSync(TEST_PACK).toString('base64'));
 }
 
+/** The last pack the editor wrote, as a file the game can be given. */
+async function lastWrittenPack(page: Page): Promise<string> {
+  const bytes = await page.evaluate(async () => {
+    const packs = (window as unknown as { writtenPacks: Blob[] }).writtenPacks;
+    const last = packs.at(-1);
+    return last ? Array.from(new Uint8Array(await last.arrayBuffer())) : [];
+  });
+  const path = join(mkdtempSync(join(tmpdir(), 'svoyak-editor-')), 'saved.siq');
+  writeFileSync(path, Uint8Array.from(bytes));
+  return path;
+}
+
+/** Opens a row's properties: the pack's is the first. */
+async function openDetails(page: Page, row = 0): Promise<void> {
+  await page.getByTitle(t('editor.tree.details')).nth(row).click();
+}
+
 async function packsWritten(page: Page): Promise<number> {
   return page.evaluate(() => (window as unknown as { writtenPacks: Blob[] }).writtenPacks.length);
 }
@@ -60,6 +79,7 @@ async function openEditorWithPack(page: Page): Promise<void> {
     .getByRole('button', { name: t('editor.open') })
     .first()
     .click();
+  await openDetails(page);
   await expect(page.getByLabel(t('editor.tree.packName'))).toBeVisible();
 }
 
@@ -107,10 +127,54 @@ test.describe('the pack editor', () => {
     await page.goto('/');
     await page.getByRole('button', { name: t('menu.editor') }).click();
     await page.getByRole('button', { name: t('editor.restore.restore') }).click();
+    await openDetails(page);
 
     await expect(page.getByLabel(t('editor.tree.packName'))).toHaveValue('Незбережене');
     await expect(page.getByRole('img', { name: t('editor.unsavedMark') })).toBeVisible();
   });
+});
+
+test('a new pack is built, saved, and read by the game', async ({ browser }) => {
+  const author = await person(browser, 'Автор', 'desktop');
+  const { page } = author;
+  await withPackOnDisk(page);
+  const counter = page.getByTitle(t('editor.counter'));
+  await page.goto('/');
+  await page.getByRole('button', { name: t('menu.editor') }).click();
+
+  await page
+    .getByRole('button', { name: t('editor.new') })
+    .first()
+    .click();
+  await expect(counter).toHaveText('0/97');
+  await page
+    .getByRole('button', { name: t('editor.tree.delete') })
+    .first()
+    .click();
+  await expect(counter).toHaveText('0/67');
+  await page.keyboard.press('Control+z');
+  await expect(counter).toHaveText('0/97');
+  await page.keyboard.press('Control+Shift+z');
+  await expect(counter).toHaveText('0/67');
+  await page
+    .getByRole('button', { name: t('editor.tree.addQuestion') })
+    .first()
+    .click();
+  await expect(counter).toHaveText('0/68');
+  await openDetails(page);
+  const name = page.getByLabel(t('editor.tree.packName'));
+  await name.fill('Мій пак');
+  await name.press('Enter');
+  await page.getByRole('button', { name: t('editor.save'), exact: true }).click();
+  await expect(page.getByRole('img', { name: t('editor.unsavedMark') })).toHaveCount(0);
+  // Read before leaving: a new page starts the stand-in file afresh.
+  const saved = await lastWrittenPack(page);
+
+  await page.goto('/');
+  await page.getByRole('button', { name: t('menu.newGame') }).click();
+  await page.locator('input[type="file"]').setInputFiles(saved);
+  await expect(page.getByText(t('newGame.questionsCount', { count: 68 }))).toBeVisible();
+  await expect(page.getByText('Мій пак').first()).toBeVisible();
 });
 
 test('a phone gets no editor on the menu', async ({ browser }) => {
