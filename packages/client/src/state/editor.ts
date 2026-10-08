@@ -1,14 +1,21 @@
 import {
   CONTENT_ENTRY,
+  type MediaItemKind,
+  manifestOf,
+  mediaPath,
   type NewPackDetails,
   newPack,
   openSiq,
   PackParseError,
   PackTooNewError,
   parseXml,
+  pathOfEntry,
+  readZipEntry,
   type SiqFile,
   saveSiq,
   serializeXml,
+  usedMedia,
+  withManifest,
   writeZip,
   type XmlDocument,
   ZipFormatError,
@@ -31,6 +38,7 @@ import {
   startHistory,
   undo,
 } from '@/lib/editor/history';
+import { freeName, sha256Hex } from '@/lib/editor/media';
 import { type SessionLocks, sessionLocks } from '@/lib/editor/sessionLocks';
 import {
   type Directory,
@@ -50,6 +58,21 @@ export interface EditorServices {
   sessions: SessionLocks;
 }
 
+/** A file added to a pack since its last save, and its SIGame hash (D-120). */
+export interface AddedFile {
+  file: Blob;
+  hash: string;
+}
+
+/** The files a working copy kept from before, with their hashes. */
+async function addedWithHashes(copy: WorkingCopy): Promise<Map<string, AddedFile>> {
+  const kept = await copy.addedFiles();
+  const hashed = await Promise.all(
+    [...kept].map(async ([path, file]) => [path, { file, hash: await sha256Hex(file) }] as const),
+  );
+  return new Map(hashed);
+}
+
 /** A pack open in a tab. */
 export interface EditorPack {
   /** Its working copy's id. */
@@ -63,6 +86,8 @@ export interface EditorPack {
    *  for a new pack never saved. */
   saved: XmlDocument | null;
   copy: WorkingCopy;
+  /** Files added since the last save, by their path in the pack; not part of undo. */
+  added: ReadonlyMap<string, AddedFile>;
   release: () => void;
 }
 
@@ -88,6 +113,10 @@ export interface EditorState {
   create(details: NewPackDetails): Promise<void>;
   select(id: string): void;
   edit(id: string, document: XmlDocument): void;
+  /** Puts a file into the pack's folder for its kind and gives the name to use: the same
+   *  bytes already there are that file, a taken name gets a number (D-120). Null when it
+   *  couldn't be added. */
+  addMedia(id: string, kind: MediaItemKind, file: File): Promise<string | null>;
   undo(id: string): void;
   redo(id: string): void;
   save(id: string): Promise<boolean>;
@@ -108,6 +137,79 @@ export { canRedo, canUndo };
 
 /** How long after the last edit its draft is kept, so typing isn't written on every key. */
 export const DRAFT_DELAY_MS = 1_000;
+
+/** Where a pack keeps its media; anything else in the archive is SIGame's own. */
+const MEDIA_FOLDER = /^(Images|Audio|Video|Html)\//;
+
+/** A file from the pack: one added since saving, or one in its archive. */
+export async function mediaFile(pack: EditorPack, path: string): Promise<Blob | null> {
+  const added = pack.added.get(path);
+  if (added) return added.file;
+  const entry = pack.file.entries.find((each) => pathOfEntry(each.name) === path);
+  return entry ? new Blob([new Uint8Array(await readZipEntry(pack.file.archive, entry))]) : null;
+}
+
+/** The names of the pack's files of a kind, saved and added. */
+export function mediaNames(pack: EditorPack, kind: MediaItemKind): string[] {
+  const folder = mediaPath(kind, '');
+  const paths = [
+    ...pack.file.entries.map((entry) => pathOfEntry(entry.name)),
+    ...pack.added.keys(),
+  ];
+  return [
+    ...new Set(
+      paths.filter((path) => path.startsWith(folder)).map((path) => path.slice(folder.length)),
+    ),
+  ];
+}
+
+/** The document listing every media file the saved archive will hold, when the pack keeps
+ *  SIGame's list; known hashes kept, the rest computed (D-120). */
+async function withListedFiles(
+  pack: EditorPack,
+  document: XmlDocument,
+  added: readonly (readonly [string, AddedFile])[],
+): Promise<XmlDocument> {
+  const listed = manifestOf(document);
+  if (!listed) return document;
+  const files = new Map<string, string>();
+  for (const entry of pack.file.entries) {
+    const path = pathOfEntry(entry.name);
+    if (!MEDIA_FOLDER.test(path)) continue;
+    const bytes = async () =>
+      new Blob([new Uint8Array(await readZipEntry(pack.file.archive, entry))]);
+    files.set(path, listed.get(path) || (await sha256Hex(await bytes())));
+  }
+  for (const [path, file] of added) files.set(path, file.hash);
+  return withManifest(document, files);
+}
+
+/** The name an added file goes by: one the pack already holds with the same bytes, or its
+ *  own name, numbered if different bytes have it. `known` when nothing needs adding. */
+async function nameFor(
+  pack: EditorPack,
+  kind: MediaItemKind,
+  file: File,
+  hash: string,
+): Promise<{ name: string; known: boolean }> {
+  const folder = mediaPath(kind, '');
+  const inFolder = (path: string) => (path.startsWith(folder) ? path.slice(folder.length) : null);
+  for (const [path, added] of pack.added) {
+    const name = inFolder(path);
+    if (name !== null && added.hash === hash) return { name, known: true };
+  }
+  const names = new Set(mediaNames(pack, kind));
+  for (const [path, listedHash] of manifestOf(pack.history.present) ?? []) {
+    const name = inFolder(path);
+    if (name !== null && listedHash === hash && names.has(name)) return { name, known: true };
+  }
+  const wanted = file.name.replace(/[\\/]/g, '_') || 'file';
+  if (names.has(wanted)) {
+    const existing = await mediaFile(pack, mediaPath(kind, wanted));
+    if (existing && (await sha256Hex(existing)) === hash) return { name: wanted, known: true };
+  }
+  return { name: freeName(wanted, names), known: false };
+}
 
 function errorOf(error: unknown): EditorError {
   if (error instanceof PermissionDeniedError) return 'denied';
@@ -182,6 +284,7 @@ export function createEditorStore(services: EditorServices): UseBoundStore<Store
           history: startHistory(file.document),
           saved: file.document,
           copy,
+          added: new Map(),
         });
       } catch (error) {
         await copy?.discard().catch(() => undefined);
@@ -209,15 +312,24 @@ export function createEditorStore(services: EditorServices): UseBoundStore<Store
       set({ busy: true });
       try {
         const document = pack.history.present;
-        const written = await saveSiq(pack.file, document);
+        const used = usedMedia(document);
+        const added = [...pack.added].filter(([path]) => used.has(path));
+        const listed = await withListedFiles(pack, document, added);
+        const written = await saveSiq(
+          pack.file,
+          listed,
+          new Map(added.map(([path, file]) => [path, file.file])),
+        );
         await services.writePack(handle, written);
         const archive = await pack.copy.replaceArchive(written);
+        await pack.copy.clearAddedFiles();
         const reopened = await openSiq(archive);
         update(id, () => ({
-          file: { ...reopened, document },
+          file: { ...reopened, document: listed },
           saved: document,
           handle,
           fileName: handle.name,
+          added: new Map(),
         }));
         keepDraft(id);
         return true;
@@ -274,6 +386,7 @@ export function createEditorStore(services: EditorServices): UseBoundStore<Store
             history: startHistory(file.document),
             saved: null,
             copy,
+            added: new Map(),
           });
           keepDraft(copy.id);
         } catch (error) {
@@ -284,6 +397,23 @@ export function createEditorStore(services: EditorServices): UseBoundStore<Store
       select: (id) => set({ activeId: id }),
 
       edit: (id, document) => changeHistory(id, (history) => record(history, document)),
+
+      addMedia: async (id, kind, file) => {
+        const pack = find(id);
+        if (!pack) return null;
+        try {
+          const hash = await sha256Hex(file);
+          const { name, known } = await nameFor(pack, kind, file, hash);
+          if (known) return name;
+          const path = mediaPath(kind, name);
+          await pack.copy.addFile(path, file);
+          update(id, (current) => ({ added: new Map(current.added).set(path, { file, hash }) }));
+          return name;
+        } catch (error) {
+          set({ error: errorOf(error) });
+          return null;
+        }
+      },
       undo: (id) => changeHistory(id, undo),
       redo: (id) => changeHistory(id, redo),
 
@@ -342,6 +472,7 @@ export function createEditorStore(services: EditorServices): UseBoundStore<Store
             history: record(startHistory(file.document), present),
             saved: file.document,
             copy,
+            added: await addedWithHashes(copy),
           });
         } catch (error) {
           set({ error: errorOf(error) });

@@ -80,3 +80,20 @@ describe('a working copy', () => {
     expect(await second.readDraft()).toBe('2');
   });
 });
+
+describe('files added to a working copy', () => {
+  it('keeps them by their path, survives a resume, and clears them', async () => {
+    const root = memoryDirectory();
+    const copy = await startWorkingCopy(root, PACK, 'Pack.siq');
+
+    await copy.addFile('Images/моя картинка.png', new Blob(['picture']));
+    await copy.addFile('Audio/tune.mp3', new Blob(['tune']));
+    const resumed = await resumeWorkingCopy(root, copy.id);
+    const kept = await resumed.addedFiles();
+    await resumed.clearAddedFiles();
+
+    expect([...kept.keys()].sort()).toEqual(['Audio/tune.mp3', 'Images/моя картинка.png']);
+    expect(await kept.get('Audio/tune.mp3')?.text()).toBe('tune');
+    expect((await copy.addedFiles()).size).toBe(0);
+  });
+});

@@ -20,6 +20,8 @@ export interface CopyRecord {
   archive: string;
   /** When unsaved changes were last kept; null with none. */
   draftSavedAt: number | null;
+  /** Files added since the last save, by their path in the pack (D-120). */
+  added?: string[];
 }
 
 /** An open pack's copy in private storage (D-112). */
@@ -29,6 +31,10 @@ export interface WorkingCopy {
   /** Makes `pack` the copy's archive, and hands it back to read from. */
   replaceArchive(pack: Blob): Promise<File>;
   saveDraft(xml: string): Promise<void>;
+  /** Keeps a file added to the pack until it is saved into the archive. */
+  addFile(path: string, file: Blob): Promise<void>;
+  addedFiles(): Promise<Map<string, Blob>>;
+  clearAddedFiles(): Promise<void>;
   readDraft(): Promise<string | null>;
   clearDraft(): Promise<void>;
   discard(): Promise<void>;
@@ -38,6 +44,7 @@ const EDITOR_FOLDER = 'editor';
 const INDEX_FILE = 'index.json';
 const DRAFT_FILE = 'draft.xml';
 const FIRST_ARCHIVE = 'pack-1.siq';
+const ADDED_FOLDER = 'added';
 
 /** Index changes run one at a time: two packs keeping drafts at once would otherwise read
  *  the same index and one would lose its line. */
@@ -140,6 +147,28 @@ function copyIn(folder: Directory, own: Directory, id: string): WorkingCopy {
       await updateRecord(folder, id, { draftSavedAt: Date.now() });
     },
     readDraft: () => readText(own, DRAFT_FILE),
+    addFile: async (path, file) => {
+      const added = await own.getDirectoryHandle(ADDED_FOLDER, { create: true });
+      await writeData(added, encodeURIComponent(path), file);
+      const known = (await record()).added ?? [];
+      if (!known.includes(path)) await updateRecord(folder, id, { added: [...known, path] });
+    },
+    addedFiles: async () => {
+      const paths = (await record()).added ?? [];
+      if (paths.length === 0) return new Map();
+      const added = await own.getDirectoryHandle(ADDED_FOLDER);
+      const files = await Promise.all(
+        paths.map(async (path) => {
+          const stored = await added.getFileHandle(encodeURIComponent(path));
+          return [path, await stored.getFile()] as const;
+        }),
+      );
+      return new Map(files);
+    },
+    clearAddedFiles: async () => {
+      await removeQuietly(own, ADDED_FOLDER, true);
+      await updateRecord(folder, id, { added: [] });
+    },
     clearDraft: async () => {
       await removeQuietly(own, DRAFT_FILE);
       await updateRecord(folder, id, { draftSavedAt: null });

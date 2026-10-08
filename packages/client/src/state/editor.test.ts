@@ -1,10 +1,15 @@
 import {
+  insertContentItem,
+  manifestOf,
   type NewPackDetails,
+  newMediaItem,
   openSiq,
   outlineOf,
   parseXml,
+  readZipIndex,
   rootOf,
   serializeXml,
+  updateItem,
   withAttribute,
   withRoot,
   type XmlDocument,
@@ -304,5 +309,91 @@ describe('a new pack', () => {
 
     expect(await nameInside(target.written[0] ?? new Blob())).toBe('Новий пак');
     expect(store.getState().packs.some(isDirty)).toBe(false);
+  });
+});
+
+/** A pack whose first question can take a picture; `listed` gives it SIGame's file list. */
+function packWithQuestion(listed: boolean): Blob {
+  const xml = `<?xml version="1.0" encoding="utf-8"?><package name="Media" version="5"><rounds><round name="R"><themes><theme name="T"><questions><question price="100"><params><param name="question" type="content"><item>Look</item></param></params><right><answer>A</answer></right></question></questions></theme></themes></round></rounds>${listed ? '<files></files>' : ''}</package>`;
+  return new Blob([zipSync({ 'content.xml': strToU8(xml) })]);
+}
+
+async function openedWith(pack: Blob) {
+  const file = diskFile('Media.siq', pack);
+  const { services } = fakeServices({ pickPacks: async () => [file.handle] });
+  const store = createEditorStore(services);
+  await store.getState().open();
+  const [opened] = store.getState().packs;
+  if (!opened) throw new Error('no pack');
+  return { store, file, id: opened.id };
+}
+
+function picture(name: string, bytes: string): File {
+  return new File([bytes], name, { type: 'image/png' });
+}
+
+describe('media files', () => {
+  it('adds a file, and the same bytes again are that file', async () => {
+    const { store, id } = await openedWith(packWithQuestion(false));
+
+    const first = await store.getState().addMedia(id, 'image', picture('boat.png', 'boat'));
+    const again = await store.getState().addMedia(id, 'image', picture('copy.png', 'boat'));
+
+    expect([first, again]).toEqual(['boat.png', 'boat.png']);
+    expect([...(store.getState().packs[0]?.added.keys() ?? [])]).toEqual(['Images/boat.png']);
+  });
+
+  it('gives a different file under a taken name a number', async () => {
+    const { store, id } = await openedWith(packWithQuestion(false));
+
+    await store.getState().addMedia(id, 'image', picture('boat.png', 'boat'));
+    const second = await store
+      .getState()
+      .addMedia(id, 'image', picture('boat.png', 'another boat'));
+
+    expect(second).toBe('boat (2).png');
+  });
+
+  it('saves the files the pack uses, and leaves out the rest', async () => {
+    const { store, file, id } = await openedWith(packWithQuestion(false));
+    await store.getState().addMedia(id, 'image', picture('used.png', 'used'));
+    await store.getState().addMedia(id, 'image', picture('unused.png', 'unused'));
+    const pack = store.getState().packs[0];
+    if (!pack) throw new Error('no pack');
+    store.getState().edit(
+      id,
+      updateItem(pack.history.present, [0, 0, 0], (question) =>
+        insertContentItem(question, ['question'], 1, newMediaItem('image', 'used.png')),
+      ),
+    );
+
+    await store.getState().save(id);
+
+    const names = (await readZipIndex(file.written[0] ?? new Blob())).map((entry) => entry.name);
+    expect(names).toContain('Images/used.png');
+    expect(names).not.toContain('Images/unused.png');
+    expect(store.getState().packs[0]?.added.size).toBe(0);
+  });
+
+  it('lists a saved file with its hash when the pack keeps SIGame’s list', async () => {
+    const { store, file, id } = await openedWith(packWithQuestion(true));
+    await store.getState().addMedia(id, 'image', picture('boat.png', 'abc'));
+    const pack = store.getState().packs[0];
+    if (!pack) throw new Error('no pack');
+    store.getState().edit(
+      id,
+      updateItem(pack.history.present, [0, 0, 0], (question) =>
+        insertContentItem(question, ['question'], 1, newMediaItem('image', 'boat.png')),
+      ),
+    );
+
+    await store.getState().save(id);
+
+    const saved = await openSiq(file.written[0] ?? new Blob());
+    expect(manifestOf(saved.document)).toEqual(
+      new Map([
+        ['Images/boat.png', 'BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD'],
+      ]),
+    );
   });
 });
