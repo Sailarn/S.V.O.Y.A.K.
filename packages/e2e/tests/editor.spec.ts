@@ -6,6 +6,18 @@ import { TEST_PACK } from '../support/globalSetup.ts';
 import { t } from '../support/i18n.ts';
 import { person } from '../support/table.ts';
 
+/** Pictures from the test pack's own sources, to add to a pack. */
+const PICTURES = join(
+  import.meta.dirname,
+  '..',
+  '..',
+  '..',
+  'fixtures',
+  'test-pack',
+  'media',
+  'Images',
+);
+
 /** Chrome's file pickers can't be driven by a test, so the page gets a stand-in: one file
  *  "on disk" holding the test pack, which every pick returns and every save writes into.
  *  Everything else — the working copy in private storage, locks, the store, the screen —
@@ -175,6 +187,63 @@ test('a new pack is built, saved, and read by the game', async ({ browser }) => 
   await page.locator('input[type="file"]').setInputFiles(saved);
   await expect(page.getByText(t('newGame.questionsCount', { count: 68 }))).toBeVisible();
   await expect(page.getByText('Мій пак').first()).toBeVisible();
+});
+
+test('a question is built with a picture and A–D options, and the game finds every file', async ({
+  browser,
+}) => {
+  const author = await person(browser, 'Автор', 'desktop');
+  const { page } = author;
+  await withPackOnDisk(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: t('menu.editor') }).click();
+  await page
+    .getByRole('button', { name: t('editor.new') })
+    .first()
+    .click();
+
+  // The first theme opens; its first question's properties are the fourth row's.
+  await page
+    .getByRole('button', { name: t('editor.tree.expand') })
+    .first()
+    .click();
+  await openDetails(page, 3);
+  const prompt = page.getByLabel(t('editor.question.itemText'));
+  await prompt.fill('Що на картинці?');
+  await prompt.blur();
+  await page
+    .getByRole('button', { name: t('editor.question.addImage') })
+    .first()
+    .click();
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: t('editor.question.fromDisk') }).click();
+  await (await chooser).setFiles(join(PICTURES, 'circle.jpg'));
+  await expect(page.getByRole('img', { name: 'circle.jpg' })).toBeVisible();
+
+  await page
+    .getByLabel(t('editor.question.answering'))
+    .selectOption({ label: t('editor.question.answerSelect') });
+  const options = [
+    ['A', 'Коло'],
+    ['B', 'Квадрат'],
+    ['C', 'Трикутник'],
+    ['D', 'Зірка'],
+  ] as const;
+  for (const [label, text] of options) {
+    const option = page.getByLabel(label, { exact: true });
+    await option.fill(text);
+    await option.press('Enter');
+  }
+  await page.getByLabel(t('editor.question.rightOption')).selectOption('A');
+  await page.getByRole('button', { name: t('editor.save'), exact: true }).click();
+  await expect(page.getByRole('img', { name: t('editor.unsavedMark') })).toHaveCount(0);
+  const saved = await lastWrittenPack(page);
+
+  await page.goto('/');
+  await page.getByRole('button', { name: t('menu.newGame') }).click();
+  await page.locator('input[type="file"]').setInputFiles(saved);
+  await expect(page.getByText(t('newGame.questionsCount', { count: 97 }))).toBeVisible();
+  await expect(page.getByText(t('newGame.packClean'))).toBeVisible();
 });
 
 test('a phone gets no editor on the menu', async ({ browser }) => {
