@@ -7,6 +7,7 @@ import {
   type SoundMoment,
 } from '@svoyak/protocol';
 import { create } from 'zustand';
+import { settle } from '@/lib/idb';
 import {
   type ImportRefusal,
   packSoundSet,
@@ -116,13 +117,6 @@ export function sameBytes(left: Uint8Array, right: Uint8Array): boolean {
 // be missing or refused (private mode) — then the set lasts as long as the page does.
 const DATABASE = 'svoyak';
 const STORE = 'ownSounds';
-
-function settle<T>(request: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
 
 async function openStore(mode: IDBTransactionMode): Promise<IDBObjectStore> {
   const opening = indexedDB.open(DATABASE, 1);
