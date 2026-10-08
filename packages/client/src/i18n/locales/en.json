@@ -81,7 +81,46 @@
       "empty": "empty",
       "expand": "Expand",
       "collapse": "Collapse",
-      "noRounds": "The pack has no rounds yet"
+      "noRounds": "The pack has no rounds yet",
+      "details": "Properties",
+      "untitled": "(untitled)",
+      "addRound": "Add round",
+      "addTheme": "Add theme",
+      "addQuestion": "Add question",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "clone": "Duplicate",
+      "delete": "Delete",
+      "roundName": "Round name",
+      "themeName": "Theme name",
+      "price": "Price",
+      "finalRound": "Final round"
+    },
+    "new": "New",
+    "newPack": {
+      "name": "New pack",
+      "round": "Round {{number}}",
+      "final": "Final"
+    },
+    "prices": {
+      "title": "Question prices",
+      "base": "First",
+      "step": "Step",
+      "apply": "Apply"
+    },
+    "info": {
+      "authors": "Authors",
+      "sources": "Sources",
+      "comments": "Comment",
+      "onePerLine": "One per line"
+    },
+    "pack": {
+      "date": "Date",
+      "publisher": "Publisher",
+      "difficulty": "Difficulty (1–10)",
+      "restriction": "Age restriction",
+      "language": "Language",
+      "tags": "Tags"
     }
   },
   "continue": {

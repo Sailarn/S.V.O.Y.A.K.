@@ -81,7 +81,46 @@
       "empty": "пусто",
       "expand": "Развернуть",
       "collapse": "Свернуть",
-      "noRounds": "В паке ещё нет раундов"
+      "noRounds": "В паке ещё нет раундов",
+      "details": "Свойства",
+      "untitled": "(без названия)",
+      "addRound": "Добавить раунд",
+      "addTheme": "Добавить тему",
+      "addQuestion": "Добавить вопрос",
+      "moveUp": "Выше",
+      "moveDown": "Ниже",
+      "clone": "Дублировать",
+      "delete": "Удалить",
+      "roundName": "Название раунда",
+      "themeName": "Название темы",
+      "price": "Цена",
+      "finalRound": "Финальный раунд"
+    },
+    "new": "Новый",
+    "newPack": {
+      "name": "Новый пак",
+      "round": "Раунд {{number}}",
+      "final": "Финал"
+    },
+    "prices": {
+      "title": "Цены вопросов",
+      "base": "Первая",
+      "step": "Шаг",
+      "apply": "Применить"
+    },
+    "info": {
+      "authors": "Авторы",
+      "sources": "Источники",
+      "comments": "Комментарий",
+      "onePerLine": "По одному в строке"
+    },
+    "pack": {
+      "date": "Дата",
+      "publisher": "Издатель",
+      "difficulty": "Сложность (1–10)",
+      "restriction": "Возрастное ограничение",
+      "language": "Язык",
+      "tags": "Теги"
     }
   },
   "continue": {

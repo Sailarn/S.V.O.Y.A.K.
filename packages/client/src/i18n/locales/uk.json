@@ -81,7 +81,46 @@
       "empty": "порожнє",
       "expand": "Розгорнути",
       "collapse": "Згорнути",
-      "noRounds": "У паку ще немає раундів"
+      "noRounds": "У паку ще немає раундів",
+      "details": "Властивості",
+      "untitled": "(без назви)",
+      "addRound": "Додати раунд",
+      "addTheme": "Додати тему",
+      "addQuestion": "Додати питання",
+      "moveUp": "Вище",
+      "moveDown": "Нижче",
+      "clone": "Дублювати",
+      "delete": "Видалити",
+      "roundName": "Назва раунду",
+      "themeName": "Назва теми",
+      "price": "Ціна",
+      "finalRound": "Фінальний раунд"
+    },
+    "new": "Новий",
+    "newPack": {
+      "name": "Новий пак",
+      "round": "Раунд {{number}}",
+      "final": "Фінал"
+    },
+    "prices": {
+      "title": "Ціни питань",
+      "base": "Перша",
+      "step": "Крок",
+      "apply": "Застосувати"
+    },
+    "info": {
+      "authors": "Автори",
+      "sources": "Джерела",
+      "comments": "Коментар",
+      "onePerLine": "По одному в рядку"
+    },
+    "pack": {
+      "date": "Дата",
+      "publisher": "Видавець",
+      "difficulty": "Складність (1–10)",
+      "restriction": "Вікове обмеження",
+      "language": "Мова",
+      "tags": "Теги"
     }
   },
   "continue": {
