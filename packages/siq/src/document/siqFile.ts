@@ -7,7 +7,10 @@ import { parseXml, rootOf, serializeXml, type XmlDocument } from './xmlTree.ts';
 /** The entry every pack keeps its questions in. */
 export const CONTENT_ENTRY = 'content.xml';
 
-const BYTE_ORDER_MARK = '﻿';
+/** A pack written by a newer SIGame than the editor reads. */
+export class PackTooNewError extends PackParseError {}
+
+const BYTE_ORDER_MARK = '\uFEFF';
 
 /** A pack opened for editing: its archive, untouched, and its `content.xml` as a tree. */
 export interface SiqFile {
@@ -44,7 +47,7 @@ export async function openSiq(archive: Blob): Promise<SiqFile> {
   const read = parseXml(xml);
   const version = formatVersion(read);
   if (version > SUPPORTED_FORMAT) {
-    throw new PackParseError(
+    throw new PackTooNewError(
       `Pack format version ${version} is newer than this editor supports (${SUPPORTED_FORMAT}).`,
     );
   }

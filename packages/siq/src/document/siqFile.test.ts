@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { PackParseError, parsePackage } from '../parse.ts';
 import { entryDataRange, readZipEntry, readZipIndex } from '../zip/readZip.ts';
 import { EVERYTHING_XML } from './fixtures/everything.ts';
-import { openSiq, saveSiq } from './siqFile.ts';
+import { openSiq, PackTooNewError, saveSiq } from './siqFile.ts';
 import { rootOf, serializeXml, type XmlDocument } from './xmlTree.ts';
 
 const PICTURE = new Uint8Array(3000).map((_, index) => (index * 13) % 256);
-const BOM = '﻿';
+const BOM = '\uFEFF';
 
 function packOf(xml: string): Blob {
   return new Blob([
@@ -56,10 +56,10 @@ describe('openSiq', () => {
     await expect(openSiq(archive)).rejects.toThrow(PackParseError);
   });
 
-  it('refuses a pack newer than format 5', async () => {
+  it('refuses a pack newer than format 5, saying so', async () => {
     const archive = packOf('<package name="Future" version="6" />');
 
-    await expect(openSiq(archive)).rejects.toThrow(PackParseError);
+    await expect(openSiq(archive)).rejects.toThrow(PackTooNewError);
   });
 
   it('converts an old pack, and says so', async () => {
