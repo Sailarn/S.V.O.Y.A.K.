@@ -8,6 +8,7 @@ export * from './content.ts';
 export * from './edit.ts';
 export * from './factories.ts';
 export * from './info.ts';
+export * from './manifest.ts';
 export * from './outline.ts';
 export * from './question.ts';
 export { CONTENT_ENTRY, openSiq, PackTooNewError, type SiqFile, saveSiq } from './siqFile.ts';

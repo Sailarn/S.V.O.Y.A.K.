@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { EVERYTHING_XML } from './fixtures/everything.ts';
+import { entryNameOf, manifestOf, mediaPath, pathOfEntry, withManifest } from './manifest.ts';
+import { parseXml, serializeXml } from './xmlTree.ts';
+
+describe('manifestOf', () => {
+  it('reads every listed file with its hash', () => {
+    expect(manifestOf(parseXml(EVERYTHING_XML))).toEqual(
+      new Map([
+        ['Images/picture.png', 'AA11'],
+        ['Audio/sound.mp3', 'BB22'],
+      ]),
+    );
+  });
+
+  it('is null for a pack without the list', () => {
+    expect(manifestOf(parseXml('<package name="P" version="5" />'))).toBeNull();
+  });
+});
+
+describe('withManifest', () => {
+  it('lists the files given, in SIGame’s order, and nothing else', () => {
+    const document = parseXml(EVERYTHING_XML);
+
+    const listed = withManifest(
+      document,
+      new Map([
+        ['Video/clip.mp4', 'CC33'],
+        ['Images/picture.png', 'AA11'],
+      ]),
+    );
+
+    expect(manifestOf(listed)).toEqual(
+      new Map([
+        ['Images/picture.png', 'AA11'],
+        ['Video/clip.mp4', 'CC33'],
+      ]),
+    );
+    expect(serializeXml(listed)).not.toContain('name="Audio/sound.mp3"');
+  });
+});
+
+describe('names', () => {
+  it('puts a file in its kind’s folder', () => {
+    expect(mediaPath('image', 'boat.png')).toBe('Images/boat.png');
+  });
+
+  it('escapes an entry name as SIGame does, and reads it back', () => {
+    const entry = entryNameOf('Images/моя картинка (1).png');
+
+    expect(entry).toBe(
+      'Images/%D0%BC%D0%BE%D1%8F%20%D0%BA%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%BA%D0%B0%20(1).png',
+    );
+    expect(pathOfEntry(entry)).toBe('Images/моя картинка (1).png');
+  });
+
+  it('reads an unescaped entry name as it is', () => {
+    expect(pathOfEntry('Images/100%.png')).toBe('Images/100%.png');
+  });
+});
