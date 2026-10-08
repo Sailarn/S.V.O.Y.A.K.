@@ -6,8 +6,11 @@ import {
   mediaPath,
   pathOfEntry,
   usedMedia,
+  usedMediaIn,
   withManifest,
+  withRenamedMedia,
 } from './manifest.ts';
+import { itemAt } from './structure.ts';
 import { parseXml, serializeXml } from './xmlTree.ts';
 
 describe('manifestOf', () => {
@@ -70,6 +73,31 @@ describe('usedMedia', () => {
   it('names every file the pack’s content and logo use', () => {
     expect(usedMedia(parseXml(EVERYTHING_XML))).toEqual(
       new Set(['Images/logo.png', 'Images/picture.png', 'Audio/sound.mp3', 'Images/answer.png']),
+    );
+  });
+});
+
+describe('a piece’s media', () => {
+  it('names the files one question uses', () => {
+    const question = itemAt(parseXml(EVERYTHING_XML), [0, 0, 0]);
+    if (!question) throw new Error('no question');
+
+    expect(usedMediaIn(question)).toEqual(
+      new Set(['Images/picture.png', 'Audio/sound.mp3', 'Images/answer.png']),
+    );
+  });
+
+  it('follows a file’s new name, leaving the rest alone', () => {
+    const question = itemAt(parseXml(EVERYTHING_XML), [0, 0, 0]);
+    if (!question) throw new Error('no question');
+
+    const renamed = withRenamedMedia(
+      question,
+      new Map([['Images/picture.png', 'Images/picture (2).png']]),
+    );
+
+    expect(usedMediaIn(renamed)).toEqual(
+      new Set(['Images/picture (2).png', 'Audio/sound.mp3', 'Images/answer.png']),
     );
   });
 });

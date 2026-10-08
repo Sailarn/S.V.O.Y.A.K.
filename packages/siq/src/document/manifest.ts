@@ -2,7 +2,7 @@ import { folderFor } from '../media.ts';
 import { elementOf, withPart } from './children.ts';
 import type { MediaItemKind } from './content.ts';
 import { attributeValue, childElement, childElements, textOf, withRoot } from './edit.ts';
-import { encodeAttribute } from './text.ts';
+import { encodeAttribute, encodeText } from './text.ts';
 import { rootOf, type XmlDocument, type XmlElement } from './xmlTree.ts';
 
 /** Where a file of a kind lives in the pack: `Images/boat.png`. Names are unescaped. */
@@ -70,18 +70,50 @@ function collectItems(element: XmlElement, into: XmlElement[]): XmlElement[] {
   return into;
 }
 
-/** Every file in the pack something uses: content items marked as the pack's own, and the
- *  logo (`@name`). Paths unescaped, `Images/boat.png`. */
-export function usedMedia(document: XmlDocument): Set<string> {
-  const root = rootOf(document);
+/** The pack path an item refers to, when it is one of the pack's own files. */
+function itemPath(item: XmlElement): string | null {
+  const kind = attributeValue(item, 'type');
+  if (!isMediaKind(kind) || attributeValue(item, 'isRef')?.toLowerCase() !== 'true') return null;
+  const name = textOf(item).trim();
+  if (!name) return null;
+  return mediaPath(kind, name.startsWith('@') ? name.slice(1) : name);
+}
+
+/** Every file in the pack something inside `element` uses (a round, a theme, a question),
+ *  paths unescaped: `Images/boat.png`. */
+export function usedMediaIn(element: XmlElement): Set<string> {
   const used = new Set<string>();
-  const logo = attributeValue(root, 'logo');
-  if (logo?.startsWith('@')) used.add(mediaPath('image', logo.slice(1)));
-  for (const item of collectItems(root, [])) {
-    const kind = attributeValue(item, 'type');
-    if (!isMediaKind(kind) || attributeValue(item, 'isRef')?.toLowerCase() !== 'true') continue;
-    const name = textOf(item).trim();
-    if (name) used.add(mediaPath(kind, name.startsWith('@') ? name.slice(1) : name));
+  for (const item of collectItems(element, [])) {
+    const path = itemPath(item);
+    if (path) used.add(path);
   }
   return used;
+}
+
+/** Every file the pack uses: its content's and its logo (`@name`). */
+export function usedMedia(document: XmlDocument): Set<string> {
+  const root = rootOf(document);
+  const used = usedMediaIn(root);
+  const logo = attributeValue(root, 'logo');
+  if (logo?.startsWith('@')) used.add(mediaPath('image', logo.slice(1)));
+  return used;
+}
+
+/** The element with its references following files' new names (old path to new path):
+ *  a piece moved into another pack, where a name it used was taken. */
+export function withRenamedMedia(
+  element: XmlElement,
+  renames: ReadonlyMap<string, string>,
+): XmlElement {
+  if (renames.size === 0) return element;
+  const children = element.children.map((child) => {
+    if (child.kind !== 'element') return child;
+    if (child.name !== 'item') return withRenamedMedia(child, renames);
+    const path = itemPath(child);
+    const renamed = path === null ? undefined : renames.get(path);
+    if (renamed === undefined) return child;
+    const name = renamed.slice(renamed.indexOf('/') + 1);
+    return { ...child, children: [{ kind: 'text' as const, raw: encodeText(name) }] };
+  });
+  return { ...element, children };
 }
