@@ -11,10 +11,10 @@ import {
   LOCAL_HEADER_SIGNATURE,
   LOCAL_HEADER_SIZE,
   STORED,
+  tooLargeError,
   UTF8_NAME_FLAG,
   ZIP_VERSION,
   ZIP64_MARK,
-  ZipFormatError,
 } from './format.ts';
 import { entryDataRange, type ZipEntry } from './readZip.ts';
 
@@ -123,7 +123,7 @@ export async function writeZip(parts: readonly ZipPart[]): Promise<Blob> {
     directory.push(centralHeader(record, offset));
     body.push(header, data);
     offset += header.length + data.size;
-    if (offset >= ZIP64_MARK) throw new ZipFormatError('Archives over 4 GB are not supported.');
+    if (offset >= ZIP64_MARK) throw tooLargeError();
   }
 
   const directorySize = directory.reduce((total, header) => total + header.length, 0);

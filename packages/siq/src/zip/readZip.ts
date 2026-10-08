@@ -8,6 +8,7 @@ import {
   LOCAL_HEADER_SIGNATURE,
   LOCAL_HEADER_SIZE,
   STORED,
+  tooLargeError,
   ZIP64_MARK,
   ZipFormatError,
 } from './format.ts';
@@ -67,7 +68,7 @@ function entryAt(directory: DataView, at: number): ZipEntry {
     headerOffset: directory.getUint32(at + 42, true),
   };
   if ([entry.compressedSize, entry.size, entry.headerOffset].includes(ZIP64_MARK)) {
-    throw new ZipFormatError('Archives over 4 GB are not supported.');
+    throw tooLargeError();
   }
   return entry;
 }
@@ -90,7 +91,7 @@ export async function readZipIndex(archive: Blob): Promise<ZipEntry[]> {
   const directorySize = tail.getUint32(end + 12, true);
   const directoryOffset = tail.getUint32(end + 16, true);
   if (directoryOffset === ZIP64_MARK) {
-    throw new ZipFormatError('Archives over 4 GB are not supported.');
+    throw tooLargeError();
   }
 
   const directory = await viewOf(archive, directoryOffset, directoryOffset + directorySize);

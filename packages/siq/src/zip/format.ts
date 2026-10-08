@@ -23,6 +23,11 @@ export const ZIP_VERSION = 20;
 
 export class ZipFormatError extends Error {}
 
+/** What a pack too large for plain zip gets: `.siq` files never need zip64. */
+export function tooLargeError(): ZipFormatError {
+  return new ZipFormatError('Archives over 4 GB are not supported.');
+}
+
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256);
   for (let n = 0; n < 256; n++) {

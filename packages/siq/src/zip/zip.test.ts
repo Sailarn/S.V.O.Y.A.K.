@@ -113,10 +113,10 @@ describe('writeZip', () => {
     const [stored, compressed] = await readZipIndex(written);
     expect(stored?.method).toBe(0);
     expect(compressed?.method).toBe(8);
-    expect(await readZipEntry(written, stored ?? fail())).toEqual(noise);
+    expect(await readZipEntry(written, stored ?? entryMissing())).toEqual(noise);
   });
 });
 
-function fail(): never {
+function entryMissing(): never {
   throw new Error('entry missing');
 }
