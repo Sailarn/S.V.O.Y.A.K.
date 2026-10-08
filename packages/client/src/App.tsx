@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router';
 import { useMenuMusic } from '@/lib/sound/useGameSounds';
-import { connection } from '@/net/connection';
+import { checkWhenPageReturns, connection } from '@/net/connection';
 import { packRoute, ROUTES, roomRoute } from '@/routes';
 import { EntryScreen } from '@/screens/EntryScreen';
 import { GameScreen } from '@/screens/game/GameScreen';
@@ -118,7 +118,11 @@ export function App() {
 
   useEffect(() => {
     connection.connect();
-    return () => connection.close();
+    const stopChecking = checkWhenPageReturns(connection);
+    return () => {
+      stopChecking();
+      connection.close();
+    };
   }, []);
 
   // Someone with no profile yet gets the profile screen first, whatever they opened.

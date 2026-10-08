@@ -24,6 +24,10 @@ const PING_TIMEOUT_MS = 2_000;
  *  network path whose latency changes mid-session both get corrected, not just guessed
  *  once at connect. */
 const RESYNC_INTERVAL_MS = 45_000;
+/** How long a socket has to answer when the page comes back to the front (D-116). A phone
+ *  freezes a page in the background, and its socket can read open while it is dead; one
+ *  that says nothing in this time is replaced at once. */
+export const PROBE_TIMEOUT_MS = 2_500;
 
 export interface ConnectionState {
   status: ConnectionStatus;
@@ -85,6 +89,8 @@ export class ServerConnection {
   private pendingPingAt: number | null = null;
   private pingTimeout: ReturnType<typeof setTimeout> | null = null;
   private syncTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Running while a probe waits for the socket to say anything at all. */
+  private probeTimer: ReturnType<typeof setTimeout> | null = null;
 
   subscribe(listener: Listener): () => void {
     this.listeners.add(listener);
@@ -125,6 +131,7 @@ export class ServerConnection {
     });
 
     socket.addEventListener('message', (event) => {
+      this.clearProbe();
       const message = parseServerMessage(String(event.data));
       if (!message) return;
       if (message.t === 'welcome') {
@@ -162,8 +169,47 @@ export class ServerConnection {
   close(): void {
     this.clearCountdown();
     this.stopSync();
+    this.clearProbe();
     this.socket?.close();
     this.socket = null;
+  }
+
+  /** The page is back in front, or the network is (D-116): makes sure the socket is alive
+   *  now, rather than leaving it to the retry countdown or the next clock sync. A socket
+   *  that is gone is reopened at once; an open one must answer a ping in time or is
+   *  replaced. */
+  checkNow(): void {
+    const socket = this.socket;
+    if (!socket) {
+      this.retryNow();
+      return;
+    }
+    if (socket.readyState === WebSocket.CONNECTING || this.probeTimer !== null) return;
+    if (socket.readyState !== WebSocket.OPEN) {
+      this.replaceSocket();
+      return;
+    }
+    this.probeTimer = setTimeout(() => {
+      this.probeTimer = null;
+      this.replaceSocket();
+    }, PROBE_TIMEOUT_MS);
+    socket.send(JSON.stringify({ t: 'ping', at: Date.now() } satisfies ClientMessage));
+  }
+
+  /** Drops a socket that can't be trusted and opens a new one straight away. Forgotten
+   *  first, so its late close event is not taken for the new one's. */
+  private replaceSocket(): void {
+    const dead = this.socket;
+    this.socket = null;
+    this.stopSync();
+    this.clearProbe();
+    dead?.close();
+    this.connect();
+  }
+
+  private clearProbe(): void {
+    if (this.probeTimer !== null) clearTimeout(this.probeTimer);
+    this.probeTimer = null;
   }
 
   private startCountdown(): void {
@@ -243,6 +289,22 @@ export class ServerConnection {
 }
 
 export const connection = new ServerConnection();
+
+/** Checks the connection whenever the page comes back to the front or the device's
+ *  network comes back. Returns what stops it. */
+export function checkWhenPageReturns(target: ServerConnection): () => void {
+  const check = () => {
+    if (document.visibilityState === 'visible') target.checkNow();
+  };
+  document.addEventListener('visibilitychange', check);
+  window.addEventListener('pageshow', check);
+  window.addEventListener('online', check);
+  return () => {
+    document.removeEventListener('visibilitychange', check);
+    window.removeEventListener('pageshow', check);
+    window.removeEventListener('online', check);
+  };
+}
 
 /** This browser's best guess at the server's current clock — `Date.now()` corrected by
  *  the running offset estimate (D-07, D-55). Wherever a countdown compares against a
