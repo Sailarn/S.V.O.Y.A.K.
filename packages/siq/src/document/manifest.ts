@@ -1,4 +1,4 @@
-import { folderFor } from '../media.ts';
+import { folderFor, normaliseName } from '../media.ts';
 import { elementOf, withPart } from './children.ts';
 import type { MediaItemKind } from './content.ts';
 import { attributeValue, childElement, childElements, textOf, withRoot } from './edit.ts';
@@ -128,11 +128,19 @@ export function withRenamedMedia(
   renames: ReadonlyMap<string, string>,
 ): XmlElement {
   if (renames.size === 0) return element;
+  return renamedWithin(
+    element,
+    new Map([...renames].map(([from, to]) => [normaliseName(from), to])),
+  );
+}
+
+/** `withRenamedMedia` with its names compared the way the game finds files. */
+function renamedWithin(element: XmlElement, renames: ReadonlyMap<string, string>): XmlElement {
   const children = element.children.map((child) => {
     if (child.kind !== 'element') return child;
-    if (child.name !== 'item') return withRenamedMedia(child, renames);
+    if (child.name !== 'item') return renamedWithin(child, renames);
     const path = itemPath(child);
-    const renamed = path === null ? undefined : renames.get(path);
+    const renamed = path === null ? undefined : renames.get(normaliseName(path));
     if (renamed === undefined) return child;
     const name = renamed.slice(renamed.indexOf('/') + 1);
     return { ...child, children: [{ kind: 'text' as const, raw: encodeText(name) }] };

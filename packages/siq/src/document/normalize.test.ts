@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { normalizationNeeds, offerReasons } from './normalize.ts';
+import { contentItemsAt, itemView } from './content.ts';
+import { withRenamedMedia } from './manifest.ts';
+import { normalizationNeeds, offerReasons, withLinkAsFile } from './normalize.ts';
+import { itemAt } from './structure.ts';
 import { parseXml } from './xmlTree.ts';
 
 function question(items: string): string {
@@ -91,5 +94,52 @@ describe('offerReasons', () => {
     );
 
     expect(reasons).toEqual({ links: 1, conversions: 1, largePictures: 0 });
+  });
+});
+
+describe('withLinkAsFile', () => {
+  it('makes a link the pack’s own file, keeping where and how long it plays', () => {
+    const document = pack(
+      question(
+        '<item type="audio" placement="background" duration="00:00:05">https://example.com/song.mp3</item><item>Text</item>',
+      ),
+    );
+    const linked = itemAt(document, [0, 0, 0]);
+    if (!linked) throw new Error('no question');
+
+    const owned = withLinkAsFile(linked, 'https://example.com/song.mp3', 'audio', 'song.mp3');
+
+    expect(contentItemsAt(owned, ['question']).map(itemView)).toEqual([
+      {
+        kind: 'audio',
+        value: 'song.mp3',
+        inPack: true,
+        placement: 'background',
+        seconds: 5,
+        waitForFinish: true,
+      },
+      {
+        kind: 'text',
+        value: 'Text',
+        inPack: false,
+        placement: 'screen',
+        seconds: null,
+        waitForFinish: true,
+      },
+    ]);
+  });
+});
+
+describe('renaming, the game’s way', () => {
+  it('follows a file whose reference differs only in letter case', () => {
+    const document = pack(question('<item type="image" isRef="True">Boat.PNG</item>'));
+    const named = itemAt(document, [0, 0, 0]);
+    if (!named) throw new Error('no question');
+
+    const renamed = withRenamedMedia(named, new Map([['Images/boat.png', 'Images/boat.jpg']]));
+
+    expect(contentItemsAt(renamed, ['question']).map((item) => itemView(item).value)).toEqual([
+      'boat.jpg',
+    ]);
   });
 });

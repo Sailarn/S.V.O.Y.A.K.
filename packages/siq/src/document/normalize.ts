@@ -1,10 +1,18 @@
 import { normaliseName } from '../media.ts';
 import { SIZE_LIMITS } from '../report.ts';
 import type { PackFile } from './check.ts';
-import { contentItemsAt, contentPlaces, itemView, type MediaItemKind } from './content.ts';
+import {
+  contentItemsAt,
+  contentPlaces,
+  itemView,
+  type MediaItemKind,
+  updateContentItem,
+  withItemText,
+} from './content.ts';
+import { withAttribute } from './edit.ts';
 import { kindOfPath, usedMedia } from './manifest.ts';
 import { type ItemPath, itemAt, itemCount } from './structure.ts';
-import type { XmlDocument } from './xmlTree.ts';
+import type { XmlDocument, XmlElement } from './xmlTree.ts';
 
 /** A link the pack's questions point to, to become a file in the pack. */
 export interface DownloadNeed {
@@ -120,4 +128,25 @@ export function offerReasons(needs: readonly NormalizationNeed[]): {
     conversions: needs.filter((need) => need.kind === 'convert' && !need.ifNeeded).length,
     largePictures: needs.filter((need) => need.kind === 'shrink').length,
   };
+}
+
+/** The question with every item linking to `url` (as a `kind`) made the pack's own
+ *  `fileName`; where and how long each plays stays as it was (D-122). */
+export function withLinkAsFile(
+  question: XmlElement,
+  url: string,
+  kind: MediaItemKind,
+  fileName: string,
+): XmlElement {
+  let owned = question;
+  for (const place of contentPlaces(question)) {
+    for (const [index, item] of contentItemsAt(question, place).entries()) {
+      const view = itemView(item);
+      if (view.inPack || view.kind !== kind || view.value.trim() !== url) continue;
+      owned = updateContentItem(owned, place, index, (each) =>
+        withAttribute(withItemText(each, fileName), 'isRef', 'True'),
+      );
+    }
+  }
+  return owned;
 }
