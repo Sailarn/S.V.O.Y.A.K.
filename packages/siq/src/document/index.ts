@@ -16,4 +16,5 @@ export * from './search.ts';
 export { CONTENT_ENTRY, openSiq, PackTooNewError, type SiqFile, saveSiq } from './siqFile.ts';
 export * from './structure.ts';
 export * from './text.ts';
+export * from './typography.ts';
 export * from './xmlTree.ts';

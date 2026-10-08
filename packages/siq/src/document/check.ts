@@ -1,9 +1,8 @@
 import { normaliseName } from '../media.ts';
 import { SIZE_LIMITS } from '../report.ts';
-import { type ContentPlace, contentItemsAt, itemView } from './content.ts';
+import { contentItemsAt, contentPlaces, itemView } from './content.ts';
 import { attributeValue, childElement, childElements, textOf } from './edit.ts';
 import { kindOfPath, mediaPath, usedMedia } from './manifest.ts';
-import { optionLabels } from './question.ts';
 import type { ItemPath } from './structure.ts';
 import { rootOf, type XmlDocument, type XmlElement } from './xmlTree.ts';
 
@@ -35,15 +34,6 @@ export interface PackFile {
 function listOf(parent: XmlElement, container: string, item: string): XmlElement[] {
   const holder = childElement(parent, container);
   return holder ? childElements(holder, item) : [];
-}
-
-/** Every content place a question has: its own, its answer's, its options'. */
-function contentPlaces(question: XmlElement): ContentPlace[] {
-  return [
-    ['question'],
-    ['answer'],
-    ...optionLabels(question).map((label) => ['answerOptions', label]),
-  ];
 }
 
 function questionWarnings(

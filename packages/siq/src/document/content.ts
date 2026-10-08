@@ -3,6 +3,7 @@ import { elementOf, insertChild, removeChild, withChild } from './children.ts';
 import { attributeValue, childElements, textOf, withAttribute } from './edit.ts';
 import { withOptionalAttribute } from './info.ts';
 import { paramOf, withParam } from './params.ts';
+import { optionLabels } from './question.ts';
 import { encodeAttribute, encodeText } from './text.ts';
 import type { XmlElement, XmlNode } from './xmlTree.ts';
 
@@ -57,6 +58,15 @@ function withContentParam(
   const option = top && contentParam(question, place);
   if (!top || !option) return question;
   return withParam(question, first, withChild(top, option, change(option)));
+}
+
+/** Every content place a question has: its own, its answer's, its options'. */
+export function contentPlaces(question: XmlElement): ContentPlace[] {
+  return [
+    ['question'],
+    ['answer'],
+    ...optionLabels(question).map((label) => ['answerOptions', label]),
+  ];
 }
 
 export function contentItemsAt(question: XmlElement, place: ContentPlace): XmlElement[] {
