@@ -16,6 +16,8 @@ import {
   type QuestionSettings,
   type QuestionType,
   questionSettings,
+  RANGED_TYPES,
+  SECRET_TYPES,
   type SelectionMode,
   updateContentItem,
   withAnswerSeconds,
@@ -45,9 +47,6 @@ import {
 } from '@/screens/editor/fields';
 import { MediaMenu, MediaPreview } from '@/screens/editor/media';
 import { useItem, usePack } from '@/screens/editor/packEditing';
-
-const SECRET_TYPES: readonly string[] = ['secret', 'secretPublicPrice', 'secretNoQuestion'];
-const RANGED_TYPES: readonly string[] = [...SECRET_TYPES, 'stake', 'stakeAll'];
 
 type Change = (edit: (question: XmlElement) => XmlElement) => void;
 

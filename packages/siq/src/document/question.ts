@@ -48,9 +48,10 @@ export interface QuestionSettings {
   hostComment: string;
 }
 
-const SECRET_TYPES: readonly string[] = ['secret', 'secretPublicPrice', 'secretNoQuestion'];
+/** The cats: a question given away, not answered by its picker. */
+export const SECRET_TYPES: readonly string[] = ['secret', 'secretPublicPrice', 'secretNoQuestion'];
 /** The types whose price is picked from a range. */
-const RANGED_TYPES: readonly string[] = [...SECRET_TYPES, 'stake', 'stakeAll'];
+export const RANGED_TYPES: readonly string[] = [...SECRET_TYPES, 'stake', 'stakeAll'];
 
 export const MIN_OPTIONS = 2;
 export const MAX_OPTIONS = 8;
