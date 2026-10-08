@@ -1,4 +1,9 @@
 {
   "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Only the schema test reaches for Node (it runs xmllint); the code itself runs
+    // anywhere, browser included.
+    "types": ["node"]
+  },
   "include": ["src"]
 }
