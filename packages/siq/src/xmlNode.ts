@@ -1,3 +1,21 @@
+import type { X2jOptions } from 'fast-xml-parser';
+
+/** How the game's reader parses `content.xml` into `Node`s: attributes under `@name`, text
+ *  under `#text`, nothing coerced (prices and answers stay strings until read), and the
+ *  elements that may repeat always as arrays. Shared with the old-format conversion. */
+export const PACK_PARSER_OPTIONS = {
+  ignoreAttributes: false,
+  attributeNamePrefix: '@',
+  textNodeName: '#text',
+  parseAttributeValue: false,
+  parseTagValue: false,
+  trimValues: true,
+  isArray: (name: string) =>
+    ['round', 'theme', 'question', 'item', 'answer', 'param', 'file', 'tag', 'author'].includes(
+      name,
+    ),
+} satisfies X2jOptions;
+
 /** One element of a pack's `content.xml`, as the XML parser hands it over: attributes under
  *  `@name`, text under `#text`, child elements by their tag. */
 export type Node = Record<string, unknown>;

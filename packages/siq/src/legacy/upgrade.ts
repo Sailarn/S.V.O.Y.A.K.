@@ -15,6 +15,21 @@ function contentParam(name: string, items: Node[]): Node {
   return { '@name': name, '@type': 'content', item: items };
 }
 
+/** A converted question's parts in the order SIGame's schema has them — its attributes
+ *  first, then `info, params, right, wrong` — so the editor's saved pack stays valid
+ *  (D-114). Anything else it carried follows, untouched. */
+function inSchemaOrder(kept: Node, typeName: string, params: Node): Node {
+  const { info, right, wrong, ...rest } = kept;
+  return {
+    ...rest,
+    ...(typeName === '' ? {} : { '@type': typeName }),
+    ...(info === undefined ? {} : { info }),
+    params,
+    ...(right === undefined ? {} : { right }),
+    ...(wrong === undefined ? {} : { wrong }),
+  };
+}
+
 /** One old question in today's shape: `@type`, and `params` holding its content, its
  *  answer's content, and its type's own params. Its price, info and answers stay as they
  *  are — the old format already writes them today's way. */
@@ -23,7 +38,7 @@ function upgradeQuestion(question: Node): Node {
   const { scenario: _scenario, type: oldType, ...kept } = question;
   // A question with no price is a plain one with nothing in it, as SIGame has it.
   if (attribute(question, 'price') === NO_PRICE) {
-    return { ...kept, params: { param: [contentParam('question', [])] } };
+    return inSchemaOrder(kept, '', { param: [contentParam('question', [])] });
   }
   const type = typeOf(asNode(oldType));
   // A cat that asks nothing carries no content: SIGame drops it rather than convert it.
@@ -32,17 +47,13 @@ function upgradeQuestion(question: Node): Node {
       ? { question: [], answer: [] }
       : contentOfScenario(question.scenario);
 
-  return {
-    ...kept,
-    ...(type.name === '' ? {} : { '@type': type.name }),
-    params: {
-      param: [
-        contentParam('question', content.question),
-        ...(content.answer.length > 0 ? [contentParam('answer', content.answer)] : []),
-        ...type.params,
-      ],
-    },
-  };
+  return inSchemaOrder(kept, type.name, {
+    param: [
+      contentParam('question', content.question),
+      ...(content.answer.length > 0 ? [contentParam('answer', content.answer)] : []),
+      ...type.params,
+    ],
+  });
 }
 
 function eachQuestion(pack: Node, change: (question: Node) => Node): Node {

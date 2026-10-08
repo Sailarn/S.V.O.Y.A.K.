@@ -14,7 +14,15 @@ import {
   SECRET_KINDS,
   type Theme,
 } from './model.ts';
-import { asNode, asNodes, attribute, type Node, text, textOf } from './xmlNode.ts';
+import {
+  asNode,
+  asNodes,
+  attribute,
+  type Node,
+  PACK_PARSER_OPTIONS,
+  text,
+  textOf,
+} from './xmlNode.ts';
 
 /** `.siq` version 5 — what every pack written by a current SIGame produces. */
 export const SUPPORTED_FORMAT = 5;
@@ -41,20 +49,7 @@ const PLACEMENTS: readonly Placement[] = ['screen', 'background', 'replic'];
 /** Options are lettered params sitting beside the question's own params. */
 const OPTION_LABEL = /^[A-Z]$/;
 
-const parser = new XMLParser({
-  ignoreAttributes: false,
-  attributeNamePrefix: '@',
-  // Text nodes carry the content we care about, so they get a predictable name, and
-  // nothing is coerced: prices and answers stay strings until we read them.
-  textNodeName: '#text',
-  parseAttributeValue: false,
-  parseTagValue: false,
-  trimValues: true,
-  isArray: (name) =>
-    ['round', 'theme', 'question', 'item', 'answer', 'param', 'file', 'tag', 'author'].includes(
-      name,
-    ),
-});
+const parser = new XMLParser(PACK_PARSER_OPTIONS);
 
 function textList(value: unknown): string[] {
   if (Array.isArray(value)) return value.map(textOf);
