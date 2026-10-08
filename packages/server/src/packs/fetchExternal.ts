@@ -67,22 +67,33 @@ async function readCapped(response: Response, limit: number): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
-async function fetchOne(url: string, kind: MediaKind): Promise<FetchedFile> {
+/** A link's bytes and what its server says they are: within the time and size limits,
+ *  following redirects. Throws, with a reason a person can read, when it won't come. Shared
+ *  by the game's import and the editor's helper (D-122). */
+export async function downloadLink(
+  url: string,
+): Promise<{ bytes: Buffer; contentType: string | null }> {
   const response = await fetch(url, {
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     redirect: 'follow',
   });
   if (!response.ok) throw new Error(`the server answered ${response.status}`);
+  return {
+    bytes: await readCapped(response, MAX_FETCH_BYTES),
+    contentType: response.headers.get('content-type'),
+  };
+}
 
-  const bytes = await readCapped(response, MAX_FETCH_BYTES);
-  const extension = extensionFor(kind, url, response.headers.get('content-type'));
+async function fetchOne(url: string, kind: MediaKind): Promise<FetchedFile> {
+  const { bytes, contentType } = await downloadLink(url);
+  const extension = extensionFor(kind, url, contentType);
   // Content-addressed, so the same picture linked twice is stored once.
   const fileName = `${createHash('sha256').update(bytes).digest('hex').slice(0, 16)}${extension}`;
 
   return { url, kind, fileName, entry: `${folderFor(kind)}/${fileName}`, bytes };
 }
 
-function reasonOf(error: unknown): string {
+export function reasonOf(error: unknown): string {
   if (error instanceof Error) {
     return error.name === 'TimeoutError' ? 'no answer in 30 s' : error.message;
   }

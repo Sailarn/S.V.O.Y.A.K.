@@ -16,6 +16,7 @@ import {
   type SoundUploadResult,
 } from '@svoyak/protocol';
 import { PackParseError } from '@svoyak/siq';
+import { mediaRoute } from './media/routes.ts';
 import { networkInfo } from './network.ts';
 import { importPack, PackTooLargeError } from './packs/import.ts';
 import { isPlayable, markUsed } from './packs/registry.ts';
@@ -295,6 +296,7 @@ export function handleHttp(req: IncomingMessage, res: ServerResponse): void {
 
   const url = new URL(req.url ?? '/', 'http://localhost');
   if (roomsRoute(req, res, url)) return;
+  if (mediaRoute(req, res, url)) return;
 
   const route = req.method === 'GET' ? packRoute(req.url ?? '') : null;
   if (route) {
