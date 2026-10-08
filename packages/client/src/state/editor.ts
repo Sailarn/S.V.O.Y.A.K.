@@ -1,4 +1,7 @@
 import {
+  CONTENT_ENTRY,
+  type NewPackDetails,
+  newPack,
   openSiq,
   PackParseError,
   PackTooNewError,
@@ -6,6 +9,7 @@ import {
   type SiqFile,
   saveSiq,
   serializeXml,
+  writeZip,
   type XmlDocument,
   ZipFormatError,
 } from '@svoyak/siq/document';
@@ -55,8 +59,9 @@ export interface EditorPack {
   fileName: string;
   file: SiqFile;
   history: History<XmlDocument>;
-  /** The tree as it is on disk: the pack is changed while the present one isn't it. */
-  saved: XmlDocument;
+  /** The tree as it is on disk: the pack is changed while the present one isn't it. Null
+   *  for a new pack never saved. */
+  saved: XmlDocument | null;
   copy: WorkingCopy;
   release: () => void;
 }
@@ -79,6 +84,8 @@ export interface EditorState {
   /** Finds what a closed editor left: offers its drafts, clears the rest. */
   start(): Promise<void>;
   open(): Promise<void>;
+  /** A new pack in SIGame's standard shape, in a tab of its own, with no file yet. */
+  create(details: NewPackDetails): Promise<void>;
   select(id: string): void;
   edit(id: string, document: XmlDocument): void;
   undo(id: string): void;
@@ -182,6 +189,19 @@ export function createEditorStore(services: EditorServices): UseBoundStore<Store
       }
     };
 
+    /** A working copy of a pack made here, not read from a file. */
+    const startNewCopy = async (document: XmlDocument, fileName: string) => {
+      const archive = await writeZip([
+        {
+          kind: 'new',
+          name: CONTENT_ENTRY,
+          bytes: new TextEncoder().encode(serializeXml(document)),
+          modified: new Date(),
+        },
+      ]);
+      return startWorkingCopy(await services.storage(), archive, fileName);
+    };
+
     /** Writes the pack into `handle`, then makes what was written the copy's archive. */
     const writeTo = async (id: string, handle: PackHandle): Promise<boolean> => {
       const pack = find(id);
@@ -236,6 +256,26 @@ export function createEditorStore(services: EditorServices): UseBoundStore<Store
       open: async () => {
         try {
           for (const handle of await services.pickPacks()) await openOne(handle);
+        } catch (error) {
+          set({ error: errorOf(error) });
+        }
+      },
+
+      create: async (details) => {
+        try {
+          const fileName = `${details.pack}.siq`;
+          const copy = await startNewCopy(newPack(details), fileName);
+          const file = await openSiq(await copy.archive());
+          addPack({
+            id: copy.id,
+            handle: null,
+            fileName,
+            file,
+            history: startHistory(file.document),
+            saved: null,
+            copy,
+          });
+          keepDraft(copy.id);
         } catch (error) {
           set({ error: errorOf(error) });
         }

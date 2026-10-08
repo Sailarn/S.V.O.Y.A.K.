@@ -1,5 +1,7 @@
 import {
+  type NewPackDetails,
   openSiq,
+  outlineOf,
   parseXml,
   rootOf,
   serializeXml,
@@ -262,5 +264,45 @@ describe('recovery', () => {
 
     expect(store.getState().drafts).toEqual([]);
     expect(await listCopies(root)).toEqual([]);
+  });
+});
+
+const NEW_PACK: NewPackDetails = {
+  pack: 'Новий пак',
+  round: (number) => `Раунд ${number}`,
+  final: 'Фінал',
+  author: 'Оксана',
+  language: 'uk-UA',
+  date: '09.10.2026',
+  id: '00000000-0000-0000-0000-000000000009',
+};
+
+describe('a new pack', () => {
+  it('opens in a tab of its own, unsaved, with no file yet', async () => {
+    const { services } = fakeServices();
+    const store = createEditorStore(services);
+
+    await store.getState().create(NEW_PACK);
+
+    const [pack] = store.getState().packs;
+    expect(pack?.handle).toBeNull();
+    expect(pack?.fileName).toBe('Новий пак.siq');
+    expect(pack && isDirty(pack)).toBe(true);
+    expect(pack && outlineOf(pack.history.present).rounds).toHaveLength(4);
+    expect(store.getState().activeId).toBe(pack?.id);
+  });
+
+  it('asks where to save it the first time', async () => {
+    const target = diskFile('Новий пак.siq', new Blob());
+    const { services } = fakeServices({ pickSaveTarget: async () => target.handle });
+    const store = createEditorStore(services);
+    await store.getState().create(NEW_PACK);
+    const [pack] = store.getState().packs;
+    if (!pack) throw new Error('no pack');
+
+    await store.getState().save(pack.id);
+
+    expect(await nameInside(target.written[0] ?? new Blob())).toBe('Новий пак');
+    expect(store.getState().packs.some(isDirty)).toBe(false);
   });
 });
