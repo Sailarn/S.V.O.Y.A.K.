@@ -2,7 +2,7 @@ import { upgradeLegacyXml } from '../legacy/upgradeXml.ts';
 import { PackParseError, SUPPORTED_FORMAT } from '../parse.ts';
 import { readZipEntry, readZipIndex, type ZipEntry } from '../zip/readZip.ts';
 import { writeZip, type ZipPart } from '../zip/writeZip.ts';
-import { entryNameOf } from './manifest.ts';
+import { entryNameOf, pathOfEntry } from './manifest.ts';
 import { parseXml, rootOf, serializeXml, type XmlDocument } from './xmlTree.ts';
 
 /** The entry every pack keeps its questions in. */
@@ -61,25 +61,28 @@ export async function openSiq(archive: Blob): Promise<SiqFile> {
  *  copied untouched; `content.xml` too, unless the document was edited (a new tree, the
  *  editor never changes one in place) or converted from an old format. `added` are new
  *  files, by their path in the pack (`Images/boat.png`), written under SIGame's escaped
- *  entry names (D-120). */
+ *  entry names (D-120); `removed` are paths left out (D-121). */
 export async function saveSiq(
   file: SiqFile,
   document: XmlDocument,
   added: ReadonlyMap<string, Blob> = new Map(),
+  removed: ReadonlySet<string> = new Set(),
 ): Promise<Blob> {
   const rewrite = file.upgraded || document !== file.document;
   const xml = `${file.byteOrderMark ? BYTE_ORDER_MARK : ''}${serializeXml(document)}`;
-  const kept = file.entries.map(
-    (entry): ZipPart =>
-      entry.name === CONTENT_ENTRY && rewrite
-        ? {
-            kind: 'new',
-            name: CONTENT_ENTRY,
-            bytes: new TextEncoder().encode(xml),
-            modified: new Date(),
-          }
-        : { kind: 'copy', archive: file.archive, entry },
-  );
+  const kept = file.entries
+    .filter((entry) => !removed.has(pathOfEntry(entry.name)))
+    .map(
+      (entry): ZipPart =>
+        entry.name === CONTENT_ENTRY && rewrite
+          ? {
+              kind: 'new',
+              name: CONTENT_ENTRY,
+              bytes: new TextEncoder().encode(xml),
+              modified: new Date(),
+            }
+          : { kind: 'copy', archive: file.archive, entry },
+    );
   const newFiles = await Promise.all(
     [...added].map(
       async ([path, blob]): Promise<ZipPart> => ({

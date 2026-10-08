@@ -133,3 +133,14 @@ describe('saving added files', () => {
     expect(entry && (await readZipEntry(saved, entry))).toEqual(PICTURE);
   });
 });
+
+describe('saving with files removed', () => {
+  it('leaves the removed files out, and keeps the rest', async () => {
+    const file = await openSiq(packOf(EVERYTHING_XML));
+
+    const saved = await saveSiq(file, file.document, new Map(), new Set(['Images/picture.png']));
+
+    const names = (await readZipIndex(saved)).map((entry) => entry.name);
+    expect(names).toEqual(['content.xml']);
+  });
+});
