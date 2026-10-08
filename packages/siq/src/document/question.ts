@@ -1,14 +1,8 @@
-import {
-  elementOf,
-  emptyElement,
-  insertChild,
-  removeChild,
-  withChild,
-  withPart,
-} from './children.ts';
+import { elementOf, insertChild, removeChild, withChild, withPart } from './children.ts';
 import { attributeValue, childElement, childElements, textOf } from './edit.ts';
 import { hostCommentOf, withOptionalAttribute } from './info.ts';
-import { encodeAttribute, encodeText } from './text.ts';
+import { paramOf, paramText, textParam, withParam } from './params.ts';
+import { encodeText } from './text.ts';
 import type { XmlElement } from './xmlTree.ts';
 
 /** Every question type SIGame plays (D-120). `simple` is written as no type at all. */
@@ -65,44 +59,10 @@ const LETTERS = 'ABCDEFGH';
 export const MIN_DEVIATION = 0.02;
 export const DEFAULT_DEVIATION = 0.05;
 
-function paramOf(question: XmlElement, name: string): XmlElement | undefined {
-  const params = childElement(question, 'params');
-  return (
-    params && childElements(params, 'param').find((param) => attributeValue(param, 'name') === name)
-  );
-}
-
-function paramText(question: XmlElement, name: string): string | undefined {
-  const param = paramOf(question, name);
-  return param && textOf(param);
-}
-
 function numberOrNull(value: string | undefined): number | null {
   if (value === undefined || value.trim() === '') return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
-}
-
-function textParam(name: string, value: string): XmlElement {
-  return elementOf(`<param name="${encodeAttribute(name)}">${encodeText(value)}</param>`);
-}
-
-/** The question with a param set, added, or removed (`null`). Params go before the
- *  answers, as SIGame's schema orders a question. */
-function withParam(question: XmlElement, name: string, param: XmlElement | null): XmlElement {
-  const params = childElement(question, 'params');
-  const existing = params && paramOf(question, name);
-  if (params && existing) {
-    return withChild(
-      question,
-      params,
-      param ? withChild(params, existing, param) : removeChild(params, existing),
-    );
-  }
-  if (!param) return question;
-  if (params) return withChild(question, params, insertChild(params, param));
-  const answers = childElement(question, 'right') ?? childElement(question, 'wrong');
-  return insertChild(question, insertChild(emptyElement('params'), param), answers);
 }
 
 function numberSetOf(param: XmlElement | undefined): NumberSet | null {

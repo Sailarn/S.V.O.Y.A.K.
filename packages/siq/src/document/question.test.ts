@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parsePackage } from '../parse.ts';
 import { newQuestion } from './factories.ts';
+import { played } from './fixtures/played.ts';
 import { withHostComment } from './info.ts';
 import {
   optionLabels,
@@ -16,14 +16,6 @@ import {
   withSelectionMode,
 } from './question.ts';
 import { parseXml, rootOf, serializeXml, type XmlElement } from './xmlTree.ts';
-
-/** How the game reads a question: the only judge that matters for what the editor writes. */
-function played(question: XmlElement) {
-  const xml = `<package name="P" version="5"><rounds><round name="R"><themes><theme name="T"><questions>${serializeXml({ nodes: [question] })}</questions></theme></themes></round></rounds></package>`;
-  const [read] = parsePackage(xml).rounds[0]?.themes[0]?.questions ?? [];
-  if (!read) throw new Error('the game read no question');
-  return read;
-}
 
 function childNames(element: XmlElement): string[] {
   return element.children.flatMap((child) => (child.kind === 'element' ? [child.name] : []));

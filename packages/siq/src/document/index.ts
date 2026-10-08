@@ -4,6 +4,7 @@ export { PackParseError } from '../parse.ts';
 export { ZipFormatError } from '../zip/format.ts';
 export { readZipEntry, readZipIndex, type ZipEntry } from '../zip/readZip.ts';
 export { writeZip, type ZipPart } from '../zip/writeZip.ts';
+export * from './content.ts';
 export * from './edit.ts';
 export * from './factories.ts';
 export * from './info.ts';
