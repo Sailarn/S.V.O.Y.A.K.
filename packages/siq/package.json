@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./document": "./src/document/index.ts",
     "./testing": "./src/testing/fixture.ts"
   },
   "scripts": {
@@ -11,7 +12,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "fast-xml-parser": "^5.11.1"
+    "fast-xml-parser": "^5.11.1",
+    "fflate": "^0.8.3"
   },
   "devDependencies": {
     "typescript": "~6.0.3",
