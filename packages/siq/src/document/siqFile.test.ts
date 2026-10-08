@@ -1,0 +1,119 @@
+import { strToU8, zipSync } from 'fflate';
+import { describe, expect, it } from 'vitest';
+import { PackParseError, parsePackage } from '../parse.ts';
+import { entryDataRange, readZipEntry, readZipIndex } from '../zip/readZip.ts';
+import { EVERYTHING_XML } from './fixtures/everything.ts';
+import { openSiq, saveSiq } from './siqFile.ts';
+import { rootOf, serializeXml, type XmlDocument } from './xmlTree.ts';
+
+const PICTURE = new Uint8Array(3000).map((_, index) => (index * 13) % 256);
+const BOM = '﻿';
+
+function packOf(xml: string): Blob {
+  return new Blob([
+    zipSync({
+      'content.xml': [strToU8(xml), { level: 6 }],
+      'Images/picture.png': [PICTURE, { level: 0 }],
+    }),
+  ]);
+}
+
+async function contentXmlOf(archive: Blob): Promise<string> {
+  const entries = await readZipIndex(archive);
+  const content = entries.find((entry) => entry.name === 'content.xml');
+  if (!content) throw new Error('no content.xml');
+  return new TextDecoder('utf-8', { ignoreBOM: true }).decode(await readZipEntry(archive, content));
+}
+
+async function storedBytes(archive: Blob, name: string): Promise<Uint8Array> {
+  const entry = (await readZipIndex(archive)).find((each) => each.name === name);
+  if (!entry) throw new Error(`no ${name}`);
+  const { start, end } = await entryDataRange(archive, entry);
+  return new Uint8Array(await archive.slice(start, end).arrayBuffer());
+}
+
+/** The document with the root's `name` attribute changed: an edit, made the way the
+ *  editor will make them — a new tree, the old one untouched. */
+function renamed(document: XmlDocument, name: string): XmlDocument {
+  const root = rootOf(document);
+  const attributes = root.attributes.map((attribute) =>
+    attribute.name === 'name' ? { ...attribute, value: name } : attribute,
+  );
+  return { nodes: document.nodes.map((node) => (node === root ? { ...root, attributes } : node)) };
+}
+
+describe('openSiq', () => {
+  it('reads the pack’s content.xml into a tree', async () => {
+    const file = await openSiq(packOf(EVERYTHING_XML));
+
+    expect(serializeXml(file.document)).toBe(EVERYTHING_XML);
+    expect(file.upgraded).toBe(false);
+  });
+
+  it('refuses an archive with no content.xml', async () => {
+    const archive = new Blob([zipSync({ 'other.txt': strToU8('x') })]);
+
+    await expect(openSiq(archive)).rejects.toThrow(PackParseError);
+  });
+
+  it('refuses a pack newer than format 5', async () => {
+    const archive = packOf('<package name="Future" version="6" />');
+
+    await expect(openSiq(archive)).rejects.toThrow(PackParseError);
+  });
+
+  it('converts an old pack, and says so', async () => {
+    const old =
+      '<package name="Old" version="4"><rounds><round name="1"><themes><theme name="T"><questions>' +
+      '<question price="100"><scenario><atom>Q</atom></scenario><right><answer>A</answer></right></question>' +
+      '</questions></theme></themes></round></rounds></package>';
+
+    const file = await openSiq(packOf(old));
+
+    expect(file.upgraded).toBe(true);
+    const { formatVersion: _converted, ...converted } = parsePackage(serializeXml(file.document));
+    const { formatVersion: _original, ...original } = parsePackage(old);
+    expect(converted).toEqual(original);
+  });
+});
+
+describe('saveSiq', () => {
+  it('keeps every byte of a pack with no edits', async () => {
+    const archive = packOf(EVERYTHING_XML);
+    const file = await openSiq(archive);
+
+    const saved = await saveSiq(file, file.document);
+
+    expect(await storedBytes(saved, 'content.xml')).toEqual(
+      await storedBytes(archive, 'content.xml'),
+    );
+    expect(await storedBytes(saved, 'Images/picture.png')).toEqual(PICTURE);
+  });
+
+  it('writes an edit, and nothing else changes', async () => {
+    const file = await openSiq(packOf(EVERYTHING_XML));
+    const edited = renamed(file.document, 'Renamed');
+
+    const reopened = await openSiq(await saveSiq(file, edited));
+
+    expect(reopened.document).toEqual(edited);
+    expect(await storedBytes(await saveSiq(file, edited), 'Images/picture.png')).toEqual(PICTURE);
+  });
+
+  it('writes a converted pack even with no edits', async () => {
+    const old = '<package name="Old" version="4"><rounds /></package>';
+    const file = await openSiq(packOf(old));
+
+    const saved = await saveSiq(file, file.document);
+
+    expect(await contentXmlOf(saved)).toContain('version="5"');
+  });
+
+  it('keeps a byte-order mark the pack was written with', async () => {
+    const file = await openSiq(packOf(`${BOM}${EVERYTHING_XML}`));
+
+    const saved = await saveSiq(file, renamed(file.document, 'With mark'));
+
+    expect((await contentXmlOf(saved)).startsWith(BOM)).toBe(true);
+  });
+});

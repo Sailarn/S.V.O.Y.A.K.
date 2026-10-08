@@ -1,2 +1,7 @@
 // The pack editor's side of the format (D-114): a pack read and written without loss.
-export {};
+export { upgradeLegacyXml } from '../legacy/upgradeXml.ts';
+export { ZipFormatError } from '../zip/format.ts';
+export { readZipEntry, readZipIndex, type ZipEntry } from '../zip/readZip.ts';
+export { writeZip, type ZipPart } from '../zip/writeZip.ts';
+export { CONTENT_ENTRY, openSiq, type SiqFile, saveSiq } from './siqFile.ts';
+export * from './xmlTree.ts';
