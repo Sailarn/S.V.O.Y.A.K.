@@ -10,7 +10,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { cn } from '@/lib/cn';
-import { mediaUrl, packEntryOf } from '@/net/packs';
+import { useMediaUrl } from '@/lib/media/mediaSource';
+import { packEntryOf } from '@/net/packs';
 import { AnswerInput } from '@/screens/game/AnswerInput';
 import { AnswerOptions } from '@/screens/game/AnswerOptions';
 import { AnswerScreen } from '@/screens/game/AnswerScreen';
@@ -120,6 +121,7 @@ export function QuestionStage({
   // everyone else sees the same grid, read-only, the same as a tap from them would do
   // nothing on the server either.
   const canSelect = mySeat !== null && race?.winnerSeat === mySeat && !reveal && !paused;
+  const mediaUrl = useMediaUrl();
   const promptHasImage = prompt.some((item) => item.kind === 'image');
   // A picture-point question (D-106): its picture, and whether this seat answers on it now.
   const picture = open.point ? pointPictureOf(prompt) : undefined;

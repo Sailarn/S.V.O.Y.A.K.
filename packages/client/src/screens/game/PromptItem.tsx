@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/core/Icon';
 import { cn } from '@/lib/cn';
+import { useMediaUrl } from '@/lib/media/mediaSource';
 import type { Followed } from '@/lib/media/useQuestionMedia';
-import { mediaUrl, packEntryOf } from '@/net/packs';
+import { packEntryOf } from '@/net/packs';
 import type { MediaBarMode } from '@/screens/game/MediaBar';
 import { QuestionMedia } from '@/screens/game/QuestionMedia';
 import { Lightbox } from '@/screens/inspector/Lightbox';
@@ -63,6 +64,7 @@ export function PromptItem({
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
   const [zoomed, setZoomed] = useState(false);
+  const mediaUrl = useMediaUrl();
   const entry = packEntryOf(item);
   const url = entry ? mediaUrl(packId, entry) : item.value;
   const onError = () => setFailed(true);
