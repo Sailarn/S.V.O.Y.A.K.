@@ -95,6 +95,29 @@ function useCreatePack(): () => void {
     );
 }
 
+const VIEW_KEY = 'svoyak.editorView';
+
+/** The editor's view, tiles first, as this device last left it (D-124). Storage can be
+ *  refused: then it is tiles each time. */
+function useRememberedView(): [EditorView, (view: EditorView) => void] {
+  const [view, setView] = useState<EditorView>(() => {
+    try {
+      return window.localStorage.getItem(VIEW_KEY) === 'tree' ? 'tree' : 'tiles';
+    } catch {
+      return 'tiles';
+    }
+  });
+  const remember = (next: EditorView) => {
+    setView(next);
+    try {
+      window.localStorage.setItem(VIEW_KEY, next);
+    } catch {
+      // Not kept past this page; the view still changes.
+    }
+  };
+  return [view, remember];
+}
+
 function Editor({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const createPack = useCreatePack();
@@ -109,7 +132,7 @@ function Editor({ onClose }: { onClose: () => void }) {
   const dismissError = useEditor((state) => state.dismissError);
   const [closing, setClosing] = useState<string | null>(null);
   const [seenUpgrade, setSeenUpgrade] = useState<string[]>([]);
-  const [view, setView] = useState<EditorView>('tree');
+  const [view, setView] = useRememberedView();
   const [panel, setPanel] = useState(false);
   const [normalizing, setNormalizing] = useState<string | null>(null);
   const [offered, setOffered] = useState<string[]>([]);
@@ -135,17 +158,12 @@ function Editor({ onClose }: { onClose: () => void }) {
 
   return (
     <Screen>
-      <Bar onClose={onClose}>
-        <Button size="sm" icon="file-plus" className="ml-3" onClick={createPack}>
-          {t('editor.new')}
-        </Button>
-        <Button size="sm" icon="folder-open" onClick={() => void open()}>
-          {t('editor.open')}
-        </Button>
-      </Bar>
+      <Bar onClose={onClose} />
       <PackTabs
         packs={packs}
         activeId={activeId}
+        onNew={createPack}
+        onOpen={() => void open()}
         onSelect={select}
         onClose={(id) => {
           const pack = packs.find((each) => each.id === id);

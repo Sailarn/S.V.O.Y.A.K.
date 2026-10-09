@@ -272,6 +272,11 @@
       "timerRules": "Time to answer — as the game’s rules say",
       "inert": "Buttons here are only for show",
       "loading": "Loading…"
+    },
+    "tabsMenu": {
+      "label": "New pack or open one",
+      "new": "New pack",
+      "open": "Open from disk…"
     }
   },
   "continue": {

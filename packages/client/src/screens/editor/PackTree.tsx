@@ -43,14 +43,17 @@ import { TreeNode } from '@/screens/editor/TreeNode';
 
 /** Add (when the item has children), up, down, duplicate, delete. Deleting asks nothing:
  *  undo is there (D-119). */
-function ItemActions({
+export function ItemActions({
   path,
   addLabel,
   onAdd,
+  onRemoved,
 }: {
   path: ItemPath;
   addLabel?: string;
   onAdd?: () => void;
+  /** After this item is deleted: the tiles' panel lets go of it. */
+  onRemoved?: () => void;
 }) {
   const { t } = useTranslation();
   const { document, change } = usePack();
@@ -89,7 +92,10 @@ function ItemActions({
         size="sm"
         variant="danger"
         label={t('editor.tree.delete')}
-        onClick={() => change(removeItem(document, path))}
+        onClick={() => {
+          change(removeItem(document, path));
+          onRemoved?.();
+        }}
       />
     </>
   );
@@ -190,24 +196,87 @@ function QuestionNode({ path, question }: { path: ItemPath; question: QuestionOu
   );
 }
 
-function ThemeNode({
-  path,
-  theme,
-  final,
-}: {
-  path: ItemPath;
-  theme: ThemeOutline;
-  final: boolean;
-}) {
+/** Adding a question, a theme or a round where an author asks for one: the tree's and the
+ *  tiles' «+». A new question takes SIQuester's next price (D-119). */
+export function useAddItems() {
   const { t } = useTranslation();
-  const { document, change, changeItem } = usePack();
-  const addQuestion = () => {
-    const price = nextPrice(
-      theme.questions.map((question) => question.price),
-      final,
-    );
-    change(insertItem(document, path, theme.questions.length, newQuestion(price)));
+  const { document, change } = usePack();
+  const pricesOf = (themePath: ItemPath) =>
+    Array.from({ length: itemCount(document, themePath) }, (_, index) => {
+      const question = itemAt(document, [...themePath, index]);
+      return Number(question ? attributeValue(question, 'price') : 0) || 0;
+    });
+  return {
+    question: (themePath: ItemPath) => {
+      const round = itemAt(document, themePath.slice(0, 1));
+      const final = round !== undefined && attributeValue(round, 'type') === 'final';
+      const price = nextPrice(pricesOf(themePath), final);
+      change(insertItem(document, themePath, itemCount(document, themePath), newQuestion(price)));
+    },
+    theme: (roundPath: ItemPath) =>
+      change(insertItem(document, roundPath, itemCount(document, roundPath), newTheme('', []))),
+    round: () => {
+      const count = itemCount(document, []);
+      change(
+        insertItem(
+          document,
+          [],
+          count,
+          newRound(t('editor.newPack.round', { number: count + 1 }), false),
+        ),
+      );
+    },
   };
+}
+
+/** A theme's properties: its name, its questions' prices, its info. */
+export function ThemeProperties({ path }: { path: ItemPath }) {
+  const { t } = useTranslation();
+  const { changeItem } = usePack();
+  return (
+    <>
+      <NameField path={path} label={t('editor.tree.themeName')} />
+      <PricesForm
+        onApply={(base, step) =>
+          changeItem(path, (element) => withThemePrices(element, base, step))
+        }
+      />
+      <ItemInfoFields path={path} />
+    </>
+  );
+}
+
+/** A round's properties: its name, whether it is the final, its prices, its info. */
+export function RoundProperties({ path }: { path: ItemPath }) {
+  const { t } = useTranslation();
+  const { changeItem } = usePack();
+  const round = useItem(path);
+  const final = round !== undefined && attributeValue(round, 'type') === 'final';
+  return (
+    <>
+      <NameField path={path} label={t('editor.tree.roundName')} />
+      <Switch
+        label={t('editor.tree.finalRound')}
+        checked={final}
+        onChange={(isFinal) =>
+          changeItem(path, (element) =>
+            withOptionalAttribute(element, 'type', isFinal ? 'final' : ''),
+          )
+        }
+      />
+      <PricesForm
+        onApply={(base, step) =>
+          changeItem(path, (element) => withRoundPrices(element, base, step))
+        }
+      />
+      <ItemInfoFields path={path} />
+    </>
+  );
+}
+
+function ThemeNode({ path, theme }: { path: ItemPath; theme: ThemeOutline }) {
+  const { t } = useTranslation();
+  const add = useAddItems();
   return (
     <TreeNode
       path={path}
@@ -217,19 +286,13 @@ function ThemeNode({
         </span>
       }
       actions={
-        <ItemActions path={path} addLabel={t('editor.tree.addQuestion')} onAdd={addQuestion} />
+        <ItemActions
+          path={path}
+          addLabel={t('editor.tree.addQuestion')}
+          onAdd={() => add.question(path)}
+        />
       }
-      details={
-        <>
-          <NameField path={path} label={t('editor.tree.themeName')} />
-          <PricesForm
-            onApply={(base, step) =>
-              changeItem(path, (element) => withThemePrices(element, base, step))
-            }
-          />
-          <ItemInfoFields path={path} />
-        </>
-      }
+      details={<ThemeProperties path={path} />}
     >
       {theme.questions.map((question, index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: a question is its place in the theme; it has no name
@@ -241,8 +304,7 @@ function ThemeNode({
 
 function RoundNode({ path, round }: { path: ItemPath; round: RoundOutline }) {
   const { t } = useTranslation();
-  const { document, change, changeItem } = usePack();
-  const addTheme = () => change(insertItem(document, path, round.themes.length, newTheme('', [])));
+  const add = useAddItems();
   return (
     <TreeNode
       path={path}
@@ -257,31 +319,18 @@ function RoundNode({ path, round }: { path: ItemPath; round: RoundOutline }) {
           ) : null}
         </span>
       }
-      actions={<ItemActions path={path} addLabel={t('editor.tree.addTheme')} onAdd={addTheme} />}
-      details={
-        <>
-          <NameField path={path} label={t('editor.tree.roundName')} />
-          <Switch
-            label={t('editor.tree.finalRound')}
-            checked={round.final}
-            onChange={(final) =>
-              changeItem(path, (element) =>
-                withOptionalAttribute(element, 'type', final ? 'final' : ''),
-              )
-            }
-          />
-          <PricesForm
-            onApply={(base, step) =>
-              changeItem(path, (element) => withRoundPrices(element, base, step))
-            }
-          />
-          <ItemInfoFields path={path} />
-        </>
+      actions={
+        <ItemActions
+          path={path}
+          addLabel={t('editor.tree.addTheme')}
+          onAdd={() => add.theme(path)}
+        />
       }
+      details={<RoundProperties path={path} />}
     >
       {round.themes.map((theme, index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: themes may share a name; a theme is its place in the round
-        <ThemeNode key={index} path={[...path, index]} theme={theme} final={round.final} />
+        <ThemeNode key={index} path={[...path, index]} theme={theme} />
       ))}
     </TreeNode>
   );
@@ -290,7 +339,8 @@ function RoundNode({ path, round }: { path: ItemPath; round: RoundOutline }) {
 /** The pack's own attributes; an empty one is removed, not kept empty (D-119). */
 const PACK_ATTRIBUTES = ['date', 'publisher', 'difficulty', 'restriction', 'language'] as const;
 
-function PackFields() {
+/** The pack's own properties: its attributes, tags and info. */
+export function PackFields() {
   const { t } = useTranslation();
   const { document, changeItem } = usePack();
   const root = itemAt(document, []);
@@ -332,17 +382,9 @@ function PackFields() {
  *  properties (D-117). What is inside a question comes with the question editor. */
 export function PackTree() {
   const { t } = useTranslation();
-  const { document, change } = usePack();
+  const { document } = usePack();
   const outline = useMemo(() => outlineOf(document), [document]);
-  const addRound = () =>
-    change(
-      insertItem(
-        document,
-        [],
-        outline.rounds.length,
-        newRound(t('editor.newPack.round', { number: outline.rounds.length + 1 }), false),
-      ),
-    );
+  const add = useAddItems();
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto p-4">
@@ -361,7 +403,7 @@ export function PackTree() {
               size="sm"
               variant="quiet"
               label={t('editor.tree.addRound')}
-              onClick={addRound}
+              onClick={add.round}
             />
           }
           details={<PackFields />}
