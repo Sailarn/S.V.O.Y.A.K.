@@ -27,6 +27,12 @@ Russian and English.
   won and lost, and the score round by round.
 - **Older packs** (format 4 and below) are read through a separate legacy layer, the way
   SIGame converts them.
+- **A pack editor,** in Chrome on a computer, laid out like SIGame's SIQuester: open `.siq`
+  files from disk (several at once, moving rounds, themes and questions between them),
+  edit every question type and its content, check the pack, normalize its media (links to
+  files, video and sound to formats every device plays, ffmpeg optional), preview a
+  question as the players will see it, and save back — what it saves still opens in
+  SIGame.
 - **Sounds of your own.** No sounds ship with the game; a host adds their own for each
   moment, kept on their device and exported or imported as a single zip.
 
