@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Button } from '@/components/core/Button';
+import { cn } from '@/lib/cn';
 import { useEscapeKey } from '@/lib/useEscapeKey';
 
 /** A confirmation (handoff: `Dialog`) — what will change, and two ways out. `danger` for
@@ -41,7 +42,13 @@ export function Dialog({
         className="absolute inset-0 bg-(--scrim)"
         onClick={onCancel}
       />
-      <div className="relative flex w-full max-w-md flex-col gap-3 border border-line-strong bg-surface-2 p-4 shadow-3 desk:rounded-lg phone:rounded-t-lg">
+      <div
+        className={cn(
+          'relative flex w-full flex-col gap-3 border border-line-strong bg-surface-2 p-4 shadow-3 desk:rounded-lg phone:rounded-t-lg',
+          // A third button needs the room to sit beside the other two.
+          alternative ? 'max-w-xl' : 'max-w-md',
+        )}
+      >
         <h2 className="font-bold font-display text-lg tracking-display">{title}</h2>
         {description ? <p className="text-fg-secondary text-sm">{description}</p> : null}
         {children}

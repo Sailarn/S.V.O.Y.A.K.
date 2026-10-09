@@ -567,6 +567,39 @@ test('tiles come first: «+» adds, the panel edits and deletes', async ({ brows
   );
 });
 
+test('closing a changed pack asks with three buttons on one line, inside the dialog', async ({
+  browser,
+}) => {
+  const author = await person(browser, 'Автор', 'desktop');
+  const { page } = author;
+  await page.goto('/');
+  await page.getByRole('button', { name: t('menu.editor') }).click();
+  await page
+    .getByRole('button', { name: t('editor.new') })
+    .first()
+    .click();
+
+  await page
+    .getByRole('button', { name: t('editor.closePack', { name: t('editor.newPack.name') }) })
+    .click();
+
+  // The box itself: the backdrop around it is a cancel button too.
+  const panel = page.getByRole('alertdialog').locator('div').first();
+  const box = await panel.boundingBox();
+  const buttons = await Promise.all(
+    [t('editor.unsaved.discard'), t('editor.unsaved.cancel'), t('editor.unsaved.save')].map(
+      (name) => panel.getByRole('button', { name, exact: true }).boundingBox(),
+    ),
+  );
+  const tops = new Set(buttons.map((button) => Math.round(button?.y ?? -1)));
+  expect(tops.size).toBe(1);
+  for (const button of buttons) {
+    expect(button && box && button.x >= box.x && button.x + button.width <= box.x + box.width).toBe(
+      true,
+    );
+  }
+});
+
 test('a phone gets no editor on the menu', async ({ browser }) => {
   const player = await person(browser, 'Гравець', 'phone');
 
