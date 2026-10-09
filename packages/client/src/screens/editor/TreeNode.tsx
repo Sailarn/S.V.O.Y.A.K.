@@ -3,13 +3,8 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/core/IconButton';
 import { cn } from '@/lib/cn';
-import {
-  draggedPiece,
-  isWithin,
-  samePath,
-  startDragging,
-  usePack,
-} from '@/screens/editor/packEditing';
+import { isWithin, samePath, usePack } from '@/screens/editor/packEditing';
+import { useDragPiece } from '@/screens/editor/useDragPiece';
 
 /** One row of SIQuester's tree: a chevron for what is under it, its title (which selects
  *  it and opens its properties), and its actions at the right end, shown on hover or
@@ -31,10 +26,9 @@ export function TreeNode({
   defaultOpen?: boolean;
 }) {
   const { t } = useTranslation();
-  const { packId, selected, reveal, select, dropHere } = usePack();
+  const { selected, reveal, select } = usePack();
   const [open, setOpen] = useState(defaultOpen);
   const [editing, setEditing] = useState(false);
-  const [dropping, setDropping] = useState(false);
   const row = useRef<HTMLDivElement>(null);
   const isSelected = selected !== null && samePath(selected, path);
   const leadsToSelected = selected !== null && isWithin(selected, path);
@@ -53,37 +47,15 @@ export function TreeNode({
     }
   }, [reveal, leadsToSelected, isSelected]);
 
-  const takesDrop = () => {
-    const piece = draggedPiece();
-    return piece !== null && piece.packId !== packId;
-  };
+  const { dropping, handlers, dragHandlers } = useDragPiece(path);
 
   return (
     <li className="flex flex-col">
       {/* biome-ignore lint/a11y/noStaticElementInteractions: dragging is the mouse's way to move a piece; the keyboard's is Ctrl/Cmd+C and V */}
       <div
         ref={row}
-        draggable={path.length > 0}
-        onDragStart={(event) => {
-          event.dataTransfer.effectAllowed = 'move';
-          event.dataTransfer.setData('text/plain', '');
-          startDragging({ packId, path });
-        }}
-        onDragEnd={() => startDragging(null)}
-        onDragOver={(event) => {
-          if (!takesDrop()) return;
-          event.preventDefault();
-          setDropping(true);
-        }}
-        onDragLeave={() => setDropping(false)}
-        onDrop={(event) => {
-          const piece = draggedPiece();
-          setDropping(false);
-          if (!piece || piece.packId === packId) return;
-          event.preventDefault();
-          startDragging(null);
-          dropHere(piece, path);
-        }}
+        {...dragHandlers}
+        {...handlers}
         className={cn(
           'group flex min-h-9 items-center gap-1 rounded-sm pr-1 hover:bg-white/4',
           isSelected && 'bg-white/8',

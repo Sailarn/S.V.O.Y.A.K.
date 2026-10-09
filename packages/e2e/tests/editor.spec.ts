@@ -321,6 +321,33 @@ test.describe('across packs', () => {
   });
 });
 
+test('in tiles, a question dragged onto another pack’s tab lands where it is dropped', async ({
+  browser,
+}) => {
+  const author = await person(browser, 'Автор', 'desktop');
+  const { page } = author;
+  await withPackOnDisk(page);
+  await testPackAndNewPack(page);
+  await page.getByRole('button', { name: t('editor.view.tiles') }).click();
+  await page.getByRole('tab').first().click();
+  const counter = page.getByTitle(t('editor.counter'));
+  const before = await counter.textContent();
+
+  await page.getByRole('button', { name: '100', exact: true }).first().hover();
+  await page.mouse.down();
+  await page.getByRole('tab').nth(1).hover();
+  await page
+    .getByRole('tab')
+    .nth(1)
+    .hover({ position: { x: 10, y: 10 } });
+  await page.getByRole('button', { name: '300', exact: true }).first().hover();
+  await page.mouse.up();
+
+  await expect(counter).toHaveText('1/98');
+  await page.getByRole('tab').first().click();
+  await expect(counter).not.toHaveText(before ?? '');
+});
+
 test('a warning jumps to its question', async ({ browser }) => {
   const author = await person(browser, 'Автор', 'desktop');
   const { page } = author;

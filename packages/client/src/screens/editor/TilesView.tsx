@@ -12,30 +12,71 @@ import {
   useAddItems,
 } from '@/screens/editor/PackTree';
 import { samePath, usePack } from '@/screens/editor/packEditing';
+import { useDragPiece, useDropTarget } from '@/screens/editor/useDragPiece';
 
-/** A «+» tile: adds a question to a theme, a theme to a round, a round to the pack. */
+const DROPPING = 'border-gold-300 border-solid bg-white/6';
+const SELECTED = 'border-gold-300 shadow-[0_0_0_2px_var(--accent)]';
+
+/** A «+» tile: adds a question to a theme, a theme to a round, a round to the pack. A piece
+ *  dragged from another pack and dropped here lands at the end of `target` (D-121). */
 function AddTile({
   label,
+  target,
   wide = false,
   onClick,
 }: {
   label: string;
+  target: ItemPath;
   wide?: boolean;
   onClick: () => void;
 }) {
+  const { dropping, handlers } = useDropTarget(target);
   return (
     <button
       type="button"
       title={label}
       aria-label={label}
+      {...handlers}
       className={cn(
         'flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-sm border border-line-subtle border-dashed bg-transparent text-fg-muted text-sm hover:border-line hover:text-fg',
         wide ? 'w-48 px-3 py-2' : 'w-12',
+        dropping && DROPPING,
       )}
       onClick={onClick}
     >
       <Icon name="plus" size={16} />
       {wide ? label : null}
+    </button>
+  );
+}
+
+/** A round's, theme's or question's button on the board: it selects the item, drags to
+ *  another pack's tab, and takes a piece dropped from another pack after it. */
+function PieceButton({
+  path,
+  className,
+  children,
+  title,
+}: {
+  path: ItemPath;
+  className: string;
+  children: ReactNode;
+  title?: string;
+}) {
+  const { selected, select } = usePack();
+  const { dropping, handlers, dragHandlers } = useDragPiece(path);
+  const chosen = selected !== null && samePath(selected, path);
+  return (
+    <button
+      type="button"
+      aria-pressed={chosen}
+      title={title}
+      {...dragHandlers}
+      {...handlers}
+      className={cn(className, chosen && SELECTED, dropping && DROPPING)}
+      onClick={() => select(path)}
+    >
+      {children}
     </button>
   );
 }
@@ -69,37 +110,25 @@ function SelectedProperties() {
  *  properties in the panel on the right; «+» adds a question, a theme or a round. */
 export function TilesView() {
   const { t } = useTranslation();
-  const { document, selected, select } = usePack();
+  const { document } = usePack();
   const add = useAddItems();
   const outline = useMemo(() => outlineOf(document), [document]);
-  const isSelected = (path: ItemPath) => selected !== null && samePath(selected, path);
-  const selectedStyle = 'border-gold-300 shadow-[0_0_0_2px_var(--accent)]';
 
   return (
     <div className="flex min-h-0 flex-1">
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
-        <button
-          type="button"
-          aria-pressed={isSelected([])}
-          className={cn(
-            'mb-4 cursor-pointer rounded-sm border border-transparent bg-transparent px-2 py-1 text-left font-bold font-display text-fg text-xl',
-            isSelected([]) && selectedStyle,
-          )}
-          onClick={() => select([])}
+        <PieceButton
+          path={[]}
+          className="mb-4 cursor-pointer rounded-sm border border-transparent bg-transparent px-2 py-1 text-left font-bold font-display text-fg text-xl"
         >
           {outline.name || t('editor.tree.untitled')}
-        </button>
+        </PieceButton>
         {outline.rounds.map((round, roundIndex) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: rounds may share a name; a round is its place
           <section key={roundIndex} className="mb-6">
-            <button
-              type="button"
-              aria-pressed={isSelected([roundIndex])}
-              className={cn(
-                'mb-2 cursor-pointer rounded-sm border border-transparent bg-transparent px-2 py-1 text-left font-bold font-display text-fg',
-                isSelected([roundIndex]) && selectedStyle,
-              )}
-              onClick={() => select([roundIndex])}
+            <PieceButton
+              path={[roundIndex]}
+              className="mb-2 block cursor-pointer rounded-sm border border-transparent bg-transparent px-2 py-1 text-left font-bold font-display text-fg"
             >
               {round.name || t('editor.tree.untitled')}
               {round.final ? (
@@ -107,46 +136,36 @@ export function TilesView() {
                   {t('editor.tree.final')}
                 </span>
               ) : null}
-            </button>
+            </PieceButton>
             <div className="flex flex-col gap-1">
               {round.themes.map((theme, themeIndex) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: themes may share a name; a theme is its place
                 <div key={themeIndex} className="flex items-stretch gap-1">
-                  <button
-                    type="button"
-                    aria-pressed={isSelected([roundIndex, themeIndex])}
-                    className={cn(
-                      'w-48 shrink-0 cursor-pointer truncate rounded-sm border border-transparent bg-surface-2 px-3 py-2 text-left font-semibold text-fg-secondary text-sm',
-                      isSelected([roundIndex, themeIndex]) && selectedStyle,
-                    )}
-                    onClick={() => select([roundIndex, themeIndex])}
+                  <PieceButton
+                    path={[roundIndex, themeIndex]}
+                    className="w-48 shrink-0 cursor-pointer truncate rounded-sm border border-transparent bg-surface-2 px-3 py-2 text-left font-semibold text-fg-secondary text-sm"
                   >
                     {theme.name || t('editor.tree.untitled')}
-                  </button>
-                  {theme.questions.map((each, questionIndex) => {
-                    const path = [roundIndex, themeIndex, questionIndex];
-                    return (
-                      <button
-                        // biome-ignore lint/suspicious/noArrayIndexKey: a question is its place in the theme
-                        key={questionIndex}
-                        type="button"
-                        aria-pressed={isSelected(path)}
-                        title={each.preview || t('editor.tree.empty')}
-                        className={cn(
-                          'w-20 shrink-0 cursor-pointer rounded-sm border font-bold font-mono tabular-nums',
-                          each.filled
-                            ? 'border-line bg-surface-3 text-gold-400'
-                            : 'border-line-subtle border-dashed bg-transparent text-fg-disabled',
-                          isSelected(path) && selectedStyle,
-                        )}
-                        onClick={() => select(path)}
-                      >
-                        {each.price}
-                      </button>
-                    );
-                  })}
+                  </PieceButton>
+                  {theme.questions.map((each, questionIndex) => (
+                    <PieceButton
+                      // biome-ignore lint/suspicious/noArrayIndexKey: a question is its place in the theme
+                      key={questionIndex}
+                      path={[roundIndex, themeIndex, questionIndex]}
+                      title={each.preview || t('editor.tree.empty')}
+                      className={cn(
+                        'w-20 shrink-0 cursor-pointer rounded-sm border font-bold font-mono tabular-nums',
+                        each.filled
+                          ? 'border-line bg-surface-3 text-gold-400'
+                          : 'border-line-subtle border-dashed bg-transparent text-fg-disabled',
+                      )}
+                    >
+                      {each.price}
+                    </PieceButton>
+                  ))}
                   <AddTile
                     label={t('editor.tree.addQuestion')}
+                    target={[roundIndex, themeIndex]}
                     onClick={() => add.question([roundIndex, themeIndex])}
                   />
                 </div>
@@ -154,12 +173,13 @@ export function TilesView() {
               <AddTile
                 wide
                 label={t('editor.tree.addTheme')}
+                target={[roundIndex]}
                 onClick={() => add.theme([roundIndex])}
               />
             </div>
           </section>
         ))}
-        <AddTile wide label={t('editor.tree.addRound')} onClick={add.round} />
+        <AddTile wide label={t('editor.tree.addRound')} target={[]} onClick={add.round} />
       </div>
       <aside className="flex w-[30rem] shrink-0 flex-col gap-3 overflow-y-auto border-line-subtle border-l bg-surface-2 p-4">
         <SelectedProperties />
