@@ -6,6 +6,7 @@ import {
   itemAt,
   itemCount,
   moveItem,
+  relocateItem,
   removeItem,
   updateItem,
 } from './structure.ts';
@@ -157,5 +158,44 @@ describe('itemCount', () => {
     expect([itemCount(document, []), itemCount(document, [0]), itemCount(document, [1])]).toEqual([
       2, 1, 0,
     ]);
+  });
+});
+
+const TWO_THEMES = `<package name="P" version="5"><rounds><round name="R1"><themes><theme name="T1"><questions><question price="100" /><question price="200" /><question price="300" /></questions></theme><theme name="T2"><questions><question price="900" /></questions></theme></themes></round><round name="R2" /></rounds></package>`;
+
+function pricesIn(xml: string, theme: number): (string | undefined)[] {
+  const document = parseXml(xml);
+  return Array.from({ length: itemCount(document, [0, theme]) }, (_, index) => {
+    const question = itemAt(document, [0, theme, index]);
+    return question && attributeValue(question, 'price');
+  });
+}
+
+describe('relocateItem', () => {
+  it('moves a question into another theme, at the place given', () => {
+    const moved = relocateItem(parseXml(TWO_THEMES), [0, 0, 1], [0, 1], 1);
+
+    expect(pricesIn(serializeXml(moved), 0)).toEqual(['100', '300']);
+    expect(pricesIn(serializeXml(moved), 1)).toEqual(['900', '200']);
+  });
+
+  it('moves within the same theme, counting the place before the item left', () => {
+    const moved = relocateItem(parseXml(TWO_THEMES), [0, 0, 0], [0, 0], 3);
+
+    expect(pricesIn(serializeXml(moved), 0)).toEqual(['200', '300', '100']);
+  });
+
+  it('moves a theme into another round', () => {
+    const moved = relocateItem(parseXml(TWO_THEMES), [0, 1], [1], 0);
+
+    expect(itemCount(moved, [0])).toBe(1);
+    expect(itemAt(moved, [1, 0])?.attributes).toEqual([{ name: 'name', value: 'T2' }]);
+  });
+
+  it('gives back the same document for a move to where the item already is', () => {
+    const document = parseXml(TWO_THEMES);
+
+    expect(relocateItem(document, [0, 0, 1], [0, 0], 2)).toBe(document);
+    expect(relocateItem(document, [0, 0, 1], [0, 0], 1)).toBe(document);
   });
 });
