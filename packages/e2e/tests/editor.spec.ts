@@ -618,6 +618,46 @@ test('the preview steps through a question as players see it', async ({ browser 
   await expect(preview).toHaveCount(0);
 });
 
+test('a question opens at a glance; an empty one opens in full', async ({ browser }) => {
+  const author = await person(browser, 'Автор', 'desktop');
+  const { page } = author;
+  await page.goto('/');
+  await page.getByRole('button', { name: t('menu.editor') }).click();
+  await page
+    .getByRole('button', { name: t('editor.new') })
+    .first()
+    .click();
+  const tile = (price: string) => page.getByRole('button', { name: price, exact: true }).first();
+  const fullTab = page.getByRole('tab', { name: t('editor.summary.full') });
+  const panel = page.locator('aside');
+  await tile('100').click();
+  await expect(fullTab).toHaveAttribute('aria-selected', 'true');
+  const write = async (label: string | RegExp, text: string) => {
+    const field = page.getByLabel(label);
+    await field.fill(text);
+    await field.blur();
+  };
+  await write(t('editor.question.itemText'), 'Столиця Франції?');
+  await write(new RegExp(`^${t('editor.question.right')}`), 'Париж');
+  await write(t('editor.question.wrong'), 'Ліон');
+  await write(t('editor.question.hostComment'), 'Приймати «Paris»');
+
+  await tile('200').click();
+  await tile('100').click();
+
+  await expect(page.getByRole('tab', { name: t('editor.summary.brief') })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(panel.getByText('Столиця Франції?')).toBeVisible();
+  await expect(panel.getByText('Париж')).toBeVisible();
+  await expect(panel.getByText('Ліон')).toBeVisible();
+  await expect(panel.getByText('Приймати «Paris»')).toBeVisible();
+  await expect(page.getByLabel(t('editor.tree.price'))).toHaveCount(0);
+  await fullTab.click();
+  await expect(page.getByLabel(t('editor.tree.price'))).toHaveValue('100');
+});
+
 test('tiles come first: «+» adds, the panel edits and deletes', async ({ browser }) => {
   const author = await person(browser, 'Автор', 'desktop');
   const { page } = author;

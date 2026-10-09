@@ -279,6 +279,13 @@
       "label": "New pack or open one",
       "new": "New pack",
       "open": "Open from disk…"
+    },
+    "summary": {
+      "brief": "Brief",
+      "full": "Full",
+      "answer": "Answer",
+      "wrong": "Do not accept",
+      "spot": "Spot {{x}}, {{y}} · tolerance {{deviation}}"
     }
   },
   "continue": {
