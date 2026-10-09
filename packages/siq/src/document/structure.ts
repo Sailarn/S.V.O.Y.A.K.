@@ -140,6 +140,15 @@ export function cloneItem(document: XmlDocument, path: ItemPath): XmlDocument {
   return insertItem(document, path.slice(0, -1), index + 1, structuredClone(item));
 }
 
+/** Where an item moved from `from` to `index` under `parent` (counted before it left)
+ *  ends up: leaving shifts the later siblings in its own list back by one. */
+export function landingIndex(from: ItemPath, parent: ItemPath, index: number): number {
+  const fromIndex = from.at(-1) ?? -1;
+  const sameParent =
+    parent.length === from.length - 1 && parent.every((each, at) => each === from[at]);
+  return sameParent && fromIndex < index ? index - 1 : index;
+}
+
 /** The item at `from` moved under `parent`, to `index` as counted before it left: a drag
  *  inside the pack, one edit (D-125). The same document when it would land where it is. */
 export function relocateItem(
@@ -149,11 +158,9 @@ export function relocateItem(
   index: number,
 ): XmlDocument {
   const item = itemAt(document, from);
-  const fromIndex = from.at(-1);
-  if (!item || fromIndex === undefined || parent.length !== from.length - 1) return document;
-  const sameParent = parent.every((each, at) => each === from[at]);
-  // Leaving shifts the later siblings in its own list back by one; nothing else moves.
-  const landing = sameParent && fromIndex < index ? index - 1 : index;
-  if (sameParent && landing === fromIndex) return document;
+  if (!item || from.length === 0 || parent.length !== from.length - 1) return document;
+  const landing = landingIndex(from, parent, index);
+  const stays = parent.every((each, at) => each === from[at]) && landing === from.at(-1);
+  if (stays) return document;
   return insertItem(removeItem(document, from), parent, landing, item);
 }

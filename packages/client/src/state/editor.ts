@@ -5,6 +5,7 @@ import {
   insertItem,
   itemAt,
   kindOfPath,
+  landingIndex,
   type MediaItemKind,
   manifestOf,
   mediaPath,
@@ -17,6 +18,7 @@ import {
   parseXml,
   pathOfEntry,
   readZipEntry,
+  relocateItem,
   removeItem,
   type SiqFile,
   saveSiq,
@@ -329,6 +331,17 @@ export function createEditorStore(services: EditorServices): UseBoundStore<Store
         activeId: pack.id,
       }));
 
+    /** A piece dragged inside its own pack: one edit, no files to carry (D-125). */
+    const moveWithin = (pack: EditorPack, path: ItemPath, target: ItemPath | null) => {
+      const document = pack.history.present;
+      const place = pasteTarget(document, path.length, target);
+      if (!place) return;
+      const moved = relocateItem(document, path, place.parent, place.index);
+      if (moved === document) return;
+      get().edit(pack.id, moved);
+      get().revealItem(pack.id, [...place.parent, landingIndex(path, place.parent, place.index)]);
+    };
+
     /** The piece at `path`, with the files it uses. */
     const pieceOf = async (pack: EditorPack, path: ItemPath): Promise<Piece | null> => {
       const item = itemAt(pack.history.present, path);
@@ -524,7 +537,11 @@ export function createEditorStore(services: EditorServices): UseBoundStore<Store
 
       moveTo: async (fromId, path, toId, target) => {
         const source = find(fromId);
-        if (!source || fromId === toId) return;
+        if (!source) return;
+        if (fromId === toId) {
+          moveWithin(source, path, target);
+          return;
+        }
         const piece = await pieceOf(source, path);
         if (!piece || !(await placeInto(toId, piece, target))) return;
         const current = find(fromId);

@@ -8,8 +8,8 @@ import { useDragPiece } from '@/screens/editor/useDragPiece';
 
 /** One row of SIQuester's tree: a chevron for what is under it, its title (which selects
  *  it and opens its properties), and its actions at the right end, shown on hover or
- *  focus. A row can be dragged to another pack's tab, and takes a piece dropped from
- *  another pack (D-121); a jump to it opens the tree down to it. */
+ *  focus. A row drags onto another pack's tab or to another place in its own pack, and
+ *  takes a piece dropped on it (D-121, D-125); a jump to it opens the tree down to it. */
 export function TreeNode({
   path,
   title,
@@ -51,7 +51,6 @@ export function TreeNode({
 
   return (
     <li className="flex flex-col">
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: dragging is the mouse's way to move a piece; the keyboard's is Ctrl/Cmd+C and V */}
       <div
         ref={row}
         {...dragHandlers}

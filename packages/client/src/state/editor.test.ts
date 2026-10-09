@@ -542,3 +542,26 @@ describe('applying a normalized pack', () => {
     expect(store.getState().packs[0]?.history.present).toBe(pack.history.present);
   });
 });
+
+describe('moving inside one pack', () => {
+  it('moves a question to another theme in one undo step, and keeps it selected there', async () => {
+    const { services } = fakeServices();
+    const store = createEditorStore(services);
+    await store.getState().create(NEW_PACK);
+    const [pack] = store.getState().packs;
+    if (!pack) throw new Error('no pack');
+    const counts = () => {
+      const outline = outlineOf(store.getState().packs[0]?.history.present ?? pack.history.present);
+      return outline.rounds[0]?.themes.slice(0, 2).map((theme) => theme.questions.length);
+    };
+
+    await store.getState().moveTo(pack.id, [0, 0, 0], pack.id, [0, 1]);
+    const after = counts();
+    const selected = store.getState().packs[0]?.selected;
+    store.getState().undo(pack.id);
+
+    expect(after).toEqual([4, 6]);
+    expect(selected).toEqual([0, 1, 5]);
+    expect(counts()).toEqual([5, 5]);
+  });
+});

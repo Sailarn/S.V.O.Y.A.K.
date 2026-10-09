@@ -1,9 +1,18 @@
 import type { ItemPath } from '@svoyak/siq/document';
 import { type DragEvent, useState } from 'react';
-import { draggedPiece, startDragging, usePack } from '@/screens/editor/packEditing';
+import { pasteTarget } from '@/lib/editor/placement';
+import {
+  draggedPiece,
+  isWithin,
+  samePath,
+  startDragging,
+  usePack,
+} from '@/screens/editor/packEditing';
 
-/** What makes an element take a piece dragged from another pack (D-121): dropped on it, the
- *  piece lands after `target`, the same as a paste would. `dropping` while one hovers. */
+/** What makes an element take a dragged piece — from another pack (D-121) or from this one
+ *  (D-125): dropped on it, the piece lands after `target`, the same as a paste would. Only
+ *  where it has a place; never onto itself or into what it holds. `dropping` while one
+ *  hovers. */
 export function useDropTarget(target: ItemPath): {
   dropping: boolean;
   handlers: {
@@ -12,23 +21,26 @@ export function useDropTarget(target: ItemPath): {
     onDrop: (event: DragEvent) => void;
   };
 } {
-  const { packId, dropHere } = usePack();
+  const { packId, document, dropHere } = usePack();
   const [dropping, setDropping] = useState(false);
-  const fromElsewhere = () => {
+  const takes = () => {
     const piece = draggedPiece();
-    return piece !== null && piece.packId !== packId ? piece : null;
+    if (!piece || !pasteTarget(document, piece.path.length, target)) return null;
+    const ownPack = piece.packId === packId;
+    if (ownPack && (samePath(piece.path, target) || isWithin(target, piece.path))) return null;
+    return piece;
   };
   return {
     dropping,
     handlers: {
       onDragOver: (event) => {
-        if (!fromElsewhere()) return;
+        if (!takes()) return;
         event.preventDefault();
         setDropping(true);
       },
       onDragLeave: () => setDropping(false),
       onDrop: (event) => {
-        const piece = fromElsewhere();
+        const piece = takes();
         setDropping(false);
         if (!piece) return;
         event.preventDefault();

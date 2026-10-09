@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { strToU8, zipSync } from 'fflate';
 import { TEST_PACK } from '../support/globalSetup.ts';
 import { t } from '../support/i18n.ts';
@@ -346,6 +346,67 @@ test('in tiles, a question dragged onto another pack’s tab lands where it is d
   await expect(counter).toHaveText('1/98');
   await page.getByRole('tab').first().click();
   await expect(counter).not.toHaveText(before ?? '');
+});
+
+/** Drags one element onto another with the mouse, as a person would. */
+async function dragOnto(page: Page, from: Locator, to: Locator): Promise<void> {
+  await from.hover();
+  await page.mouse.down();
+  await to.hover({ position: { x: 5, y: 5 } });
+  await to.hover();
+  await page.mouse.up();
+}
+
+test.describe('moving inside one pack', () => {
+  test('in tiles, a question dropped on another theme moves to its end, one undo away', async ({
+    browser,
+  }) => {
+    const author = await person(browser, 'Автор', 'desktop');
+    const { page } = author;
+    await page.goto('/');
+    await page.getByRole('button', { name: t('menu.editor') }).click();
+    await page
+      .getByRole('button', { name: t('editor.new') })
+      .first()
+      .click();
+    // A theme's row is what holds its «+» tile.
+    const row = (theme: number) =>
+      page.getByTitle(t('editor.tree.addQuestion')).nth(theme).locator('xpath=..');
+    const hundreds = (theme: number) =>
+      row(theme).getByRole('button', { name: '100', exact: true });
+
+    await dragOnto(page, hundreds(0), row(2).getByRole('button').first());
+
+    await expect(hundreds(0)).toHaveCount(0);
+    await expect(hundreds(2)).toHaveCount(2);
+    await expect(hundreds(2).last()).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Control+z');
+    await expect(hundreds(0)).toHaveCount(1);
+    await expect(hundreds(2)).toHaveCount(1);
+  });
+
+  test('in the tree, a question dropped on another theme moves there', async ({ browser }) => {
+    const author = await person(browser, 'Автор', 'desktop');
+    const { page } = author;
+    await withPackOnDisk(page);
+    await page.goto('/');
+    await page.getByRole('button', { name: t('menu.editor') }).click();
+    await page
+      .getByRole('button', { name: t('editor.new') })
+      .first()
+      .click();
+    await page
+      .getByRole('button', { name: t('editor.tree.expand') })
+      .first()
+      .click();
+    const firstQuestion = page.getByTitle(t('editor.tree.details')).nth(3).locator('xpath=..');
+    const secondTheme = page.getByTitle(t('editor.tree.details')).nth(8).locator('xpath=..');
+
+    await dragOnto(page, firstQuestion, secondTheme);
+
+    await expect(page.locator('[aria-current="true"]')).toContainText('100');
+    await expect(page.getByLabel(t('editor.tree.price'))).toHaveValue('100');
+  });
 });
 
 test('a warning jumps to its question', async ({ browser }) => {

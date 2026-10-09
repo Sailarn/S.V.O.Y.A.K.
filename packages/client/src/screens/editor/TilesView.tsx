@@ -18,7 +18,7 @@ const DROPPING = 'border-gold-300 border-solid bg-white/6';
 const SELECTED = 'border-gold-300 shadow-[0_0_0_2px_var(--accent)]';
 
 /** A «+» tile: adds a question to a theme, a theme to a round, a round to the pack. A piece
- *  dragged from another pack and dropped here lands at the end of `target` (D-121). */
+ *  dragged here, from this pack or another, lands at the end of `target` (D-121, D-125). */
 function AddTile({
   label,
   target,
@@ -51,7 +51,7 @@ function AddTile({
 }
 
 /** A round's, theme's or question's button on the board: it selects the item, drags to
- *  another pack's tab, and takes a piece dropped from another pack after it. */
+ *  another pack's tab or another place on this board, and takes a piece dropped on it. */
 function PieceButton({
   path,
   className,
