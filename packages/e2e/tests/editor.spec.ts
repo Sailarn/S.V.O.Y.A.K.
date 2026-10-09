@@ -485,6 +485,51 @@ test('a pack with a link and a WAV is normalized, and the game finds every file'
   await expect(page.getByText(t('newGame.packClean'))).toBeVisible();
 });
 
+test('the preview steps through a question as players see it', async ({ browser }) => {
+  const author = await person(browser, 'Автор', 'desktop');
+  const { page } = author;
+  await withPackOnDisk(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: t('menu.editor') }).click();
+  await page
+    .getByRole('button', { name: t('editor.new') })
+    .first()
+    .click();
+  await page
+    .getByRole('button', { name: t('editor.tree.expand') })
+    .first()
+    .click();
+  await openDetails(page, 3);
+  const prompt = page.getByLabel(t('editor.question.itemText'));
+  await prompt.fill('Що на картинці?');
+  await prompt.blur();
+  await page
+    .getByRole('button', { name: t('editor.question.addImage') })
+    .first()
+    .click();
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: t('editor.question.fromDisk') }).click();
+  await (await chooser).setFiles(join(PICTURES, 'circle.jpg'));
+  const right = page.getByLabel(new RegExp(`^${t('editor.question.right')}`));
+  await right.fill('Коло');
+  await right.blur();
+
+  await page.getByRole('button', { name: t('editor.preview.open') }).click();
+  const preview = page.getByRole('dialog', { name: t('editor.preview.title') });
+  const next = preview.getByRole('button', { name: t('editor.preview.next') });
+
+  await expect(preview.getByText('Що на картинці?')).toBeVisible();
+  await next.click();
+  await expect(preview.getByRole('button', { name: t('board.options.magnify') })).toBeVisible();
+  await next.click();
+  await expect(preview.getByRole('button', { name: t('board.buzz.armed') })).toBeDisabled();
+  await next.click();
+  await expect(preview.getByText('Коло')).toBeVisible();
+  await expect(next).toBeDisabled();
+  await preview.getByRole('button', { name: t('editor.preview.close') }).click();
+  await expect(preview).toHaveCount(0);
+});
+
 test('a phone gets no editor on the menu', async ({ browser }) => {
   const player = await person(browser, 'Гравець', 'phone');
 
