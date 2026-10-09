@@ -261,6 +261,17 @@
       "failures": "Failed:",
       "close": "Close",
       "undoHint": "All of it is one step: Ctrl/Cmd+Z undoes it."
+    },
+    "preview": {
+      "open": "As players will see it",
+      "title": "Preview",
+      "next": "Next",
+      "close": "Close",
+      "position": "{{current}} / {{total}}",
+      "timer": "Time to answer: {{seconds}} s",
+      "timerRules": "Time to answer — as the game’s rules say",
+      "inert": "Buttons here are only for show",
+      "loading": "Loading…"
     }
   },
   "continue": {

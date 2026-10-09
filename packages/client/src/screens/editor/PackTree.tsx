@@ -24,8 +24,9 @@ import {
   withTags,
   withThemePrices,
 } from '@svoyak/siq/document';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/core/Button';
 import { IconButton } from '@/components/core/IconButton';
 import { Switch } from '@/components/forms/Switch';
 import {
@@ -36,6 +37,7 @@ import {
   wholeNumber,
 } from '@/screens/editor/fields';
 import { useItem, usePack } from '@/screens/editor/packEditing';
+import { PreviewDialog } from '@/screens/editor/preview/PreviewDialog';
 import { QuestionEditor } from '@/screens/editor/QuestionEditor';
 import { TreeNode } from '@/screens/editor/TreeNode';
 
@@ -134,10 +136,22 @@ export function QuestionProperties({ path }: { path: ItemPath }) {
   const { t } = useTranslation();
   const { changeItem } = usePack();
   const question = useItem(path);
+  const theme = useItem(path.slice(0, 2));
+  const [previewing, setPreviewing] = useState(false);
   if (!question) return null;
   const price = attributeValue(question, 'price') ?? '0';
   return (
     <>
+      <Button size="sm" icon="eye" className="self-start" onClick={() => setPreviewing(true)}>
+        {t('editor.preview.open')}
+      </Button>
+      {previewing ? (
+        <PreviewDialog
+          path={path}
+          theme={(theme && attributeValue(theme, 'name')) || t('editor.tree.untitled')}
+          onClose={() => setPreviewing(false)}
+        />
+      ) : null}
       <CommitField
         key={price}
         label={t('editor.tree.price')}
