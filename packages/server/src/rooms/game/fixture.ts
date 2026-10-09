@@ -9,6 +9,14 @@ import { nextStep, startSteps } from './steps.ts';
 export const pack = parsePackage(SAMPLE_PACK_XML);
 export const ANSWER_SECONDS = 25;
 export const THINK_SECONDS = 25;
+/** The sample pack with its first theme, «Cinema», and the final's theme played in order
+ *  (D-128). */
+export const sequentialPack = parsePackage(
+  SAMPLE_PACK_XML.replace(
+    '<theme name="Cinema">',
+    '<theme svoyak:order="sequential" name="Cinema">',
+  ).replace('<theme name="History">', '<theme svoyak:order="sequential" name="History">'),
+);
 
 /** Plays the open question's content through to its last step, once it is on screen
  *  (D-80) — where arming, writing and judging start from. */

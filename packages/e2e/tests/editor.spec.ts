@@ -8,7 +8,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 import { strToU8, zipSync } from 'fflate';
 import { TEST_PACK } from '../support/globalSetup.ts';
 import { t } from '../support/i18n.ts';
-import { person } from '../support/table.ts';
+import { cell, next, person, seatTable } from '../support/table.ts';
 
 /** Pictures from the test pack's own sources, to add to a pack. */
 const PICTURES = join(
@@ -36,8 +36,10 @@ async function withPackOnDisk(page: Page, pack = TEST_PACK): Promise<void> {
       isSameEntry: async (other: unknown) => other === handle,
       getFile: async () => new File([written.at(-1) ?? bytes], 'svoyak-test.siq'),
       createWritable: async () => ({
+        // A real file takes every byte before the write is done; a blob kept as it came
+        // could point at storage the editor clears after saving.
         write: async (data: Blob) => {
-          written.push(data);
+          written.push(new Blob([await data.arrayBuffer()]));
         },
         close: async () => undefined,
       }),
@@ -701,6 +703,39 @@ test('a question opens at a glance; an empty one opens in full', async ({ browse
   await expect(page.getByLabel(t('editor.tree.price'))).toHaveCount(0);
   await fullTab.click();
   await expect(page.getByLabel(t('editor.tree.price'))).toHaveValue('100');
+});
+
+test('a theme marked to be played in order opens one question at a time in the game', async ({
+  browser,
+}) => {
+  const author = await person(browser, 'Автор', 'desktop');
+  const { page } = author;
+  await withPackOnDisk(page);
+  await openEditorWithPack(page);
+  await page
+    .getByRole('button', { name: t('editor.tree.expand') })
+    .first()
+    .click();
+  await page.getByRole('button', { name: /Вміст/ }).click();
+  await page.getByRole('switch', { name: t('editor.tree.sequential') }).check();
+  await expect(page.getByRole('img', { name: t('editor.tree.sequential') })).toBeVisible();
+  await page.getByRole('button', { name: t('editor.save'), exact: true }).click();
+  await expect(page.getByRole('img', { name: t('editor.unsavedMark') })).toHaveCount(0);
+  const saved = await lastWrittenPack(page);
+  const { host, oksana } = await seatTable(browser, saved);
+  const second = cell(oksana.page, 'Вміст', 200);
+
+  await expect(second).toHaveAttribute('aria-disabled', 'true');
+  await expect(cell(oksana.page, 'Відповіді', 200)).not.toHaveAttribute('aria-disabled');
+  await host.page.getByRole('button', { name: t('tools.short') }).click();
+  await host.page.getByRole('button', { name: new RegExp(t('tools.items.board.title')) }).click();
+  await cell(host.page, 'Вміст', 100).click();
+  await host.page.getByRole('button', { name: t('tools.board.done') }).click();
+
+  await expect(second).not.toHaveAttribute('aria-disabled');
+  await second.click();
+  await expect(host.page.getByRole('button', { name: t('board.next'), exact: true })).toBeVisible();
+  await next(host);
 });
 
 test('tiles come first: «+» adds, the panel edits and deletes', async ({ browser }) => {

@@ -94,7 +94,9 @@
       "roundName": "Round name",
       "themeName": "Theme name",
       "price": "Price",
-      "finalRound": "Final round"
+      "finalRound": "Final round",
+      "sequential": "Questions in order",
+      "sequentialHint": "The next question opens once the one before is played or taken off the board. SIGame plays such a theme as an ordinary one."
     },
     "new": "New",
     "newPack": {
@@ -626,7 +628,8 @@
       "sent": "Spot sent — you can change it while the clock runs",
       "judge": "Check the spots",
       "broken": "This picture-point question is broken in the pack — it plays as a plain one; judge it yourself."
-    }
+    },
+    "locked": "Opens after the theme’s previous question"
   },
   "end": {
     "badge": "Game over",

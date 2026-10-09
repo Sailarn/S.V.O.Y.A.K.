@@ -52,6 +52,7 @@ import {
 } from './roomMessages.ts';
 import { ShowShare } from './share.ts';
 
+export * from './board.ts';
 export * from './game.ts';
 export * from './hostMessages.ts';
 export * from './media.ts';

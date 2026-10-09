@@ -1,9 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { pack, packWithSecretPrice, SECRET_CELL } from './fixture.ts';
+import { setCellPlayed } from './board.ts';
+import { pack, packWithSecretPrice, SECRET_CELL, sequentialPack } from './fixture.ts';
 import { hostAnswerOf, pickQuestion, showQuestion } from './pick.ts';
 import { startGameRecord } from './record.ts';
 
 describe('pickQuestion', () => {
+  it('refuses a question waiting its turn in a theme played in order, and opens it after', () => {
+    const game = startGameRecord(sequentialPack, [2]);
+    const second = { themeIndex: 0, questionIndex: 1 };
+
+    const early = pickQuestion(game, sequentialPack, second, [2]);
+    setCellPlayed(game, { themeIndex: 0, questionIndex: 0 }, true);
+    const inTurn = pickQuestion(game, sequentialPack, second, [2]);
+
+    expect(early).toBe(false);
+    expect(inTurn).toBe(true);
+  });
+
   it('opens an unplayed cell, carrying its prompt off the pack', () => {
     const game = startGameRecord(pack, [2]);
 

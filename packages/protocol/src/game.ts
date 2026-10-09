@@ -44,6 +44,8 @@ export interface BoardTheme {
   name: string;
   /** The author's note on the theme, for the whole table. */
   comment?: string;
+  /** Its questions open one after another, in the pack's order (D-128). */
+  sequential?: true;
   questions: BoardQuestion[];
 }
 

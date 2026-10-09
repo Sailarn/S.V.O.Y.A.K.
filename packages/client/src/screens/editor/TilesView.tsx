@@ -9,6 +9,7 @@ import {
   PackFields,
   QuestionProperties,
   RoundProperties,
+  SequentialMark,
   ThemeProperties,
   useAddItems,
 } from '@/screens/editor/PackTree';
@@ -185,7 +186,12 @@ export function TilesView() {
                         path={[roundIndex, themeIndex]}
                         className="w-48 shrink-0 cursor-pointer truncate rounded-sm border border-transparent bg-surface-2 px-3 py-2 text-left font-semibold text-fg-secondary text-sm"
                       >
-                        {theme.name || t('editor.tree.untitled')}
+                        <span className="flex items-center gap-2">
+                          <span className="truncate">
+                            {theme.name || t('editor.tree.untitled')}
+                          </span>
+                          {theme.sequential ? <SequentialMark /> : null}
+                        </span>
                       </PieceButton>
                       {theme.questions.map((each, questionIndex) => (
                         <PieceButton

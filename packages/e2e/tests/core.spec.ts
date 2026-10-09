@@ -1,52 +1,6 @@
-import { type Browser, expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { t } from '../support/i18n.ts';
-import {
-  cell,
-  createGame,
-  expectScore,
-  join,
-  next,
-  type Person,
-  person,
-  seat,
-} from '../support/table.ts';
-
-interface Table {
-  host: Person;
-  oksana: Person;
-  petro: Person;
-  tv: Person;
-}
-
-/** A host at a desk, two players on phones and the TV, all in the room and the game started,
- *  presented through to the board with Оксана to pick first. */
-async function seatTable(browser: Browser): Promise<Table> {
-  const host = await person(browser, 'Ведучий', 'desktop');
-  const oksana = await person(browser, 'Оксана', 'phone');
-  const petro = await person(browser, 'Петро', 'phone');
-  const tv = await person(browser, 'Телевізор', 'desktop');
-
-  const link = await createGame(host, 'E2E');
-  await join(oksana, link, 'player');
-  await join(petro, link, 'player');
-  await join(tv, link, 'watcher');
-  await expect(seat(host.page, 'Оксана')).toBeVisible();
-  await expect(seat(host.page, 'Петро')).toBeVisible();
-
-  await host.page.getByRole('button', { name: t('lobby.start') }).click();
-  // Card by card through the show, until the host chooses who picks first (all on 0).
-  const oksanaPicksFirst = host.page.getByRole('button', { name: 'Оксана', exact: true });
-  await expect(async () => {
-    if (await oksanaPicksFirst.isVisible()) return;
-    await host.page
-      .getByRole('button', { name: t('board.next'), exact: true })
-      .click({ timeout: 1_000 });
-    throw new Error('still presenting');
-  }).toPass({ timeout: 30_000 });
-  await oksanaPicksFirst.click();
-
-  return { host, oksana, petro, tv };
-}
+import { cell, expectScore, next, seat, seatTable, type Table } from '../support/table.ts';
 
 /** Оксана picks «Вміст» 100, Петро buzzes first and is judged right. */
 async function petroAnswersFirstQuestion({ host, oksana, petro, tv }: Table): Promise<void> {

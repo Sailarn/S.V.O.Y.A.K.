@@ -195,6 +195,15 @@ describe('what the sample pack does not carry', () => {
     });
   });
 
+  it('reads a theme marked to be played in order, and leaves the others alone', () => {
+    const marked = parsePackage(
+      EXTRAS_XML.replace('<theme name="', '<theme svoyak:order="sequential" name="'),
+    );
+
+    expect(marked.rounds[0]?.themes[0]?.sequential).toBe(true);
+    expect(extras.rounds[0]?.themes[0]?.sequential).toBeUndefined();
+  });
+
   it("reads the round's own note", () => {
     expect(extras.rounds[0]?.comment).toBe('About the round');
   });

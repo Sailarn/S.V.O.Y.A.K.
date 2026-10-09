@@ -57,6 +57,8 @@ export function boardFrom(pack: Pack): BoardRound[] {
     themes: round.themes.map((theme) => ({
       name: theme.name,
       ...(theme.comment ? { comment: theme.comment } : {}),
+      // A final's themes are struck, not picked: order means nothing there (D-128).
+      ...(theme.sequential && round.kind === 'normal' ? { sequential: true as const } : {}),
       questions: theme.questions.map((question) => ({ price: question.price, played: false })),
     })),
   }));

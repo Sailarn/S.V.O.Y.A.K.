@@ -14,6 +14,7 @@ import {
   SECRET_KINDS,
   type Theme,
 } from './model.ts';
+import { SEQUENTIAL_ORDER, THEME_ORDER_ATTRIBUTE } from './svoyak.ts';
 import {
   asNode,
   asNodes,
@@ -225,6 +226,7 @@ function parseTheme(node: Node): Theme {
   return {
     name: attribute(node, 'name') ?? '',
     ...(comment === '' ? {} : { comment }),
+    ...(attribute(node, THEME_ORDER_ATTRIBUTE) === SEQUENTIAL_ORDER ? { sequential: true } : {}),
     questions: asNodes(asNode(node.questions)?.question).map(parseQuestion),
   };
 }

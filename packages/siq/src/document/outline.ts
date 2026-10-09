@@ -1,4 +1,5 @@
 import { attributeValue, childElement, childElements, textOf } from './edit.ts';
+import { isSequentialTheme } from './themeSettings.ts';
 import { rootOf, type XmlDocument, type XmlElement } from './xmlTree.ts';
 
 export interface QuestionOutline {
@@ -11,6 +12,8 @@ export interface QuestionOutline {
 
 export interface ThemeOutline {
   name: string;
+  /** Played in order (D-128). */
+  sequential: boolean;
   questions: QuestionOutline[];
 }
 
@@ -72,6 +75,7 @@ export function outlineOf(document: XmlDocument): PackOutline {
     final: attributeValue(round, 'type') === 'final',
     themes: listOf(round, 'themes', 'theme').map((theme) => ({
       name: nameOf(theme),
+      sequential: isSequentialTheme(theme),
       questions: listOf(theme, 'questions', 'question').map(questionOutline),
     })),
   }));

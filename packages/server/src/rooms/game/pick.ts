@@ -1,6 +1,7 @@
 import {
   type BoardRound,
   type HostAnswer,
+  isCellLocked,
   type OpenQuestion,
   parseRightPoint,
   pointTolerance,
@@ -153,7 +154,8 @@ export function showQuestion(game: GameRecord, now = Date.now()): boolean {
 
 /** Opens a cell for the whole table, carrying the question's own prompt off the pack — the
  *  board only ever held its price. Refuses a cell that does not exist, one already played,
- *  and picking a second cell while one is still open. `pack` must be the same one the board
+ *  one waiting its turn in a theme played in order, and picking a second cell while one is
+ *  still open. `pack` must be the same one the board
  *  was built from; who is allowed to ask is checked by the caller. */
 export function pickQuestion(
   game: GameRecord,
@@ -167,6 +169,9 @@ export function pickQuestion(
 
   const boardQuestion = boardCellOf(game, cell);
   if (!boardQuestion || boardQuestion.played) return false;
+  const theme = game.rounds[game.roundIndex]?.themes[cell.themeIndex];
+  // A question waiting its turn is closed to everyone, the host too (D-128).
+  if (theme && isCellLocked(theme, cell.questionIndex)) return false;
 
   const question = packQuestionOf(game, pack, cell);
   if (!question) return false;

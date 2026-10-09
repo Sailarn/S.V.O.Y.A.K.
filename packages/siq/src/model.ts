@@ -115,6 +115,8 @@ export interface Question {
 export interface Theme {
   name: string;
   comment?: string;
+  /** Its questions open one after another, in the pack's order (D-128). */
+  sequential?: true;
   questions: Question[];
 }
 

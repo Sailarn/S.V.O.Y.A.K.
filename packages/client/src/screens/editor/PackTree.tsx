@@ -4,6 +4,7 @@ import {
   type ItemPath,
   infoOf,
   insertItem,
+  isSequentialTheme,
   itemAt,
   itemCount,
   moveItem,
@@ -21,12 +22,14 @@ import {
   withInfo,
   withOptionalAttribute,
   withRoundPrices,
+  withSequentialTheme,
   withTags,
   withThemePrices,
 } from '@svoyak/siq/document';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
+import { Icon } from '@/components/core/Icon';
 import { IconButton } from '@/components/core/IconButton';
 import { Switch } from '@/components/forms/Switch';
 import { cn } from '@/lib/cn';
@@ -262,13 +265,32 @@ export function useAddItems() {
   };
 }
 
+/** The lock beside a theme played in order (D-128), in the tree and the tiles. */
+export function SequentialMark() {
+  const { t } = useTranslation();
+  return (
+    <span role="img" aria-label={t('editor.tree.sequential')} title={t('editor.tree.sequential')}>
+      <Icon name="lock" size={14} className="shrink-0 text-gold-400" />
+    </span>
+  );
+}
+
 /** A theme's properties: its name, its questions' prices, its info. */
 export function ThemeProperties({ path }: { path: ItemPath }) {
   const { t } = useTranslation();
-  const { changeItem } = usePack();
+  const { document, change, changeItem } = usePack();
+  const theme = useItem(path);
   return (
     <>
       <NameField path={path} label={t('editor.tree.themeName')} />
+      <div className="flex flex-col gap-1">
+        <Switch
+          label={t('editor.tree.sequential')}
+          checked={theme !== undefined && isSequentialTheme(theme)}
+          onChange={(sequential) => change(withSequentialTheme(document, path, sequential))}
+        />
+        <p className="text-fg-muted text-xs">{t('editor.tree.sequentialHint')}</p>
+      </div>
       <PricesForm
         onApply={(base, step) =>
           changeItem(path, (element) => withThemePrices(element, base, step))
@@ -314,8 +336,9 @@ function ThemeNode({ path, theme }: { path: ItemPath; theme: ThemeOutline }) {
     <TreeNode
       path={path}
       title={
-        <span className="font-semibold">
+        <span className="flex items-center gap-2 font-semibold">
           <Untitled name={theme.name} />
+          {theme.sequential ? <SequentialMark /> : null}
         </span>
       }
       actions={

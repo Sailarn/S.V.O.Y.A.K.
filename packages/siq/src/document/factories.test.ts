@@ -82,6 +82,7 @@ describe('new items', () => {
       themes: [
         {
           name: 'Fresh',
+          sequential: false,
           questions: [
             { price: 10, preview: '', filled: false },
             { price: 20, preview: '', filled: false },

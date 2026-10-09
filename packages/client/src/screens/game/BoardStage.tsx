@@ -1,5 +1,7 @@
-import type { GameView } from '@svoyak/protocol';
+import { type GameView, isCellLocked } from '@svoyak/protocol';
 import { useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Icon } from '@/components/core/Icon';
 import { cn } from '@/lib/cn';
 import { useElementSize } from '@/lib/useElementSize';
 import { type FitGroup, useFitGroup, useFitText } from '@/lib/useFitText';
@@ -112,8 +114,11 @@ export type CellAction =
  *  A cell can be clicked open by the picker, or by the host acting for them — the server
  *  is the one that actually decides, this only offers the click to whoever might be
  *  allowed to make it. While the host edits the board, every cell answers a tap: a played
- *  one shows its price again, outlined, to be put back; an unplayed one is taken off. */
+ *  one shows its price again, outlined, to be put back; an unplayed one is taken off. A
+ *  question waiting its turn in a theme played in order shows a lock, and only the host's
+ *  edit reaches it. */
 export function BoardStage({ game, cellAction }: { game: GameView; cellAction: CellAction }) {
+  const { t } = useTranslation();
   const round = game.rounds[game.roundIndex];
   const container = useRef<HTMLDivElement>(null);
   const { width, height } = useElementSize(container);
@@ -175,10 +180,13 @@ export function BoardStage({ game, cellAction }: { game: GameView; cellAction: C
             const open =
               game.open?.themeIndex === themeIndex && game.open.questionIndex === questionIndex;
             const editing = cellAction.kind === 'edit';
+            // Waiting its turn in a theme played in order: nobody picks it, the host's board
+            // edit still takes it off (D-128).
+            const locked = !question.played && isCellLocked(theme, questionIndex);
             const onClick =
               cellAction.kind === 'edit'
                 ? () => cellAction.onSetPlayed(themeIndex, questionIndex, !question.played)
-                : cellAction.kind === 'pick' && !question.played && game.open === null
+                : cellAction.kind === 'pick' && !question.played && !locked && game.open === null
                   ? () => cellAction.onPick(themeIndex, questionIndex)
                   : undefined;
             const showsPrice = !question.played || editing;
@@ -192,6 +200,8 @@ export function BoardStage({ game, cellAction }: { game: GameView; cellAction: C
                 // biome-ignore lint/suspicious/noArrayIndexKey: see above.
                 key={questionIndex}
                 onClick={onClick}
+                title={locked ? t('board.locked') : undefined}
+                aria-disabled={locked || undefined}
                 style={{
                   flex: `0 0 ${cellWidth}px`,
                   maxWidth: cellWidth,
@@ -206,9 +216,13 @@ export function BoardStage({ game, cellAction }: { game: GameView; cellAction: C
                   open && 'border-accent',
                   question.played && editing && 'border-dashed border-line text-fg-muted',
                   question.played && !editing && 'border-transparent bg-transparent',
-                  !question.played && 'border-(--cell-border) bg-(--cell-bg) text-gold-400',
+                  !question.played &&
+                    !locked &&
+                    'border-(--cell-border) bg-(--cell-bg) text-gold-400',
+                  locked && 'gap-[0.2em] border-(--cell-border) bg-(--cell-bg) text-fg-muted',
                 )}
               >
+                {locked ? <Icon name="lock" size={Math.round(priceFontSize * 0.6)} /> : null}
                 {showsPrice ? question.price : ''}
               </div>
             );

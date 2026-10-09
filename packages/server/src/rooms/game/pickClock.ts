@@ -1,4 +1,4 @@
-import { PICK_SECONDS } from '@svoyak/protocol';
+import { isCellLocked, PICK_SECONDS } from '@svoyak/protocol';
 import type { Cell, GameRecord } from './record.ts';
 
 /** Whether the board is waiting on the picker: no question open, no show on, somebody's
@@ -23,11 +23,12 @@ export function syncPickDeadline(game: GameRecord, waiting: boolean, now = Date.
   game.pickDeadline ??= now + PICK_SECONDS * 1000;
 }
 
-/** Any unplayed cell of the round on the board, at random; null when none is left. */
+/** Any cell of the round on the board that can be picked now, at random — unplayed, and
+ *  not waiting its turn (D-128); null when none is left. */
 export function randomUnplayedCell(game: GameRecord, random = Math.random): Cell | null {
   const cells = (game.rounds[game.roundIndex]?.themes ?? []).flatMap((theme, themeIndex) =>
     theme.questions.flatMap((question, questionIndex) =>
-      question.played ? [] : [{ themeIndex, questionIndex }],
+      question.played || isCellLocked(theme, questionIndex) ? [] : [{ themeIndex, questionIndex }],
     ),
   );
   return cells[Math.floor(random() * cells.length)] ?? null;

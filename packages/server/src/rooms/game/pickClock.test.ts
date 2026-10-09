@@ -1,6 +1,6 @@
 import { PICK_SECONDS } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
-import { pack } from './fixture.ts';
+import { pack, sequentialPack } from './fixture.ts';
 import { awaitsPick, randomUnplayedCell, setPicker, syncPickDeadline } from './pickClock.ts';
 import { startGameRecord } from './record.ts';
 
@@ -63,6 +63,17 @@ describe('randomUnplayedCell', () => {
     if (last) last.played = false;
 
     expect(randomUnplayedCell(game, () => 0.99)).toEqual({ themeIndex: 1, questionIndex: 2 });
+  });
+
+  it('draws only from questions open now, not those waiting their turn', () => {
+    const game = startGameRecord(sequentialPack, [1, 2]);
+    for (const theme of game.rounds[0]?.themes ?? []) {
+      for (const question of theme.questions) question.played = true;
+    }
+    const cinema = game.rounds[0]?.themes[0]?.questions ?? [];
+    for (const question of cinema.slice(1, 3)) question.played = false;
+
+    expect(randomUnplayedCell(game, () => 0.99)).toEqual({ themeIndex: 0, questionIndex: 1 });
   });
 
   it('is null once the board is empty', () => {

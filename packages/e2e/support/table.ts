@@ -33,13 +33,13 @@ export async function person(
   return { name, context, page };
 }
 
-/** The host makes a game of the test pack, and lands in its room. Hands back the room's
- *  link, for everyone else. */
-export async function createGame(host: Person, name: string): Promise<string> {
+/** The host makes a game of the test pack (or `pack`), and lands in its room. Hands back
+ *  the room's link, for everyone else. */
+export async function createGame(host: Person, name: string, pack = TEST_PACK): Promise<string> {
   const { page } = host;
   await page.goto('/');
   await page.getByRole('button', { name: t('menu.newGame') }).click();
-  await page.locator('input[type="file"]').setInputFiles(TEST_PACK);
+  await page.locator('input[type="file"]').setInputFiles(pack);
   await page.getByLabel(t('newGame.name')).fill(name);
   await page.getByRole('button', { name: t('newGame.create') }).click();
   await page.waitForURL(/\/room\//);
@@ -74,4 +74,41 @@ export function seat(page: Page, name: string): Locator {
  *  verdict's «+100» under it is never mistaken for the score. */
 export async function expectScore(page: Page, name: string, score: number): Promise<void> {
   await expect(seat(page, name).getByText(String(score), { exact: true })).toBeVisible();
+}
+
+export interface Table {
+  host: Person;
+  oksana: Person;
+  petro: Person;
+  tv: Person;
+}
+
+/** A host at a desk, two players on phones and the TV, all in the room and the game started,
+ *  presented through to the board with Оксана to pick first. The test pack, or `pack`. */
+export async function seatTable(browser: Browser, pack = TEST_PACK): Promise<Table> {
+  const host = await person(browser, 'Ведучий', 'desktop');
+  const oksana = await person(browser, 'Оксана', 'phone');
+  const petro = await person(browser, 'Петро', 'phone');
+  const tv = await person(browser, 'Телевізор', 'desktop');
+
+  const link = await createGame(host, 'E2E', pack);
+  await join(oksana, link, 'player');
+  await join(petro, link, 'player');
+  await join(tv, link, 'watcher');
+  await expect(seat(host.page, 'Оксана')).toBeVisible();
+  await expect(seat(host.page, 'Петро')).toBeVisible();
+
+  await host.page.getByRole('button', { name: t('lobby.start') }).click();
+  // Card by card through the show, until the host chooses who picks first (all on 0).
+  const oksanaPicksFirst = host.page.getByRole('button', { name: 'Оксана', exact: true });
+  await expect(async () => {
+    if (await oksanaPicksFirst.isVisible()) return;
+    await host.page
+      .getByRole('button', { name: t('board.next'), exact: true })
+      .click({ timeout: 1_000 });
+    throw new Error('still presenting');
+  }).toPass({ timeout: 30_000 });
+  await oksanaPicksFirst.click();
+
+  return { host, oksana, petro, tv };
 }

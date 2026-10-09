@@ -30,6 +30,17 @@ describe('rewriteUrlsToFiles', () => {
     expect(fingerprintSource(after)).toBe(fingerprintSource(pack));
   });
 
+  it('keeps a theme played in order, when a link is pulled into the pack', () => {
+    const marked = SAMPLE_PACK_XML.replace(
+      '<theme name="Cinema">',
+      '<theme svoyak:order="sequential" name="Cinema">',
+    );
+
+    const rewritten = rewriteUrlsToFiles(marked, [{ url, fileName: 'fetched-1.jpg' }]);
+
+    expect(parsePackage(rewritten).rounds[0]?.themes[0]?.sequential).toBe(true);
+  });
+
   it('does nothing when the pack has no links', () => {
     expect(rewriteUrlsToFiles(SAMPLE_PACK_XML, [])).toBe(SAMPLE_PACK_XML);
   });

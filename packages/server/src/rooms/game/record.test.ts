@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { pack } from './fixture.ts';
+import { pack, sequentialPack } from './fixture.ts';
 import { boardFrom, gameViewOf, startGameRecord } from './record.ts';
 
 describe('boardFrom', () => {
+  it('marks a theme played in order on a normal round, never on the final', () => {
+    const board = boardFrom(sequentialPack);
+
+    expect(board[0]?.themes.map((theme) => theme.sequential)).toEqual([true, undefined]);
+    expect(board[1]?.themes.every((theme) => theme.sequential === undefined)).toBe(true);
+  });
+
   it('carries every round, theme and price, with nothing played yet', () => {
     const board = boardFrom(pack);
 
