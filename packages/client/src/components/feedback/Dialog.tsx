@@ -45,7 +45,7 @@ export function Dialog({
         <h2 className="font-bold font-display text-lg tracking-display">{title}</h2>
         {description ? <p className="text-fg-secondary text-sm">{description}</p> : null}
         {children}
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           {alternative ? (
             <Button variant="danger" size="lg" className="mr-auto" onClick={alternative.onClick}>
               {alternative.label}

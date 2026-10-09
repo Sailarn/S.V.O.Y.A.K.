@@ -2,6 +2,7 @@ import type { ItemInfo } from '@svoyak/siq/document';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
+import { Icon } from '@/components/core/Icon';
 import { Input } from '@/components/forms/Input';
 
 /** A field that commits on Enter or when it loses focus: the editor records one step per
@@ -209,21 +210,28 @@ export function SelectField<T extends string>({
       <label htmlFor={id} className="font-semibold font-ui text-fg-secondary text-xs/[1.2]">
         {label}
       </label>
-      <select
-        id={id}
-        value={value}
-        onChange={(event) => {
-          const chosen = options.find((option) => option.value === event.target.value);
-          if (chosen) onChange(chosen.value);
-        }}
-        className="min-h-11 rounded-md border border-line bg-sunken px-3 text-fg text-sm outline-none focus:border-(--focus-ring) focus:shadow-[var(--ring-focus)]"
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+      <div className="relative">
+        <select
+          id={id}
+          value={value}
+          onChange={(event) => {
+            const chosen = options.find((option) => option.value === event.target.value);
+            if (chosen) onChange(chosen.value);
+          }}
+          className="min-h-11 w-full appearance-none rounded-md border border-line bg-sunken py-0 pr-10 pl-3 text-fg text-sm outline-none focus:border-(--focus-ring) focus:shadow-[var(--ring-focus)]"
+        >
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <Icon
+          name="chevron-down"
+          size={16}
+          className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-fg-muted"
+        />
+      </div>
     </div>
   );
 }
