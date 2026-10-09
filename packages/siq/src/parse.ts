@@ -14,7 +14,7 @@ import {
   SECRET_KINDS,
   type Theme,
 } from './model.ts';
-import { SEQUENTIAL_ORDER, THEME_ORDER_ATTRIBUTE } from './svoyak.ts';
+import { SEQUENTIAL_ORDER, THEME_ORDER_ATTRIBUTE, THEME_QUESTION_ATTRIBUTE } from './svoyak.ts';
 import {
   asNode,
   asNodes,
@@ -221,13 +221,34 @@ function parseQuestion(node: Node): Question {
   return question;
 }
 
+/** The theme's question as the first line of a question that has only media (D-129):
+ *  read by the host, as if the author had written it there. Any text of its own, and the
+ *  question is left as written. */
+function withThemeQuestion(question: Question, line: string): Question {
+  const { prompt } = question;
+  const hasText = prompt.some((item) => item.kind === 'text' && item.value.trim() !== '');
+  const hasMedia = prompt.some((item) => item.kind !== 'text');
+  if (line === '' || hasText || !hasMedia) return question;
+  const asked: ContentItem = {
+    kind: 'text',
+    value: line,
+    source: 'inline',
+    placement: 'replic',
+    waitForFinish: true,
+  };
+  return { ...question, prompt: [asked, ...prompt] };
+}
+
 function parseTheme(node: Node): Theme {
   const comment = textOf(asNode(node.info)?.comments);
+  const line = (attribute(node, THEME_QUESTION_ATTRIBUTE) ?? '').trim();
   return {
     name: attribute(node, 'name') ?? '',
     ...(comment === '' ? {} : { comment }),
     ...(attribute(node, THEME_ORDER_ATTRIBUTE) === SEQUENTIAL_ORDER ? { sequential: true } : {}),
-    questions: asNodes(asNode(node.questions)?.question).map(parseQuestion),
+    questions: asNodes(asNode(node.questions)?.question)
+      .map(parseQuestion)
+      .map((question) => withThemeQuestion(question, line)),
   };
 }
 

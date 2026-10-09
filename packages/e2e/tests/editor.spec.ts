@@ -875,6 +875,40 @@ test('a linked picture shows in the short card, marked as a link', async ({ brow
   internet.close();
 });
 
+test("a theme's question asks a question that has only a picture", async ({ browser }) => {
+  const author = await person(browser, 'Автор', 'desktop');
+  const { page } = author;
+  await page.goto('/');
+  await page.getByRole('button', { name: t('menu.editor') }).click();
+  await page
+    .getByRole('button', { name: t('editor.new') })
+    .first()
+    .click();
+  await page
+    .getByRole('button', { name: t('editor.tree.untitled'), exact: true })
+    .first()
+    .click();
+  const line = page.getByLabel(t('editor.tree.themeQuestion'));
+  await line.fill('Хто на фото?');
+  await line.press('Enter');
+  await page.getByRole('button', { name: '100', exact: true }).first().click();
+  await page
+    .getByRole('button', { name: t('editor.question.addImage') })
+    .first()
+    .click();
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: t('editor.question.fromDisk') }).click();
+  await (await chooser).setFiles(join(PICTURES, 'circle.jpg'));
+
+  await page.getByRole('tab', { name: t('editor.summary.brief') }).click();
+
+  await expect(page.locator('aside').getByText('Хто на фото?')).toBeVisible();
+  await expect(page.locator('aside').getByText(t('editor.summary.fromTheme'))).toBeVisible();
+  await page.getByRole('button', { name: t('editor.preview.open') }).click();
+  const preview = page.getByRole('dialog', { name: t('editor.preview.title') });
+  await expect(preview.getByText('Хто на фото?')).toBeVisible();
+});
+
 test('tiles come first: «+» adds, the panel edits and deletes', async ({ browser }) => {
   const author = await person(browser, 'Автор', 'desktop');
   const { page } = author;

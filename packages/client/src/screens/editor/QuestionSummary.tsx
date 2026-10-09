@@ -9,6 +9,7 @@ import {
   QUESTION_TYPES,
   type QuestionSettings,
   questionSettings,
+  themeQuestionOf,
   type XmlElement,
 } from '@svoyak/siq/document';
 import { type ReactNode, useMemo } from 'react';
@@ -23,6 +24,15 @@ export function asksSomething(question: XmlElement): boolean {
   return contentItemsAt(question, ['question'])
     .map(itemView)
     .some((view) => view.kind !== 'text' || view.value.trim() !== '');
+}
+
+/** Media and no text of its own: what the theme's question is put before (D-129). */
+function onlyMedia(question: XmlElement): boolean {
+  const views = contentItemsAt(question, ['question']).map(itemView);
+  return (
+    views.some((view) => view.kind !== 'text') &&
+    !views.some((view) => view.kind === 'text' && view.value.trim() !== '')
+  );
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -133,12 +143,14 @@ function useQuestionWarnings(path: ItemPath) {
 export function QuestionSummary({ path }: { path: ItemPath }) {
   const { t } = useTranslation();
   const question = useItem(path);
+  const theme = useItem(path.slice(0, 2));
   const warnings = useQuestionWarnings(path);
   if (!question) return null;
   const settings = questionSettings(question);
   const type = settings.type === '' ? 'simple' : settings.type;
   const known = QUESTION_TYPES.find((each) => each === type);
   const answerShown = contentItemsAt(question, ['answer']).length > 0;
+  const themeLine = onlyMedia(question) && theme ? themeQuestionOf(theme) : '';
   const inWords = settings.answerType !== 'select' && settings.answerType !== 'point';
 
   return (
@@ -163,6 +175,12 @@ export function QuestionSummary({ path }: { path: ItemPath }) {
       ) : null}
       {asksSomething(question) ? (
         <Section title={t('editor.question.questionContent')}>
+          {themeLine ? (
+            <p className="text-fg">
+              {themeLine}
+              <span className="ml-2 text-fg-muted text-xs">{t('editor.summary.fromTheme')}</span>
+            </p>
+          ) : null}
           <ContentView question={question} place={['question']} />
         </Section>
       ) : null}

@@ -204,6 +204,25 @@ describe('what the sample pack does not carry', () => {
     expect(extras.rounds[0]?.themes[0]?.sequential).toBeUndefined();
   });
 
+  it('puts the theme question before a question that has only media, as the host line', () => {
+    const asked = parsePackage(
+      EXTRAS_XML.replace(
+        '<theme name="Extras">',
+        '<theme name="Extras" svoyak:question="Що звучить?">',
+      ).replace(
+        '<param name="question" type="content"><item>a</item></param>',
+        '<param name="question" type="content"><item type="audio" isRef="True">tone.mp3</item></param>',
+      ),
+    );
+    const [mediaOnly, withText] = [...everyQuestion(asked)];
+
+    expect(mediaOnly?.prompt.map((item) => [item.kind, item.value, item.placement])).toEqual([
+      ['text', 'Що звучить?', 'replic'],
+      ['audio', 'tone.mp3', 'screen'],
+    ]);
+    expect(withText?.prompt.map((item) => item.value)).toEqual(['b']);
+  });
+
   it("reads the round's own note", () => {
     expect(extras.rounds[0]?.comment).toBe('About the round');
   });

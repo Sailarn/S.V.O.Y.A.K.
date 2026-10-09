@@ -96,7 +96,9 @@
       "price": "Price",
       "finalRound": "Final round",
       "sequential": "Questions in order",
-      "sequentialHint": "The next question opens once the one before is played or taken off the board. SIGame plays such a theme as an ordinary one."
+      "sequentialHint": "The next question opens once the one before is played or taken off the board. SIGame plays such a theme as an ordinary one.",
+      "themeQuestion": "Theme question",
+      "themeQuestionHint": "Shown before a question that has only media and no text, as the host’s line. Questions with their own text don’t show it."
     },
     "new": "New",
     "newPack": {
@@ -289,7 +291,8 @@
       "full": "Full",
       "answer": "Answer",
       "wrong": "Do not accept",
-      "spot": "Spot {{x}}, {{y}} · tolerance {{deviation}}"
+      "spot": "Spot {{x}}, {{y}} · tolerance {{deviation}}",
+      "fromTheme": "from the theme"
     }
   },
   "continue": {

@@ -3,6 +3,7 @@ import {
   SVOYAK_NAMESPACE,
   SVOYAK_PREFIX,
   THEME_ORDER_ATTRIBUTE,
+  THEME_QUESTION_ATTRIBUTE,
 } from '../svoyak.ts';
 import { attributeValue, withAttribute, withRoot } from './edit.ts';
 import { withOptionalAttribute } from './info.ts';
@@ -50,4 +51,17 @@ export function withSequentialTheme(
     THEME_ORDER_ATTRIBUTE,
     sequential ? SEQUENTIAL_ORDER : '',
   );
+}
+
+/** The theme's question, put before its questions that have only media (D-129); '' for none. */
+export function themeQuestionOf(theme: XmlElement): string {
+  return attributeValue(theme, THEME_QUESTION_ATTRIBUTE) ?? '';
+}
+
+export function withThemeQuestion(
+  document: XmlDocument,
+  path: ItemPath,
+  line: string,
+): XmlDocument {
+  return withThemeAttribute(document, path, THEME_QUESTION_ATTRIBUTE, line);
 }

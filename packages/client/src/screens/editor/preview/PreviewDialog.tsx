@@ -1,5 +1,5 @@
 import type { ContentItem } from '@svoyak/siq';
-import { type ItemPath, itemAt, questionModel } from '@svoyak/siq/document';
+import { type ItemPath, itemAt, questionModel, themeQuestionOf } from '@svoyak/siq/document';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
@@ -59,7 +59,12 @@ export function PreviewDialog({
   const { t } = useTranslation();
   const { document } = usePack();
   const element = itemAt(document, path);
-  const question = useMemo(() => (element ? questionModel(element) : null), [element]);
+  const themeElement = itemAt(document, path.slice(0, 2));
+  const themeQuestion = themeElement ? themeQuestionOf(themeElement) : '';
+  const question = useMemo(
+    () => (element ? questionModel(element, themeQuestion) : null),
+    [element, themeQuestion],
+  );
   const phases = useMemo(() => (question ? previewPhases(question) : []), [question]);
   const [at, setAt] = useState(0);
   const items = useMemo(

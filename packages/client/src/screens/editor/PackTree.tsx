@@ -19,6 +19,7 @@ import {
   STANDARD_SHAPE,
   type ThemeOutline,
   tagsOf,
+  themeQuestionOf,
   withAttribute,
   withInfo,
   withOptionalAttribute,
@@ -26,6 +27,7 @@ import {
   withSequentialTheme,
   withTags,
   withThemePrices,
+  withThemeQuestion,
 } from '@svoyak/siq/document';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -272,6 +274,25 @@ function roundPriceStep(path: ItemPath): number {
   return STANDARD_SHAPE.basePrice * ((path[0] ?? 0) + 1);
 }
 
+/** The theme's question (D-129): the line its questions with only media are asked with. */
+function ThemeQuestionField({ path }: { path: ItemPath }) {
+  const { t } = useTranslation();
+  const { document, change } = usePack();
+  const theme = useItem(path);
+  const line = theme ? themeQuestionOf(theme) : '';
+  return (
+    <div className="flex flex-col gap-1">
+      <CommitField
+        key={line}
+        label={t('editor.tree.themeQuestion')}
+        value={line}
+        onCommit={(value) => change(withThemeQuestion(document, path, value))}
+      />
+      <p className="text-fg-muted text-xs">{t('editor.tree.themeQuestionHint')}</p>
+    </div>
+  );
+}
+
 /** The lock beside a theme played in order (D-128), in the tree and the tiles. */
 export function SequentialMark() {
   const { t } = useTranslation();
@@ -290,6 +311,7 @@ export function ThemeProperties({ path }: { path: ItemPath }) {
   return (
     <>
       <NameField path={path} label={t('editor.tree.themeName')} />
+      <ThemeQuestionField path={path} />
       <div className="flex flex-col gap-1">
         <Switch
           label={t('editor.tree.sequential')}
