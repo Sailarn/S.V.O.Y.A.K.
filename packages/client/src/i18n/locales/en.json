@@ -241,7 +241,8 @@
       "tiles": "Tiles"
     },
     "tiles": {
-      "choose": "Pick a question on the board"
+      "choose": "Pick a question on the board",
+      "folded": "Themes: {{themes}} · questions: {{questions}}"
     },
     "normalize": {
       "action": "Normalize the pack…",

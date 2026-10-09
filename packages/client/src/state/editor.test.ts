@@ -565,3 +565,45 @@ describe('moving inside one pack', () => {
     expect(counts()).toEqual([5, 5]);
   });
 });
+
+describe('reordering tabs', () => {
+  it('puts a tab where another stood, from either side', async () => {
+    const { services } = fakeServices();
+    const store = createEditorStore(services);
+    await store.getState().create(NEW_PACK);
+    await store.getState().create(NEW_PACK);
+    await store.getState().create(NEW_PACK);
+    const [first, second, third] = store.getState().packs.map((pack) => pack.id);
+    if (!first || !second || !third) throw new Error('no packs');
+    const order = () => store.getState().packs.map((pack) => pack.id);
+
+    store.getState().moveTab(first, 2);
+    const rightwards = order();
+    store.getState().moveTab(first, 0);
+
+    expect(rightwards).toEqual([second, third, first]);
+    expect(order()).toEqual([first, second, third]);
+  });
+});
+
+describe('collapsing rounds', () => {
+  it('folds a round and opens it again, and a jump into it opens it', async () => {
+    const { services } = fakeServices();
+    const store = createEditorStore(services);
+    await store.getState().create(NEW_PACK);
+    const [pack] = store.getState().packs;
+    if (!pack) throw new Error('no pack');
+    const collapsed = () => [...(store.getState().packs[0]?.collapsedRounds ?? [])];
+
+    store.getState().toggleRound(pack.id, 1);
+    store.getState().toggleRound(pack.id, 3);
+    const folded = collapsed();
+    store.getState().toggleRound(pack.id, 3);
+    const unfolded = collapsed();
+    store.getState().revealItem(pack.id, [1, 0, 0]);
+
+    expect(folded).toEqual([1, 3]);
+    expect(unfolded).toEqual([1]);
+    expect(collapsed()).toEqual([]);
+  });
+});

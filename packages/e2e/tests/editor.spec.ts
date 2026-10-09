@@ -357,6 +357,51 @@ async function dragOnto(page: Page, from: Locator, to: Locator): Promise<void> {
   await page.mouse.up();
 }
 
+test("a pack's tab drags to another place along the row", async ({ browser }) => {
+  const author = await person(browser, 'Автор', 'desktop');
+  const { page } = author;
+  await withPackOnDisk(page);
+  await testPackAndNewPack(page);
+  const tabs = page.getByRole('tablist').first().getByRole('tab');
+  await expect(tabs.nth(1)).toContainText(t('editor.newPack.name'));
+
+  await dragOnto(page, tabs.nth(1), tabs.nth(0));
+
+  await expect(tabs.nth(0)).toContainText(t('editor.newPack.name'));
+  await expect(tabs.nth(1)).not.toContainText(t('editor.newPack.name'));
+});
+
+test("in tiles, a round folds and stays folded across tabs; the selection's round is marked", async ({
+  browser,
+}) => {
+  const author = await person(browser, 'Автор', 'desktop');
+  const { page } = author;
+  await withPackOnDisk(page);
+  await testPackAndNewPack(page);
+  await page.getByRole('button', { name: t('editor.view.tiles') }).click();
+  const tabs = page.getByRole('tablist').first().getByRole('tab');
+  const firstRoundFolded = page.getByText(t('editor.tiles.folded', { themes: 6, questions: 30 }));
+
+  await page
+    .getByRole('button', { name: t('editor.tree.collapse') })
+    .first()
+    .click();
+  await page.getByRole('button', { name: '200', exact: true }).first().click();
+
+  await expect(firstRoundFolded).toBeVisible();
+  await expect(page.locator('section[aria-current="true"]')).toContainText(
+    t('editor.newPack.round', { number: 2 }),
+  );
+  await tabs.nth(0).click();
+  await tabs.nth(1).click();
+  await expect(firstRoundFolded).toBeVisible();
+  await page
+    .getByRole('button', { name: t('editor.tree.expand') })
+    .first()
+    .click();
+  await expect(firstRoundFolded).toHaveCount(0);
+});
+
 test.describe('moving inside one pack', () => {
   test('in tiles, a question dropped on another theme moves to its end, one undo away', async ({
     browser,

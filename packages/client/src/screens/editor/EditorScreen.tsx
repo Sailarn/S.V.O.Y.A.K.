@@ -128,6 +128,7 @@ function Editor({ onClose }: { onClose: () => void }) {
   const start = useEditor((state) => state.start);
   const open = useEditor((state) => state.open);
   const select = useEditor((state) => state.select);
+  const moveTab = useEditor((state) => state.moveTab);
   const close = useEditor((state) => state.close);
   const dismissError = useEditor((state) => state.dismissError);
   const [closing, setClosing] = useState<string | null>(null);
@@ -165,6 +166,7 @@ function Editor({ onClose }: { onClose: () => void }) {
         onNew={createPack}
         onOpen={() => void open()}
         onSelect={select}
+        onMove={moveTab}
         onClose={(id) => {
           const pack = packs.find((each) => each.id === id);
           if (pack && isDirty(pack)) setClosing(id);

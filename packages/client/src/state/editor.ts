@@ -108,6 +108,9 @@ export interface EditorPack {
   selected: ItemPath | null;
   /** Counts the asks to bring the selection into view: the tree opens down to it. */
   reveal: number;
+  /** Rounds folded to their title in the tiles, by index; kept while the pack is open, so a
+   *  drag that passes through another tab finds them as left (D-127). */
+  collapsedRounds: ReadonlySet<number>;
   release: () => void;
 }
 
@@ -142,6 +145,8 @@ export interface EditorState {
   /** A new pack in SIGame's standard shape, in a tab of its own, with no file yet. */
   create(details: NewPackDetails): Promise<void>;
   select(id: string): void;
+  /** Moves a pack's tab to `index`, where another tab stood: Chrome's tab dragging. */
+  moveTab(id: string, index: number): void;
   edit(id: string, document: XmlDocument): void;
   /** Puts a file into the pack's folder for its kind and gives the name to use: the same
    *  bytes already there are that file, a taken name gets a number (D-120). Null when it
@@ -150,6 +155,8 @@ export interface EditorState {
   selectItem(id: string, path: ItemPath | null): void;
   /** Selects an item and opens the tree down to it: a warning's or a search's jump. */
   revealItem(id: string, path: ItemPath): void;
+  /** Folds a round in the tiles, or opens it again. */
+  toggleRound(id: string, round: number): void;
   copy(id: string): Promise<void>;
   /** Puts the clipboard's piece where the selection says; nothing when it has no place. */
   paste(id: string): Promise<void>;
@@ -171,6 +178,11 @@ export interface EditorState {
   /** Asks again next time instead of now. */
   postponeDraft(id: string): void;
   dismissError(): void;
+}
+
+function withoutRound(rounds: ReadonlySet<number>, round: number | undefined): ReadonlySet<number> {
+  if (round === undefined || !rounds.has(round)) return rounds;
+  return new Set([...rounds].filter((each) => each !== round));
 }
 
 export function isDirty(pack: EditorPack): boolean {
@@ -316,7 +328,9 @@ export function createEditorStore(services: EditorServices): UseBoundStore<Store
       keepDraft(id);
     };
 
-    const addPack = (pack: Omit<EditorPack, 'release' | 'removed' | 'selected' | 'reveal'>) =>
+    const addPack = (
+      pack: Omit<EditorPack, 'release' | 'removed' | 'selected' | 'reveal' | 'collapsedRounds'>,
+    ) =>
       set((state) => ({
         packs: [
           ...state.packs,
@@ -325,6 +339,7 @@ export function createEditorStore(services: EditorServices): UseBoundStore<Store
             removed: new Set(),
             selected: null,
             reveal: 0,
+            collapsedRounds: new Set(),
             release: services.sessions.hold(pack.id),
           },
         ],
@@ -518,9 +533,29 @@ export function createEditorStore(services: EditorServices): UseBoundStore<Store
 
       select: (id) => set({ activeId: id }),
 
+      moveTab: (id, index) =>
+        set((state) => {
+          const pack = state.packs.find((each) => each.id === id);
+          if (!pack) return state;
+          const others = state.packs.filter((each) => each !== pack);
+          return { packs: [...others.slice(0, index), pack, ...others.slice(index)] };
+        }),
+
       selectItem: (id, path) => update(id, () => ({ selected: path })),
 
-      revealItem: (id, path) => update(id, (pack) => ({ selected: path, reveal: pack.reveal + 1 })),
+      revealItem: (id, path) =>
+        update(id, (pack) => ({
+          selected: path,
+          reveal: pack.reveal + 1,
+          collapsedRounds: withoutRound(pack.collapsedRounds, path[0]),
+        })),
+
+      toggleRound: (id, round) =>
+        update(id, (pack) => ({
+          collapsedRounds: pack.collapsedRounds.has(round)
+            ? withoutRound(pack.collapsedRounds, round)
+            : new Set([...pack.collapsedRounds, round]),
+        })),
 
       copy: async (id) => {
         const pack = find(id);
