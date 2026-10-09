@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { freeName, sha256Hex } from '@/lib/editor/media';
+import { freeName, mediaType, sha256Hex } from '@/lib/editor/media';
 
 describe('sha256Hex', () => {
   it('hashes as SIGame writes it in a pack: SHA-256, upper-case hex', async () => {
@@ -20,5 +20,17 @@ describe('freeName', () => {
 
   it('numbers a name without an extension', () => {
     expect(freeName('notes', new Set(['notes']))).toBe('notes (2)');
+  });
+});
+
+describe('mediaType', () => {
+  it('names a pack file’s type by its extension, for a player to take it as what it is', () => {
+    expect(
+      ['Audio/voice.mp3', 'Video/clip.MP4', 'Images/a.jpeg', 'Audio/x.ogg'].map(mediaType),
+    ).toEqual(['audio/mpeg', 'video/mp4', 'image/jpeg', 'audio/ogg']);
+  });
+
+  it('says nothing for an extension it doesn’t know', () => {
+    expect(mediaType('Html/page.xyz')).toBe('');
   });
 });

@@ -48,7 +48,7 @@ import {
   startHistory,
   undo,
 } from '@/lib/editor/history';
-import { freeName, sha256Hex } from '@/lib/editor/media';
+import { freeName, mediaType, sha256Hex } from '@/lib/editor/media';
 import type { NormalizeResult } from '@/lib/editor/normalize';
 import { pasteTarget } from '@/lib/editor/placement';
 import { type SessionLocks, sessionLocks } from '@/lib/editor/sessionLocks';
@@ -203,7 +203,9 @@ export async function mediaFile(pack: EditorPack, path: string): Promise<Blob | 
   const added = pack.added.get(path);
   if (added) return added.file;
   const entry = pack.file.entries.find((each) => pathOfEntry(each.name) === path);
-  return entry ? new Blob([new Uint8Array(await readZipEntry(pack.file.archive, entry))]) : null;
+  if (!entry) return null;
+  const bytes = new Uint8Array(await readZipEntry(pack.file.archive, entry));
+  return new Blob([bytes], { type: mediaType(path) });
 }
 
 /** The names of the pack's files of a kind, saved and added. */

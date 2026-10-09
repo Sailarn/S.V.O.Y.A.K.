@@ -16,3 +16,34 @@ export function freeName(name: string, taken: ReadonlySet<string>): string {
   while (taken.has(`${stem} (${number})${extension}`)) number += 1;
   return `${stem} (${number})${extension}`;
 }
+
+const TYPES: Record<string, string> = {
+  mp3: 'audio/mpeg',
+  m4a: 'audio/mp4',
+  aac: 'audio/aac',
+  wav: 'audio/wav',
+  ogg: 'audio/ogg',
+  oga: 'audio/ogg',
+  opus: 'audio/ogg',
+  flac: 'audio/flac',
+  mp4: 'video/mp4',
+  m4v: 'video/mp4',
+  webm: 'video/webm',
+  mov: 'video/quicktime',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  svg: 'image/svg+xml',
+  bmp: 'image/bmp',
+  html: 'text/html',
+  htm: 'text/html',
+};
+
+/** A pack file's type by its extension: a file read from the archive has none of its own,
+ *  and a player should be told what it is given. '' when unknown. */
+export function mediaType(path: string): string {
+  const extension = path.slice(path.lastIndexOf('.') + 1).toLowerCase();
+  return TYPES[extension] ?? '';
+}
