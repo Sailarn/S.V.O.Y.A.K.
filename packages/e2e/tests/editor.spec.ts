@@ -43,6 +43,8 @@ async function withPackOnDisk(page: Page, pack = TEST_PACK): Promise<void> {
       }),
       queryPermission: async () => 'granted',
     };
+    // Most of these tests walk the tree; the editor starts in tiles otherwise (D-124).
+    window.localStorage.setItem('svoyak.editorView', 'tree');
     Object.assign(window, {
       showOpenFilePicker: async () => [handle],
       showSaveFilePicker: async () => handle,
@@ -253,10 +255,8 @@ test('a question is built with a picture and A–D options, and the game finds e
 /** Opens the editor with the test pack in one tab and a new pack in another, active. */
 async function testPackAndNewPack(page: Page): Promise<void> {
   await openEditorWithPack(page);
-  await page
-    .getByRole('button', { name: t('editor.new') })
-    .first()
-    .click();
+  await page.getByRole('button', { name: t('editor.tabsMenu.label') }).click();
+  await page.getByRole('button', { name: t('editor.tabsMenu.new'), exact: true }).click();
   await expect(page.getByTitle(t('editor.counter'))).toHaveText('0/97');
 }
 
@@ -528,6 +528,43 @@ test('the preview steps through a question as players see it', async ({ browser 
   await expect(next).toBeDisabled();
   await preview.getByRole('button', { name: t('editor.preview.close') }).click();
   await expect(preview).toHaveCount(0);
+});
+
+test('tiles come first: «+» adds, the panel edits and deletes', async ({ browser }) => {
+  const author = await person(browser, 'Автор', 'desktop');
+  const { page } = author;
+  await page.goto('/');
+  await page.getByRole('button', { name: t('menu.editor') }).click();
+  await page
+    .getByRole('button', { name: t('editor.new') })
+    .first()
+    .click();
+  const counter = page.getByTitle(t('editor.counter'));
+  await expect(page.getByRole('button', { name: t('editor.view.tiles') })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  await page
+    .getByRole('button', { name: t('editor.tree.addQuestion') })
+    .first()
+    .click();
+  await expect(counter).toHaveText('0/98');
+  await page.getByRole('button', { name: '600', exact: true }).first().click();
+  await expect(page.getByLabel(t('editor.tree.price'))).toHaveValue('600');
+  await page.getByRole('button', { name: t('editor.tree.delete') }).click();
+  await expect(counter).toHaveText('0/97');
+  await expect(page.getByText(t('editor.tiles.choose'))).toBeVisible();
+
+  await page
+    .getByRole('button', { name: t('editor.tree.addTheme') })
+    .first()
+    .click();
+  await page.getByRole('button', { name: t('editor.tree.addRound') }).click();
+  await page.getByRole('button', { name: t('editor.newPack.round', { number: 5 }) }).click();
+  await expect(page.getByLabel(t('editor.tree.roundName'))).toHaveValue(
+    t('editor.newPack.round', { number: 5 }),
+  );
 });
 
 test('a phone gets no editor on the menu', async ({ browser }) => {
