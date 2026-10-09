@@ -139,7 +139,8 @@ export function PreviewDialog({
                 />
               </div>
             ) : (
-              <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 overflow-y-auto p-2 text-center">
+              // Centred while it fits; taller, it starts at the top and scrolls, as the game does.
+              <div className="flex min-h-0 flex-1 flex-col items-center justify-center-safe gap-4 overflow-y-auto p-2 text-center">
                 <PromptList
                   packId={PREVIEW_PACK}
                   prompt={question.prompt}

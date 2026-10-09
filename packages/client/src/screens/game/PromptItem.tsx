@@ -2,13 +2,13 @@ import type { OpenQuestion } from '@svoyak/protocol';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/core/Icon';
+import { Lightbox } from '@/components/feedback/Lightbox';
 import { cn } from '@/lib/cn';
 import { useMediaUrl } from '@/lib/media/mediaSource';
 import type { Followed } from '@/lib/media/useQuestionMedia';
 import { packEntryOf } from '@/net/packs';
 import type { MediaBarMode } from '@/screens/game/MediaBar';
 import { QuestionMedia } from '@/screens/game/QuestionMedia';
-import { Lightbox } from '@/screens/inspector/Lightbox';
 
 /** A file that will not load says so, in place of a broken image icon or a silent, empty
  *  player — the question keeps going either way, it just says what happened. */

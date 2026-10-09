@@ -2,9 +2,9 @@ import type { ContentItem } from '@svoyak/siq';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/core/Icon';
+import { Lightbox } from '@/components/feedback/Lightbox';
 import { fileLabel } from '@/lib/fileLabel';
 import { mediaUrl, packEntryOf } from '@/net/packs';
-import { Lightbox } from '@/screens/inspector/Lightbox';
 
 /** One piece of a question, shown the way the host will see it in play: text read out,
  *  a picture, a clip that plays. A link the pack still carries is shown as a link,

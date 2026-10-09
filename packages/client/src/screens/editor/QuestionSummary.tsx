@@ -14,7 +14,7 @@ import {
 import { type ReactNode, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/core/Icon';
-import { MediaPreview } from '@/screens/editor/media';
+import { LinkedMedia, MediaPreview } from '@/screens/editor/media';
 import { samePath, useItem, usePack } from '@/screens/editor/packEditing';
 import { packFiles, useEditor } from '@/state/editor';
 
@@ -53,12 +53,15 @@ function ContentView({ question, place }: { question: XmlElement; place: Content
           }
           if (!view.inPack) {
             return (
-              <p key={key} className="break-all text-fg-secondary text-sm">
-                {t('editor.question.link', { url: view.value })}
-              </p>
+              <div key={key} className="flex flex-col gap-2">
+                <p className="break-all text-amber-300 text-sm">
+                  {t('editor.question.link', { url: view.value })}
+                </p>
+                <LinkedMedia kind={view.kind} url={view.value} />
+              </div>
             );
           }
-          return <MediaPreview key={key} kind={view.kind} name={view.value} />;
+          return <MediaPreview key={key} kind={view.kind} name={view.value} zoomable />;
         })}
     </>
   );

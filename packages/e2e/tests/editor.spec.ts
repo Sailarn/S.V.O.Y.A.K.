@@ -738,6 +738,143 @@ test('a theme marked to be played in order opens one question at a time in the g
   await next(host);
 });
 
+/** A pack of one question: a long line to read above four picture options. */
+function packWithPictureOptions(): string {
+  const line =
+    'Какой из этих людей однажды переоделся в женщину ради дешевого хайпа и потом долго объяснял это всем, кто спрашивал?';
+  const options = ['A', 'B', 'C', 'D']
+    .map(
+      (label) =>
+        `<param name="${label}" type="content"><item type="image" isRef="True">option-${label.toLowerCase()}.jpg</item></param>`,
+    )
+    .join('');
+  const xml = `<?xml version="1.0" encoding="utf-8"?><package name="Options" version="5"><rounds><round name="R"><themes><theme name="Кто хочет стать миллионером?"><questions><question price="100"><params><param name="question" type="content"><item>${line}</item></param><param name="answerType">select</param><param name="answerOptions" type="group">${options}</param></params><right><answer>A</answer></right></question></questions></theme></themes></round></rounds></package>`;
+  const pictures = Object.fromEntries(
+    ['a', 'b', 'c', 'd'].map((letter) => [
+      `Images/option-${letter}.jpg`,
+      readFileSync(join(PICTURES, `option-${letter}.jpg`)),
+    ]),
+  );
+  const path = join(mkdtempSync(join(tmpdir(), 'svoyak-options-')), 'options.siq');
+  writeFileSync(path, zipSync({ 'content.xml': strToU8(xml), ...pictures }));
+  return path;
+}
+
+test('the question above picture options is never cut off in the preview', async ({ browser }) => {
+  const author = await person(browser, 'Автор', 'desktop');
+  const { page } = author;
+  await page.setViewportSize({ width: 1280, height: 640 });
+  await withPackOnDisk(page, packWithPictureOptions());
+  await page.goto('/');
+  await page.getByRole('button', { name: t('menu.editor') }).click();
+  await page
+    .getByRole('button', { name: t('editor.open') })
+    .first()
+    .click();
+  await page
+    .getByRole('button', { name: t('editor.tree.expand') })
+    .first()
+    .click();
+  await openDetails(page, 3);
+  await page.getByRole('button', { name: t('editor.preview.open') }).click();
+  const preview = page.getByRole('dialog', { name: t('editor.preview.title') });
+  const next = preview.getByRole('button', { name: t('editor.preview.next') });
+  const line = preview.getByText(/переоделся в женщину/);
+
+  while (await next.isEnabled()) {
+    if (await preview.getByRole('button', { name: /^D/ }).isVisible()) break;
+    await next.click();
+  }
+
+  await expect(preview.getByRole('button', { name: /^D/ })).toBeVisible();
+  await line.scrollIntoViewIfNeeded();
+  await expect(line).toBeInViewport({ ratio: 1 });
+});
+
+test('the prices form starts from the round: 200 by 200 in the second', async ({ browser }) => {
+  const author = await person(browser, 'Автор', 'desktop');
+  const { page } = author;
+  await page.goto('/');
+  await page.getByRole('button', { name: t('menu.editor') }).click();
+  await page
+    .getByRole('button', { name: t('editor.new') })
+    .first()
+    .click();
+  const roundTwo = page.locator('section').filter({
+    hasText: t('editor.newPack.round', { number: 2 }),
+  });
+
+  await roundTwo
+    .getByRole('button', { name: t('editor.tree.untitled'), exact: true })
+    .first()
+    .click();
+
+  await expect(page.getByLabel(t('editor.prices.base'))).toHaveValue('200');
+  await expect(page.getByLabel(t('editor.prices.step'))).toHaveValue('200');
+});
+
+test('a picture in the short card keeps its shape and opens full screen', async ({ browser }) => {
+  const author = await person(browser, 'Автор', 'desktop');
+  const { page } = author;
+  await page.goto('/');
+  await page.getByRole('button', { name: t('menu.editor') }).click();
+  await page
+    .getByRole('button', { name: t('editor.new') })
+    .first()
+    .click();
+  await page.getByRole('button', { name: '100', exact: true }).first().click();
+  await page
+    .getByRole('button', { name: t('editor.question.addImage') })
+    .first()
+    .click();
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: t('editor.question.fromDisk') }).click();
+  await (await chooser).setFiles(join(PICTURES, 'option-a.jpg'));
+  await page.getByRole('tab', { name: t('editor.summary.brief') }).click();
+  const zoom = page.getByRole('button', {
+    name: t('editor.question.zoom', { name: 'option-a.jpg' }),
+  });
+
+  const box = await zoom.locator('img').boundingBox();
+  await zoom.click();
+
+  expect(box && Math.abs(box.width / box.height - 800 / 500)).toBeLessThan(0.02);
+  await expect(page.getByRole('dialog', { name: 'option-a.jpg' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'option-a.jpg' })).toHaveCount(0);
+});
+
+test('a linked picture shows in the short card, marked as a link', async ({ browser }) => {
+  const picture = readFileSync(join(PICTURES, 'circle.jpg'));
+  const internet = createServer((_request, response) => {
+    response.writeHead(200, { 'content-type': 'image/jpeg' }).end(picture);
+  });
+  await new Promise<void>((resolve) => internet.listen(0, '127.0.0.1', resolve));
+  const origin = `http://127.0.0.1:${(internet.address() as AddressInfo).port}`;
+  const author = await person(browser, 'Автор', 'desktop');
+  const { page } = author;
+  await withPackOnDisk(page, packNeedingNormalizing(origin));
+  await page.goto('/');
+  await page.getByRole('button', { name: t('menu.editor') }).click();
+  await page
+    .getByRole('button', { name: t('editor.open') })
+    .first()
+    .click();
+  await page.getByRole('button', { name: t('editor.normalize.later') }).click();
+  await page.getByRole('button', { name: t('editor.view.tiles') }).click();
+  const url = `${origin}/boat.jpg`;
+
+  await page.getByRole('button', { name: '100', exact: true }).first().click();
+
+  await expect(page.getByText(t('editor.question.link', { url }))).toBeVisible();
+  const linked = page.getByRole('img', { name: url });
+  await expect(linked).toBeVisible();
+  await expect
+    .poll(() => linked.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0);
+  internet.close();
+});
+
 test('tiles come first: «+» adds, the panel edits and deletes', async ({ browser }) => {
   const author = await person(browser, 'Автор', 'desktop');
   const { page } = author;

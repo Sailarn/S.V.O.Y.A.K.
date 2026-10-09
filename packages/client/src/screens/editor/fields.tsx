@@ -147,10 +147,17 @@ export function InfoFields({
 }
 
 /** A theme's or a round's prices: the first, and the step between them. */
-export function PricesForm({ onApply }: { onApply: (base: number, step: number) => void }) {
+export function PricesForm({
+  initial,
+  onApply,
+}: {
+  /** Where the form starts, as both the first price and the step. */
+  initial: number;
+  onApply: (base: number, step: number) => void;
+}) {
   const { t } = useTranslation();
-  const [base, setBase] = useState('100');
-  const [step, setStep] = useState('100');
+  const [base, setBase] = useState(String(initial));
+  const [step, setStep] = useState(String(initial));
   const baseValue = wholeNumber(base);
   const stepValue = wholeNumber(step);
   return (

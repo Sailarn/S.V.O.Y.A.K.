@@ -3,6 +3,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import type { IconName } from '@/components/core/Icon';
+import { Lightbox } from '@/components/feedback/Lightbox';
 import { useCloseOnOutsidePress } from '@/lib/useCloseOnOutsidePress';
 import { useEscapeKey } from '@/lib/useEscapeKey';
 import { usePack } from '@/screens/editor/packEditing';
@@ -38,16 +39,62 @@ function usePackFileUrl(path: string): { url: string | null; missing: boolean } 
   return state;
 }
 
+/** A picture, sound or video at `url`, small enough to sit in the editor. A picture keeps
+ *  its own shape; `zoomable` opens it at full size on a click. */
+function MediaElement({
+  kind,
+  url,
+  name,
+  zoomable = false,
+}: {
+  kind: MediaItemKind;
+  url: string;
+  name: string;
+  zoomable?: boolean;
+}) {
+  const { t } = useTranslation();
+  const [zoomed, setZoomed] = useState(false);
+  // A pack's own sound or clip, played to its author: there are no captions to give.
+  if (kind === 'audio') {
+    // biome-ignore lint/a11y/useMediaCaption: a pack's own sound, played to its author
+    return <audio controls src={url} className="w-full" title={name} />;
+  }
+  if (kind === 'video') {
+    // biome-ignore lint/a11y/useMediaCaption: a pack's own clip, shown to its author
+    return <video controls src={url} className="max-h-48 self-start rounded-sm" title={name} />;
+  }
+  if (kind === 'html') return <p className="text-fg-secondary text-sm">{name}</p>;
+  const picture = (
+    <img src={url} alt={name} className="block h-auto max-h-72 w-auto max-w-full rounded-sm" />
+  );
+  if (!zoomable) return <span className="self-start">{picture}</span>;
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={t('editor.question.zoom', { name })}
+        className="w-fit cursor-zoom-in self-start border-0 bg-transparent p-0"
+        onClick={() => setZoomed(true)}
+      >
+        {picture}
+      </button>
+      {zoomed ? <Lightbox source={url} alt={name} onClose={() => setZoomed(false)} /> : null}
+    </>
+  );
+}
+
 /** A picture, sound or video of the pack, small enough to sit in the editor. `children`
  *  draws over a picture (the point picker's marks). */
 export function MediaPreview({
   kind,
   name,
+  zoomable = false,
   onPictureClick,
   children,
 }: {
   kind: MediaItemKind;
   name: string;
+  zoomable?: boolean;
   onPictureClick?: (x: number, y: number) => void;
   children?: ReactNode;
 }) {
@@ -57,19 +104,9 @@ export function MediaPreview({
     return <p className="text-amber-300 text-sm">{t('editor.question.missingFile', { name })}</p>;
   }
   if (!url) return <p className="text-fg-muted text-sm">{name}</p>;
-  // A pack's own sound or clip, played to its author: there are no captions to give.
-  if (kind === 'audio') {
-    // biome-ignore lint/a11y/useMediaCaption: a pack's own sound, played to its author
-    return <audio controls src={url} className="w-full" title={name} />;
+  if (kind !== 'image' || !onPictureClick) {
+    return <MediaElement kind={kind} url={url} name={name} zoomable={zoomable} />;
   }
-  if (kind === 'video') {
-    // biome-ignore lint/a11y/useMediaCaption: a pack's own clip, shown to its author
-    return <video controls src={url} className="max-h-48 rounded-sm" title={name} />;
-  }
-  if (kind === 'html') return <p className="text-fg-secondary text-sm">{name}</p>;
-
-  const picture = <img src={url} alt={name} className="block max-h-56 rounded-sm" />;
-  if (!onPictureClick) return picture;
   return (
     <button
       type="button"
@@ -82,10 +119,16 @@ export function MediaPreview({
         );
       }}
     >
-      {picture}
+      <img src={url} alt={name} className="block max-h-56 rounded-sm" />
       {children}
     </button>
   );
+}
+
+/** A picture, sound or video the pack links to on the internet, played from there: what the
+ *  game would show, if the link still works (D-126). */
+export function LinkedMedia({ kind, url }: { kind: MediaItemKind; url: string }) {
+  return <MediaElement kind={kind} url={url} name={url} zoomable />;
 }
 
 /** «Картинка ▾»: a file from disk, or one the pack already holds (D-120). */

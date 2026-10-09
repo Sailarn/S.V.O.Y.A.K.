@@ -10,13 +10,13 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { Icon } from '@/components/core/Icon';
+import { Lightbox } from '@/components/feedback/Lightbox';
 import { cn } from '@/lib/cn';
 import { useServerTimeReached } from '@/lib/useServerTimeReached';
 import { serverNow } from '@/net/connection';
 import { mediaUrl, packEntryOf } from '@/net/packs';
 import { RoundEndStage } from '@/screens/game/RoundEndStage';
 import { entryAt, nextEntryAt } from '@/screens/game/showReveal';
-import { Lightbox } from '@/screens/inspector/Lightbox';
 
 const CARD =
   'flex h-full min-h-0 w-full flex-col items-center justify-center gap-4 overflow-y-auto p-3 text-center';

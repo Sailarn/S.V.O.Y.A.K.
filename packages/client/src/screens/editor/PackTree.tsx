@@ -16,6 +16,7 @@ import {
   type QuestionOutline,
   type RoundOutline,
   removeItem,
+  STANDARD_SHAPE,
   type ThemeOutline,
   tagsOf,
   withAttribute,
@@ -265,6 +266,12 @@ export function useAddItems() {
   };
 }
 
+/** SIGame's prices for a round: 100 and up by 100 in the first, 200 by 200 in the second,
+ *  and so on — where the prices form starts for a round or a theme in it. */
+function roundPriceStep(path: ItemPath): number {
+  return STANDARD_SHAPE.basePrice * ((path[0] ?? 0) + 1);
+}
+
 /** The lock beside a theme played in order (D-128), in the tree and the tiles. */
 export function SequentialMark() {
   const { t } = useTranslation();
@@ -292,6 +299,7 @@ export function ThemeProperties({ path }: { path: ItemPath }) {
         <p className="text-fg-muted text-xs">{t('editor.tree.sequentialHint')}</p>
       </div>
       <PricesForm
+        initial={roundPriceStep(path)}
         onApply={(base, step) =>
           changeItem(path, (element) => withThemePrices(element, base, step))
         }
@@ -320,6 +328,7 @@ export function RoundProperties({ path }: { path: ItemPath }) {
         }
       />
       <PricesForm
+        initial={roundPriceStep(path)}
         onApply={(base, step) =>
           changeItem(path, (element) => withRoundPrices(element, base, step))
         }

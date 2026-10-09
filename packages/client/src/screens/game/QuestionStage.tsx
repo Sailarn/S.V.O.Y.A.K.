@@ -191,12 +191,14 @@ export function QuestionStage({
         ) : (
           <div
             className={cn(
+              // Centred while it fits; taller than the screen, it starts at the top and
+              // scrolls — plain centring would push its top out of reach.
               'flex min-h-0 flex-1 gap-4 overflow-y-auto p-2',
               // Room under the content for the corner button once it is there.
               reveal && 'pb-12',
               options
-                ? 'flex-col items-center justify-center phone:text-center'
-                : 'flex-col items-center justify-center text-center',
+                ? 'flex-col items-center justify-center-safe phone:text-center'
+                : 'flex-col items-center justify-center-safe text-center',
             )}
           >
             {options ? (
