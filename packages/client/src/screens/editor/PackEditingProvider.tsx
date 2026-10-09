@@ -15,7 +15,14 @@ export function PackEditingProvider({ pack, children }: { pack: EditorPack; chil
     () => ({
       document,
       change: (next) => edit(pack.id, next),
-      changeItem: (path, change) => edit(pack.id, updateItem(document, path, change)),
+      // Against the pack as it is when the change lands, not as it was drawn: adding a
+      // picture finishes after the file is stored, and an edit made meanwhile must stay.
+      changeItem: (path, change) => {
+        const current =
+          useEditor.getState().packs.find((each) => each.id === pack.id)?.history.present ??
+          document;
+        edit(pack.id, updateItem(current, path, change));
+      },
       media: {
         names: (kind) => mediaNames(pack, kind),
         file: (path) => mediaFile(pack, path),
