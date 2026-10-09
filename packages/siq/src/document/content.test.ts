@@ -15,7 +15,7 @@ import {
   withItemWait,
 } from './content.ts';
 import { newQuestion } from './factories.ts';
-import { played } from './fixtures/played.ts';
+import { questionModel } from './preview.ts';
 import { withAnswerType } from './question.ts';
 
 const QUESTION = ['question'] as const;
@@ -47,7 +47,7 @@ describe('content items', () => {
       newMediaItem('image', 'boat.png'),
     );
 
-    expect(played(question).prompt).toEqual([
+    expect(questionModel(question).prompt).toEqual([
       {
         kind: 'text',
         value: 'Look & listen',
@@ -68,7 +68,7 @@ describe('content items', () => {
   it('writes an answer’s content, made when the question had none', () => {
     const question = insertContentItem(newQuestion(100), ANSWER, 0, newTextItem('Because'));
 
-    expect(played(question).answerContent.map((item) => item.value)).toEqual(['Because']);
+    expect(questionModel(question).answerContent.map((item) => item.value)).toEqual(['Because']);
   });
 
   it('sets placement, duration and waiting, and clears them back to SIGame’s defaults', () => {
@@ -78,7 +78,7 @@ describe('content items', () => {
     );
     const question = insertContentItem(newQuestion(100), QUESTION, 1, sound);
 
-    expect(played(question).prompt[1]).toMatchObject({
+    expect(questionModel(question).prompt[1]).toMatchObject({
       placement: 'background',
       seconds: 7.5,
       waitForFinish: false,
@@ -110,9 +110,9 @@ describe('content items', () => {
       withItemText(item, 'Lviv'),
     );
 
-    expect(played(written).options?.find((option) => option.label === 'B')?.content[0]?.value).toBe(
-      'Lviv',
-    );
+    expect(
+      questionModel(written).options?.find((option) => option.label === 'B')?.content[0]?.value,
+    ).toBe('Lviv');
   });
 });
 

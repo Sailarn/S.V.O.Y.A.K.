@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newQuestion } from './factories.ts';
-import { played } from './fixtures/played.ts';
 import { withHostComment } from './info.ts';
+import { questionModel } from './preview.ts';
 import {
   optionLabels,
   questionSettings,
@@ -57,8 +57,8 @@ describe('the type', () => {
   it('makes a cat that the game plays as a cat, kept from its picker', () => {
     const cat = withQuestionType(newQuestion(100), 'secret');
 
-    expect(played(cat).kind).toBe('secret');
-    expect(played(cat).secret?.selectionMode).toBe('exceptCurrent');
+    expect(questionModel(cat).kind).toBe('secret');
+    expect(questionModel(cat).secret?.selectionMode).toBe('exceptCurrent');
   });
 
   it('drops a cat’s settings when it becomes a plain question', () => {
@@ -76,7 +76,7 @@ describe('the type', () => {
     expect(serializeXml({ nodes: [simple] })).not.toMatch(
       /selectionMode|name="theme"|numberSet|<question[^>]* type=/,
     );
-    expect(played(simple).kind).toBe('simple');
+    expect(questionModel(simple).kind).toBe('simple');
   });
 
   it('keeps a stake’s price range, which only a stake and a cat use', () => {
@@ -86,8 +86,8 @@ describe('the type', () => {
       step: 100,
     });
 
-    expect(played(stake).stake).toEqual({ minimum: 100, maximum: 1000, step: 100 });
-    expect(played(withQuestionType(stake, 'noRisk')).stake).toBeUndefined();
+    expect(questionModel(stake).stake).toEqual({ minimum: 100, maximum: 1000, step: 100 });
+    expect(questionModel(withQuestionType(stake, 'noRisk')).stake).toBeUndefined();
   });
 
   it('sets a cat’s theme and who may receive it', () => {
@@ -96,7 +96,7 @@ describe('the type', () => {
       'any',
     );
 
-    expect(played(cat).secret).toMatchObject({ theme: 'Birds', selectionMode: 'any' });
+    expect(questionModel(cat).secret).toMatchObject({ theme: 'Birds', selectionMode: 'any' });
   });
 });
 
@@ -105,7 +105,12 @@ describe('answering', () => {
     const lettered = withAnswerType(newQuestion(100), 'select');
 
     expect(optionLabels(lettered)).toEqual(['A', 'B', 'C', 'D']);
-    expect(played(lettered).options?.map((option) => option.label)).toEqual(['A', 'B', 'C', 'D']);
+    expect(questionModel(lettered).options?.map((option) => option.label)).toEqual([
+      'A',
+      'B',
+      'C',
+      'D',
+    ]);
   });
 
   it('adds and removes letters', () => {
@@ -118,8 +123,8 @@ describe('answering', () => {
   it('makes a point question with its spot and tolerance', () => {
     const point = withPointAnswer(withAnswerType(newQuestion(100), 'point'), 0.25, 0.75, 0.05);
 
-    expect(played(point).point).toEqual({ deviation: 0.05 });
-    expect(played(point).right).toEqual(['0.25,0.75']);
+    expect(questionModel(point).point).toEqual({ deviation: 0.05 });
+    expect(questionModel(point).right).toEqual(['0.25,0.75']);
   });
 
   it('goes back to words, dropping options and the tolerance', () => {
@@ -137,7 +142,10 @@ describe('answers, the host’s comment and the time', () => {
   it('writes right and wrong answers the game reads', () => {
     const question = withAnswers(newQuestion(100), ['Kyiv', 'Київ'], ['Lviv']);
 
-    expect([played(question).right, played(question).wrong]).toEqual([['Kyiv', 'Київ'], ['Lviv']]);
+    expect([questionModel(question).right, questionModel(question).wrong]).toEqual([
+      ['Kyiv', 'Київ'],
+      ['Lviv'],
+    ]);
   });
 
   it('keeps one empty right answer when there are none, as SIQuester does', () => {
@@ -148,14 +156,16 @@ describe('answers, the host’s comment and the time', () => {
   });
 
   it('writes the host’s comment the game shows the host', () => {
-    expect(played(withHostComment(newQuestion(100), 'Read slowly')).hostNote).toBe('Read slowly');
+    expect(questionModel(withHostComment(newQuestion(100), 'Read slowly')).hostNote).toBe(
+      'Read slowly',
+    );
   });
 
   it('writes and clears the time to answer', () => {
     const timed = withAnswerSeconds(newQuestion(100), 40);
 
-    expect(played(timed).answerSeconds).toBe(40);
-    expect(played(withAnswerSeconds(timed, null)).answerSeconds).toBeUndefined();
+    expect(questionModel(timed).answerSeconds).toBe(40);
+    expect(questionModel(withAnswerSeconds(timed, null)).answerSeconds).toBeUndefined();
   });
 
   it('keeps a question’s parts in the schema’s order', () => {
