@@ -34,9 +34,11 @@ import {
   CommitLines,
   InfoFields,
   PricesForm,
+  SelectField,
   wholeNumber,
 } from '@/screens/editor/fields';
 import { useItem, usePack } from '@/screens/editor/packEditing';
+import { languageOptions } from '@/screens/editor/packLanguage';
 import { PreviewDialog } from '@/screens/editor/preview/PreviewDialog';
 import { QuestionEditor } from '@/screens/editor/QuestionEditor';
 import { TreeNode } from '@/screens/editor/TreeNode';
@@ -337,7 +339,7 @@ function RoundNode({ path, round }: { path: ItemPath; round: RoundOutline }) {
 }
 
 /** The pack's own attributes; an empty one is removed, not kept empty (D-119). */
-const PACK_ATTRIBUTES = ['date', 'publisher', 'difficulty', 'restriction', 'language'] as const;
+const PACK_ATTRIBUTES = ['date', 'publisher', 'difficulty', 'restriction'] as const;
 
 /** The pack's own properties: its attributes, tags and info. */
 export function PackFields() {
@@ -345,6 +347,7 @@ export function PackFields() {
   const { document, changeItem } = usePack();
   const root = itemAt(document, []);
   if (!root) return null;
+  const language = attributeValue(root, 'language') ?? '';
   return (
     <>
       <NameField path={[]} label={t('editor.tree.packName')} />
@@ -367,6 +370,17 @@ export function PackFields() {
             />
           );
         })}
+        <SelectField
+          label={t('editor.pack.language')}
+          value={language}
+          options={languageOptions(language, {
+            none: t('editor.pack.languageNone'),
+            other: t('editor.pack.languageOther'),
+          })}
+          onChange={(next) =>
+            changeItem([], (element) => withOptionalAttribute(element, 'language', next))
+          }
+        />
       </div>
       <CommitLines
         label={t('editor.pack.tags')}

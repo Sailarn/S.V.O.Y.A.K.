@@ -120,7 +120,9 @@
       "difficulty": "Difficulty (1–10)",
       "restriction": "Age restriction",
       "language": "Language",
-      "tags": "Tags"
+      "tags": "Tags",
+      "languageNone": "Not set",
+      "languageOther": "Other"
     },
     "question": {
       "unknown": "Unknown type “{{type}}” — kept until you pick another",

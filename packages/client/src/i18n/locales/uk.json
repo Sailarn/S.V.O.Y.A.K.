@@ -120,7 +120,9 @@
       "difficulty": "Складність (1–10)",
       "restriction": "Вікове обмеження",
       "language": "Мова",
-      "tags": "Теги"
+      "tags": "Теги",
+      "languageNone": "Не вказано",
+      "languageOther": "Інша"
     },
     "question": {
       "unknown": "Невідомий тип «{{type}}» — збережеться, поки не оберете інший",
