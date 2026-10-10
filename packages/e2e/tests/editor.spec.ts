@@ -676,6 +676,45 @@ test('a photo saved as a big PNG is normalized into a JPEG under the limit', asy
   await expect(page.getByText(t('newGame.packClean'))).toBeVisible();
 });
 
+test('the pack’s files list scrolls, keeps its rows whole and stays on screen', async ({
+  browser,
+}) => {
+  const clips = Object.fromEntries(
+    Array.from({ length: 20 }, (_, index) => [`Video/clip-number-${index + 1}.mp4`, strToU8('x')]),
+  );
+  const xml = `<?xml version="1.0" encoding="utf-8"?><package name="Clips" version="5"><rounds><round name="R"><themes><theme name="T"><questions><question price="100"><params><param name="question" type="content"><item /></param></params><right><answer /></right></question></questions></theme></themes></round></rounds></package>`;
+  const path = join(mkdtempSync(join(tmpdir(), 'svoyak-clips-')), 'clips.siq');
+  writeFileSync(path, zipSync({ 'content.xml': strToU8(xml), ...clips }));
+  const author = await person(browser, 'Автор', 'desktop');
+  const { page } = author;
+  await withPackOnDisk(page, path);
+  await page.goto('/');
+  await page.getByRole('button', { name: t('menu.editor') }).click();
+  await page
+    .getByRole('button', { name: t('editor.open') })
+    .first()
+    .click();
+  await page.getByRole('button', { name: t('editor.view.tiles') }).click();
+  await page.getByRole('button', { name: '100', exact: true }).click();
+
+  await page
+    .getByRole('button', { name: t('editor.question.addVideo') })
+    .first()
+    .click();
+
+  const viewport = page.viewportSize();
+  const rows = page.getByRole('button', { name: /^clip-number-/ });
+  await expect(rows).toHaveCount(20);
+  const first = await rows.first().boundingBox();
+  const popup = await rows.first().locator('xpath=..').boundingBox();
+  expect(first?.height).toBeGreaterThan(30);
+  expect(popup && viewport && popup.x + popup.width).toBeLessThanOrEqual(viewport?.width ?? 0);
+  await rows.last().scrollIntoViewIfNeeded();
+  await expect(rows.last()).toBeInViewport();
+  await rows.last().click();
+  await expect(page.getByRole('button', { name: /^clip-number-/ })).toHaveCount(0);
+});
+
 test('the preview steps through a question as players see it', async ({ browser }) => {
   const author = await person(browser, 'Автор', 'desktop');
   const { page } = author;
