@@ -16,6 +16,7 @@ import {
   type SoundUploadResult,
 } from '@svoyak/protocol';
 import { PackParseError } from '@svoyak/siq';
+import { appRoute } from './app.ts';
 import { mediaRoute } from './media/routes.ts';
 import { networkInfo } from './network.ts';
 import { importPack, PackTooLargeError } from './packs/import.ts';
@@ -303,6 +304,8 @@ export function handleHttp(req: IncomingMessage, res: ServerResponse): void {
     void getPack(route, req, res);
     return;
   }
+  // Last: the API's routes win, and only what none of them claims is the app's (D-130).
+  if (appRoute(req, res, url)) return;
 
   res.writeHead(404).end();
 }

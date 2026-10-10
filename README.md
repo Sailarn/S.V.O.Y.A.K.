@@ -57,8 +57,31 @@ Phones join over the same Wi-Fi: scan the QR code shown in the lobby (or put it 
 screen from the host's tools), open the link, or type the PIN. The QR code carries the
 machine's own address on the network, not `localhost`.
 
-To reach the game from outside the local network, run the server behind an address
-everyone can reach and set `SVOYAK_PUBLIC_URL` to it; every link and QR code then uses it.
+### Game night: `pnpm play`
+
+```sh
+pnpm play              # build, open the Tailscale Funnel, serve the game on port 7777
+pnpm play --lan        # no tunnel: this Wi-Fi only
+pnpm play --cloudflare # a Cloudflare quick tunnel instead of Tailscale
+pnpm play --no-build   # skip the build, serve the last one
+```
+
+`pnpm play` builds the web app and runs the server serving it, the API and the live
+connection on one port. With [Tailscale](https://tailscale.com) installed, logged in and
+[Funnel](https://tailscale.com/kb/1223/funnel) enabled for the machine, it opens the game to
+the internet at the machine's fixed `https://<machine>.<tailnet>.ts.net` address and makes it
+the one every link and QR code uses — one link for everyone, phones on mobile data included,
+the same every game night. The address takes about a minute to come up; `pnpm play` waits
+for it before printing it. If the tunnel can't open, the game starts on the Wi-Fi only.
+The machine's own address on the Wi-Fi works alongside, the fallback if the tunnel drops
+mid-game. The Mac is kept awake while it runs; Ctrl+C stops everything. Stop `pnpm dev`
+first: both want port 7777.
+
+Games survive a restart: every room is saved as it changes, and a game running when the
+server stops (or crashes) comes back paused for the host to resume.
+
+Any other address everyone can reach works too: set `SVOYAK_PUBLIC_URL` to it and every
+link and QR code uses it.
 
 ### Settings
 
@@ -70,6 +93,7 @@ All optional, as environment variables for the server:
 | `HOST` | `0.0.0.0` | The address the server listens on |
 | `SVOYAK_DATA_DIR` | `~/.svoyak` | Where packs, rooms, room sounds and logs are kept |
 | `SVOYAK_PUBLIC_URL` | — | The address links and QR codes point to, instead of this machine's |
+| `SVOYAK_CLIENT_DIR` | — | A built web app for the server to serve (`pnpm play` sets it) |
 | `SVOYAK_AWAY_GRACE_SECONDS` | `15` | How long a dropped player has before the game pauses for them |
 | `SVOYAK_SEAT_HOLD_SECONDS` | `180` | How long a dropped player's seat is held before it is freed |
 
