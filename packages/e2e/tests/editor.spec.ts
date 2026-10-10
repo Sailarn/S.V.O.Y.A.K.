@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { strToU8, zipSync } from 'fflate';
+import { strToU8, unzipSync, zipSync } from 'fflate';
 import { TEST_PACK } from '../support/globalSetup.ts';
 import { t } from '../support/i18n.ts';
 import { cell, next, person, seatTable } from '../support/table.ts';
@@ -617,6 +617,62 @@ test('a pack with a link and a WAV is normalized, and the game finds every file'
   await page.getByRole('button', { name: t('menu.newGame') }).click();
   await page.locator('input[type="file"]').setInputFiles(saved);
   await expect(page.getByText(t('newGame.questionsCount', { count: 2 })).first()).toBeVisible();
+  await expect(page.getByText(t('newGame.packClean'))).toBeVisible();
+});
+
+/** A pack with one question showing a photo saved as a 6 MB PNG: nothing see-through,
+ *  under the size cap — only writing it as a JPEG makes it smaller. */
+function packWithBigPhoto(): string {
+  const folder = mkdtempSync(join(tmpdir(), 'svoyak-photo-'));
+  const photo = join(folder, 'shot.png');
+  execFileSync('ffmpeg', [
+    '-v',
+    'error',
+    '-f',
+    'lavfi',
+    '-i',
+    'mandelbrot=s=2000x1200,noise=alls=12:allf=t',
+    '-frames:v',
+    '1',
+    photo,
+  ]);
+  const xml = `<?xml version="1.0" encoding="utf-8"?><package name="Photo" version="5"><rounds><round name="R"><themes><theme name="T"><questions><question price="100"><params><param name="question" type="content"><item>Look</item><item type="image" isRef="True">shot.png</item></param></params><right><answer>A</answer></right></question></questions></theme></themes></round></rounds></package>`;
+  const path = join(folder, 'photo.siq');
+  writeFileSync(
+    path,
+    zipSync({ 'content.xml': strToU8(xml), 'Images/shot.png': readFileSync(photo) }),
+  );
+  return path;
+}
+
+test('a photo saved as a big PNG is normalized into a JPEG under the limit', async ({
+  browser,
+}) => {
+  test.skip(!hasFfmpeg(), 'needs ffmpeg on this machine');
+  const author = await person(browser, 'Автор', 'desktop');
+  const { page } = author;
+  await withPackOnDisk(page, packWithBigPhoto());
+  await page.goto('/');
+  await page.getByRole('button', { name: t('menu.editor') }).click();
+  await page
+    .getByRole('button', { name: t('editor.open') })
+    .first()
+    .click();
+  await expect(page.getByText(t('editor.normalize.largePictures', { count: 1 }))).toBeVisible();
+
+  await page.getByRole('button', { name: t('editor.normalize.start'), exact: true }).click();
+  await page.getByRole('button', { name: t('editor.normalize.close'), exact: true }).click();
+
+  await expect(page.getByText(t('editor.check.clean'))).toBeVisible();
+  await page.getByRole('button', { name: t('editor.save'), exact: true }).click();
+  await expect(page.getByRole('img', { name: t('editor.unsavedMark') })).toHaveCount(0);
+  const saved = await lastWrittenPack(page);
+  const files = Object.keys(unzipSync(readFileSync(saved)));
+  expect(files).toContain('Images/shot.jpg');
+  expect(files).not.toContain('Images/shot.png');
+  await page.goto('/');
+  await page.getByRole('button', { name: t('menu.newGame') }).click();
+  await page.locator('input[type="file"]').setInputFiles(saved);
   await expect(page.getByText(t('newGame.packClean'))).toBeVisible();
 });
 

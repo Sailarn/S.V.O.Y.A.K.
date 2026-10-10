@@ -19,10 +19,17 @@ export interface NormalizeServices {
   helper: MediaHelper;
   /** ffmpeg is on the server. */
   canConvert: boolean;
-  shrink(file: Blob, path: string): Promise<Blob | null>;
+  shrink(file: Blob, path: string): Promise<ShrunkPicture | null>;
   file(path: string): Promise<Blob | null>;
   /** Puts a file into the pack; the name it goes by, or null when it couldn't. */
   add(kind: MediaItemKind, file: File): Promise<string | null>;
+}
+
+/** A picture made smaller, and the extension it now has: a PNG with nothing see-through
+ *  comes back as a JPEG. */
+export interface ShrunkPicture {
+  picture: Blob;
+  extension: string;
 }
 
 export type StepOutcome = 'done' | 'unchanged' | 'skipped' | 'failed';
@@ -193,8 +200,8 @@ async function shrink(
       path: need.path,
       kind,
       original,
-      better: shrunk,
-      name: need.path.slice(need.path.indexOf('/') + 1),
+      better: shrunk.picture,
+      name: withExtension(need.path, shrunk.extension),
     },
     services,
   );

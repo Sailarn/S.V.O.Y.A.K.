@@ -68,6 +68,20 @@ describe('runNormalize', () => {
     expect(deps.added).toEqual(['boat.png']);
   });
 
+  it('shrinks a picture into another format under its new name, and the question follows', async () => {
+    const document = packWith('<item type="image" isRef="True">shot.png</item>');
+    const needs = normalizationNeeds(document, [{ path: 'Images/shot.png', size: 2_000_000 }]);
+    const deps = services({
+      shrink: async () => ({ picture: new Blob(['smaller']), extension: 'jpg' }),
+    });
+
+    const result = await runNormalize(document, needs, deps, () => undefined, never);
+
+    expect(result && shown(result.document)).toEqual(['image:shot.jpg:pack']);
+    expect(deps.added).toEqual(['shot.jpg']);
+    expect(result?.removed).toEqual(['Images/shot.png']);
+  });
+
   it('converts a file, follows its new name, and marks the old one for removal', async () => {
     const document = packWith('<item type="audio" isRef="True">tone.wav</item>');
     const needs = normalizationNeeds(document, [{ path: 'Audio/tone.wav', size: 100 }]);
