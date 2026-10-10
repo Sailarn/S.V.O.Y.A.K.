@@ -25,6 +25,48 @@ test.describe('the core game', () => {
     await expect(cell(table.tv.page, 'Вміст', 100)).toHaveCount(0);
   });
 
+  test('a phone back from the background, its connection dead, is back in the game by itself', async ({
+    browser,
+  }) => {
+    const table = await seatTable(browser);
+    const { page } = table.petro;
+    // Петро's connections go through a relay the test can silence, as a phone in the
+    // background does: its page still thinks it is connected, the server knows it is gone.
+    let silenced: Array<() => void> = [];
+    await page.routeWebSocket('**/ws', (socket) => {
+      const server = socket.connectToServer();
+      let live = true;
+      socket.onMessage((message) => {
+        if (live) server.send(message);
+      });
+      server.onMessage((message) => {
+        if (live) socket.send(message);
+      });
+      // A dead connection in the background never tells the page: the server's side closing
+      // is not passed on, so the page goes on thinking it is connected.
+      server.onClose(() => undefined);
+      silenced.push(() => {
+        live = false;
+        void server.close();
+      });
+    });
+    await page.reload();
+    const petroOnHost = seat(table.host.page, 'Петро');
+    await expect(petroOnHost.getByRole('button', { name: t('seat.away') })).toHaveCount(0);
+
+    for (const silence of silenced) silence();
+    silenced = [];
+    await expect(petroOnHost.getByRole('button', { name: t('seat.away') })).toBeVisible();
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+
+    await expect(petroOnHost.getByRole('button', { name: t('seat.away') })).toHaveCount(0);
+    // The game paused for him while he was gone; with him back, the host carries on.
+    await table.host.page.getByRole('button', { name: t('hostPause.resume') }).click();
+    await cell(table.oksana.page, 'Вміст', 100).click();
+    await next(table.host);
+    await expect(page.getByText('Скільки буде 2 + 2?', { exact: false })).toBeVisible();
+  });
+
   test('a player who reloads their phone is back in their seat, score and all', async ({
     browser,
   }) => {

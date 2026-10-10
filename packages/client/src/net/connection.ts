@@ -28,6 +28,9 @@ const RESYNC_INTERVAL_MS = 45_000;
  *  freezes a page in the background, and its socket can read open while it is dead; one
  *  that says nothing in this time is replaced at once. */
 export const PROBE_TIMEOUT_MS = 2_500;
+/** How long a new socket has to say hello. A phone waking up can leave one connecting for
+ *  minutes; given up on, it goes the way of any dropped socket — the countdown, then again. */
+export const CONNECT_TIMEOUT_MS = 10_000;
 
 export interface ConnectionState {
   status: ConnectionStatus;
@@ -91,6 +94,8 @@ export class ServerConnection {
   private syncTimer: ReturnType<typeof setTimeout> | null = null;
   /** Running while a probe waits for the socket to say anything at all. */
   private probeTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Running while a new socket has not said hello yet. */
+  private helloTimer: ReturnType<typeof setTimeout> | null = null;
 
   subscribe(listener: Listener): () => void {
     this.listeners.add(listener);
@@ -113,7 +118,9 @@ export class ServerConnection {
     }
     // A page that has only just loaded asks to join before the socket is open. Holding
     // the message is the difference between landing in the room and staring at a form.
-    this.pending.push(message);
+    // Nothing else is held: a buzz or a pick from while the connection was down would land
+    // long after its moment, and the room is rejoined on its own.
+    if (message.t === 'join') this.pending.push(message);
   }
 
   connect(): void {
@@ -123,6 +130,11 @@ export class ServerConnection {
 
     const socket = new WebSocket(socketUrl());
     this.socket = socket;
+    this.clearHello();
+    this.helloTimer = setTimeout(() => {
+      this.helloTimer = null;
+      if (this.socket === socket) socket.close();
+    }, CONNECT_TIMEOUT_MS);
 
     socket.addEventListener('open', () => {
       const waiting = this.pending;
@@ -135,6 +147,7 @@ export class ServerConnection {
       const message = parseServerMessage(String(event.data));
       if (!message) return;
       if (message.t === 'welcome') {
+        this.clearHello();
         this.update({
           status: 'online',
           retryIn: 0,
@@ -151,6 +164,7 @@ export class ServerConnection {
 
     socket.addEventListener('close', () => {
       if (this.socket !== socket) return;
+      this.clearHello();
       this.socket = null;
       this.stopSync();
       this.update({ status: 'offline' });
@@ -170,6 +184,7 @@ export class ServerConnection {
     this.clearCountdown();
     this.stopSync();
     this.clearProbe();
+    this.clearHello();
     this.socket?.close();
     this.socket = null;
   }
@@ -197,14 +212,22 @@ export class ServerConnection {
   }
 
   /** Drops a socket that can't be trusted and opens a new one straight away. Forgotten
-   *  first, so its late close event is not taken for the new one's. */
+   *  first, so its late close event is not taken for the new one's. Said out loud as going
+   *  offline, as a socket closing would be: the server knows a new socket as nobody, and the
+   *  room asks to be let in again only on the way back online. */
   private replaceSocket(): void {
     const dead = this.socket;
     this.socket = null;
     this.stopSync();
     this.clearProbe();
     dead?.close();
+    this.update({ status: 'offline' });
     this.connect();
+  }
+
+  private clearHello(): void {
+    if (this.helloTimer !== null) clearTimeout(this.helloTimer);
+    this.helloTimer = null;
   }
 
   private clearProbe(): void {

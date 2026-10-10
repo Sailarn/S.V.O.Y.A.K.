@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PROBE_TIMEOUT_MS, ServerConnection, syncSample } from '@/net/connection';
+import {
+  CONNECT_TIMEOUT_MS,
+  PROBE_TIMEOUT_MS,
+  RETRY_SECONDS,
+  ServerConnection,
+  syncSample,
+} from '@/net/connection';
 
 describe('syncSample', () => {
   it('reads zero offset and zero RTT for an instant, perfectly synced round trip', () => {
@@ -44,8 +50,11 @@ class FakeSocket {
   }
 
   close(): void {
+    if (this.closed) return;
     this.closed = true;
     this.readyState = 3;
+    // As a browser's socket does: closing it says so.
+    for (const handler of this.handlers.get('close') ?? []) handler({});
   }
 
   open(): void {
@@ -101,6 +110,47 @@ describe('ServerConnection.checkNow', () => {
 
     expect(socket.closed).toBe(true);
     expect(FakeSocket.made).toHaveLength(2);
+  });
+
+  it('says it went offline when it replaces a silent socket, so the room is asked for again', () => {
+    const { connection, socket } = connectedOnFakeSocket();
+    socket.receive({ t: 'welcome', serverTime: 1 });
+    const seen: string[] = [];
+    connection.subscribe((state) => seen.push(state.status));
+
+    connection.checkNow();
+    vi.advanceTimersByTime(PROBE_TIMEOUT_MS + 1);
+    const replacement = FakeSocket.made[1];
+    replacement?.open();
+    replacement?.receive({ t: 'welcome', serverTime: 2 });
+
+    const changes = seen.filter((status, index) => status !== seen[index - 1]);
+    expect(changes).toEqual(['online', 'offline', 'online']);
+  });
+
+  it('gives up on a connection that never says hello, and tries again on the countdown', () => {
+    const connection = new ServerConnection();
+    connection.connect();
+    const stuck = FakeSocket.made[0];
+
+    vi.advanceTimersByTime(CONNECT_TIMEOUT_MS + 1);
+    const status = connection.getState().status;
+    vi.advanceTimersByTime(RETRY_SECONDS * 1000 + 1);
+
+    expect(stuck?.closed).toBe(true);
+    expect(status).toBe('offline');
+    expect(FakeSocket.made).toHaveLength(2);
+  });
+
+  it('keeps only a join for when the connection is back — a buzz from back then is dropped', () => {
+    const connection = new ServerConnection();
+    connection.connect();
+    connection.send({ t: 'buzz', at: 1 });
+    connection.send({ t: 'join', roomId: 'r', role: 'player', name: 'Петро', pic: null });
+
+    FakeSocket.made[0]?.open();
+
+    expect(FakeSocket.made[0]?.sent.map((raw) => JSON.parse(raw).t)).toEqual(['join']);
   });
 
   it('connects at once when the socket is already gone', () => {
