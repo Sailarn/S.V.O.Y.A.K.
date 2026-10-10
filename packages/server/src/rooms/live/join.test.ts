@@ -169,6 +169,21 @@ describe('coming back', () => {
     again.close();
   });
 
+  it('takes the same join twice on one connection as one person, in the same seat', async () => {
+    const room = await createRoom({ name: 'Двічі', password: 'secret' });
+    const phone = await connect();
+    phone.join(room.roomId, 'player', { password: 'secret' });
+    const joined = await phone.next('joined');
+
+    phone.join(room.roomId, 'player', { token: joined.token });
+    const again = await phone.next('joined', (message) => message !== joined);
+
+    expect(again.seat).toBe(joined.seat);
+    expect(again.token).toBe(joined.token);
+    expect(again.room.seats).toHaveLength(1);
+    phone.close();
+  });
+
   it('still asks the password of somebody who gave their place up', async () => {
     const room = await createRoom({ name: 'Вийшов назовсім', password: 'secret' });
     const player = await connect();

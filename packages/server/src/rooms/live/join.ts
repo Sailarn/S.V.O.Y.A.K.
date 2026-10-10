@@ -12,9 +12,16 @@ function mayTakeRole(room: RoomRecord, role: Role): boolean {
 
 /** One socket is one person. A second join on the same socket replaces the first rather
  *  than quietly taking another seat. */
-function leavePreviousRoom(socket: WebSocket): void {
+function leavePreviousRoom(socket: WebSocket, request: JoinRoom): void {
   const already = present.get(socket);
   if (!already) return;
+  // The same person asking again for the place this connection already holds is not a move
+  // to another room: giving the place up first would make them a stranger to it.
+  const sameAgain =
+    already.roomId === request.roomId &&
+    already.role === request.role &&
+    already.token === request.token;
+  if (sameAgain) return;
 
   const previous = roomById(already.roomId);
   present.delete(socket);
@@ -45,7 +52,7 @@ function refuse(
 }
 
 export function handleJoin(socket: WebSocket, request: JoinRoom): void {
-  leavePreviousRoom(socket);
+  leavePreviousRoom(socket, request);
 
   const room = roomById(request.roomId);
   if (!room) {
