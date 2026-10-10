@@ -7,7 +7,7 @@ import { handleMessage } from './rooms/live/dispatch.ts';
 import { handleDisconnect } from './rooms/live/membership.ts';
 import { releaseAwayEverywhere } from './rooms/live/release.ts';
 import { send } from './rooms/live/session.ts';
-import { packsInUse, roomIds } from './rooms/store.ts';
+import { packsInUse, pauseRunningGames, roomIds } from './rooms/store.ts';
 import { sweepSounds } from './sounds/store.ts';
 
 const HEARTBEAT_MS = 15_000;
@@ -84,6 +84,8 @@ export function createSvoyakServer(): SvoyakServer {
     http,
     close: () =>
       new Promise((resolve, reject) => {
+        // Saved paused before anyone is cut off: the restart finds it as it stopped (D-130).
+        pauseRunningGames();
         clearInterval(heartbeat);
         clearInterval(release);
         clearInterval(sweep);

@@ -2,6 +2,10 @@ import type { AddressInfo } from 'node:net';
 import { HEALTH_PATH, HealthResponse, parseServerMessage, SOCKET_PATH } from '@svoyak/protocol';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
+import { pack } from './rooms/game/fixture.ts';
+import { startGameRecord } from './rooms/game/record.ts';
+import { roomWith } from './rooms/roomFixture.ts';
+import { remember, resetRooms, roomById } from './rooms/store.ts';
 import { createSvoyakServer, type SvoyakServer } from './server.ts';
 
 describe('server', () => {
@@ -59,5 +63,19 @@ describe('server', () => {
     const socket = new WebSocket(`ws://${base}/elsewhere`);
     await new Promise<void>((resolve) => socket.once('error', () => resolve()));
     expect(socket.readyState).not.toBe(WebSocket.OPEN);
+  });
+});
+
+describe('shutting down', () => {
+  it('saves every running game paused, for the host to resume after the restart', async () => {
+    const room = roomWith([], { game: startGameRecord(pack, [1]), startedAt: 1 });
+    remember(room);
+    const server = createSvoyakServer();
+    await new Promise<void>((resolve) => server.http.listen(0, '127.0.0.1', resolve));
+
+    await server.close();
+    resetRooms();
+
+    expect(roomById(room.roomId)?.game?.pausedSince).toEqual(expect.any(Number));
   });
 });

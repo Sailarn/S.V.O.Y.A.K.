@@ -1,9 +1,18 @@
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import type { CreateRoom, FeedEvent, Role, RoomListing } from '@svoyak/protocol';
 import { forgetRoomSounds } from '../sounds/store.ts';
 import { dataDir } from '../storage/paths.ts';
+import { pauseGame } from './game/pause.ts';
 import {
   createRoom,
   firstFreeSeat,
@@ -26,9 +35,20 @@ function fileOf(roomId: string): string {
   return join(roomsDir(), `${roomId}.json`);
 }
 
+/** Written beside the room's file and moved over it: a crash mid-write leaves the last
+ *  save whole, never half of one (D-130). */
 function save(room: RoomRecord): void {
   mkdirSync(roomsDir(), { recursive: true });
-  writeFileSync(fileOf(room.roomId), JSON.stringify(room, null, 2));
+  const file = fileOf(room.roomId);
+  const written = `${file}.tmp`;
+  writeFileSync(written, JSON.stringify(room, null, 2));
+  renameSync(written, file);
+}
+
+/** Pauses the room's game if it is running; whether it did. */
+function pausedIfRunning(room: RoomRecord, at: number): boolean {
+  if (!room.game || room.endedAt !== null) return false;
+  return pauseGame(room.game, at);
 }
 
 /** Reads rooms off disk once per data directory, so tests that point somewhere else get
@@ -49,7 +69,11 @@ function load(): void {
   for (const name of names) {
     if (!name.endsWith('.json')) continue;
     try {
-      const room = JSON.parse(readFileSync(join(directory, name), 'utf8')) as RoomRecord;
+      const file = join(directory, name);
+      const room = JSON.parse(readFileSync(file, 'utf8')) as RoomRecord;
+      // A game the server went down in the middle of — a crash, so nothing paused it — is
+      // paused as of its last save: the time the server was down is not play (D-130).
+      pausedIfRunning(room, Math.floor(statSync(file).mtimeMs));
       // Nobody is connected to a room the server has only just read back — and everyone's
       // hold on their place starts afresh from now (D-107).
       const now = Date.now();
@@ -61,6 +85,15 @@ function load(): void {
     } catch {
       // A half-written room from a crash is skipped rather than stopping the server.
     }
+  }
+}
+
+/** The server is going down cleanly: every running game is paused now and saved, for the
+ *  host to resume after the restart (D-130). */
+export function pauseRunningGames(now = Date.now()): void {
+  load();
+  for (const room of rooms.values()) {
+    if (pausedIfRunning(room, now)) save(room);
   }
 }
 
@@ -114,6 +147,7 @@ export function packsInUse(): Set<string> {
 }
 
 export function remember(room: RoomRecord): void {
+  load();
   rooms.set(room.roomId, room);
   save(room);
 }
