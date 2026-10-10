@@ -94,7 +94,7 @@ All optional, as environment variables for the server:
 | `SVOYAK_DATA_DIR` | `~/.svoyak` | Where packs, rooms, room sounds and logs are kept |
 | `SVOYAK_PUBLIC_URL` | — | The address links and QR codes point to, instead of this machine's |
 | `SVOYAK_CLIENT_DIR` | — | A built web app for the server to serve (`pnpm play` sets it) |
-| `SVOYAK_AWAY_GRACE_SECONDS` | `15` | How long a dropped player has before the game pauses for them |
+| `SVOYAK_AWAY_GRACE_SECONDS` | `60` | How long a dropped player has before the game pauses for them |
 | `SVOYAK_SEAT_HOLD_SECONDS` | `180` | How long a dropped player's seat is held before it is freed |
 
 ### Packs

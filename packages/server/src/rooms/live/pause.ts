@@ -43,7 +43,7 @@ export function pauseForMissing(room: RoomRecord, member: Member): void {
 /** How long a dropped person has to come back before the game pauses for them (D-102):
  *  long enough for a quick look at another app, short enough that a real drop still stops
  *  the clocks. `SVOYAK_AWAY_GRACE_SECONDS` sets it for a server. */
-const DEFAULT_AWAY_GRACE_SECONDS = 15;
+const DEFAULT_AWAY_GRACE_SECONDS = 60;
 
 function awayGraceMs(): number {
   const seconds = Number(process.env.SVOYAK_AWAY_GRACE_SECONDS ?? DEFAULT_AWAY_GRACE_SECONDS);
