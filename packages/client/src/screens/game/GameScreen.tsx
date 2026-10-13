@@ -104,7 +104,7 @@ export function GameScreen({
   const clock = activeTimer(room.game, room.rules);
   const pickClock = pickTimer(room.game);
   const timerRef = useRef<HTMLDivElement>(null);
-  usePreloadRound(room.game ? room.packId : null, room.game?.roundIndex ?? null);
+  usePreloadRound(room);
   useTimerRing(timerRef, clock, URGENT_SECONDS * 1000);
 
   useEffect(() => {

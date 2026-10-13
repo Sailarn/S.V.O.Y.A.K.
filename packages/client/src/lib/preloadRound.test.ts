@@ -1,15 +1,20 @@
+import type { BoardRound } from '@svoyak/protocol';
 import { parsePackage } from '@svoyak/siq';
 import { SAMPLE_PACK_XML } from '@svoyak/siq/testing';
 import { describe, expect, it } from 'vitest';
-import { roundMediaUrls } from '@/lib/preloadRound.ts';
-import { mediaUrl } from '@/net/packs.ts';
+import { createGate, preloadFiles, type RoundFile, roundFiles, spent } from '@/lib/preloadRound';
+import { mediaUrl } from '@/net/packs';
 
 const pack = parsePackage(SAMPLE_PACK_XML);
 const PACK_ID = 'a'.repeat(64);
 
-describe('roundMediaUrls', () => {
+function file(url: string, themeIndex = 0, questionIndex = 0): RoundFile {
+  return { url, cells: [{ themeIndex, questionIndex }] };
+}
+
+describe('roundFiles', () => {
   it("lists every file the round's questions and answers show, once each", () => {
-    const urls = roundMediaUrls(pack, PACK_ID, 0);
+    const urls = roundFiles(pack, PACK_ID, 0).map((each) => each.url);
 
     expect(urls).toContain(mediaUrl(PACK_ID, 'Images/i (1).jpg'));
     expect(urls).toContain(mediaUrl(PACK_ID, 'Audio/theme.mp3'));
@@ -18,12 +23,139 @@ describe('roundMediaUrls', () => {
   });
 
   it('leaves out text and links the pack never pulled in', () => {
-    const urls = roundMediaUrls(pack, PACK_ID, 0);
+    const urls = roundFiles(pack, PACK_ID, 0).map((each) => each.url);
 
     expect(urls.every((url) => url.startsWith(`/api/packs/${PACK_ID}/media/`))).toBe(true);
   });
 
   it('is empty for a round the pack does not have', () => {
-    expect(roundMediaUrls(pack, PACK_ID, 9)).toEqual([]);
+    expect(roundFiles(pack, PACK_ID, 9)).toEqual([]);
+  });
+});
+
+describe('spent', () => {
+  const round: BoardRound = {
+    name: 'Перший',
+    kind: 'normal',
+    themes: [
+      {
+        name: 'Кіно',
+        questions: [
+          { price: 100, played: true },
+          { price: 200, played: false },
+        ],
+      },
+    ],
+  };
+
+  it('is true once every cell that shows the file has been played', () => {
+    expect(spent(round, [{ themeIndex: 0, questionIndex: 0 }])).toBe(true);
+  });
+
+  it('is false while any cell that shows it is still to play', () => {
+    const cells = [
+      { themeIndex: 0, questionIndex: 0 },
+      { themeIndex: 0, questionIndex: 1 },
+    ];
+
+    expect(spent(round, cells)).toBe(false);
+  });
+});
+
+describe('preloadFiles', () => {
+  it('loads one file at a time, in order', async () => {
+    const log: string[] = [];
+    const warm = async (url: string) => {
+      log.push(`start ${url}`);
+      await Promise.resolve();
+      log.push(`end ${url}`);
+    };
+
+    await preloadFiles({
+      files: [file('a'), file('b')],
+      warm,
+      isSpent: () => false,
+      gate: createGate(),
+      signal: new AbortController().signal,
+    });
+
+    expect(log).toEqual(['start a', 'end a', 'start b', 'end b']);
+  });
+
+  it('skips a file whose questions have all been played by the time it comes up', async () => {
+    const loaded: string[] = [];
+
+    await preloadFiles({
+      files: [file('a', 0, 0), file('b', 0, 1)],
+      warm: async (url) => {
+        loaded.push(url);
+      },
+      isSpent: (cells) => cells[0]?.questionIndex === 1,
+      gate: createGate(),
+      signal: new AbortController().signal,
+    });
+
+    expect(loaded).toEqual(['a']);
+  });
+
+  it('starts nothing new while the gate is shut, and goes on once it opens', async () => {
+    const loaded: string[] = [];
+    const gate = createGate();
+    gate.set(false);
+
+    const run = preloadFiles({
+      files: [file('a')],
+      warm: async (url) => {
+        loaded.push(url);
+      },
+      isSpent: () => false,
+      gate,
+      signal: new AbortController().signal,
+    });
+    await Promise.resolve();
+    const whileShut = [...loaded];
+    gate.set(true);
+    await run;
+
+    expect(whileShut).toEqual([]);
+    expect(loaded).toEqual(['a']);
+  });
+
+  it('goes on past a file that fails', async () => {
+    const loaded: string[] = [];
+
+    await preloadFiles({
+      files: [file('a'), file('b')],
+      warm: async (url) => {
+        if (url === 'a') throw new Error('gone');
+        loaded.push(url);
+      },
+      isSpent: () => false,
+      gate: createGate(),
+      signal: new AbortController().signal,
+    });
+
+    expect(loaded).toEqual(['b']);
+  });
+
+  it('stops waiting at a shut gate once the run is called off', async () => {
+    const gate = createGate();
+    gate.set(false);
+    const controller = new AbortController();
+    const loaded: string[] = [];
+
+    const run = preloadFiles({
+      files: [file('a')],
+      warm: async (url) => {
+        loaded.push(url);
+      },
+      isSpent: () => false,
+      gate,
+      signal: controller.signal,
+    });
+    controller.abort();
+    await run;
+
+    expect(loaded).toEqual([]);
   });
 });

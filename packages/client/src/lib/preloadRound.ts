@@ -1,21 +1,95 @@
+import type { BoardRound, RoomView } from '@svoyak/protocol';
 import type { Pack } from '@svoyak/siq';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { fetchPack, mediaUrl, packEntryOf } from '@/net/packs';
 
-/** Files warmed at once. Enough to keep the LAN busy without starving the question that is
- *  on screen right now of its own bandwidth. */
-const PARALLEL_DOWNLOADS = 2;
+/** A cell of the round's board. */
+interface Cell {
+  themeIndex: number;
+  questionIndex: number;
+}
 
-/** Every pack file a round shows — prompts, lettered options and answers — once each. */
-export function roundMediaUrls(pack: Pack, packId: string, roundIndex: number): string[] {
-  const questions = pack.rounds[roundIndex]?.themes.flatMap((theme) => theme.questions) ?? [];
-  const items = questions.flatMap((question) => [
-    ...question.prompt,
-    ...(question.options ?? []).flatMap((option) => option.content),
-    ...question.answerContent,
-  ]);
-  const entries = items.map(packEntryOf).filter((entry): entry is string => entry !== null);
-  return [...new Set(entries)].map((entry) => mediaUrl(packId, entry));
+/** One pack file a round shows, and every cell that shows it. */
+export interface RoundFile {
+  url: string;
+  cells: Cell[];
+}
+
+/** Every pack file a round shows — prompts, lettered options and answers — once each, in the
+ *  board's order. */
+export function roundFiles(pack: Pack, packId: string, roundIndex: number): RoundFile[] {
+  const files = new Map<string, RoundFile>();
+  pack.rounds[roundIndex]?.themes.forEach((theme, themeIndex) => {
+    theme.questions.forEach((question, questionIndex) => {
+      const items = [
+        ...question.prompt,
+        ...(question.options ?? []).flatMap((option) => option.content),
+        ...question.answerContent,
+      ];
+      for (const item of items) {
+        const entry = packEntryOf(item);
+        if (entry === null) continue;
+        const url = mediaUrl(packId, entry);
+        const file = files.get(url) ?? { url, cells: [] };
+        file.cells.push({ themeIndex, questionIndex });
+        files.set(url, file);
+      }
+    });
+  });
+  return [...files.values()];
+}
+
+/** Whether every cell that shows a file has been played: nothing is left to load it for. */
+export function spent(round: BoardRound | undefined, cells: Cell[]): boolean {
+  return cells.every(
+    (cell) => round?.themes[cell.themeIndex]?.questions[cell.questionIndex]?.played ?? true,
+  );
+}
+
+/** Lets the preload start its next file, or holds it until opened again. */
+export interface Gate {
+  set: (open: boolean) => void;
+  /** Resolves at once while open, or the moment it opens — or the run is called off. */
+  passed: (signal: AbortSignal) => Promise<void>;
+}
+
+export function createGate(): Gate {
+  let open = true;
+  let waiting: (() => void)[] = [];
+  return {
+    set: (next) => {
+      open = next;
+      if (!open) return;
+      for (const release of waiting) release();
+      waiting = [];
+    },
+    passed: (signal) =>
+      open
+        ? Promise.resolve()
+        : new Promise((resolve) => {
+            waiting.push(resolve);
+            signal.addEventListener('abort', () => resolve(), { once: true });
+          }),
+  };
+}
+
+/** Loads a round's files one after another (D-133): one at a time, so the connection is
+ *  never all preload; through the gate before each, so nothing new starts while a question
+ *  is on; and a file whose questions were all played meanwhile is skipped. A file that
+ *  fails is left for its question to load the normal way. */
+export async function preloadFiles(run: {
+  files: RoundFile[];
+  warm: (url: string) => Promise<void>;
+  isSpent: (cells: Cell[]) => boolean;
+  gate: Gate;
+  signal: AbortSignal;
+}): Promise<void> {
+  for (const file of run.files) {
+    await run.gate.passed(run.signal);
+    if (run.signal.aborted) return;
+    if (run.isSpent(file.cells)) continue;
+    await run.warm(file.url).catch(() => undefined);
+  }
 }
 
 const packs = new Map<string, Promise<Pack>>();
@@ -37,35 +111,38 @@ async function warm(url: string, signal: AbortSignal): Promise<void> {
   await response.body?.pipeTo(new WritableStream(), { signal });
 }
 
-async function warmAll(urls: string[], signal: AbortSignal): Promise<void> {
-  const queue = [...urls];
-  const worker = async () => {
-    for (let url = queue.shift(); url !== undefined && !signal.aborted; url = queue.shift()) {
-      // A file that fails to warm is simply fetched again when its question needs it.
-      await warm(url, signal).catch(() => undefined);
-    }
-  };
-  await Promise.all(Array.from({ length: PARALLEL_DOWNLOADS }, worker));
-}
+/** Loads the current round's media while the board is up, so a question opens without a
+ *  loading pause (D-29, D-59, D-133): only the questions still to play, one file at a time,
+ *  nothing new started while a question is on — then its buzzes and its own media have the
+ *  connection. Starts over when the round changes; nothing waits on it, and a file it never
+ *  reached still loads the normal way when its question opens. */
+export function usePreloadRound(room: RoomView): void {
+  const game = room.game;
+  const packId = game ? room.packId : null;
+  const roundIndex = game?.roundIndex ?? null;
+  const roundRef = useRef<BoardRound | undefined>(undefined);
+  roundRef.current = roundIndex === null ? undefined : game?.rounds[roundIndex];
+  const gate = useRef(createGate());
+  const questionOn = game?.open != null;
 
-/** Loads the current round's media before its questions are opened, then the next round's,
- *  in the background (D-29, D-59) — so a question opens without a loading pause. Starts
- *  over whenever the round changes; nothing waits on it, and a file it never reached still
- *  loads the normal way when its question opens. */
-export function usePreloadRound(packId: string | null, roundIndex: number | null): void {
+  useEffect(() => {
+    gate.current.set(!questionOn);
+  }, [questionOn]);
+
   useEffect(() => {
     if (packId === null || roundIndex === null) return;
     const controller = new AbortController();
+    const { signal } = controller;
 
     void packFor(packId)
       .then((pack) =>
-        warmAll(
-          [
-            ...roundMediaUrls(pack, packId, roundIndex),
-            ...roundMediaUrls(pack, packId, roundIndex + 1),
-          ],
-          controller.signal,
-        ),
+        preloadFiles({
+          files: roundFiles(pack, packId, roundIndex),
+          warm: (url) => warm(url, signal),
+          isSpent: (cells) => spent(roundRef.current, cells),
+          gate: gate.current,
+          signal,
+        }),
       )
       .catch(() => undefined);
 
