@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CONNECT_TIMEOUT_MS,
+  HEARTBEAT_MS,
   PROBE_TIMEOUT_MS,
   RETRY_SECONDS,
   ServerConnection,
+  SILENCE_LIMIT_MS,
   syncSample,
 } from '@/net/connection';
 
@@ -161,5 +163,28 @@ describe('ServerConnection.checkNow', () => {
     connection.checkNow();
 
     expect(FakeSocket.made).toHaveLength(2);
+  });
+
+  it('replaces a socket that goes silent while the page stays in front', () => {
+    const { socket } = connectedOnFakeSocket();
+    socket.receive({ t: 'welcome', serverTime: 1 });
+
+    vi.advanceTimersByTime(SILENCE_LIMIT_MS + HEARTBEAT_MS);
+
+    expect(socket.closed).toBe(true);
+    expect(FakeSocket.made).toHaveLength(2);
+  });
+
+  it('keeps a socket the server goes on answering, however long the game', () => {
+    const { socket } = connectedOnFakeSocket();
+    socket.receive({ t: 'welcome', serverTime: 1 });
+
+    for (let beat = 0; beat < 12; beat += 1) {
+      vi.advanceTimersByTime(HEARTBEAT_MS);
+      socket.receive({ t: 'pong', at: 1, echo: 0 });
+    }
+
+    expect(socket.closed).toBe(false);
+    expect(FakeSocket.made).toHaveLength(1);
   });
 });

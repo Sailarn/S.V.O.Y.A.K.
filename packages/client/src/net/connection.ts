@@ -31,6 +31,13 @@ export const PROBE_TIMEOUT_MS = 2_500;
 /** How long a new socket has to say hello. A phone waking up can leave one connecting for
  *  minutes; given up on, it goes the way of any dropped socket — the countdown, then again. */
 export const CONNECT_TIMEOUT_MS = 10_000;
+/** How often a connection that is up asks the server for a sign of life. */
+export const HEARTBEAT_MS = 10_000;
+/** How long the server may say nothing at all before its socket is taken for dead and
+ *  replaced (D-135). A phone in front can lose its socket without ever being told — a mesh
+ *  handing it to another router — and would otherwise sit "online", hearing nothing, until
+ *  the browser gave up minutes later. Several missed beats, so a slow line is not dropped. */
+export const SILENCE_LIMIT_MS = 25_000;
 
 export interface ConnectionState {
   status: ConnectionStatus;
@@ -96,6 +103,10 @@ export class ServerConnection {
   private probeTimer: ReturnType<typeof setTimeout> | null = null;
   /** Running while a new socket has not said hello yet. */
   private helloTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Running while the connection is up: the heartbeat (D-135). */
+  private heartbeat: ReturnType<typeof setInterval> | null = null;
+  /** When the server last said anything at all. */
+  private lastHeardAt = 0;
 
   subscribe(listener: Listener): () => void {
     this.listeners.add(listener);
@@ -144,6 +155,7 @@ export class ServerConnection {
 
     socket.addEventListener('message', (event) => {
       this.clearProbe();
+      this.lastHeardAt = Date.now();
       const message = parseServerMessage(String(event.data));
       if (!message) return;
       if (message.t === 'welcome') {
@@ -157,6 +169,7 @@ export class ServerConnection {
         // The welcome's own offset is only ever a rough starting guess — a real burst,
         // round-trip corrected, starts right behind it and keeps re-running from here on.
         this.startSync();
+        this.startHeartbeat();
       }
       if (message.t === 'pong') this.onPong(message.at, message.echo);
       for (const listener of this.messageListeners) listener(message);
@@ -167,6 +180,7 @@ export class ServerConnection {
       this.clearHello();
       this.socket = null;
       this.stopSync();
+      this.stopHeartbeat();
       this.update({ status: 'offline' });
       this.startCountdown();
     });
@@ -183,6 +197,7 @@ export class ServerConnection {
   close(): void {
     this.clearCountdown();
     this.stopSync();
+    this.stopHeartbeat();
     this.clearProbe();
     this.clearHello();
     this.socket?.close();
@@ -219,10 +234,31 @@ export class ServerConnection {
     const dead = this.socket;
     this.socket = null;
     this.stopSync();
+    this.stopHeartbeat();
     this.clearProbe();
     dead?.close();
     this.update({ status: 'offline' });
     this.connect();
+  }
+
+  /** Asks for a sign of life every beat, and replaces the socket once the server has said
+   *  nothing for too long (D-135). A page frozen in the background comes back to a beat that
+   *  finds the silence long — the same replacement `checkNow` would make. */
+  private startHeartbeat(): void {
+    this.stopHeartbeat();
+    this.lastHeardAt = Date.now();
+    this.heartbeat = setInterval(() => {
+      if (Date.now() - this.lastHeardAt > SILENCE_LIMIT_MS) {
+        this.replaceSocket();
+        return;
+      }
+      this.send({ t: 'ping', at: Date.now() });
+    }, HEARTBEAT_MS);
+  }
+
+  private stopHeartbeat(): void {
+    if (this.heartbeat !== null) clearInterval(this.heartbeat);
+    this.heartbeat = null;
   }
 
   private clearHello(): void {
