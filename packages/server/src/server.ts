@@ -14,6 +14,9 @@ const HEARTBEAT_MS = 15_000;
 /** How often held places are checked for having run out (D-107). */
 const RELEASE_CHECK_MS = 15_000;
 const SWEEP_MS = 24 * 60 * 60 * 1000;
+/** Messages smaller than this go as they are: compressing a buzz saves nothing. A room
+ *  update — tens of kilobytes of JSON — shrinks five- to tenfold. */
+const COMPRESS_FROM_BYTES = 1024;
 
 export interface SvoyakServer {
   readonly http: Server;
@@ -41,7 +44,10 @@ function startHeartbeat(sockets: WebSocketServer): NodeJS.Timeout {
 
 export function createSvoyakServer(): SvoyakServer {
   const http = createServer(handleHttp);
-  const sockets = new WebSocketServer({ noServer: true });
+  const sockets = new WebSocketServer({
+    noServer: true,
+    perMessageDeflate: { threshold: COMPRESS_FROM_BYTES },
+  });
 
   http.on('upgrade', (req, socket, head) => {
     if (req.url !== SOCKET_PATH) {

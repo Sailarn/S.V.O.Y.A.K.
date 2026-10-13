@@ -59,6 +59,16 @@ describe('server', () => {
     expect((message as { at: number }).at).toEqual(expect.any(Number));
   });
 
+  it('compresses what it sends, when the browser offers to', async () => {
+    const socket = new WebSocket(`ws://${base}${SOCKET_PATH}`);
+    await new Promise((resolve) => socket.once('open', resolve));
+
+    const extensions = socket.extensions;
+
+    socket.close();
+    expect(extensions).toContain('permessage-deflate');
+  });
+
   it('refuses sockets on other paths', async () => {
     const socket = new WebSocket(`ws://${base}/elsewhere`);
     await new Promise<void>((resolve) => socket.once('error', () => resolve()));

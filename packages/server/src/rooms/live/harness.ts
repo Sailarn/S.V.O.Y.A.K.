@@ -70,7 +70,9 @@ export async function fetchRoomList(): Promise<RoomList> {
 
 /** Opens a socket, skips the welcome, and hands back a reader for what follows. */
 export async function connect() {
-  const socket = new WebSocket(`${base.replace('http', 'ws')}/ws`);
+  // Uncompressed: two test sockets' moves then reach the server in the order they are sent,
+  // which the tests rely on and compression's own timing would shuffle.
+  const socket = new WebSocket(`${base.replace('http', 'ws')}/ws`, { perMessageDeflate: false });
   const inbox: ServerMessage[] = [];
   socket.on('message', (raw) => {
     const message = parseServerMessage(String(raw));
