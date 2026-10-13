@@ -56,6 +56,10 @@ export const LiveRules = GameRules.pick({
 });
 export type LiveRules = z.infer<typeof LiveRules>;
 
+/** A room's seats, fewest to most — at its start and as the host adds or removes them. */
+export const MIN_SEATS = 2;
+export const MAX_SEATS = 10;
+
 export const CreateRoom = z.object({
   name: z.string().trim().min(1).max(60),
   password: z.string().max(60).optional(),
@@ -63,7 +67,7 @@ export const CreateRoom = z.object({
    *  password (D-41). */
   pin: z.string().length(PIN_LENGTH).optional(),
   packId: z.string().regex(/^[0-9a-f]{64}$/),
-  players: z.number().int().min(2).max(10),
+  players: z.number().int().min(MIN_SEATS).max(MAX_SEATS),
   rules: GameRules,
 });
 export type CreateRoom = z.infer<typeof CreateRoom>;
@@ -126,6 +130,8 @@ export type FeedEvent =
   | 'resumed'
   | 'scoreChanged'
   | 'seatsChanged'
+  | 'seatAdded'
+  | 'seatRemoved'
   | 'verdict'
   | 'roundStarted'
   | 'roundJumped'
@@ -186,7 +192,9 @@ export type FeedDetail =
   | { kind: 'strike'; subject: string; theme: string }
   /** `subject` moved from seat `from` to seat `to`; `other`, when somebody sat there,
    *  went the other way. */
-  | { kind: 'seats'; subject: string; other: string | null; from: number; to: number };
+  | { kind: 'seats'; subject: string; other: string | null; from: number; to: number }
+  /** A seat the host added or removed; `subject` is who sat in a removed one, if anybody. */
+  | { kind: 'seat'; seat: number; subject: string | null };
 
 export interface FeedEntry {
   id: string;

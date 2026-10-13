@@ -35,6 +35,8 @@ type SheetActions = Pick<
   | 'onJumpToRound'
   | 'onSetPicker'
   | 'onMoveSeat'
+  | 'onAddSeat'
+  | 'onRemoveSeat'
   | 'onLiveRules'
   | 'onShowShare'
 >;
@@ -167,6 +169,9 @@ export function HostToolsSheet({
             actions.onMoveSeat(from, to);
             onClose();
           }}
+          // Seats are taken away from the board, before the final: both hold seats inside.
+          {...(room.game?.open || room.game?.final ? {} : { onRemove: actions.onRemoveSeat })}
+          onAdd={actions.onAddSeat}
         />
       </Sheet>
     );

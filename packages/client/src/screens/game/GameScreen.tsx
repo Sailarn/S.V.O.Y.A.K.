@@ -67,6 +67,8 @@ export function GameScreen({
   const showShare = useRoom((state) => state.showShare);
   const judgePoints = useRoom((state) => state.judgePoints);
   const moveSeat = useRoom((state) => state.moveSeat);
+  const addSeat = useRoom((state) => state.addSeat);
+  const removeSeat = useRoom((state) => state.removeSeat);
   // The panel and the chat are optional, not hidden: collapsed, each leaves its own
   // labelled way back in the same place. Open on a desk, out of the way on a phone.
   const phone = layout === 'p';
@@ -213,6 +215,8 @@ export function GameScreen({
                   onPause: setPaused,
                   onJumpToRound: jumpToRound,
                   onMoveSeat: moveSeat,
+                  onAddSeat: addSeat,
+                  onRemoveSeat: removeSeat,
                   onLiveRules: setLiveRules,
                 }}
               >

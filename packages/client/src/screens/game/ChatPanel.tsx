@@ -16,6 +16,8 @@ const FEED_ICONS: Partial<Record<FeedEvent, IconName>> = {
   resumed: 'play',
   scoreChanged: 'coins',
   seatsChanged: 'users',
+  seatAdded: 'user-plus',
+  seatRemoved: 'users',
   roundStarted: 'arrow-right',
   roundJumped: 'arrow-right',
   mediaSoundChanged: 'volume-2',

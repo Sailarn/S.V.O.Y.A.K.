@@ -31,6 +31,17 @@ export function feedLine(entry: FeedEntry): { key: string; params: LineParams } 
         ? { key: 'feed.seatMoved', params: seats }
         : { key: 'feed.seatsSwapped', params: { ...seats, other: detail.other } };
     }
+    case 'seat':
+      if (detail.subject !== null) {
+        return {
+          key: 'feed.seatRemovedWith',
+          params: { ...params, seat: detail.seat, subject: detail.subject },
+        };
+      }
+      return {
+        key: `feed.${entry.event ?? 'seatAdded'}`,
+        params: { ...params, seat: detail.seat },
+      };
     case 'round':
       return {
         key: `feed.${entry.event ?? 'roundStarted'}`,

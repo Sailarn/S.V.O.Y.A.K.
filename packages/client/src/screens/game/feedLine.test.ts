@@ -43,6 +43,31 @@ describe('feedLine', () => {
     });
   });
 
+  it('tells a seat added from one removed, and who went with a removed one', () => {
+    const added: FeedEntry = {
+      ...base,
+      event: 'seatAdded',
+      detail: { kind: 'seat', seat: 4, subject: null },
+    };
+    const emptied: FeedEntry = {
+      ...base,
+      event: 'seatRemoved',
+      detail: { kind: 'seat', seat: 2, subject: null },
+    };
+    const sentOut: FeedEntry = {
+      ...base,
+      event: 'seatRemoved',
+      detail: { kind: 'seat', seat: 2, subject: 'Петро' },
+    };
+
+    expect(feedLine(added)).toEqual({ key: 'feed.seatAdded', params: { who: 'Богдан', seat: 4 } });
+    expect(feedLine(emptied).key).toBe('feed.seatRemoved');
+    expect(feedLine(sentOut)).toEqual({
+      key: 'feed.seatRemovedWith',
+      params: { who: 'Богдан', seat: 2, subject: 'Петро' },
+    });
+  });
+
   it('reads a verdict as the answerer and the signed change', () => {
     const verdict = (delta: number): FeedEntry => ({
       ...base,

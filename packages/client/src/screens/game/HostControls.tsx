@@ -36,6 +36,10 @@ export interface HostActions {
   onJumpToRound: (roundIndex: number) => void;
   /** Moves whoever sits in one seat to another; whoever sat there moves back. */
   onMoveSeat: (from: number, to: number) => void;
+  /** Adds an empty seat at the end of the table. */
+  onAddSeat: () => void;
+  /** Takes a seat away with its score; whoever sat in it is sent out. */
+  onRemoveSeat: (seat: number) => void;
   /** Changes the rules that may change mid-game (D-57, D-69). */
   onLiveRules: (rules: Partial<LiveRules>) => void;
   /** Puts the game's QR code, PIN and link on every screen, or takes it down (D-99). */

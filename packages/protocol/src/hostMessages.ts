@@ -54,6 +54,19 @@ export const MoveSeat = z.object({
   to: z.number().int(),
 });
 
+/** The host adds an empty seat at the end of the table, as in SIGame. Host only. */
+export const AddSeat = z.object({
+  t: z.literal('add_seat'),
+});
+
+/** The host takes a seat away, as in SIGame: its score and statistics go with it, whoever
+ *  sat in it is sent out, and the seats after it move down by one. Only from the board,
+ *  before the final. Host only. */
+export const RemoveSeat = z.object({
+  t: z.literal('remove_seat'),
+  seat: z.number().int(),
+});
+
 /** Sent to a person the host just moved: this is the seat they sit in now. */
 export const SeatChanged = z.object({
   t: z.literal('seat'),
@@ -111,6 +124,8 @@ export type JumpToRound = z.infer<typeof JumpToRound>;
 export type SetCell = z.infer<typeof SetCell>;
 export type SetScore = z.infer<typeof SetScore>;
 export type MoveSeat = z.infer<typeof MoveSeat>;
+export type AddSeat = z.infer<typeof AddSeat>;
+export type RemoveSeat = z.infer<typeof RemoveSeat>;
 export type SeatChanged = z.infer<typeof SeatChanged>;
 export type ChooseStriker = z.infer<typeof ChooseStriker>;
 export type AdvanceShow = z.infer<typeof AdvanceShow>;

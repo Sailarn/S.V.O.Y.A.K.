@@ -1,6 +1,7 @@
 import type { ImportReport, PackSummary } from '@svoyak/siq';
 import { z } from 'zod';
 import {
+  AddSeat,
   AdvanceShow,
   ChooseFirst,
   ChooseStriker,
@@ -9,6 +10,7 @@ import {
   MoveSeat,
   NextStep,
   PauseGame,
+  RemoveSeat,
   RestartGame,
   SeatChanged,
   SetCell,
@@ -161,6 +163,8 @@ export const ClientMessage = z.discriminatedUnion('t', [
   SetCell,
   SetScore,
   MoveSeat,
+  AddSeat,
+  RemoveSeat,
 ]);
 export type ClientMessage = z.infer<typeof ClientMessage>;
 

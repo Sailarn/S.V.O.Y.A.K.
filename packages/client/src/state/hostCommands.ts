@@ -32,6 +32,10 @@ export interface HostCommands {
   setScore: (seat: number, score: number) => void;
   /** The host moves whoever sits in one seat to another; whoever sat there moves back. */
   moveSeat: (from: number, to: number) => void;
+  /** The host adds an empty seat at the end of the table. */
+  addSeat: () => void;
+  /** The host takes a seat away, with its score; whoever sat in it is sent out. */
+  removeSeat: (seat: number) => void;
   /** The host's explicit "go" — opens the buzzers for the currently open question. */
   armBuzzers: () => void;
   /** The host's verdict on whoever the race gave the floor to. */
@@ -82,6 +86,8 @@ export function hostCommands(isHost: () => boolean): HostCommands {
       send({ t: 'set_cell', themeIndex, questionIndex, played }),
     setScore: (seat, score) => send({ t: 'set_score', seat, score }),
     moveSeat: (from, to) => send({ t: 'move_seat', from, to }),
+    addSeat: () => send({ t: 'add_seat' }),
+    removeSeat: (seat) => send({ t: 'remove_seat', seat }),
     armBuzzers: () => send({ t: 'arm_buzzers' }),
     judge: (outcome, multiplier) => send({ t: 'judge', outcome, multiplier }),
     judgeSeat: (seat, outcome, multiplier) => send({ t: 'judge_seat', seat, outcome, multiplier }),

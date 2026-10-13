@@ -502,7 +502,10 @@
     "autoPauseOn": "{{who}}: auto-pause when a player drops — on",
     "autoPauseOff": "{{who}}: auto-pause when a player drops — off",
     "pickerChanged": "{{who}}: {{subject}} picks the question",
-    "verdictChanged": "{{who}} changed a verdict: {{subject}} {{change}}"
+    "verdictChanged": "{{who}} changed a verdict: {{subject}} {{change}}",
+    "seatAdded": "{{who}}: seat {{seat}} added",
+    "seatRemoved": "{{who}}: seat {{seat}} removed",
+    "seatRemovedWith": "{{who}}: seat {{seat}} removed — {{subject}} leaves the game"
   },
   "board": {
     "next": "Next",
@@ -707,7 +710,7 @@
       },
       "seats": {
         "title": "Seats",
-        "hint": "Move a person or swap two — scores stay with their seats"
+        "hint": "Move someone, swap two people, add or remove a seat"
       },
       "falseStart": {
         "title": "False start",
@@ -756,7 +759,14 @@
       "confirmSwap": "Swap {{name}} and {{other}}?",
       "confirmMove": "Move {{name}} to seat {{seat}}?",
       "confirm": "Scores and statistics stay with the seats — only people move.",
-      "go": "Move"
+      "go": "Move",
+      "add": "Add a seat",
+      "remove": "Remove seat {{seat}}",
+      "removeTitle": "Remove seat {{seat}}?",
+      "removeHeld": "{{name}} leaves the game. The seat’s score and statistics go, and the seats after it move down.",
+      "removeEmpty": "The seat’s score and statistics go, and the seats after it move down.",
+      "removeGo": "Remove",
+      "removeLater": "Seats can be removed from the board, before the final."
     },
     "short": "Tools",
     "picker": {
