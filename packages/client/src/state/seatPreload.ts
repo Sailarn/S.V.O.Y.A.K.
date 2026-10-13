@@ -13,3 +13,21 @@ export function seatPreloadAfter(
   const bySeat = previous?.roundIndex === report.roundIndex ? previous.bySeat : {};
   return { roundIndex: report.roundIndex, bySeat: { ...bySeat, [report.seat]: report.percent } };
 }
+
+/** What this screen last told a room about its own preload. */
+export interface PreloadReport {
+  roomId: string;
+  roundIndex: number;
+  percent: number;
+  failed: number;
+}
+
+/** The report to say again on getting back into a room: the last one, when it was about this
+ *  room and the round being played — one made while the connection was down never reached
+ *  anybody. */
+export function reportToRepeat(
+  last: PreloadReport | null,
+  at: { roomId: string; roundIndex: number | undefined },
+): PreloadReport | null {
+  return last?.roomId === at.roomId && last.roundIndex === at.roundIndex ? last : null;
+}

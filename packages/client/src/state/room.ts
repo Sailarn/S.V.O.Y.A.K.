@@ -16,9 +16,17 @@ import {
   readLastGame,
   rememberGame,
 } from '@/state/roomMemory';
-import { type SeatPreloads, seatPreloadAfter } from '@/state/seatPreload';
+import {
+  type PreloadReport,
+  reportToRepeat,
+  type SeatPreloads,
+  seatPreloadAfter,
+} from '@/state/seatPreload';
 
 type Status = 'idle' | 'joining' | 'in' | 'refused';
+
+/** What this screen last said about its preload, to say again after a dropped connection. */
+let lastPreloadReport: PreloadReport | null = null;
 
 /** The last thing this browser asked to join, so a dropped connection can ask again. */
 let lastJoin: { roomId: string; role: Role; password?: string; pin?: string } | null = null;
@@ -152,7 +160,10 @@ export const useRoom = create<RoomState>((set, get) => ({
   },
 
   reportPreload: (progress) => {
-    if (get().status === 'in') connection.send({ t: 'preload_progress', ...progress });
+    const { status, room } = get();
+    if (!room) return;
+    lastPreloadReport = { roomId: room.roomId, ...progress };
+    if (status === 'in') connection.send({ t: 'preload_progress', ...progress });
   },
 
   pick: (themeIndex, questionIndex) => {
@@ -246,6 +257,14 @@ connection.onMessage((message) => {
       ...(hostKey === null ? {} : { hostKey }),
       at: Date.now(),
     });
+    const repeat = reportToRepeat(lastPreloadReport, {
+      roomId: message.room.roomId,
+      roundIndex: message.room.game?.roundIndex,
+    });
+    if (repeat) {
+      const { roomId: _roomId, ...progress } = repeat;
+      connection.send({ t: 'preload_progress', ...progress });
+    }
   }
 
   if (message.t === 'seat_preload') {

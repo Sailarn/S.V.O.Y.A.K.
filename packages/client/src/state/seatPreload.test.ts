@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seatPreloadAfter } from '@/state/seatPreload';
+import { reportToRepeat, seatPreloadAfter } from '@/state/seatPreload';
 
 describe('seatPreloadAfter', () => {
   it("keeps each seat's latest percentage for the round", () => {
@@ -17,5 +17,19 @@ describe('seatPreloadAfter', () => {
       roundIndex: 1,
       bySeat: { 2: 30 },
     });
+  });
+});
+
+describe('reportToRepeat', () => {
+  const last = { roomId: 'room', roundIndex: 1, percent: 100, failed: 0 };
+
+  it('says the last report again while its round is still the one played', () => {
+    expect(reportToRepeat(last, { roomId: 'room', roundIndex: 1 })).toEqual(last);
+  });
+
+  it('says nothing about a round that is over, another room, or when there was nothing', () => {
+    expect(reportToRepeat(last, { roomId: 'room', roundIndex: 2 })).toBeNull();
+    expect(reportToRepeat(last, { roomId: 'other', roundIndex: 1 })).toBeNull();
+    expect(reportToRepeat(null, { roomId: 'room', roundIndex: 1 })).toBeNull();
   });
 });
