@@ -1,4 +1,4 @@
-import type { Role, ServerMessage } from '@svoyak/protocol';
+import type { FeedEntry, Role, ServerMessage } from '@svoyak/protocol';
 import type { Pack } from '@svoyak/siq';
 import type { WebSocket } from 'ws';
 import { readPack } from '../../packs/serve.ts';
@@ -26,9 +26,23 @@ export function viewerOf(room: RoomRecord, presence: Presence): Viewer {
   return { host: presence.role === 'host', seat: seatOf(room, presence) };
 }
 
+/** Each room's feed lines as the last update carried them, by id: what the screens hold. */
+const feedSent = new Map<string, Map<string, string>>();
+
+/** The feed lines new or changed since the room's last update (D-133), and those lines
+ *  remembered as sent. A screen that came in since then got the whole feed with `joined`. */
+function feedSinceLastUpdate(room: RoomRecord): FeedEntry[] {
+  const sent = feedSent.get(room.roomId);
+  const now = new Map((room.feed ?? []).map((entry) => [entry.id, JSON.stringify(entry)]));
+  feedSent.set(room.roomId, now);
+  return (room.feed ?? []).filter((entry) => sent?.get(entry.id) !== now.get(entry.id));
+}
+
 /** A change is told to everyone in the room at once — each in the view they may see, which
- *  differs only in what the seats hold privately, so one payload is built per viewer. */
+ *  differs only in what the seats hold privately, so one payload is built per viewer. Of the
+ *  feed, only what changed goes (D-133). */
 export function broadcast(room: RoomRecord): void {
+  const feed = feedSinceLastUpdate(room);
   const payloads = new Map<string, string>();
   for (const [socket, presence] of present) {
     if (presence.roomId !== room.roomId) continue;
@@ -36,7 +50,8 @@ export function broadcast(room: RoomRecord): void {
     const key = `${viewer.host}:${viewer.seat}`;
     let payload = payloads.get(key);
     if (payload === undefined) {
-      const message: ServerMessage = { t: 'room', room: viewFor(room, viewer) };
+      const { feed: _whole, ...view } = viewFor(room, viewer);
+      const message: ServerMessage = { t: 'room', room: view, feed };
       payload = JSON.stringify(message);
       payloads.set(key, payload);
     }

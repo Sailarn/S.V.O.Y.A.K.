@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { VERDICT_OUTCOMES } from './game.ts';
-import { PIN_LENGTH, Role, type RoomView } from './rooms.ts';
+import { type FeedEntry, PIN_LENGTH, Role, type RoomView } from './rooms.ts';
 
 /** The steps of the host's verdict multiplier (handoff: JudgePad) — half-answers and
  *  bonuses, as a share of what the verdict is worth. 1× is the neutral, usual case. */
@@ -22,9 +22,13 @@ export const Joined = z.object({
   room: z.custom<RoomView>(),
 });
 
+/** The room changed: all of it but the feed, and of the feed only the lines new or changed
+ *  since the last update (D-133) — the whole feed came with `joined`, and at a hundred lines
+ *  it was most of every update's weight. `mergeFeed` brings a screen's copy up to date. */
 export const RoomChanged = z.object({
   t: z.literal('room'),
-  room: z.custom<RoomView>(),
+  room: z.custom<Omit<RoomView, 'feed'>>(),
+  feed: z.custom<FeedEntry[]>(),
 });
 
 export const JoinRefused = z.object({

@@ -124,3 +124,24 @@ describe('the feed tells what happened', () => {
     other.close();
   });
 });
+
+describe('the feed on the wire', () => {
+  it('carries only the lines new since the last update, never the whole feed again', async () => {
+    const { host, picker, other } = await playingRoom();
+    host.socket.send(JSON.stringify({ t: 'chat', text: 'перший' }));
+    await picker.next('room', (message) =>
+      message.room.feed.some((entry) => entry.text === 'перший'),
+    );
+
+    host.socket.send(JSON.stringify({ t: 'chat', text: 'другий' }));
+    await picker.next('room', (message) =>
+      message.room.feed.some((entry) => entry.text === 'другий'),
+    );
+
+    const last = picker.wire.findLast((message) => message.t === 'room');
+    expect(last?.t === 'room' && last.feed.map((entry) => entry.text)).toEqual(['другий']);
+    host.close();
+    picker.close();
+    other.close();
+  });
+});

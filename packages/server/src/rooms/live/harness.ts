@@ -8,10 +8,13 @@ import {
   type CreatedRoom,
   type CreateRoom,
   DEFAULT_SOUND_MAP,
+  type FeedEntry,
+  mergeFeed,
   parseServerMessage,
   ROOMS_PATH,
   type Role,
   type RoomList,
+  type RoomView,
   type ServerMessage,
 } from '@svoyak/protocol';
 import { SAMPLE_PACK_XML } from '@svoyak/siq/testing';
@@ -68,27 +71,41 @@ export async function fetchRoomList(): Promise<RoomList> {
   return (await response.json()) as RoomList;
 }
 
+/** A message as a test reads it: a room update with its feed already merged into the whole
+ *  feed, the way a screen holds it — so a test asks `room.feed` what the table sees. */
+export type Seen = Exclude<ServerMessage, { t: 'room' }> | { t: 'room'; room: RoomView };
+
 /** Opens a socket, skips the welcome, and hands back a reader for what follows. */
 export async function connect() {
   // Uncompressed: two test sockets' moves then reach the server in the order they are sent,
   // which the tests rely on and compression's own timing would shuffle.
   const socket = new WebSocket(`${base.replace('http', 'ws')}/ws`, { perMessageDeflate: false });
-  const inbox: ServerMessage[] = [];
+  const inbox: Seen[] = [];
+  // Every message exactly as it came, for a test about the wire itself.
+  const wire: ServerMessage[] = [];
+  let feed: FeedEntry[] = [];
   socket.on('message', (raw) => {
     const message = parseServerMessage(String(raw));
-    if (message) inbox.push(message);
+    if (message) wire.push(message);
+    if (message?.t === 'joined') feed = message.room.feed;
+    if (message?.t === 'room') {
+      feed = mergeFeed(feed, message.feed);
+      inbox.push({ t: 'room', room: { ...message.room, feed } });
+    } else if (message) {
+      inbox.push(message);
+    }
   });
   await new Promise((resolve) => socket.once('open', resolve));
 
   /** Waits for a message of this kind, optionally for one that says something in
    *  particular — a room's state is broadcast more than once. */
-  const next = async <T extends ServerMessage['t']>(
+  const next = async <T extends Seen['t']>(
     type: T,
-    matches: (message: Extract<ServerMessage, { t: T }>) => boolean = () => true,
+    matches: (message: Extract<Seen, { t: T }>) => boolean = () => true,
   ) => {
     for (let attempt = 0; attempt < 100; attempt += 1) {
       const found = inbox
-        .filter((message): message is Extract<ServerMessage, { t: T }> => message.t === type)
+        .filter((message): message is Extract<Seen, { t: T }> => message.t === type)
         .find(matches);
       if (found) return found;
       await new Promise((resolve) => setTimeout(resolve, 10));
@@ -99,7 +116,7 @@ export async function connect() {
   const join = (roomId: string, role: Role, extra: Record<string, unknown> = {}) =>
     socket.send(JSON.stringify({ t: 'join', roomId, role, name: 'Оксана', pic: null, ...extra }));
 
-  return { socket, next, join, close: () => socket.close() };
+  return { socket, next, join, wire, close: () => socket.close() };
 }
 
 /** The host presses «Далі» through a round's show and, on a tie for the lowest score, gives
@@ -156,7 +173,7 @@ export async function showPicked(
   host: Awaited<ReturnType<typeof connect>>,
   cell: { themeIndex: number; questionIndex: number },
 ): Promise<void> {
-  const isThisCell = (message: Extract<ServerMessage, { t: 'room' }>) =>
+  const isThisCell = (message: Extract<Seen, { t: 'room' }>) =>
     message.room.game?.open?.themeIndex === cell.themeIndex &&
     message.room.game.open.questionIndex === cell.questionIndex;
   await host.next(
@@ -221,7 +238,7 @@ type Table = {
  *  broadcast still in the inbox. */
 export async function everyoneWrites(
   { host, picker, other }: Table,
-  isThisQuestion: (message: Extract<ServerMessage, { t: 'room' }>) => boolean = () => true,
+  isThisQuestion: (message: Extract<Seen, { t: 'room' }>) => boolean = () => true,
 ): Promise<void> {
   skipSteps(host);
   host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
@@ -262,7 +279,7 @@ export async function playCellCorrectly(
   // first round), and `next()` rescans the whole inbox on every call — a predicate that
   // only names the cell can match an earlier round's own broadcast for that same cell
   // instead of waiting for this one.
-  const isThisCell = (message: Extract<ServerMessage, { t: 'room' }>) =>
+  const isThisCell = (message: Extract<Seen, { t: 'room' }>) =>
     message.room.game?.roundIndex === roundIndex &&
     message.room.game?.open?.themeIndex === cell.themeIndex &&
     message.room.game?.open?.questionIndex === cell.questionIndex;

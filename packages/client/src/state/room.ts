@@ -1,4 +1,10 @@
-import type { JoinRefusedReason, PointSpot, Role, RoomView } from '@svoyak/protocol';
+import {
+  type JoinRefusedReason,
+  mergeFeed,
+  type PointSpot,
+  type Role,
+  type RoomView,
+} from '@svoyak/protocol';
 import { create } from 'zustand';
 import { connection } from '@/net/connection';
 import { useAccount } from '@/state/account';
@@ -233,7 +239,9 @@ connection.onMessage((message) => {
 
   if (message.t === 'room') {
     useRoom.setState((state) =>
-      state.room?.roomId === message.room.roomId ? { room: message.room } : state,
+      state.room?.roomId === message.room.roomId
+        ? { room: { ...message.room, feed: mergeFeed(state.room.feed, message.feed) } }
+        : state,
     );
   }
 
