@@ -1,5 +1,8 @@
 import { DEFAULT_SOUND_MAP } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
+import { toLastStep } from '../game/fixture.ts';
+import { armBuzzers } from '../game/race.ts';
+import { roomById } from '../store.ts';
 import { openQuestion, useLiveServer } from './harness.ts';
 
 useLiveServer();
@@ -16,6 +19,26 @@ describe('the buzzer race', () => {
 
     expect(armed.room.game?.open?.thinkDeadline).toEqual(expect.any(Number));
     expect(armed.room.game?.open?.thinkDeadline).toBeGreaterThan(Date.now());
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('takes buzzes on a race armed before the server restarted', async () => {
+    const { room, host, picker, other } = await openQuestion();
+    // As a restart leaves it: the saved game armed, nothing collected in memory for it.
+    const game = roomById(room.roomId)?.game;
+    if (!game) throw new Error('no game');
+    toLastStep(game);
+    armBuzzers(game, 25);
+
+    picker.socket.send(JSON.stringify({ t: 'buzz', at: Date.now() }));
+    const view = await picker.next(
+      'room',
+      (message) => message.room.game?.open?.race?.winnerSeat != null,
+    );
+
+    expect(view.room.game?.open?.race?.winnerSeat).toBe(1);
     host.close();
     picker.close();
     other.close();

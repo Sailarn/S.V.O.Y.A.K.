@@ -21,14 +21,24 @@ import { commit, packOf, seatOf, senderOf } from './session.ts';
 const BUZZ_COLLECTION_WINDOW_MS = 250;
 
 /** Buzzes collected during the open window, by room, while the race is live. Never
- *  persisted: a race that outlives a server restart is a vanishingly rare edge, and
- *  failing it safe (nobody wins, the host re-arms) costs nothing. */
+ *  persisted: a race armed before a restart simply starts collecting again on its first
+ *  press after it. */
 const pendingBuzzes = new Map<string, Map<number, number>>();
 
+/** The buzzes of the room's live race, collected from nothing when the race was armed before
+ *  the server last started — otherwise every press on it would go unheard. */
+function buzzesOf(roomId: string): Map<number, number> {
+  const buzzes = pendingBuzzes.get(roomId) ?? new Map<number, number>();
+  pendingBuzzes.set(roomId, buzzes);
+  return buzzes;
+}
+
 /** Once the collection window closes, the earliest buzz wins — the same result for
- *  everyone, because it is the server's own record of it, not either phone's. */
-function closeRace(room: RoomRecord): void {
-  const buzzes = pendingBuzzes.get(room.roomId) ?? new Map<number, number>();
+ *  everyone, because it is the server's own record of it, not either phone's. Only for the
+ *  race the window was opened for: one given up and armed again inside the window is not
+ *  closed early by the old window. */
+function closeRace(room: RoomRecord, buzzes: Map<number, number>): void {
+  if (pendingBuzzes.get(room.roomId) !== buzzes) return;
   pendingBuzzes.delete(room.roomId);
 
   const open = room.game?.open;
@@ -91,11 +101,11 @@ export function handleBuzz(socket: WebSocket, at: number): void {
   // Still held by an early press: this one does not count either.
   if (isFalseStartLocked(open, seat, now)) return;
 
-  const buzzes = pendingBuzzes.get(room.roomId);
-  if (!buzzes || buzzes.has(seat)) return;
+  const buzzes = buzzesOf(room.roomId);
+  if (buzzes.has(seat)) return;
 
   buzzes.set(seat, clampBuzz(open.race.openedAt, at, now));
-  if (buzzes.size === 1) setTimeout(() => closeRace(room), BUZZ_COLLECTION_WINDOW_MS);
+  if (buzzes.size === 1) setTimeout(() => closeRace(room, buzzes), BUZZ_COLLECTION_WINDOW_MS);
 }
 
 /** A seated player passes on the open question (D-82). Once that leaves nobody to try it,
