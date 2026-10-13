@@ -19,6 +19,7 @@ export function TableSeats({ room }: { room: RoomView }) {
   const setScore = useRoom((state) => state.setScore);
   const editingScores = useHostEditing((state) => state.editing === 'scores');
   const setEditing = useHostEditing((state) => state.setEditing);
+  const preload = useRoom((state) => state.preload);
 
   const isHost = role === 'host';
   const host: SeatHostActions | undefined = isHost
@@ -47,6 +48,7 @@ export function TableSeats({ room }: { room: RoomView }) {
         finalists={room.game?.final?.seats ?? null}
         passed={room.game?.open?.passed ?? []}
         answeringSeat={answeringSeat(room.game?.open)}
+        loading={preload && preload.roundIndex === room.game?.roundIndex ? preload.bySeat : {}}
         {...(host ? { host } : {})}
       />
     </>

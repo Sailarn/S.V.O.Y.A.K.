@@ -505,7 +505,9 @@
     "verdictChanged": "{{who}} changed a verdict: {{subject}} {{change}}",
     "seatAdded": "{{who}}: seat {{seat}} added",
     "seatRemoved": "{{who}}: seat {{seat}} removed",
-    "seatRemovedWith": "{{who}}: seat {{seat}} removed — {{subject}} leaves the game"
+    "seatRemovedWith": "{{who}}: seat {{seat}} removed — {{subject}} leaves the game",
+    "preloaded": "{{who}}: round {{number}} media loaded",
+    "preloadedFailed": "{{who}}: round {{number}} media — {{failed}} files would not load"
   },
   "board": {
     "next": "Next",
@@ -790,7 +792,8 @@
   "seat": {
     "picking": "Choosing the next question",
     "ready": "Ready to play",
-    "away": "Not connected — the seat is kept"
+    "away": "Not connected — the seat is kept",
+    "loading": "Loading the round's media: {{percent}}%"
   },
   "hostPause": {
     "pause": "Pause",

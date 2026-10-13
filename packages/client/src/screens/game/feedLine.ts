@@ -69,6 +69,13 @@ export function feedLine(entry: FeedEntry): { key: string; params: LineParams } 
         key: 'feed.autoPicked',
         params: { ...params, theme: detail.theme, price: detail.price },
       };
+    case 'preload':
+      return detail.failed > 0
+        ? {
+            key: 'feed.preloadedFailed',
+            params: { ...params, number: detail.round, failed: detail.failed },
+          }
+        : { key: 'feed.preloaded', params: { ...params, number: detail.round } };
     case 'falseStart':
       return detail.on
         ? { key: 'feed.falseStartOn', params: { ...params, seconds: detail.seconds } }

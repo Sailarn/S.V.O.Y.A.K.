@@ -80,6 +80,7 @@ export function SeatCard({
   sittingOut = false,
   passed = false,
   answering = false,
+  loading,
 }: {
   seat: SeatView;
   mine: boolean;
@@ -96,6 +97,8 @@ export function SeatCard({
   passed?: boolean;
   /** Holds the floor on the open question: ringed for everyone to see. */
   answering?: boolean;
+  /** How far this seat has loaded the round's media, in percent (D-134); shown until done. */
+  loading?: number;
 }) {
   const { t } = useTranslation();
   const marks: SeatMark[] = [
@@ -129,6 +132,15 @@ export function SeatCard({
         <Score value={seat.score} />
       )}
       {answer ? <AnswerChip answer={answer} /> : null}
+      {loading !== undefined && loading < 100 ? (
+        <span
+          className="flex w-full items-center justify-center gap-1 text-2xs text-fg-muted tabular-nums"
+          title={t('seat.loading', { percent: loading })}
+        >
+          <Icon name="download" size={12} />
+          {loading}%
+        </span>
+      ) : null}
       {sittingOut ? (
         <span className="w-full truncate text-center text-2xs text-fg-muted">
           {t('board.final.sittingOut')}

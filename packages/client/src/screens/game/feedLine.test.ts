@@ -146,4 +146,26 @@ describe('feedLine', () => {
       params: { who: 'Оксана', subject: 'Оксана', theme: 'Шоу' },
     });
   });
+
+  it('says a round loaded, or how many of its files would not', () => {
+    const loaded: FeedEntry = {
+      ...base,
+      event: 'preloaded',
+      detail: { kind: 'preload', round: 2, failed: 0 },
+    };
+    const failing: FeedEntry = {
+      ...base,
+      event: 'preloaded',
+      detail: { kind: 'preload', round: 2, failed: 3 },
+    };
+
+    expect(feedLine(loaded)).toEqual({
+      key: 'feed.preloaded',
+      params: { who: 'Богдан', number: 2 },
+    });
+    expect(feedLine(failing)).toEqual({
+      key: 'feed.preloadedFailed',
+      params: { who: 'Богдан', number: 2, failed: 3 },
+    });
+  });
 });

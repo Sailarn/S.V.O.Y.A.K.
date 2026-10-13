@@ -142,7 +142,8 @@ export type FeedEvent =
   | 'autoPaused'
   | 'autoPauseChanged'
   | 'pickerChanged'
-  | 'verdictChanged';
+  | 'verdictChanged'
+  | 'preloaded';
 
 /** What an event carries beyond who did it — names and numbers, never a sentence (D-37). */
 export type FeedDetail =
@@ -194,7 +195,10 @@ export type FeedDetail =
    *  went the other way. */
   | { kind: 'seats'; subject: string; other: string | null; from: number; to: number }
   /** A seat the host added or removed; `subject` is who sat in a removed one, if anybody. */
-  | { kind: 'seat'; seat: number; subject: string | null };
+  | { kind: 'seat'; seat: number; subject: string | null }
+  /** Somebody's screen has loaded a round's media (D-134): the round, counted from 1, and
+   *  how many of its files would not load. */
+  | { kind: 'preload'; round: number; failed: number };
 
 export interface FeedEntry {
   id: string;

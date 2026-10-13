@@ -19,6 +19,7 @@ import {
   SetScore,
   ShowQuestion,
 } from './hostMessages.ts';
+import { PreloadProgress, SeatPreload } from './preload.ts';
 import {
   ArmBuzzers,
   Buzz,
@@ -60,6 +61,7 @@ export * from './game.ts';
 export * from './hostMessages.ts';
 export * from './media.ts';
 export * from './points.ts';
+export * from './preload.ts';
 export * from './questionFlow.ts';
 export * from './roomMessages.ts';
 export * from './rooms.ts';
@@ -116,6 +118,7 @@ export const ServerMessage = z.discriminatedUnion('t', [
   RoomRemoved,
   Kicked,
   SeatChanged,
+  SeatPreload,
 ]);
 export type ServerMessage = z.infer<typeof ServerMessage>;
 
@@ -166,6 +169,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
   MoveSeat,
   AddSeat,
   RemoveSeat,
+  PreloadProgress,
 ]);
 export type ClientMessage = z.infer<typeof ClientMessage>;
 

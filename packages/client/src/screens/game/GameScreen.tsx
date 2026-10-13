@@ -50,6 +50,7 @@ export function GameScreen({
   const removeRoom = useRoom((state) => state.removeRoom);
   const setReady = useRoom((state) => state.setReady);
   const say = useRoom((state) => state.say);
+  const reportPreload = useRoom((state) => state.reportPreload);
   const armBuzzers = useRoom((state) => state.armBuzzers);
   const judge = useRoom((state) => state.judge);
   const judgeSeat = useRoom((state) => state.judgeSeat);
@@ -104,7 +105,7 @@ export function GameScreen({
   const clock = activeTimer(room.game, room.rules);
   const pickClock = pickTimer(room.game);
   const timerRef = useRef<HTMLDivElement>(null);
-  usePreloadRound(room);
+  usePreloadRound(room, reportPreload);
   useTimerRing(timerRef, clock, URGENT_SECONDS * 1000);
 
   useEffect(() => {

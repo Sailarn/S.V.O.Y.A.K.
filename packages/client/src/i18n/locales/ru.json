@@ -505,7 +505,9 @@
     "verdictChanged": "{{who}} изменил(-а) вердикт: {{subject}} {{change}}",
     "seatAdded": "{{who}}: добавлено место {{seat}}",
     "seatRemoved": "{{who}}: убрано место {{seat}}",
-    "seatRemovedWith": "{{who}}: убрано место {{seat}} — {{subject}} выходит из игры"
+    "seatRemovedWith": "{{who}}: убрано место {{seat}} — {{subject}} выходит из игры",
+    "preloaded": "{{who}}: медиа раунда {{number}} загружено",
+    "preloadedFailed": "{{who}}: медиа раунда {{number}} — не загрузилось файлов: {{failed}}"
   },
   "board": {
     "next": "Далее",
@@ -790,7 +792,8 @@
   "seat": {
     "picking": "Выбирает вопрос",
     "ready": "Готов(-а) к игре",
-    "away": "Нет связи — место держим"
+    "away": "Нет связи — место держим",
+    "loading": "Загружает медиа раунда: {{percent}}%"
   },
   "hostPause": {
     "pause": "Пауза",

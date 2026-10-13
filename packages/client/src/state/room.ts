@@ -16,6 +16,7 @@ import {
   readLastGame,
   rememberGame,
 } from '@/state/roomMemory';
+import { type SeatPreloads, seatPreloadAfter } from '@/state/seatPreload';
 
 type Status = 'idle' | 'joining' | 'in' | 'refused';
 
@@ -34,6 +35,8 @@ interface RoomState extends HostCommands {
   removedRoomId: string | null;
   /** Set when the host sent this person out, so the screen can say so. */
   kickedFromRoomId: string | null;
+  /** How far each seat has loaded the round's media (D-134). */
+  preload: SeatPreloads | null;
   join: (request: { roomId: string; role: Role; password?: string; pin?: string }) => void;
   leave: () => void;
   /** Closes the game for everyone. Only the host is obeyed. */
@@ -42,6 +45,8 @@ interface RoomState extends HostCommands {
   setReady: (ready: boolean) => void;
   /** Says something to everyone in the room. */
   say: (text: string) => void;
+  /** Tells the room how far this screen has loaded the round's media (D-134). */
+  reportPreload: (progress: { roundIndex: number; percent: number; failed: number }) => void;
   /** Opens a cell on the board. Only sent when this browser is the picker or the host —
    *  the server refuses it either way, but there is no point asking when the answer is
    *  already known. */
@@ -88,6 +93,7 @@ export const useRoom = create<RoomState>((set, get) => ({
   refusedFreesAt: null,
   removedRoomId: null,
   kickedFromRoomId: null,
+  preload: null,
 
   join: ({ roomId, role, password, pin }) => {
     // Asking twice at once is how one person ended up in three seats: the second ask
@@ -143,6 +149,10 @@ export const useRoom = create<RoomState>((set, get) => ({
 
   say: (text) => {
     if (text.trim() !== '') connection.send({ t: 'chat', text: text.trim() });
+  },
+
+  reportPreload: (progress) => {
+    if (get().status === 'in') connection.send({ t: 'preload_progress', ...progress });
   },
 
   pick: (themeIndex, questionIndex) => {
@@ -224,6 +234,7 @@ connection.onMessage((message) => {
       refusedBecause: null,
       removedRoomId: null,
       kickedFromRoomId: null,
+      preload: null,
     });
     rememberGame({
       roomId: message.room.roomId,
@@ -235,6 +246,10 @@ connection.onMessage((message) => {
       ...(hostKey === null ? {} : { hostKey }),
       at: Date.now(),
     });
+  }
+
+  if (message.t === 'seat_preload') {
+    useRoom.setState((state) => ({ preload: seatPreloadAfter(state.preload, message) }));
   }
 
   if (message.t === 'room') {

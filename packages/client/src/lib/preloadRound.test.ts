@@ -2,7 +2,15 @@ import type { BoardRound } from '@svoyak/protocol';
 import { parsePackage } from '@svoyak/siq';
 import { SAMPLE_PACK_XML } from '@svoyak/siq/testing';
 import { describe, expect, it } from 'vitest';
-import { createGate, preloadFiles, type RoundFile, roundFiles, spent } from '@/lib/preloadRound';
+import {
+  createGate,
+  type PreloadCount,
+  percentOf,
+  preloadFiles,
+  type RoundFile,
+  roundFiles,
+  spent,
+} from '@/lib/preloadRound';
 import { mediaUrl } from '@/net/packs';
 
 const pack = parsePackage(SAMPLE_PACK_XML);
@@ -77,6 +85,7 @@ describe('preloadFiles', () => {
       isSpent: () => false,
       gate: createGate(),
       signal: new AbortController().signal,
+      onProgress: () => undefined,
     });
 
     expect(log).toEqual(['start a', 'end a', 'start b', 'end b']);
@@ -93,6 +102,7 @@ describe('preloadFiles', () => {
       isSpent: (cells) => cells[0]?.questionIndex === 1,
       gate: createGate(),
       signal: new AbortController().signal,
+      onProgress: () => undefined,
     });
 
     expect(loaded).toEqual(['a']);
@@ -111,6 +121,7 @@ describe('preloadFiles', () => {
       isSpent: () => false,
       gate,
       signal: new AbortController().signal,
+      onProgress: () => undefined,
     });
     await Promise.resolve();
     const whileShut = [...loaded];
@@ -133,6 +144,7 @@ describe('preloadFiles', () => {
       isSpent: () => false,
       gate: createGate(),
       signal: new AbortController().signal,
+      onProgress: () => undefined,
     });
 
     expect(loaded).toEqual(['b']);
@@ -152,10 +164,54 @@ describe('preloadFiles', () => {
       isSpent: () => false,
       gate,
       signal: controller.signal,
+      onProgress: () => undefined,
     });
     controller.abort();
     await run;
 
     expect(loaded).toEqual([]);
+  });
+
+  it('counts every file it gets past, a skipped one as done and a failed one as failed', async () => {
+    const counts: PreloadCount[] = [];
+
+    await preloadFiles({
+      files: [file('a', 0, 0), file('b', 0, 1), file('c', 0, 2)],
+      warm: async (url) => {
+        if (url === 'c') throw new Error('gone');
+      },
+      isSpent: (cells) => cells[0]?.questionIndex === 1,
+      gate: createGate(),
+      signal: new AbortController().signal,
+      onProgress: (count) => counts.push(count),
+    });
+
+    expect(counts).toEqual([
+      { done: 1, total: 3, failed: 0 },
+      { done: 2, total: 3, failed: 0 },
+      { done: 3, total: 3, failed: 1 },
+    ]);
+  });
+
+  it('says at once that a round with nothing to load is loaded', async () => {
+    const counts: PreloadCount[] = [];
+
+    await preloadFiles({
+      files: [],
+      warm: async () => undefined,
+      isSpent: () => false,
+      gate: createGate(),
+      signal: new AbortController().signal,
+      onProgress: (count) => counts.push(count),
+    });
+
+    expect(counts).toEqual([{ done: 0, total: 0, failed: 0 }]);
+  });
+});
+
+describe('percentOf', () => {
+  it('is the share done, rounded down, and whole for nothing to load', () => {
+    expect(percentOf({ done: 2, total: 3, failed: 0 })).toBe(66);
+    expect(percentOf({ done: 0, total: 0, failed: 0 })).toBe(100);
   });
 });
