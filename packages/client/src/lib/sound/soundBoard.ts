@@ -30,8 +30,30 @@ function keyOf(sound: SoundSource): string {
  *  tap, which is what lets iPhones play anything at all. Null before that, or where the
  *  browser has none. */
 function audioContext(create: boolean): AudioContext | null {
-  if (!context && create && typeof AudioContext !== 'undefined') context = new AudioContext();
+  if (!context && create && typeof AudioContext !== 'undefined') {
+    context = new AudioContext();
+    context.addEventListener('statechange', tellSoundChange);
+    tellSoundChange();
+  }
   return context;
+}
+
+const soundListeners = new Set<() => void>();
+
+function tellSoundChange(): void {
+  for (const listener of soundListeners) listener();
+}
+
+/** Whether the game's sound can be heard on this device right now (D-136): switched on by a
+ *  tap, and not put to sleep since. */
+export function soundIsOn(): boolean {
+  return context?.state === 'running';
+}
+
+/** Calls `listener` whenever the sound goes on or off. Returns what stops it. */
+export function onSoundChange(listener: () => void): () => void {
+  soundListeners.add(listener);
+  return () => soundListeners.delete(listener);
 }
 
 /** Put to sleep by the browser — or, on an iPhone, interrupted by a call or another app. */

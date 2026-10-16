@@ -2,11 +2,13 @@ import type { RoomView } from '@svoyak/protocol';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/core/Badge';
+import { Button } from '@/components/core/Button';
 import { Icon } from '@/components/core/Icon';
 import { IconButton } from '@/components/core/IconButton';
 import { Logo } from '@/components/Logo';
 import { BarSpacer, Screen, ScreenBar } from '@/components/Screen';
 import { usePreloadRound } from '@/lib/preloadRound';
+import { unlockSounds } from '@/lib/sound/soundBoard';
 import { useGameSounds } from '@/lib/sound/useGameSounds';
 import { useIndexable } from '@/lib/useIndexable';
 import { useLayout } from '@/lib/useLayout';
@@ -101,7 +103,7 @@ export function GameScreen({
   // around the card everything else (question, handoff, auction) sits inside, rather than
   // a number ticking down inside it. Its own small overlay element (D-56), not the whole
   // card, so the question content sitting alongside it is never touched by it.
-  useGameSounds(room);
+  const { soundOff } = useGameSounds(room);
   const clock = activeTimer(room.game, room.rules);
   const pickClock = pickTimer(room.game);
   const timerRef = useRef<HTMLDivElement>(null);
@@ -124,6 +126,12 @@ export function GameScreen({
         <Badge tone={bar.tone} {...(room.game ? {} : { dot: true })}>
           {t(bar.key, bar.params)}
         </Badge>
+        {soundOff ? (
+          // Its own tap is what turns the sound on (D-136).
+          <Button variant="danger" size="sm" icon="volume-x" onClick={unlockSounds}>
+            {t('board.soundOff')}
+          </Button>
+        ) : null}
         <BarSpacer />
         <ScreenTools />
         <IconButton

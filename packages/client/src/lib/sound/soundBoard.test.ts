@@ -20,6 +20,15 @@ class FakeAudioContext {
     return { buffer: null, loop: false, connect: vi.fn(), start: vi.fn(), stop: vi.fn() };
   }
   resume = vi.fn(async () => undefined);
+  private listeners: (() => void)[] = [];
+  addEventListener(_type: string, listener: () => void) {
+    this.listeners.push(listener);
+  }
+  /** The browser changes its state, and says so. */
+  become(state: string) {
+    this.state = state;
+    for (const listener of this.listeners) listener();
+  }
   constructor() {
     FakeAudioContext.made.push(this);
   }
@@ -85,5 +94,20 @@ describe('playSound', () => {
     board.playSound({ ...ROOM, id: 'a' }, 1);
 
     expect(context.resume).toHaveBeenCalled();
+  });
+});
+
+describe('soundIsOn', () => {
+  it('is off until the first tap switches sound on, and says when that changes', async () => {
+    const board = await freshBoard();
+    const heard: boolean[] = [];
+    board.onSoundChange(() => heard.push(board.soundIsOn()));
+    const before = board.soundIsOn();
+
+    board.unlockSounds();
+    FakeAudioContext.made[0]?.become('suspended');
+
+    expect(before).toBe(false);
+    expect(heard).toEqual([true, false]);
   });
 });

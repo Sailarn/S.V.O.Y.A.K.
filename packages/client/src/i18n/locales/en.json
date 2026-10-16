@@ -638,7 +638,8 @@
       "judge": "Check the spots",
       "broken": "This picture-point question is broken in the pack — it plays as a plain one; judge it yourself."
     },
-    "locked": "Opens after the theme’s previous question"
+    "locked": "Opens after the theme’s previous question",
+    "soundOff": "Turn sound on"
   },
   "end": {
     "badge": "Game over",
