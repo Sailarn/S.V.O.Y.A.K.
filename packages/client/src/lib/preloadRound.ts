@@ -142,9 +142,11 @@ const REPORT_STEP = 10;
 /** Loads the current round's media while the board is up, so a question opens without a
  *  loading pause (D-29, D-59, D-133): only the questions still to play, one file at a time,
  *  nothing new started while a question is on — then its buzzes and its own media have the
- *  connection. Says how far it has got every tenth, and at the end (D-134). Starts over when
- *  the round changes; nothing waits on it, and a file it never reached still loads the
- *  normal way when its question opens. */
+ *  connection. Says how far it has got every tenth, and at the end (D-134). Then the next
+ *  round's, the same way and unannounced, so a round starts with its media already here
+ *  instead of loading its first questions live. Starts over when the round changes;
+ *  nothing waits on it, and a file it never reached still loads the normal way when its
+ *  question opens. */
 export function usePreloadRound(
   room: RoomView,
   onProgress: (report: { roundIndex: number; percent: number; failed: number }) => void,
@@ -177,16 +179,22 @@ export function usePreloadRound(
     };
 
     void packFor(packId)
-      .then((pack) =>
-        preloadFiles({
+      .then(async (pack) => {
+        const run = { warm: (url: string) => warm(url, signal), gate: gate.current, signal };
+        await preloadFiles({
+          ...run,
           files: roundFiles(pack, packId, roundIndex),
-          warm: (url) => warm(url, signal),
           isSpent: (cells) => spent(roundRef.current, cells),
-          gate: gate.current,
-          signal,
           onProgress: report,
-        }),
-      )
+        });
+        await preloadFiles({
+          ...run,
+          files: roundFiles(pack, packId, roundIndex + 1),
+          // Nothing of a round not begun has been played.
+          isSpent: () => false,
+          onProgress: () => undefined,
+        });
+      })
       .catch(() => undefined);
 
     return () => controller.abort();
