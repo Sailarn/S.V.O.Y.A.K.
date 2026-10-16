@@ -10,7 +10,7 @@ import {
 } from '@svoyak/protocol';
 import type { Pack } from '@svoyak/siq';
 import { type GameRecord, liveQuestion, packQuestionOf } from './record.ts';
-import { judgeAnswer, judgeSeatAnswer } from './verdict.ts';
+import { finishAllAnswer, judgeAnswer, markSeat } from './verdict.ts';
 import { writingClosed } from './writing.ts';
 
 /** The open picture-point question still to decide, with its right spot. */
@@ -51,16 +51,16 @@ export function judgePoints(
   game: GameRecord,
   pack: Pack,
   now: number,
-): { seat: number; outcome: VerdictOutcome; price: number }[] {
+): { seat: number; outcome: VerdictOutcome; multiplier: number; price: number }[] {
   const question = pointQuestionOf(game, pack);
   if (!question?.open.allAnswer || !writingClosed(question.open, now)) return [];
 
   const { open, point, right } = question;
-  return [...(open.allAnswer?.pending ?? [])].flatMap((seat) => {
+  for (const seat of open.allAnswer?.pending ?? []) {
     const spot = spotFromAnswer(open.answers[seat]);
     const correct = spot !== null && isPointRight(spot, right, point.tolerance);
     if (spot) point.taps.push({ seat, ...spot, right: correct });
-    const judged = judgeSeatAnswer(game, pack, { seat, now });
-    return judged ? [{ seat, outcome: correct ? 'right' : 'wrong', price: judged.price }] : [];
-  });
+    markSeat(game, { seat, outcome: correct ? 'right' : 'wrong', multiplier: 1 });
+  }
+  return finishAllAnswer(game, pack) ?? [];
 }

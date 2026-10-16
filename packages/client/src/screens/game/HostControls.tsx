@@ -18,6 +18,10 @@ export interface HostActions {
   onArmBuzzers: () => void;
   onJudge: (outcome: VerdictOutcome, multiplier: number) => void;
   onJudgeSeat: (seat: number, outcome: VerdictOutcome, multiplier: number) => void;
+  /** Ends everyone's writing before its clock (D-132). */
+  onEndWriting: () => void;
+  /** Sums up an everyone-answers question (D-132). */
+  onFinishAnswers: () => void;
   onContinue: () => void;
   onGiveUp: () => void;
   /** Moves the show on to its next card (D-74). */

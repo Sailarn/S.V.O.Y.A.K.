@@ -36,7 +36,7 @@ describe('typed answers', () => {
     other.close();
   });
 
-  it("shows the table a seat's answer and verdict once the host judges it", async () => {
+  it("shows the table a seat's answer and verdict at the reveal", async () => {
     const { host, picker, other } = await writingForAll();
     picker.socket.send(JSON.stringify({ t: 'submit_answer', text: 'Борат' }));
     other.socket.send(JSON.stringify({ t: 'submit_answer', text: 'Брюно' }));
@@ -46,11 +46,13 @@ describe('typed answers', () => {
     );
 
     host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, outcome: 'right' }));
+    host.socket.send(JSON.stringify({ t: 'finish_answers' }));
     const view = await other.next(
       'room',
       (message) => message.room.game?.open?.verdicts[1] != null,
     );
 
+    expect(view.room.game?.open?.reveal).not.toBeNull();
     expect(view.room.game?.open?.answers[1]).toBe('Борат');
     expect(view.room.game?.open?.verdicts[1]).toEqual({ outcome: 'right', delta: 500 });
     host.close();

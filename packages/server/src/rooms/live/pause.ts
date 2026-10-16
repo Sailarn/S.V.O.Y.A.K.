@@ -97,6 +97,7 @@ const HOST_FLOW_MOVES: ReadonlySet<string> = new Set([
   'next_step',
   'arm_buzzers',
   'give_up',
+  'end_writing',
   'continue',
   'advance_show',
   'control_media',

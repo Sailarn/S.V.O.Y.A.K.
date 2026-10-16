@@ -56,6 +56,8 @@ export function GameScreen({
   const armBuzzers = useRoom((state) => state.armBuzzers);
   const judge = useRoom((state) => state.judge);
   const judgeSeat = useRoom((state) => state.judgeSeat);
+  const endWriting = useRoom((state) => state.endWriting);
+  const finishAnswers = useRoom((state) => state.finishAnswers);
   const continueGame = useRoom((state) => state.continueGame);
   const giveUp = useRoom((state) => state.giveUp);
   const advanceShow = useRoom((state) => state.advanceShow);
@@ -214,6 +216,8 @@ export function GameScreen({
                   onArmBuzzers: armBuzzers,
                   onJudge: judge,
                   onJudgeSeat: judgeSeat,
+                  onEndWriting: endWriting,
+                  onFinishAnswers: finishAnswers,
                   onContinue: continueGame,
                   onGiveUp: giveUp,
                   onAdvanceShow: advanceShow,

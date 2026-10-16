@@ -76,4 +76,17 @@ describe('privateTo', () => {
     expect(privateTo(answered, { host: false, seat: 1 }).hostAnswer).toBeUndefined();
     expect(privateTo(answered, { host: false, seat: null }).hostAnswer).toBeUndefined();
   });
+
+  it("keeps the host's marks from every player, the marked seat too, and gives them to the host", () => {
+    const game = startGameRecord(pack, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 4 }, [1, 2]);
+    const open = game.open;
+    if (!open?.allAnswer) throw new Error('not a forAll question');
+    open.allAnswer.marks = { 1: { outcome: 'right', multiplier: 1 } };
+
+    expect(privateTo(open, { host: false, seat: 1 }).allAnswer).toEqual({ pending: [1, 2] });
+    expect(privateTo(open, { host: true, seat: null }).allAnswer?.marks).toEqual({
+      1: { outcome: 'right', multiplier: 1 },
+    });
+  });
 });

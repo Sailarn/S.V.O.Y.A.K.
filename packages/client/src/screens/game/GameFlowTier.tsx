@@ -1,29 +1,39 @@
-import { contentOnScreen, type OpenQuestion, type RoomView, stepsRemain } from '@svoyak/protocol';
+import {
+  type AllAnswerState,
+  contentOnScreen,
+  type OpenQuestion,
+  type RoomView,
+  stepsRemain,
+} from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { useServerTimeReached } from '@/lib/useServerTimeReached';
 import { serverNow } from '@/net/connection';
 import { type AutoNext, AutoNextTier } from '@/screens/game/AutoNextTier';
 import { racesForAnAnswerer } from '@/screens/game/buzzState';
+import { EveryoneJudging } from '@/screens/game/EveryoneJudging';
 import type { HostActions } from '@/screens/game/HostControls';
 import { JudgePad } from '@/screens/game/JudgePad';
 import { PanelTier } from '@/screens/game/PanelTier';
 import { waitsForClip } from '@/screens/game/promptStep';
-import { seatVerdictAmounts, verdictAmounts } from '@/screens/game/verdictAmounts';
+import { verdictAmounts } from '@/screens/game/verdictAmounts';
 import { writingState } from '@/screens/game/writing';
 
 /** An everyone-answers question (`forAll`, `stakeAll` once staked, the final), from the
- *  host's side (D-72): «Далі» starts everyone writing; while they write, who has sent so
- *  far; once writing is over, the pad goes through the seats one by one — what each wrote,
- *  or that it wrote nothing — and the question reveals itself once nobody is left. */
+ *  host's side (D-72): «Далі» starts everyone writing; from then on the host marks each
+ *  answer as it comes (D-132) — a picture-point question's spots are judged by the pack's
+ *  own tolerance instead, all at once, once the writing is over (D-106). */
 function EveryoneTier({
   room,
-  pending,
+  allAnswer,
   actions,
 }: {
   room: RoomView;
-  pending: number[];
-  actions: Pick<HostActions, 'onArmBuzzers' | 'onJudgeSeat' | 'onGiveUp' | 'onJudgePoints'>;
+  allAnswer: AllAnswerState;
+  actions: Pick<
+    HostActions,
+    'onArmBuzzers' | 'onJudgeSeat' | 'onEndWriting' | 'onFinishAnswers' | 'onJudgePoints'
+  >;
 }) {
   const { t } = useTranslation();
   // A pause means the game stands still: nothing here moves it on until it resumes (D-84).
@@ -39,65 +49,42 @@ function EveryoneTier({
       <AutoNextTier auto={autoAfterClip(open)} disabled={held} onNext={actions.onArmBuzzers} />
     );
   }
+  if (!open.point) {
+    return (
+      <EveryoneJudging
+        room={room}
+        open={open}
+        allAnswer={allAnswer}
+        writing={state === 'writing'}
+        actions={actions}
+      />
+    );
+  }
   if (state === 'writing') {
-    const sent = pending.filter((seat) => seat in open.answers).length;
+    const sent = allAnswer.pending.filter((seat) => seat in open.answers).length;
     return (
       <PanelTier>
         <span className="text-fg-secondary text-sm">
-          {t('board.write.progress', { sent, total: pending.length })}
+          {t('board.write.progress', { sent, total: allAnswer.pending.length })}
         </span>
-        <Button variant="ghost" size="sm" block disabled={held} onClick={actions.onGiveUp}>
-          {t('board.next')}
+        <Button variant="ghost" size="sm" block disabled={held} onClick={actions.onEndWriting}>
+          {t('board.everyone.endWriting')}
         </Button>
       </PanelTier>
     );
   }
-
-  // Spots are judged by the pack's own tolerance, all at once (D-106).
-  if (open.point) {
-    return (
-      <PanelTier>
-        <Button
-          variant="primary"
-          size="xl"
-          block
-          icon="crosshair"
-          disabled={held}
-          onClick={actions.onJudgePoints}
-        >
-          {t('board.point.judge')}
-        </Button>
-      </PanelTier>
-    );
-  }
-
-  const waiting = room.seats.filter((seat) => pending.includes(seat.seat));
-  const [current, ...rest] = waiting;
-  if (!current) return null;
-  const boardPrice =
-    room.game?.rounds[room.game.roundIndex]?.themes[open.themeIndex]?.questions[open.questionIndex]
-      ?.price ?? 0;
-  const amounts = seatVerdictAmounts(open, {
-    seat: current.seat,
-    boardPrice,
-    penalty: room.rules.penalty,
-  });
-
   return (
     <PanelTier>
-      <span className="sv-label">{t('board.forAll.judging')}</span>
-      <JudgePad
-        key={current.seat}
-        who={current.name}
-        said={open.answers[current.seat] ?? null}
-        amounts={amounts}
-        onVerdict={(outcome, multiplier) => actions.onJudgeSeat(current.seat, outcome, multiplier)}
-      />
-      {rest.length > 0 ? (
-        <span className="text-fg-muted text-sm">
-          {t('board.forAll.next', { names: rest.map((seat) => seat.name).join(', ') })}
-        </span>
-      ) : null}
+      <Button
+        variant="primary"
+        size="xl"
+        block
+        icon="crosshair"
+        disabled={held}
+        onClick={actions.onJudgePoints}
+      >
+        {t('board.point.judge')}
+      </Button>
     </PanelTier>
   );
 }
@@ -143,6 +130,8 @@ export function GameFlowTier({
     | 'onArmBuzzers'
     | 'onJudge'
     | 'onJudgeSeat'
+    | 'onEndWriting'
+    | 'onFinishAnswers'
     | 'onJudgePoints'
     | 'onContinue'
     | 'onGiveUp'
@@ -245,7 +234,7 @@ export function GameFlowTier({
   }
 
   if (open.allAnswer) {
-    return <EveryoneTier room={room} pending={open.allAnswer.pending} actions={actions} />;
+    return <EveryoneTier room={room} allAnswer={open.allAnswer} actions={actions} />;
   }
 
   const answerer = open.race?.winnerSeat ?? null;

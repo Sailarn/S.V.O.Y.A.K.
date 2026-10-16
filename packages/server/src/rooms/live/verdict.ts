@@ -4,8 +4,14 @@ import type { WebSocket } from 'ws';
 import { clockNow } from '../game/pause.ts';
 import { answerPoint, judgePoints } from '../game/points.ts';
 import type { GameRecord } from '../game/record.ts';
-import { judgeAnswer, judgeSeatAnswer, selectAnswer } from '../game/verdict.ts';
-import { recordVerdict, submitAnswer } from '../game/writing.ts';
+import {
+  everyoneMarked,
+  finishAllAnswer,
+  judgeAnswer,
+  markSeat,
+  selectAnswer,
+} from '../game/verdict.ts';
+import { endWriting, recordVerdict, submitAnswer } from '../game/writing.ts';
 import { type RoomRecord, takenSeats } from '../room.ts';
 import { scoreVerdict } from '../scores.ts';
 import { commit, packOf, seatOf, senderOf } from './session.ts';
@@ -16,22 +22,52 @@ function openThemeOf(game: GameRecord): string {
   return open ? (game.rounds[game.roundIndex]?.themes[open.themeIndex]?.name ?? '') : '';
 }
 
-/** Scores a verdict and records it in the feed — the one way every verdict here lands. */
-function land(
-  room: RoomRecord,
-  verdict: {
-    seat: number;
-    outcome: VerdictOutcome;
-    questionKind: QuestionKind;
-    delta: number;
-    multiplier: number;
-    price: number;
-    theme: string;
-  },
-): void {
+interface LandingVerdict {
+  seat: number;
+  outcome: VerdictOutcome;
+  questionKind: QuestionKind;
+  delta: number;
+  multiplier: number;
+  price: number;
+  theme: string;
+}
+
+/** Scores a verdict and records it in the feed, without telling the table yet. */
+function score(room: RoomRecord, verdict: LandingVerdict): void {
   scoreVerdict(room, verdict);
   if (room.game) recordVerdict(room.game, verdict);
+}
+
+/** Scores a verdict and records it in the feed — the one way every verdict here lands. */
+function land(room: RoomRecord, verdict: LandingVerdict): void {
+  score(room, verdict);
   commit(room);
+}
+
+/** Every seat's verdict of an everyone-answers question, landing at once as the question
+ *  is summed up (D-132) — the table hears of them together, with the reveal. */
+function landAll(
+  room: RoomRecord,
+  question: { questionKind: QuestionKind; theme: string },
+  verdicts: { seat: number; outcome: VerdictOutcome; multiplier: number; price: number }[],
+): void {
+  const { questionKind } = question;
+  for (const { seat, outcome, multiplier, price } of verdicts) {
+    const delta = verdictDelta(room.rules, questionKind, { outcome, price, multiplier });
+    score(room, { ...question, seat, outcome, delta, multiplier, price });
+  }
+  commit(room);
+}
+
+/** Sums up the live everyone-answers question and lands its verdicts (D-132). */
+async function finishAnswers(room: RoomRecord): Promise<void> {
+  const pack = await packOf(room);
+  const questionKind = room.game?.open?.kind;
+  if (!pack || !room.game || !questionKind) return;
+
+  const theme = openThemeOf(room.game);
+  const verdicts = finishAllAnswer(room.game, pack);
+  if (verdicts) landAll(room, { questionKind, theme }, verdicts);
 }
 
 /** A cat with no question (D-79): once it is handed over and its price is settled, the
@@ -104,29 +140,31 @@ export async function handleSelectAnswer(socket: WebSocket, label: string): Prom
   land(room, { seat, outcome, questionKind, delta, multiplier: 1, price, theme });
 }
 
-/** The host's verdict on one seat of a `forAll` question — every seated player answered at
- *  once, so this is called once per seat rather than once for the whole question. Reads the
- *  pack the same way `handleJudge` does. */
+/** The host's silent mark on one seat of an everyone-answers question (D-132): only the
+ *  host sees it, until the last seat's mark sums the question up. */
 export async function handleJudgeSeat(
   socket: WebSocket,
-  verdict: { seat: number; outcome: VerdictOutcome; multiplier: number },
+  mark: { seat: number; outcome: VerdictOutcome; multiplier: number },
 ): Promise<void> {
-  const { seat, outcome, multiplier } = verdict;
   const sender = senderOf(socket, 'host');
   if (!sender?.room.game) return;
 
   const { room } = sender;
-  const pack = await packOf(room);
-  const questionKind = room.game?.open?.kind;
-  if (!pack || !room.game || !questionKind) return;
+  if (!markSeat(sender.room.game, mark)) return;
+  if (everyoneMarked(sender.room.game)) await finishAnswers(room);
+  else commit(room);
+}
 
-  const theme = openThemeOf(room.game);
-  const result = judgeSeatAnswer(room.game, pack, { seat, now: Date.now() });
-  if (!result) return;
+/** The host sums up an everyone-answers question (D-132): a seat without a mark is wrong. */
+export async function handleFinishAnswers(socket: WebSocket): Promise<void> {
+  const sender = senderOf(socket, 'host');
+  if (sender?.room.game) await finishAnswers(sender.room);
+}
 
-  const { price } = result;
-  const delta = verdictDelta(room.rules, questionKind, { outcome, price, multiplier });
-  land(room, { seat, outcome, questionKind, delta, multiplier, price, theme });
+/** The host ends an everyone-answers question's writing before its clock (D-132). */
+export function handleEndWriting(socket: WebSocket): void {
+  const sender = senderOf(socket, 'host');
+  if (sender?.room.game && endWriting(sender.room.game, Date.now())) commit(sender.room);
 }
 
 /** A spot on a picture-point question (D-106): the seat holding the floor's is judged at
@@ -174,8 +212,6 @@ export async function handleJudgePoints(socket: WebSocket): Promise<void> {
   if (!pack || !room.game || !questionKind) return;
 
   const theme = openThemeOf(room.game);
-  for (const { seat, outcome, price } of judgePoints(room.game, pack, Date.now())) {
-    const delta = verdictDelta(room.rules, questionKind, { outcome, price, multiplier: 1 });
-    land(room, { seat, outcome, questionKind, delta, multiplier: 1, price, theme });
-  }
+  const verdicts = judgePoints(room.game, pack, Date.now());
+  if (verdicts.length > 0) landAll(room, { questionKind, theme }, verdicts);
 }

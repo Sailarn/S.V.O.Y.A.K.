@@ -560,10 +560,6 @@
       "allIn": "All in ({{amount}})",
       "pass": "Pass"
     },
-    "forAll": {
-      "judging": "Everyone answered — judge each one",
-      "next": "Next: {{names}}"
-    },
     "options": {
       "picking": "{{name}} is choosing an answer",
       "magnify": "View image full-size"
@@ -639,6 +635,14 @@
       "broken": "This picture-point question is broken in the pack — it plays as a plain one; judge it yourself."
     },
     "locked": "Opens after the theme’s previous question",
+    "everyone": {
+      "judging": "Writing is over — judge everyone",
+      "writing": "writing…",
+      "silent": "Only you see the marks — players see them with the answer",
+      "endWriting": "End writing",
+      "finish": "Sum up",
+      "unmarkedWrong": "No mark counts as wrong"
+    },
     "soundOff": "Turn sound on"
   },
   "end": {

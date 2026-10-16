@@ -3,12 +3,12 @@ import {
   type BoardQuestion,
   type OpenQuestion,
   parseRightPoint,
+  type SeatMark,
   type VerdictOutcome,
 } from '@svoyak/protocol';
 import { type Pack, type Question, SECRET_KINDS } from '@svoyak/siq';
 import { releasePlayback } from './playback.ts';
 import { boardCellOf, type GameRecord, liveQuestion, packQuestionOf } from './record.ts';
-import { writingClosed } from './writing.ts';
 
 /** The open question's own cell, both halves: the board's (price, played) and the pack's
  *  (the right answer). Null when either is missing — a pack that no longer matches. */
@@ -132,32 +132,52 @@ export function selectAnswer(
   return verdict && { ...verdict, correct };
 }
 
-/** The host's verdict on one seat of a `forAll` question, or of a `stakeAll` one once every
- *  seat has staked — both put everyone in the answering spot at once (`chooseAnswerer(all)`),
- *  so there is no single floor to judge; the host works through them one at a time instead,
- *  in whatever order they like. The question closes and reveals itself the moment the last
- *  pending seat gets a verdict. Waits for everyone's writing to be over (D-72). Refuses for
- *  a seat that has already been judged, one that isn't part of this question at all, or
- *  once the question is already decided. */
-export function judgeSeatAnswer(
+/** The host's verdict on one seat of an everyone-answers question — `forAll`, or `stakeAll`
+ *  once every seat has staked — kept as a silent mark (D-132): nothing scores and the table
+ *  sees nothing until the question is summed up (`finishAllAnswer`). Given as soon as
+ *  writing opens, so a seat answering aloud is judged without waiting for the clock, and
+ *  changeable until the reveal. Refuses for a seat not taking part, before writing has
+ *  opened, or once the question is decided. */
+export function markSeat(
+  game: GameRecord,
+  mark: { seat: number; outcome: VerdictOutcome; multiplier: number },
+): boolean {
+  const { seat, outcome, multiplier } = mark;
+  const open = liveQuestion(game);
+  if (!open?.allAnswer?.pending.includes(seat) || open.answerDeadline === null) return false;
+  open.allAnswer.marks = { ...open.allAnswer.marks, [seat]: { outcome, multiplier } };
+  return true;
+}
+
+/** Whether every seat of the live everyone-answers question has the host's mark. */
+export function everyoneMarked(game: GameRecord): boolean {
+  const allAnswer = liveQuestion(game)?.allAnswer;
+  return allAnswer?.pending.every((seat) => allAnswer.marks?.[seat] !== undefined) ?? false;
+}
+
+/** A seat the host never marked is wrong when the question is summed up (D-132). */
+const UNMARKED: SeatMark = { outcome: 'wrong', multiplier: 1 };
+
+/** Sums up an everyone-answers question (D-132): every seat's verdict, its mark or wrong
+ *  without one, priced — `stakeAll` against the seat's own stake, not the board's shared
+ *  price — and the answer revealed. Scoring the verdicts is the caller's job. Refuses before
+ *  writing has opened, or once the question is decided. */
+export function finishAllAnswer(
   game: GameRecord,
   pack: Pack,
-  judged: { seat: number; now: number },
-): { price: number } | null {
-  const { seat, now } = judged;
+): (SeatMark & { seat: number; price: number })[] | null {
   const open = liveQuestion(game);
-  if (!open?.allAnswer?.pending.includes(seat) || !writingClosed(open, now)) return null;
+  if (!open?.allAnswer || open.answerDeadline === null) return null;
 
   const cells = cellsOf(game, pack, open);
   if (!cells) return null;
 
-  open.allAnswer.pending = open.allAnswer.pending.filter((entry) => entry !== seat);
-  if (open.allAnswer.pending.length === 0) revealAndSpend(open, cells);
-
-  // stakeAll scores each seat against its own stake, not the board's shared price.
-  const price =
+  const { pending, marks } = open.allAnswer;
+  const priceOf = (seat: number) =>
     open.kind === 'stakeAll' ? (open.stakeAll?.stakes[seat] ?? 0) : cells.boardQuestion.price;
-  return { price };
+  open.allAnswer = { pending: [] };
+  revealAndSpend(open, cells);
+  return pending.map((seat) => ({ seat, ...(marks?.[seat] ?? UNMARKED), price: priceOf(seat) }));
 }
 
 /** The host ends the question outright — nobody credited, whichever stage it was in

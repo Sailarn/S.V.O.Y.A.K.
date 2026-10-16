@@ -40,6 +40,8 @@ import { send } from './session.ts';
 import { handleShowShare } from './share.ts';
 import { handleAdvanceShow, handleChooseFirst } from './show.ts';
 import {
+  handleEndWriting,
+  handleFinishAnswers,
   handleJudge,
   handleJudgePoints,
   handleJudgeSeat,
@@ -82,6 +84,8 @@ export function handleMessage(socket: WebSocket, message: ClientMessage): void {
   if (message.t === 'point_answer') void handlePointAnswer(socket, { x: message.x, y: message.y });
   if (message.t === 'judge_points') void handleJudgePoints(socket);
   if (message.t === 'judge_seat') void handleJudgeSeat(socket, message);
+  if (message.t === 'finish_answers') void handleFinishAnswers(socket);
+  if (message.t === 'end_writing') handleEndWriting(socket);
   if (message.t === 'advance_show') handleAdvanceShow(socket);
   if (message.t === 'choose_first') handleChooseFirst(socket, message.seat);
   if (message.t === 'show_question') handleShowQuestion(socket);

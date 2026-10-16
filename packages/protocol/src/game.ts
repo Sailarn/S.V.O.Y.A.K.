@@ -113,11 +113,20 @@ export interface SecretPriceState {
 }
 
 /** A `forAll` question's simultaneous answer (`docs/12-question-engine.md`): every seated
- *  player answers at once, out loud, and the host works through them one at a time —
- *  `chooseAnswerer(all)`, no race, no turn order. */
+ *  player answers at once and the host marks each answer as it comes — `chooseAnswerer(all)`,
+ *  no race, no turn order. */
 export interface AllAnswerState {
-  /** Seats not yet judged. The question closes and reveals itself the moment this empties. */
+  /** Seats taking part, until the question is decided. */
   pending: number[];
+  /** The host's silent verdicts (D-132), the host's alone to see and changeable until the
+   *  reveal: nothing scores until every seat has one, or the host sums up. */
+  marks?: Record<number, SeatMark>;
+}
+
+/** The host's verdict on one seat of an everyone-answers question, kept until the reveal. */
+export interface SeatMark {
+  outcome: VerdictOutcome;
+  multiplier: number;
 }
 
 /** A `stakeAll` question's private stake (D-52): every seated player picks their own share

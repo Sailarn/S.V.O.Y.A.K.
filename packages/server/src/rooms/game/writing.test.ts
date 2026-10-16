@@ -3,7 +3,7 @@ import { ANSWER_SECONDS, pack, pickShown, THINK_SECONDS, toLastStep } from './fi
 import { setStake } from './handover.ts';
 import { armBuzzers, resolveRace } from './race.ts';
 import { startGameRecord } from './record.ts';
-import { openWriting, submitAnswer, writingClosed } from './writing.ts';
+import { endWriting, openWriting, submitAnswer, writingClosed } from './writing.ts';
 
 const DEADLINE = 1_000 + ANSWER_SECONDS * 1000;
 
@@ -127,5 +127,25 @@ describe('writingClosed', () => {
     if (!open) throw new Error('no open question');
 
     expect(writingClosed(open, 99_000)).toBe(false);
+  });
+});
+
+describe('endWriting', () => {
+  it('ends the writing now, so the host can judge without waiting for the clock', () => {
+    const game = writingGame();
+
+    const ended = endWriting(game, 2_000);
+
+    expect(ended).toBe(true);
+    expect(game.open?.answerDeadline).toBe(2_000);
+    expect(game.open && writingClosed(game.open, 2_000)).toBe(true);
+  });
+
+  it('refuses before writing has opened, and once the clock is over', () => {
+    const notOpen = forAllGame();
+    const over = writingGame();
+
+    expect(endWriting(notOpen, 2_000)).toBe(false);
+    expect(endWriting(over, DEADLINE)).toBe(false);
   });
 });

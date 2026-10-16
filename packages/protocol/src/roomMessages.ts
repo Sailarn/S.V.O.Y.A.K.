@@ -177,15 +177,22 @@ export const PointAnswer = z.object({
  *  tolerance, once the writing is over (D-106). */
 export const JudgePoints = z.object({ t: z.literal('judge_points') });
 
-/** The host's verdict on one seat of a `forAll` question — every seated player answered at
- *  once, so there is no single floor to judge, one seat at a time instead. The question
- *  closes and reveals itself once every seat has one. */
+/** The host's verdict on one seat of an everyone-answers question — a silent mark (D-132),
+ *  given as soon as writing opens, changeable until the reveal. The question closes and
+ *  reveals itself, every verdict landing at once, once every seat has one. */
 export const JudgeSeat = z.object({
   t: z.literal('judge_seat'),
   seat: z.number().int(),
   outcome: VerdictOutcome,
   multiplier: JudgeMultiplier,
 });
+
+/** The host ends an everyone-answers question's writing before its clock does (D-132). */
+export const EndWriting = z.object({ t: z.literal('end_writing') });
+
+/** The host sums up an everyone-answers question (D-132): every mark lands, a seat without
+ *  one as wrong, and the answer is revealed. */
+export const FinishAnswers = z.object({ t: z.literal('finish_answers') });
 
 /** The host moves on from a decided question, revealed answer and all, back to the board.
  *  Nothing does this by itself (D-30) — refused while the question is still live. */
@@ -246,6 +253,8 @@ export type JudgeSeat = z.infer<typeof JudgeSeat>;
 export type ChangeVerdict = z.infer<typeof ChangeVerdict>;
 export type ContinueGame = z.infer<typeof ContinueGame>;
 export type GiveUp = z.infer<typeof GiveUp>;
+export type EndWriting = z.infer<typeof EndWriting>;
+export type FinishAnswers = z.infer<typeof FinishAnswers>;
 export type JoinRoom = z.infer<typeof JoinRoom>;
 export type Joined = z.infer<typeof Joined>;
 export type RoomChanged = z.infer<typeof RoomChanged>;

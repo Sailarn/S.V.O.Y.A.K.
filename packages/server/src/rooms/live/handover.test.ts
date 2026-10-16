@@ -310,9 +310,11 @@ describe('a stakeAll question', () => {
     await everyoneWrites({ host, picker, other }, isStakeAll);
 
     host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, outcome: 'wrong' }));
+    host.socket.send(JSON.stringify({ t: 'finish_answers' }));
     const view = await picker.next(
       'room',
-      (message) => (message.room.game?.open?.allAnswer?.pending.length ?? 2) < 2,
+      (message) =>
+        message.room.game?.open?.kind === 'stakeAll' && message.room.game.open.reveal != null,
     );
 
     // The picker had 100 from the earlier question; staking it all and losing leaves 0,

@@ -25,12 +25,17 @@ function visibleEntries<Value>(
 
 /** The open question as this viewer may see it (D-71): every seat's private stake and
  *  typed answer is reduced to what the viewer is allowed — a stake left out, an answer
- *  kept only as `null` ("sent, not shown") — and the author's note for the host, and the
- *  answer as the host reads it (D-97), go to the host alone. A question with nothing private is handed back as it is. */
+ *  kept only as `null` ("sent, not shown") — and the author's note for the host, the
+ *  answer as the host reads it (D-97) and the host's silent marks (D-132) go to the host
+ *  alone. A question with nothing private is handed back as it is. */
 export function privateTo(open: OpenQuestion, viewer: Viewer): OpenQuestion {
   if (!viewer.host && (open.hostNote !== undefined || open.hostAnswer !== undefined)) {
     const { hostNote: _hostNote, hostAnswer: _hostAnswer, ...shared } = open;
     return privateTo(shared, viewer);
+  }
+  if (!viewer.host && open.allAnswer?.marks) {
+    const { marks: _marks, ...allAnswer } = open.allAnswer;
+    return privateTo({ ...open, allAnswer }, viewer);
   }
   const hasAnswers = Object.keys(open.answers).length > 0;
   if (!open.stakeAll && !hasAnswers) return open;

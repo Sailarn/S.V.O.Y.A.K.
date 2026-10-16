@@ -299,45 +299,90 @@ describe('selecting an answer', () => {
 });
 
 describe('a forAll question', () => {
-  it('does not reveal until every seated player has a verdict', async () => {
-    const { host, picker, other } = await playingRoom();
+  async function forAllWritten() {
+    const table = await playingRoom();
     // Cinema's fifth cell (price 500) is the sample pack's forAll question.
-    picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 4 }));
-    await showPicked(host, { themeIndex: 0, questionIndex: 4 });
-    await picker.next('room', (message) => message.room.game?.open?.kind === 'forAll');
-    await everyoneWrites({ host, picker, other });
+    table.picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 4 }));
+    await showPicked(table.host, { themeIndex: 0, questionIndex: 4 });
+    await table.picker.next('room', (message) => message.room.game?.open?.kind === 'forAll');
+    await everyoneWrites(table);
+    return table;
+  }
+
+  it("keeps the host's mark from the table, scoring nothing yet", async () => {
+    const { host, picker, other } = await forAllWritten();
 
     host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, outcome: 'right' }));
-    const view = await picker.next(
+    const hostView = await host.next(
       'room',
-      (message) => (message.room.game?.open?.allAnswer?.pending.length ?? 2) < 2,
+      (message) => message.room.game?.open?.allAnswer?.marks?.[1] != null,
     );
+    // The writing's end comes after the mark, so the table's view of it is the newer one.
+    host.socket.send(JSON.stringify({ t: 'end_writing' }));
+    const view = await picker.next('room', (message) => {
+      const deadline = message.room.game?.open?.answerDeadline;
+      return deadline != null && deadline <= Date.now();
+    });
 
-    expect(view.room.game?.open?.allAnswer?.pending).toEqual([2]);
+    expect(hostView.room.game?.open?.allAnswer?.marks).toEqual({
+      1: { outcome: 'right', multiplier: 1 },
+    });
+    expect(view.room.game?.open?.allAnswer).toEqual({ pending: [1, 2] });
     expect(view.room.game?.open?.reveal).toBeNull();
+    expect(view.room.seats.find((seat) => seat.seat === 1)?.score).toBe(0);
     host.close();
     picker.close();
     other.close();
   });
 
-  it('reveals and scores each seat once every seated player has a verdict', async () => {
-    const { host, picker, other } = await playingRoom();
-    picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 4 }));
-    await showPicked(host, { themeIndex: 0, questionIndex: 4 });
-    await picker.next('room', (message) => message.room.game?.open?.kind === 'forAll');
-    await everyoneWrites({ host, picker, other });
+  it('reveals and scores each seat once every seated player has a mark', async () => {
+    const { host, picker, other } = await forAllWritten();
 
     host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, outcome: 'right' }));
-    await picker.next(
-      'room',
-      (message) => (message.room.game?.open?.allAnswer?.pending.length ?? 2) < 2,
-    );
     host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 2, outcome: 'wrong' }));
     const view = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
 
     expect(view.room.seats.find((seat) => seat.seat === 1)?.score).toBe(500);
     expect(view.room.seats.find((seat) => seat.seat === 2)?.score).toBe(-500);
     expect(view.room.game?.rounds[0]?.themes[0]?.questions[4]?.played).toBe(true);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it("sums up on the host's word, a seat without a mark wrong", async () => {
+    const { host, picker, other } = await forAllWritten();
+
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, outcome: 'right' }));
+    host.socket.send(JSON.stringify({ t: 'finish_answers' }));
+    const view = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
+
+    expect(view.room.seats.find((seat) => seat.seat === 1)?.score).toBe(500);
+    expect(view.room.seats.find((seat) => seat.seat === 2)?.score).toBe(-500);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it("ends the writing on the host's word, keeping the question on", async () => {
+    const { host, picker, other } = await playingRoom();
+    picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 4 }));
+    await showPicked(host, { themeIndex: 0, questionIndex: 4 });
+    await picker.next('room', (message) => message.room.game?.open?.kind === 'forAll');
+    host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
+    const writing = await picker.next(
+      'room',
+      (message) => message.room.game?.open?.answerDeadline != null,
+    );
+    const clock = writing.room.game?.open?.answerDeadline ?? 0;
+
+    host.socket.send(JSON.stringify({ t: 'end_writing' }));
+    const view = await picker.next(
+      'room',
+      (message) => (message.room.game?.open?.answerDeadline ?? clock) < clock,
+    );
+
+    expect(view.room.game?.open?.reveal).toBeNull();
     host.close();
     picker.close();
     other.close();

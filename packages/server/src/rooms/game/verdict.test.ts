@@ -11,7 +11,14 @@ import {
 import { chooseAnswerer, chooseSecretPrice, passBid, placeBid, setStake } from './handover.ts';
 import { armBuzzers, resolveRace } from './race.ts';
 import { startGameRecord } from './record.ts';
-import { giveUpQuestion, judgeAnswer, judgeSeatAnswer, selectAnswer } from './verdict.ts';
+import {
+  everyoneMarked,
+  finishAllAnswer,
+  giveUpQuestion,
+  judgeAnswer,
+  markSeat,
+  selectAnswer,
+} from './verdict.ts';
 import { openWriting, submitAnswer } from './writing.ts';
 
 describe('judgeAnswer', () => {
@@ -270,82 +277,107 @@ describe('selectAnswer', () => {
   });
 });
 
-describe('judgeSeatAnswer', () => {
-  // Cinema's fifth cell (price 500) is the sample pack's forAll question.
-  const AFTER = 1_000 + ANSWER_SECONDS * 1000;
-  function forAllGame(seats: number[]) {
-    const game = startGameRecord(pack, seats);
-    pickShown(game, pack, { themeIndex: 0, questionIndex: 4 }, seats);
-    openWriting(game, ANSWER_SECONDS, 1_000);
-    return game;
-  }
+// Cinema's fifth cell (price 500) is the sample pack's forAll question, its writing open.
+function forAllGame(seats: number[]) {
+  const game = startGameRecord(pack, seats);
+  pickShown(game, pack, { themeIndex: 0, questionIndex: 4 }, seats);
+  openWriting(game, ANSWER_SECONDS, 1_000);
+  return game;
+}
 
-  it('judges one seat, removing it from pending without revealing yet', () => {
+describe('markSeat', () => {
+  it('keeps the verdict as a mark, revealing nothing and leaving the seat waiting', () => {
     const game = forAllGame([1, 2, 3]);
 
-    const result = judgeSeatAnswer(game, pack, { seat: 2, now: AFTER });
+    const marked = markSeat(game, { seat: 2, outcome: 'right', multiplier: 2 });
 
-    expect(result).toEqual({ price: 500 });
-    expect(game.open?.allAnswer?.pending).toEqual([1, 3]);
+    expect(marked).toBe(true);
+    expect(game.open?.allAnswer?.marks).toEqual({ 2: { outcome: 'right', multiplier: 2 } });
+    expect(game.open?.allAnswer?.pending).toEqual([1, 2, 3]);
     expect(game.open?.reveal).toBeNull();
-    expect(game.rounds[0]?.themes[0]?.questions[4]?.played).toBe(false);
   });
 
-  it('reveals the answer and spends the cell once the last pending seat is judged', () => {
+  it('marks a seat while the others are still writing, one that never wrote too', () => {
     const game = forAllGame([1, 2]);
-    judgeSeatAnswer(game, pack, { seat: 1, now: AFTER });
-
-    const result = judgeSeatAnswer(game, pack, { seat: 2, now: AFTER });
-
-    expect(result).toEqual({ price: 500 });
-    expect(game.open?.allAnswer?.pending).toEqual([]);
-    expect(game.open?.reveal).not.toBeNull();
-    expect(game.rounds[0]?.themes[0]?.questions[4]?.played).toBe(true);
-  });
-
-  it('waits until everyone has written: the clock ran out, or everyone sent', () => {
-    const game = forAllGame([1, 2]);
-
-    expect(judgeSeatAnswer(game, pack, { seat: 1, now: 2_000 })).toBeNull();
     submitAnswer(game, { seat: 1, text: 'Борат', now: 2_000 });
-    submitAnswer(game, { seat: 2, text: 'Брюно', now: 2_000 });
-    expect(judgeSeatAnswer(game, pack, { seat: 1, now: 2_000 })).toEqual({ price: 500 });
+
+    expect(markSeat(game, { seat: 2, outcome: 'wrong', multiplier: 1 })).toBe(true);
+  });
+
+  it('lets the host change a mark until the question is decided', () => {
+    const game = forAllGame([1, 2]);
+    markSeat(game, { seat: 1, outcome: 'wrong', multiplier: 1 });
+
+    markSeat(game, { seat: 1, outcome: 'right', multiplier: 1 });
+
+    expect(game.open?.allAnswer?.marks?.[1]).toEqual({ outcome: 'right', multiplier: 1 });
   });
 
   it('refuses before writing has even opened', () => {
     const game = startGameRecord(pack, [1, 2]);
     pickShown(game, pack, { themeIndex: 0, questionIndex: 4 }, [1, 2]);
 
-    expect(judgeSeatAnswer(game, pack, { seat: 1, now: 99_000 })).toBeNull();
-  });
-
-  it('refuses a seat that has already been judged', () => {
-    const game = forAllGame([1, 2]);
-    judgeSeatAnswer(game, pack, { seat: 1, now: AFTER });
-
-    expect(judgeSeatAnswer(game, pack, { seat: 1, now: AFTER })).toBeNull();
+    expect(markSeat(game, { seat: 1, outcome: 'right', multiplier: 1 })).toBe(false);
   });
 
   it('refuses a seat that was never part of this question', () => {
     const game = forAllGame([1, 2]);
 
-    expect(judgeSeatAnswer(game, pack, { seat: 3, now: AFTER })).toBeNull();
+    expect(markSeat(game, { seat: 3, outcome: 'right', multiplier: 1 })).toBe(false);
   });
 
-  it('refuses for a question that is not forAll', () => {
+  it('refuses for a question that is not answered by everyone', () => {
     const game = startGameRecord(pack, [1, 2]);
     pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
 
-    expect(judgeSeatAnswer(game, pack, { seat: 1, now: AFTER })).toBeNull();
+    expect(markSeat(game, { seat: 1, outcome: 'right', multiplier: 1 })).toBe(false);
+  });
+});
+
+describe('everyoneMarked', () => {
+  it('is true only once every seat taking part has a mark', () => {
+    const game = forAllGame([1, 2]);
+    markSeat(game, { seat: 1, outcome: 'right', multiplier: 1 });
+    const before = everyoneMarked(game);
+
+    markSeat(game, { seat: 2, outcome: 'wrong', multiplier: 1 });
+
+    expect(before).toBe(false);
+    expect(everyoneMarked(game)).toBe(true);
+  });
+});
+
+describe('finishAllAnswer', () => {
+  it("hands back every seat's verdict, an unmarked seat wrong, and reveals the answer", () => {
+    const game = forAllGame([1, 2]);
+    markSeat(game, { seat: 1, outcome: 'right', multiplier: 2 });
+
+    const verdicts = finishAllAnswer(game, pack);
+
+    expect(verdicts).toEqual([
+      { seat: 1, outcome: 'right', multiplier: 2, price: 500 },
+      { seat: 2, outcome: 'wrong', multiplier: 1, price: 500 },
+    ]);
+    expect(game.open?.reveal).not.toBeNull();
+    expect(game.open?.allAnswer).toEqual({ pending: [] });
+    expect(game.rounds[0]?.themes[0]?.questions[4]?.played).toBe(true);
   });
 
-  it('refuses when there is no open question', () => {
+  it('refuses before writing has even opened', () => {
     const game = startGameRecord(pack, [1, 2]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 4 }, [1, 2]);
 
-    expect(judgeSeatAnswer(game, pack, { seat: 1, now: AFTER })).toBeNull();
+    expect(finishAllAnswer(game, pack)).toBeNull();
   });
 
-  it("uses each seat's own stake as its price, once a stakeAll question reaches judging", () => {
+  it('refuses once the question is already decided', () => {
+    const game = forAllGame([1, 2]);
+    finishAllAnswer(game, pack);
+
+    expect(finishAllAnswer(game, pack)).toBeNull();
+  });
+
+  it("uses each seat's own stake as its price on an everyone-stakes question", () => {
     const game = startGameRecord(pack, [1, 2]);
     pickShown(game, pack, { themeIndex: 1, questionIndex: 1 }, [1, 2]);
     setStake(game, 1, 300, 500);
@@ -353,8 +385,9 @@ describe('judgeSeatAnswer', () => {
     toLastStep(game);
     openWriting(game, ANSWER_SECONDS, 1_000);
 
-    expect(judgeSeatAnswer(game, pack, { seat: 1, now: AFTER })).toEqual({ price: 300 });
-    expect(judgeSeatAnswer(game, pack, { seat: 2, now: AFTER })).toEqual({ price: 150 });
+    const prices = finishAllAnswer(game, pack)?.map((verdict) => verdict.price);
+
+    expect(prices).toEqual([300, 150]);
   });
 });
 
@@ -415,10 +448,11 @@ describe('once the question is decided', () => {
     expect(judgeAnswer(game, pack, [1, 2], 'right')).toBeNull();
   });
 
-  it('refuses to judge a seat of an everyone-answers question', () => {
+  it('refuses to mark a seat of an everyone-answers question', () => {
     const game = openCell({ themeIndex: 0, questionIndex: 4 });
+    openWriting(game, ANSWER_SECONDS, 1_000);
     giveUpQuestion(game, pack);
 
-    expect(judgeSeatAnswer(game, pack, { seat: 1, now: 99_000 })).toBeNull();
+    expect(markSeat(game, { seat: 1, outcome: 'right', multiplier: 1 })).toBe(false);
   });
 });

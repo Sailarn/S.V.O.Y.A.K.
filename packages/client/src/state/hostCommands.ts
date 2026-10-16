@@ -40,9 +40,12 @@ export interface HostCommands {
   armBuzzers: () => void;
   /** The host's verdict on whoever the race gave the floor to. */
   judge: (outcome: VerdictOutcome, multiplier: number) => void;
-  /** The host's verdict on one seat of a `forAll` question — every seated player answered
-   *  at once, so there is no single floor to judge, one seat at a time instead. */
+  /** The host's silent mark on one seat of an everyone-answers question (D-132). */
   judgeSeat: (seat: number, outcome: VerdictOutcome, multiplier: number) => void;
+  /** Ends an everyone-answers question's writing before its clock (D-132). */
+  endWriting: () => void;
+  /** Sums up an everyone-answers question, a seat without a mark wrong (D-132). */
+  finishAnswers: () => void;
   /** Changes a verdict already given, by its line in the feed (D-87). */
   changeVerdict: (entryId: string, outcome: VerdictOutcome, multiplier: number) => void;
   /** Moves on from a decided question, revealed answer and all, back to the board. */
@@ -91,6 +94,8 @@ export function hostCommands(isHost: () => boolean): HostCommands {
     armBuzzers: () => send({ t: 'arm_buzzers' }),
     judge: (outcome, multiplier) => send({ t: 'judge', outcome, multiplier }),
     judgeSeat: (seat, outcome, multiplier) => send({ t: 'judge_seat', seat, outcome, multiplier }),
+    endWriting: () => send({ t: 'end_writing' }),
+    finishAnswers: () => send({ t: 'finish_answers' }),
     changeVerdict: (entryId, outcome, multiplier) =>
       send({ t: 'change_verdict', entryId, outcome, multiplier }),
     continueGame: () => send({ t: 'continue' }),

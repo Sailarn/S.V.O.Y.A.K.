@@ -53,6 +53,18 @@ export function writingClosed(open: OpenQuestion, now: number): boolean {
   return now >= open.answerDeadline || everyoneSent;
 }
 
+/** The host ends an everyone-answers question's writing now rather than at its clock
+ *  (D-132): the host's «Далі» while answers are being written moves on to judging, never
+ *  past the question. Refused before writing has opened, or once its clock is over. */
+export function endWriting(game: GameRecord, now: number): boolean {
+  const open = liveQuestion(game);
+  if (!open?.allAnswer || open.answerDeadline === null || now >= open.answerDeadline) {
+    return false;
+  }
+  open.answerDeadline = now;
+  return true;
+}
+
 /** Keeps a verdict on the seat's card for the rest of the question. */
 export function recordVerdict(
   game: GameRecord,
