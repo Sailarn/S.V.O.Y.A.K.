@@ -33,11 +33,12 @@ export const PROBE_TIMEOUT_MS = 2_500;
 export const CONNECT_TIMEOUT_MS = 10_000;
 /** How often a connection that is up asks the server for a sign of life. */
 export const HEARTBEAT_MS = 10_000;
-/** How long the server may say nothing at all before its socket is taken for dead and
- *  replaced (D-135). A phone in front can lose its socket without ever being told — a mesh
- *  handing it to another router — and would otherwise sit "online", hearing nothing, until
- *  the browser gave up minutes later. Several missed beats, so a slow line is not dropped. */
-export const SILENCE_LIMIT_MS = 25_000;
+/** How long a ping may go unanswered — the server saying nothing at all since — before its
+ *  socket is taken for dead and replaced (D-135). A phone in front can lose its socket
+ *  without ever being told — a mesh handing it to another router — and would otherwise sit
+ *  "online", hearing nothing, until the browser gave up minutes later. A live server answers
+ *  in milliseconds, through a busy tunnel too. */
+export const SILENCE_LIMIT_MS = 15_000;
 
 export interface ConnectionState {
   status: ConnectionStatus;
@@ -105,8 +106,10 @@ export class ServerConnection {
   private helloTimer: ReturnType<typeof setTimeout> | null = null;
   /** Running while the connection is up: the heartbeat (D-135). */
   private heartbeat: ReturnType<typeof setInterval> | null = null;
-  /** When the server last said anything at all. */
-  private lastHeardAt = 0;
+  /** When the oldest ping the server has not answered yet — nor said anything since — was
+   *  sent. Silence is counted from there, never from the last thing heard: a hidden page's
+   *  timers can be held back a minute, and a quiet minute is not a dead socket. */
+  private unansweredSince: number | null = null;
 
   subscribe(listener: Listener): () => void {
     this.listeners.add(listener);
@@ -155,7 +158,7 @@ export class ServerConnection {
 
     socket.addEventListener('message', (event) => {
       this.clearProbe();
-      this.lastHeardAt = Date.now();
+      this.unansweredSince = null;
       const message = parseServerMessage(String(event.data));
       if (!message) return;
       if (message.t === 'welcome') {
@@ -241,18 +244,19 @@ export class ServerConnection {
     this.connect();
   }
 
-  /** Asks for a sign of life every beat, and replaces the socket once the server has said
-   *  nothing for too long (D-135). A page frozen in the background comes back to a beat that
-   *  finds the silence long — the same replacement `checkNow` would make. */
+  /** Asks for a sign of life every beat, and replaces the socket once a ping has gone
+   *  unanswered for too long (D-135). */
   private startHeartbeat(): void {
     this.stopHeartbeat();
-    this.lastHeardAt = Date.now();
+    this.unansweredSince = null;
     this.heartbeat = setInterval(() => {
-      if (Date.now() - this.lastHeardAt > SILENCE_LIMIT_MS) {
+      const now = Date.now();
+      if (this.unansweredSince !== null && now - this.unansweredSince > SILENCE_LIMIT_MS) {
         this.replaceSocket();
         return;
       }
-      this.send({ t: 'ping', at: Date.now() });
+      this.unansweredSince ??= now;
+      this.send({ t: 'ping', at: now });
     }, HEARTBEAT_MS);
   }
 

@@ -169,7 +169,7 @@ describe('ServerConnection.checkNow', () => {
     const { socket } = connectedOnFakeSocket();
     socket.receive({ t: 'welcome', serverTime: 1 });
 
-    vi.advanceTimersByTime(SILENCE_LIMIT_MS + HEARTBEAT_MS);
+    vi.advanceTimersByTime(SILENCE_LIMIT_MS + 2 * HEARTBEAT_MS);
 
     expect(socket.closed).toBe(true);
     expect(FakeSocket.made).toHaveLength(2);
@@ -183,6 +183,20 @@ describe('ServerConnection.checkNow', () => {
       vi.advanceTimersByTime(HEARTBEAT_MS);
       socket.receive({ t: 'pong', at: 1, echo: 0 });
     }
+
+    expect(socket.closed).toBe(false);
+    expect(FakeSocket.made).toHaveLength(1);
+  });
+
+  it("keeps a socket that answered, however late a hidden page's slowed timer comes round", () => {
+    const { socket } = connectedOnFakeSocket();
+    socket.receive({ t: 'welcome', serverTime: 1 });
+    vi.advanceTimersByTime(HEARTBEAT_MS);
+    socket.receive({ t: 'pong', at: 1, echo: 0 });
+
+    // A hidden page's timers held back a whole minute; the server had nothing to say.
+    vi.setSystemTime(Date.now() + 60_000);
+    vi.advanceTimersByTime(HEARTBEAT_MS);
 
     expect(socket.closed).toBe(false);
     expect(FakeSocket.made).toHaveLength(1);
