@@ -34,12 +34,17 @@ function audioContext(create: boolean): AudioContext | null {
   return context;
 }
 
+/** Put to sleep by the browser — or, on an iPhone, interrupted by a call or another app. */
+function asleep(current: AudioContext): boolean {
+  return current.state !== 'running' && current.state !== 'closed';
+}
+
 /** Starts the game's sound (D-89) on the person's own tap, and keeps it running: iPhones
  *  suspend an audio context nobody has touched. */
 export function unlockSounds(): void {
   const current = audioContext(true);
   if (!current) return;
-  if (current.state === 'suspended') void current.resume();
+  if (asleep(current)) void current.resume();
   for (const { sound } of fetched.values()) void bufferOf(current, sound);
 }
 
@@ -96,6 +101,9 @@ export function playSound(
   options: { loop?: boolean; onEnded?: () => void } = {},
 ): PlayingSound {
   const current = audioContext(false);
+  // Put to sleep since — the audio output changed, the system took it back — it is woken
+  // again: a page the person has already tapped may do that without another tap.
+  if (current && asleep(current)) void current.resume();
   let source: AudioBufferSourceNode | null = null;
   let stopped = false;
   const gain = current?.createGain() ?? null;

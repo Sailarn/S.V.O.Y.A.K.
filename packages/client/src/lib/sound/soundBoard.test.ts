@@ -5,6 +5,7 @@ const ROOM = { kind: 'room', roomId: 'room' } as const;
 /** A stand-in for the browser's audio: counts what is decoded, plays nothing. */
 class FakeAudioContext {
   static decoded = 0;
+  static made: FakeAudioContext[] = [];
   state = 'running';
   currentTime = 0;
   destination = {};
@@ -19,6 +20,9 @@ class FakeAudioContext {
     return { buffer: null, loop: false, connect: vi.fn(), start: vi.fn(), stop: vi.fn() };
   }
   resume = vi.fn(async () => undefined);
+  constructor() {
+    FakeAudioContext.made.push(this);
+  }
 }
 
 async function freshBoard() {
@@ -31,6 +35,7 @@ const fetched: string[] = [];
 beforeEach(() => {
   fetched.length = 0;
   FakeAudioContext.decoded = 0;
+  FakeAudioContext.made = [];
   vi.stubGlobal('AudioContext', FakeAudioContext);
   vi.stubGlobal(
     'fetch',
@@ -66,5 +71,19 @@ describe('preloadSounds', () => {
 
     await vi.waitFor(() => expect(FakeAudioContext.decoded).toBe(2));
     expect(fetched).toHaveLength(2);
+  });
+});
+
+describe('playSound', () => {
+  it('wakes the sound up again when the browser has put it to sleep', async () => {
+    const board = await freshBoard();
+    board.unlockSounds();
+    const context = FakeAudioContext.made[0];
+    if (!context) throw new Error('no audio context');
+    context.state = 'suspended';
+
+    board.playSound({ ...ROOM, id: 'a' }, 1);
+
+    expect(context.resume).toHaveBeenCalled();
   });
 });

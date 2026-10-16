@@ -15,15 +15,18 @@ export const mediaDeck = createMediaDeck({
 // `keydown` catch the rest early.
 const GESTURES = ['pointerdown', 'keydown', 'touchend', 'click'] as const;
 
-/** Unlocks the deck — and the game's own sounds (D-89) — on the person's first gestures
- *  anywhere in the app — joining, tapping the board, anything — and stops listening once
- *  every element is unlocked. */
+/** Unlocks the deck on the person's first gestures anywhere in the app — joining, tapping
+ *  the board, anything — and stops listening once every element is unlocked. The game's own
+ *  sounds (D-89) listen for good: a sound the browser put to sleep later wakes on the next
+ *  tap (D-136). */
 export function installMediaUnlock(): void {
   const onGesture = () => {
     mediaDeck.unlock();
-    unlockSounds();
     if (!mediaDeck.allUnlocked()) return;
     for (const gesture of GESTURES) document.removeEventListener(gesture, onGesture, true);
   };
-  for (const gesture of GESTURES) document.addEventListener(gesture, onGesture, true);
+  for (const gesture of GESTURES) {
+    document.addEventListener(gesture, onGesture, true);
+    document.addEventListener(gesture, unlockSounds, true);
+  }
 }
