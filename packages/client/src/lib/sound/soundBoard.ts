@@ -19,6 +19,12 @@ const FADE_SECONDS = 0.25;
 
 let context: AudioContext | null = null;
 const loaded = new Map<string, Promise<AudioBuffer | null>>();
+/** Sounds fetched ahead of their moments, waiting to be decoded once sound is switched on. */
+const fetched = new Map<string, { sound: SoundSource; bytes: Promise<ArrayBuffer> }>();
+
+function keyOf(sound: SoundSource): string {
+  return `${sound.kind}:${sound.id}`;
+}
 
 /** The one audio context the game's sounds play through (D-89) — made on the person's first
  *  tap, which is what lets iPhones play anything at all. Null before that, or where the
@@ -32,7 +38,9 @@ function audioContext(create: boolean): AudioContext | null {
  *  suspend an audio context nobody has touched. */
 export function unlockSounds(): void {
   const current = audioContext(true);
-  if (current?.state === 'suspended') void current.resume();
+  if (!current) return;
+  if (current.state === 'suspended') void current.resume();
+  for (const { sound } of fetched.values()) void bufferOf(current, sound);
 }
 
 function bytesOf(sound: SoundSource): Promise<ArrayBuffer> {
@@ -44,19 +52,39 @@ function bytesOf(sound: SoundSource): Promise<ArrayBuffer> {
 }
 
 function bufferOf(current: AudioContext, sound: SoundSource): Promise<AudioBuffer | null> {
-  const key = `${sound.kind}:${sound.id}`;
+  const key = keyOf(sound);
   let buffer = loaded.get(key);
   if (!buffer) {
-    buffer = bytesOf(sound)
+    buffer = (fetched.get(key)?.bytes ?? bytesOf(sound))
       .then((bytes) => current.decodeAudioData(bytes))
       .catch(() => {
         // Not kept: a room's sound not on the server yet may be there next time.
         loaded.delete(key);
+        fetched.delete(key);
         return null;
       });
     loaded.set(key, buffer);
   }
   return buffer;
+}
+
+/** Gets sounds ready before their moments (D-136): decoded at once when sound is on, else
+ *  fetched now and decoded the moment it is switched on — so no moment waits on the network
+ *  for its sound, nor is cut off by the next one while its sound is still on the way. */
+export function preloadSounds(sounds: SoundSource[]): void {
+  const current = audioContext(false);
+  for (const sound of sounds) {
+    const key = keyOf(sound);
+    if (current) {
+      void bufferOf(current, sound);
+      continue;
+    }
+    if (fetched.has(key)) continue;
+    const bytes = bytesOf(sound);
+    // A sound that would not come is fetched again by its own moment.
+    bytes.catch(() => fetched.delete(key));
+    fetched.set(key, { sound, bytes });
+  }
 }
 
 /** Plays one of the game's sounds at `level` (0–1), looping for music. Silent — and never an

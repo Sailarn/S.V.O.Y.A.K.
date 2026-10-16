@@ -1,6 +1,6 @@
 import type { RoomView } from '@svoyak/protocol';
 import { useEffect, useRef } from 'react';
-import { type PlayingSound, playSound } from '@/lib/sound/soundBoard';
+import { type PlayingSound, playSound, preloadSounds } from '@/lib/sound/soundBoard';
 import {
   gameSoundsPlayHere,
   PRESENTATION_MOMENTS,
@@ -23,6 +23,21 @@ export function useGameSounds(room: RoomView): void {
   const previous = useRef<RoomView | null>(null);
   const thinking = useRef<PlayingSound | null>(null);
   const presentation = useRef<PlayingSound | null>(null);
+  const plays = gameSoundsPlayHere(
+    { gameSounds, gameSoundsChosen },
+    { watchersOnlySound: room.rules.watchersOnlySound, role, watcherPresent: room.watchers > 0 },
+  );
+  const roomId = room.roomId;
+  // The room's sounds, by id: a new list only when the host changes the set.
+  const soundIds = [...new Set(Object.values(room.rules.soundMap).filter((id) => id !== null))]
+    .sort()
+    .join(',');
+
+  // Every sound this device will play, ready before its moment (D-136).
+  useEffect(() => {
+    if (!plays || soundIds === '') return;
+    preloadSounds(soundIds.split(',').map((id) => ({ kind: 'room', roomId, id })));
+  }, [plays, roomId, soundIds]);
 
   useEffect(() => {
     const before = previous.current;
@@ -37,11 +52,6 @@ export function useGameSounds(room: RoomView): void {
       presentation.current = null;
     }
     if (!before) return;
-
-    const plays = gameSoundsPlayHere(
-      { gameSounds, gameSoundsChosen },
-      { watchersOnlySound: room.rules.watchersOnlySound, role, watcherPresent: room.watchers > 0 },
-    );
     if (!plays || volume === 0) return;
     for (const moment of soundMomentsBetween(before, room)) {
       const sound = room.rules.soundMap[moment];
@@ -56,7 +66,7 @@ export function useGameSounds(room: RoomView): void {
         presentation.current = playing;
       }
     }
-  }, [room, role, volume, gameSounds, gameSoundsChosen]);
+  }, [room, plays, volume]);
 
   useEffect(
     () => () => {
