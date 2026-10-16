@@ -1,6 +1,7 @@
 // Game night (D-130): the built client and the server on one port, open to the internet
 // through Tailscale Funnel at this Mac's fixed address, which the QR code and the copied link
-// use. The Wi-Fi address keeps working alongside, the fallback when the tunnel fails.
+// use. The Wi-Fi address keeps working alongside, the fallback when the tunnel fails, and a TV
+// on this Mac uses localhost.
 //   pnpm play               build, open the Funnel, serve
 //   pnpm play --lan         no tunnel: this Wi-Fi only
 //   pnpm play --cloudflare  a Cloudflare quick tunnel instead (blocked by the author's provider)
@@ -204,6 +205,10 @@ if (hasCommand('caffeinate')) {
 
 say(tunnel.address ? `everyone: ${tunnel.address}` : 'no tunnel: this Wi-Fi only');
 for (const address of lanAddresses()) say(`this Wi-Fi: ${address}`);
+// The TV on this Mac skips the tunnel: its updates, media and sounds arrive at once instead of
+// out to the internet and back, behind the phones' downloads.
+say(`TV on this Mac: http://localhost:${PORT}`);
+say('a phone keeps the address it started on all evening: its seat is kept per address');
 say('Ctrl+C to stop');
 
 let stopping = false;
