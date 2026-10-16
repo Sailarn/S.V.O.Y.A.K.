@@ -11,6 +11,10 @@ export function racesForAnAnswerer(kind: OpenQuestion['kind']): boolean {
   return kind !== 'noRisk' && kind !== 'stake' && kind !== 'forAll' && kind !== 'stakeAll';
 }
 
+/** How long a press is shown before the server's verdict: long past any real round trip,
+ *  and then the button is given back — a press lost on the way must not leave it dead. */
+export const PRESS_SHOWN_MS = 2_000;
+
 /** What a seated player's own buzzer shows, from the pieces the server already sends. A
  *  wrong answer (pressed, answered, judged) shuts a seat out of the rest of the question; a
  *  false start (pressed before the buzzers opened) only locks its button for a moment
@@ -29,11 +33,14 @@ export function buzzStateFor(
     /** The room plays with false starts: pressing before the signal is allowed, and is
      *  exactly what earns the lock (D-69). */
     falseStart?: boolean;
+    /** When this phone pressed, on the server's clock: shown at once as `pressed` until the
+     *  server's verdict, which takes a round trip and the collection window. */
+    pressedAt?: number | null;
   },
   seat: number,
 ): BuzzState {
   const { race, lockedOut, passed, falseStartUntil, reveal, now } = question;
-  const { paused = false, falseStart = false } = question;
+  const { paused = false, falseStart = false, pressedAt = null } = question;
   if (lockedOut.includes(seat)) return 'wrong';
   if (passed.includes(seat)) return 'passed';
   if (race?.winnerSeat != null) {
@@ -42,6 +49,7 @@ export function buzzStateFor(
   }
   if ((falseStartUntil[seat] ?? 0) > now) return 'penalty';
   if (reveal || paused) return 'locked';
-  if (!race) return falseStart ? 'early' : 'locked';
-  return 'armed';
+  const pressable = race ? 'armed' : falseStart ? 'early' : 'locked';
+  const justPressed = pressedAt !== null && now - pressedAt < PRESS_SHOWN_MS;
+  return pressable !== 'locked' && justPressed ? 'pressed' : pressable;
 }

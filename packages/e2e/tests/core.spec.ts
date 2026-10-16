@@ -25,6 +25,33 @@ test.describe('the core game', () => {
     await expect(cell(table.tv.page, 'Вміст', 100)).toHaveCount(0);
   });
 
+  test('a buzz shows at once on the phone, and gives the button back if no verdict comes', async ({
+    browser,
+  }) => {
+    const table = await seatTable(browser);
+    const { page } = table.petro;
+    // What the server says to Петро can be held back, as a slow network would.
+    let deaf = false;
+    await page.routeWebSocket('**/ws', (socket) => {
+      const server = socket.connectToServer();
+      server.onMessage((message) => {
+        if (!deaf) socket.send(message);
+      });
+    });
+    await page.reload();
+    await cell(table.oksana.page, 'Вміст', 100).click();
+    await next(table.host);
+    await next(table.host);
+    const armed = page.getByRole('button', { name: t('board.buzz.armed') });
+    await expect(armed).toBeEnabled();
+
+    deaf = true;
+    await armed.click();
+
+    await expect(page.getByRole('button', { name: t('board.buzz.pressed') })).toBeVisible();
+    await expect(armed).toBeEnabled({ timeout: 4_000 });
+  });
+
   test('a phone back from the background, its connection dead, is back in the game by itself', async ({
     browser,
   }) => {

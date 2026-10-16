@@ -1,10 +1,11 @@
 import type { OpenQuestion } from '@svoyak/protocol';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { useServerTimeReached } from '@/lib/useServerTimeReached';
 import { serverNow } from '@/net/connection';
 import { BuzzButton, type BuzzState } from '@/screens/game/BuzzButton';
-import { buzzStateFor, racesForAnAnswerer } from '@/screens/game/buzzState';
+import { buzzStateFor, PRESS_SHOWN_MS, racesForAnAnswerer } from '@/screens/game/buzzState';
 
 /** The buzzer's states in which this seat may still pass: before the signal, armed, held
  *  by a false start, or watching another seat answer. */
@@ -33,10 +34,19 @@ export function MyBuzzer({
   const lockUntil = open.falseStartUntil[seat] ?? null;
   // Re-renders when the lock runs out; the state itself is read from the clock right now.
   useServerTimeReached(lockUntil);
+  // This phone's own press, shown at once — remembered for this question's race only.
+  const race = `${open.themeIndex}:${open.questionIndex}:${open.race?.openedAt ?? 'early'}`;
+  const [press, setPress] = useState<{ race: string; at: number } | null>(null);
+  const pressedAt = press?.race === race ? press.at : null;
+  useServerTimeReached(pressedAt === null ? null : pressedAt + PRESS_SHOWN_MS);
   const state = buzzStateFor(
-    { ...open, paused, falseStart: falseStart.on, now: serverNow() },
+    { ...open, paused, falseStart: falseStart.on, now: serverNow(), pressedAt },
     seat,
   );
+  const buzz = () => {
+    setPress({ race, at: serverNow() });
+    onBuzz();
+  };
 
   // «Пас» stands left of the buzzer while this seat may still race for the question —
   // never on a question with its own way in, nor for the seat holding the floor (D-82).
@@ -58,7 +68,7 @@ export function MyBuzzer({
       <div className="min-w-0 flex-7 basis-0">
         <BuzzButton
           state={state}
-          onPress={onBuzz}
+          onPress={buzz}
           {...(state === 'penalty' && lockUntil !== null
             ? { lock: { until: lockUntil, totalMs: falseStart.ms } }
             : {})}

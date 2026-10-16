@@ -1,6 +1,6 @@
 import type { OpenQuestion } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
-import { buzzStateFor, racesForAnAnswerer } from '@/screens/game/buzzState.ts';
+import { buzzStateFor, PRESS_SHOWN_MS, racesForAnAnswerer } from '@/screens/game/buzzState.ts';
 
 const reveal: OpenQuestion['reveal'] = { right: ['Inception'], content: [] };
 const unarmed = {
@@ -74,6 +74,24 @@ describe('buzzStateFor', () => {
     expect(buzzStateFor({ ...armed, lockedOut: [1], falseStartUntil: { 1: 9_000 } }, 1)).toBe(
       'wrong',
     );
+  });
+});
+
+describe('buzzStateFor right after this phone pressed', () => {
+  it('shows the press at once, before the server has decided', () => {
+    expect(buzzStateFor({ ...armed, pressedAt: 4_900 }, 1)).toBe('pressed');
+    expect(buzzStateFor({ ...unarmed, falseStart: true, pressedAt: 4_900 }, 1)).toBe('pressed');
+  });
+
+  it('gives the button back if no verdict came in time — a press can be lost on the way', () => {
+    const late = 5_000 - PRESS_SHOWN_MS - 1;
+
+    expect(buzzStateFor({ ...armed, pressedAt: late }, 1)).toBe('armed');
+  });
+
+  it('lets the server’s verdict win as soon as there is one', () => {
+    expect(buzzStateFor({ ...wonBySeatOne, pressedAt: 4_900 }, 1)).toBe('thinking');
+    expect(buzzStateFor({ ...wonBySeatOne, pressedAt: 4_900 }, 2)).toBe('lost');
   });
 });
 

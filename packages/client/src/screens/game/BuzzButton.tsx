@@ -81,7 +81,7 @@ function LockCover({ until, totalMs }: { until: number; totalMs: number }) {
 
 /** The player's own press, filling whatever the players strip gives it rather than the
  *  whole viewport (D-30's frame stays put; there is no separate phone screen for this
- *  yet). `pressed` is local and instant; `thinking` arrives from the server once the
+ *  yet). `pressed` is local and instant, from the touch itself; `thinking` arrives from the server once the
  *  collection window closes (`docs/12-question-engine.md`'s `armBuzzers`); `won`/`wrong`
  *  only exist once the host has actually judged. A false start (`penalty`) carries its
  *  `lock`, for the cover that counts it down. */
@@ -101,7 +101,16 @@ export function BuzzButton({
     <button
       type="button"
       disabled={state !== 'armed' && state !== 'early'}
-      onClick={onPress}
+      // The finger touching is the press: the release a click waits for comes later, and is
+      // a later moment to stamp the buzz with. The click that follows a touch is ignored;
+      // a keyboard press has no touch before it (`detail` 0) and is the press itself.
+      onPointerDown={(event) => {
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        onPress();
+      }}
+      onClick={(event) => {
+        if (event.detail === 0) onPress();
+      }}
       className={cn(
         'relative flex min-h-16 w-full shrink-0 items-center justify-center gap-2 overflow-hidden rounded-lg font-ui font-bold text-md shadow-2 transition-transform',
         TONE[state],
