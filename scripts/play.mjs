@@ -3,11 +3,15 @@
 // use. The Wi-Fi address keeps working alongside, the fallback when the tunnel fails, and a TV
 // on this Mac uses localhost.
 //   pnpm play               build, open the Funnel, serve
+//   pnpm play --close-tunnel  take the Funnel down, and nothing else
 //   pnpm play --lan         no tunnel: this Wi-Fi only
 //   pnpm play --cloudflare  a Cloudflare quick tunnel instead (blocked by the author's provider)
 //   pnpm play --no-build    the last build as it is
 //   pnpm play --no-diagnostics  without the per-room diagnostics log (D-137)
-// Ctrl+C stops it all; the server pauses running games on the way down.
+// Ctrl+C stops the server, which pauses running games on the way down. The Funnel stays open
+// in the background: taken down, its public name is unpublished, and publishing it again can
+// take Tailscale minutes. Kept open, the next game night starts at once. It points at this
+// port only — not `pnpm dev`'s — so between games the link answers with an error, nothing more.
 import { spawn, spawnSync } from 'node:child_process';
 import { Resolver } from 'node:dns/promises';
 import { existsSync } from 'node:fs';
@@ -17,15 +21,19 @@ import { join } from 'node:path';
 const ROOT = join(import.meta.dirname, '..');
 const SERVER = join(ROOT, 'packages', 'server');
 const CLIENT_DIR = join(ROOT, 'packages', 'client', 'dist');
-const PORT = process.env.PORT ?? '7777';
+/** Not `pnpm dev`'s 7777: the Funnel stays open between games, and must never put the
+ *  development server on the internet. */
+const PORT = process.env.PORT ?? '7780';
 const flags = new Set(process.argv.slice(2));
 
-/** How long a tunnel gets to come up. */
+/** How long a Cloudflare tunnel gets to come up. */
 const TUNNEL_WAIT_MS = 180_000;
 /** How often the Funnel's public address is looked for while it is being published. */
 const PUBLISH_POLL_MS = 5_000;
-/** A Funnel stopped a moment ago can hold its port briefly: tries before giving up. */
-const FUNNEL_TRIES = 5;
+/** How long the Funnel's publishing is watched for: Tailscale says up to ten minutes. */
+const PUBLISH_WATCH_MS = 15 * 60_000;
+/** How long `tailscale funnel --bg` gets to set the Funnel up. */
+const FUNNEL_SETUP_MS = 30_000;
 
 function say(line) {
   process.stdout.write(`[play] ${line}\n`);
@@ -81,42 +89,40 @@ async function isPublished(host) {
   }
 }
 
-async function waitUntilPublished(host) {
-  say(`publishing https://${host} (about a minute)…`);
-  const deadline = Date.now() + TUNNEL_WAIT_MS;
+/** Says when the Funnel's address goes public, watching in the background: the game is
+ *  already being served, on this Wi-Fi and to this Mac, while Tailscale publishes it. */
+async function sayWhenPublished(host) {
+  const deadline = Date.now() + PUBLISH_WATCH_MS;
   while (Date.now() < deadline) {
-    if (await isPublished(host)) return true;
     await sleep(PUBLISH_POLL_MS);
+    if (await isPublished(host)) {
+      say(`the link is live: https://${host}`);
+      return;
+    }
   }
-  return false;
+  say(`https://${host} is still not public — check the Tailscale admin console`);
 }
 
-/** Opens the Funnel to the server's port and waits for its address to be public; the running
- *  `tailscale funnel` process, which takes the Funnel down when it is stopped. */
-async function openFunnel(host) {
-  for (let attempt = 1; attempt <= FUNNEL_TRIES; attempt += 1) {
-    const funnel = spawn('tailscale', ['funnel', PORT], { stdio: ['ignore', 'pipe', 'pipe'] });
-    let output = '';
-    const collect = (chunk) => {
-      output += chunk;
-    };
-    funnel.stdout.on('data', collect);
-    funnel.stderr.on('data', collect);
-    const ended = new Promise((resolve) => funnel.on('exit', () => resolve(true)));
-    const stoppedAtOnce = await Promise.race([ended, sleep(3_000).then(() => false)]);
-    if (!stoppedAtOnce) {
-      if (await waitUntilPublished(host)) return funnel;
-      funnel.kill();
-      throw new Error('the Funnel address did not become public in time');
-    }
-    if (/not enabled/i.test(output)) {
-      const approve = output.match(/https:\/\/\S+/)?.[0] ?? 'the Tailscale admin console';
-      throw new Error(`Funnel is not enabled for this Mac — approve it at ${approve}`);
-    }
-    if (!/already exists/i.test(output)) throw new Error(`tailscale funnel: ${output.trim()}`);
-    await sleep(2_000);
+/** Opens the Funnel to the server's port, in the background, where it stays (see above).
+ *  Throws with what is wrong when it cannot. */
+function openFunnel() {
+  const result = spawnSync('tailscale', ['funnel', '--bg', PORT], {
+    encoding: 'utf8',
+    timeout: FUNNEL_SETUP_MS,
+  });
+  const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;
+  if (/not enabled/i.test(output)) {
+    const approve = output.match(/https:\/\/\S+/)?.[0] ?? 'the Tailscale admin console';
+    throw new Error(`Funnel is not enabled for this Mac — approve it at ${approve}`);
   }
-  throw new Error('the Funnel port stayed taken (tailscale funnel reset frees it)');
+  if (result.status !== 0) throw new Error(`tailscale funnel: ${output.trim() || 'no answer'}`);
+}
+
+/** Takes the Funnel down: the public link stops answering, and is unpublished. */
+function closeFunnel() {
+  const result = spawnSync('tailscale', ['funnel', '--https=443', 'off'], { encoding: 'utf8' });
+  const output = `${result.stdout ?? ''}${result.stderr ?? ''}`.trim();
+  say(result.status === 0 ? 'the tunnel is closed' : `tailscale funnel: ${output}`);
 }
 
 // Cloudflare quick tunnel
@@ -166,7 +172,12 @@ async function openTunnel() {
     }
     const host = hasCommand('tailscale') ? funnelHost() : null;
     if (!host) throw new Error('Tailscale is not installed or not logged in');
-    return { process: await openFunnel(host), address: `https://${host}` };
+    openFunnel();
+    if (!(await isPublished(host))) {
+      say(`publishing https://${host} — Tailscale can take minutes; the game starts meanwhile`);
+      void sayWhenPublished(host);
+    }
+    return { process: null, address: `https://${host}` };
   } catch (error) {
     say(`${error.message} — playing on this Wi-Fi only`);
     return { process: null, address: '' };
@@ -174,6 +185,11 @@ async function openTunnel() {
 }
 
 // The evening
+
+if (flags.has('--close-tunnel')) {
+  if (hasCommand('tailscale')) closeFunnel();
+  process.exit(0);
+}
 
 if (!flags.has('--no-build')) {
   say('building the client…');
@@ -212,6 +228,9 @@ for (const address of lanAddresses()) say(`this Wi-Fi: ${address}`);
 say(`TV on this Mac: http://localhost:${PORT}`);
 say('a phone keeps the address it started on all evening: its seat is kept per address');
 if (!flags.has('--no-diagnostics')) say('diagnostics: ~/.svoyak/logs/rooms/<room>.jsonl');
+if (tunnel.address && !flags.has('--cloudflare')) {
+  say('the tunnel stays open after Ctrl+C, for a quick start next time (pnpm play --close-tunnel)');
+}
 say('Ctrl+C to stop');
 
 let stopping = false;
