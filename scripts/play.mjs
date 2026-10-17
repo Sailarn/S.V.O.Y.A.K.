@@ -6,6 +6,7 @@
 //   pnpm play --lan         no tunnel: this Wi-Fi only
 //   pnpm play --cloudflare  a Cloudflare quick tunnel instead (blocked by the author's provider)
 //   pnpm play --no-build    the last build as it is
+//   pnpm play --no-diagnostics  without the per-room diagnostics log (D-137)
 // Ctrl+C stops it all; the server pauses running games on the way down.
 import { spawn, spawnSync } from 'node:child_process';
 import { Resolver } from 'node:dns/promises';
@@ -195,6 +196,7 @@ const server = spawn(join(SERVER, 'node_modules', '.bin', 'tsx'), ['src/main.ts'
     ...process.env,
     PORT,
     SVOYAK_CLIENT_DIR: CLIENT_DIR,
+    ...(flags.has('--no-diagnostics') ? {} : { SVOYAK_DIAGNOSTICS: '1' }),
     ...(tunnel.address ? { SVOYAK_PUBLIC_URL: tunnel.address } : {}),
   },
 });
@@ -209,6 +211,7 @@ for (const address of lanAddresses()) say(`this Wi-Fi: ${address}`);
 // out to the internet and back, behind the phones' downloads.
 say(`TV on this Mac: http://localhost:${PORT}`);
 say('a phone keeps the address it started on all evening: its seat is kept per address');
+if (!flags.has('--no-diagnostics')) say('diagnostics: ~/.svoyak/logs/rooms/<room>.jsonl');
 say('Ctrl+C to stop');
 
 let stopping = false;
