@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router';
+import { installDiagnostics } from '@/lib/diagnostics';
 import { useMenuMusic } from '@/lib/sound/useGameSounds';
 import { checkWhenPageReturns, connection } from '@/net/connection';
 import { packRoute, ROUTES, roomRoute } from '@/routes';
@@ -125,8 +126,10 @@ export function App() {
   useEffect(() => {
     connection.connect();
     const stopChecking = checkWhenPageReturns(connection);
+    const stopDiagnostics = installDiagnostics();
     return () => {
       stopChecking();
+      stopDiagnostics();
       connection.close();
     };
   }, []);
