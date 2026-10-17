@@ -1,6 +1,7 @@
 import { createServer, type Server } from 'node:http';
 import { parseClientMessage, SOCKET_PATH } from '@svoyak/protocol';
 import { type WebSocket, WebSocketServer } from 'ws';
+import { startDiagnostics } from './diagnostics/index.ts';
 import { handleHttp } from './http.ts';
 import { expireMedia } from './packs/registry.ts';
 import { handleMessage } from './rooms/live/dispatch.ts';
@@ -43,11 +44,13 @@ function startHeartbeat(sockets: WebSocketServer): NodeJS.Timeout {
 }
 
 export function createSvoyakServer(): SvoyakServer {
-  const http = createServer(handleHttp);
+  const diagnostics = startDiagnostics(process.env);
+  const http = createServer(diagnostics?.http(handleHttp) ?? handleHttp);
   const sockets = new WebSocketServer({
     noServer: true,
     perMessageDeflate: { threshold: COMPRESS_FROM_BYTES },
   });
+  diagnostics?.watch(sockets);
 
   http.on('upgrade', (req, socket, head) => {
     if (req.url !== SOCKET_PATH) {
@@ -92,12 +95,17 @@ export function createSvoyakServer(): SvoyakServer {
       new Promise((resolve, reject) => {
         // Saved paused before anyone is cut off: the restart finds it as it stopped (D-130).
         pauseRunningGames();
+        const logged = diagnostics?.stop();
         clearInterval(heartbeat);
         clearInterval(release);
         clearInterval(sweep);
         for (const socket of sockets.clients) socket.terminate();
         sockets.close();
-        http.close((error) => (error ? reject(error) : resolve()));
+        http.close((error) => {
+          if (error) reject(error);
+          // The diagnostics log written out before the server is said to be gone.
+          else void Promise.resolve(logged).then(() => resolve());
+        });
       }),
   };
 }

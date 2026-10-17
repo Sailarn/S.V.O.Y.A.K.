@@ -1,0 +1,172 @@
+import type { IncomingMessage } from 'node:http';
+import type { Socket } from 'node:net';
+import { DiagnosticReport } from '@svoyak/protocol';
+import type { WebSocket, WebSocketServer } from 'ws';
+import { present } from '../rooms/live/session.ts';
+import { roomById } from '../rooms/store.ts';
+import type { RoomLogs } from './writer.ts';
+
+/** Who is on a socket, as the log names them. */
+export interface Who {
+  name: string;
+  role: string;
+  seat: number | null;
+}
+
+/** One connection's own counts, since it opened and since the last time they were read. */
+export interface Screen {
+  id: number;
+  openedAt: number;
+  roomId: string | null;
+  who: Who | null;
+  wire: Socket;
+  messagesIn: number;
+  messagesOut: number;
+  /** What the counts were the last time `sinceLast` read them. */
+  last: { wireIn: number; wireOut: number; messagesIn: number; messagesOut: number };
+}
+
+function whoIs(socket: WebSocket): { roomId: string; who: Who } | null {
+  const presence = present.get(socket);
+  if (!presence) return null;
+  const member = roomById(presence.roomId)?.members.find((each) => each.token === presence.token);
+  return {
+    roomId: presence.roomId,
+    who: { name: member?.name ?? '', role: presence.role, seat: member?.seat ?? null },
+  };
+}
+
+/** How a screen's traffic moved since it was last read (D-137): the bytes on the wire —
+ *  compressed, as the tunnel carries them — and the messages either way. */
+export function sinceLast(screen: Screen): Record<string, number> {
+  const now = {
+    wireIn: screen.wire.bytesRead,
+    wireOut: screen.wire.bytesWritten,
+    messagesIn: screen.messagesIn,
+    messagesOut: screen.messagesOut,
+  };
+  const moved = {
+    wireIn: now.wireIn - screen.last.wireIn,
+    wireOut: now.wireOut - screen.last.wireOut,
+    messagesIn: now.messagesIn - screen.last.messagesIn,
+    messagesOut: now.messagesOut - screen.last.messagesOut,
+  };
+  screen.last = now;
+  return moved;
+}
+
+/** Watches every connection on its own, beside the game's handlers (D-137): who it is once
+ *  it has joined, what it sends and is sent, how a buzz's claimed moment compares with its
+ *  arrival, what the screen reports about itself, and how the connection ended. Hands back
+ *  the open connections, for the room summaries. */
+export function watchSockets(sockets: WebSocketServer, logs: RoomLogs): Set<Screen> {
+  const screens = new Set<Screen>();
+  let counter = 0;
+
+  sockets.on('connection', (socket: WebSocket, request: IncomingMessage) => {
+    try {
+      counter += 1;
+      const wire = request.socket;
+      const screen: Screen = {
+        id: counter,
+        openedAt: Date.now(),
+        roomId: null,
+        who: null,
+        wire,
+        messagesIn: 0,
+        messagesOut: 0,
+        last: { wireIn: wire.bytesRead, wireOut: wire.bytesWritten, messagesIn: 0, messagesOut: 0 },
+      };
+      screens.add(screen);
+
+      const send = socket.send.bind(socket) as (...args: unknown[]) => void;
+      Object.assign(socket, {
+        send: (...args: unknown[]) => {
+          screen.messagesOut += 1;
+          send(...args);
+        },
+      });
+
+      const identify = () => {
+        const known = whoIs(socket);
+        if (!known || known.roomId === screen.roomId) return;
+        screen.roomId = known.roomId;
+        screen.who = known.who;
+        logs.note(known.roomId, {
+          kind: 'connection',
+          event: 'joined',
+          screen: screen.id,
+          ...known.who,
+        });
+      };
+
+      socket.on('message', (raw) => {
+        try {
+          screen.messagesIn += 1;
+          const receivedAt = Date.now();
+          const message: unknown = JSON.parse(String(raw));
+          // After the game's own handler: a join has made its presence by then.
+          setImmediate(() => {
+            try {
+              identify();
+              noteMessage(message, receivedAt);
+            } catch {
+              // The log never gets in the game's way.
+            }
+          });
+        } catch {
+          // Not JSON: the game's own handler ignores it too.
+        }
+      });
+
+      const noteMessage = (message: unknown, receivedAt: number) => {
+        if (!screen.roomId || typeof message !== 'object' || message === null) return;
+        const { t, at } = message as { t?: unknown; at?: unknown };
+        if (t === 'buzz' && typeof at === 'number') {
+          logs.note(screen.roomId, {
+            kind: 'buzz',
+            ...screen.who,
+            claimedAt: at,
+            receivedAt,
+            lagMs: receivedAt - at,
+          });
+        }
+        const report = DiagnosticReport.safeParse(message);
+        if (report.success) {
+          logs.note(screen.roomId, {
+            kind: 'screen',
+            report: report.data.kind,
+            ...screen.who,
+            ...report.data.data,
+          });
+        }
+      };
+
+      socket.on('close', (code, reason) => {
+        try {
+          screens.delete(screen);
+          if (!screen.roomId) return;
+          logs.note(screen.roomId, {
+            kind: 'connection',
+            event: 'closed',
+            screen: screen.id,
+            ...screen.who,
+            code,
+            reason: String(reason),
+            seconds: Math.round((Date.now() - screen.openedAt) / 1000),
+            wireIn: wire.bytesRead,
+            wireOut: wire.bytesWritten,
+            messagesIn: screen.messagesIn,
+            messagesOut: screen.messagesOut,
+          });
+        } catch {
+          // As above.
+        }
+      });
+    } catch {
+      // As above.
+    }
+  });
+
+  return screens;
+}

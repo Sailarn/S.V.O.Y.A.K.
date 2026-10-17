@@ -1,0 +1,88 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import {
+  base,
+  packId,
+  playingRoom,
+  racedWonByOther,
+  useLiveServer,
+} from '../rooms/live/harness.ts';
+import { startDiagnostics } from './index.ts';
+import { roomLogDir } from './writer.ts';
+
+process.env.SVOYAK_DIAGNOSTICS = '1';
+useLiveServer();
+afterAll(() => {
+  delete process.env.SVOYAK_DIAGNOSTICS;
+});
+
+/** The room's log once what is held has been written out. */
+async function logOf(roomId: string): Promise<Record<string, unknown>[]> {
+  await new Promise((resolve) => setTimeout(resolve, 1_300));
+  return readFileSync(join(roomLogDir(), `${roomId}.jsonl`), 'utf8')
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line) as Record<string, unknown>);
+}
+
+describe('the diagnostics log', () => {
+  it('notes who joined each room and how their connection ended', async () => {
+    const { room, host, picker, other } = await playingRoom();
+    picker.close();
+
+    const lines = await logOf(room.roomId);
+
+    const joined = lines.filter((line) => line.event === 'joined').map((line) => line.role);
+    expect(joined).toEqual(expect.arrayContaining(['host', 'player']));
+    expect(lines).toContainEqual(
+      expect.objectContaining({ kind: 'connection', event: 'closed', role: 'player' }),
+    );
+    host.close();
+    other.close();
+  });
+
+  it('notes a buzz with how long after its press it arrived', async () => {
+    const { room, host, picker, other } = await racedWonByOther();
+
+    const lines = await logOf(room.roomId);
+
+    const buzz = lines.find((line) => line.kind === 'buzz');
+    expect(buzz).toEqual(expect.objectContaining({ role: 'player', lagMs: expect.any(Number) }));
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('notes what a screen reports about itself', async () => {
+    const { room, host, picker, other } = await playingRoom();
+
+    picker.socket.send(JSON.stringify({ t: 'diag', kind: 'rtt', data: { ms: 42 } }));
+    const lines = await logOf(room.roomId);
+
+    expect(lines).toContainEqual(
+      expect.objectContaining({ kind: 'screen', report: 'rtt', role: 'player', ms: 42 }),
+    );
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('notes a media file asked for, with how it went', async () => {
+    const { room, host, picker, other } = await playingRoom();
+
+    await fetch(`${base}/api/packs/${packId}/media/Images/nope.jpg`);
+    const lines = await logOf(room.roomId);
+
+    expect(lines).toContainEqual(
+      expect.objectContaining({ kind: 'media', file: 'Images/nope.jpg', status: 404 }),
+    );
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('is off unless asked for', () => {
+    expect(startDiagnostics({})).toBeNull();
+  });
+});

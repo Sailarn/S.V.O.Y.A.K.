@@ -1,5 +1,6 @@
 import type { ImportReport, PackSummary } from '@svoyak/siq';
 import { z } from 'zod';
+import { DiagnosticReport } from './diagnostics.ts';
 import {
   AddSeat,
   AdvanceShow,
@@ -58,6 +59,7 @@ import {
 import { ShowShare } from './share.ts';
 
 export * from './board.ts';
+export * from './diagnostics.ts';
 export * from './feed.ts';
 export * from './game.ts';
 export * from './hostMessages.ts';
@@ -174,6 +176,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
   AddSeat,
   RemoveSeat,
   PreloadProgress,
+  DiagnosticReport,
 ]);
 export type ClientMessage = z.infer<typeof ClientMessage>;
 
