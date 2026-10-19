@@ -97,11 +97,25 @@ export function pauseRunningGames(now = Date.now()): void {
   }
 }
 
+/** Who wants to know when any room changes — the game list's watchers (D-147). */
+const changeListeners = new Set<() => void>();
+
+/** Calls `listener` whenever a room is opened, changed or removed; returns what stops it. */
+export function onRoomsChanged(listener: () => void): () => void {
+  changeListeners.add(listener);
+  return () => changeListeners.delete(listener);
+}
+
+function roomsChanged(): void {
+  for (const listener of changeListeners) listener();
+}
+
 export function openRoom(request: CreateRoom, packName: string): RoomRecord {
   load();
   const room = createRoom(request, packName);
   rooms.set(room.roomId, room);
   save(room);
+  roomsChanged();
   return room;
 }
 
@@ -150,6 +164,7 @@ export function remember(room: RoomRecord): void {
   load();
   rooms.set(room.roomId, room);
   save(room);
+  roomsChanged();
 }
 
 export interface Admission {
@@ -250,6 +265,7 @@ export function say(room: RoomRecord, token: string, text: string): void {
 export function removeRoom(roomId: string): void {
   load();
   rooms.delete(roomId);
+  roomsChanged();
   forgetRoomSounds(roomId);
   try {
     rmSync(fileOf(roomId), { force: true });

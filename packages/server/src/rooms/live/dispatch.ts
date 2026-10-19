@@ -54,6 +54,7 @@ import {
   handlePointAnswer,
   handleSelectAnswer,
 } from './verdict.ts';
+import { handleWatchRooms } from './watchers.ts';
 
 /** Hands one checked message from a browser to whatever acts on it. Each handler decides
  *  for itself whether this sender may ask for it; a player's move during a pause never
@@ -107,6 +108,7 @@ export function handleMessage(socket: WebSocket, message: ClientMessage): void {
   if (message.t === 'change_verdict') handleChangeVerdict(socket, message);
   if (message.t === 'award') handleAwardQuestion(socket, message);
   if (message.t === 'profile') handleUpdateProfile(socket, message);
+  if (message.t === 'watch_rooms') handleWatchRooms(socket, message.on);
   if (message.t === 'accept_name') handleAcceptName(socket, message.seat);
   if (message.t === 'move_seat') handleMoveSeat(socket, message);
   if (message.t === 'add_seat') handleAddSeat(socket);

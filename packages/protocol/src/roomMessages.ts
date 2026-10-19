@@ -57,6 +57,14 @@ export const JoinRoom = z.object({
 
 export const LeaveRoom = z.object({ t: z.literal('leave') });
 
+/** The join screen asks to hear when the list of games changes, and stops asking when it
+ *  closes — instead of asking the list again every few seconds. */
+export const WatchRooms = z.object({ t: z.literal('watch_rooms'), on: z.boolean() });
+
+/** The list of games has changed: a screen watching it asks for it again, with its own
+ *  search. Sent at most once a second. */
+export const RoomsChanged = z.object({ t: z.literal('rooms_changed') });
+
 /** Anyone in the room changes their own name or picture mid-game, from their profile. */
 export const UpdateProfile = z.object({
   t: z.literal('profile'),
@@ -272,6 +280,8 @@ export type JudgePoints = z.infer<typeof JudgePoints>;
 export type SubmitAnswer = z.infer<typeof SubmitAnswer>;
 export type StrikeTheme = z.infer<typeof StrikeTheme>;
 export type JudgeSeat = z.infer<typeof JudgeSeat>;
+export type WatchRooms = z.infer<typeof WatchRooms>;
+export type RoomsChanged = z.infer<typeof RoomsChanged>;
 export type UpdateProfile = z.infer<typeof UpdateProfile>;
 export type ChangeVerdict = z.infer<typeof ChangeVerdict>;
 export type AwardQuestion = z.infer<typeof AwardQuestion>;

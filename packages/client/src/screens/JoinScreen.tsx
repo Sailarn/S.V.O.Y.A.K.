@@ -1,5 +1,4 @@
-import type { Role, RoomListing } from '@svoyak/protocol';
-import { PIN_LENGTH, ROOMS_PATH } from '@svoyak/protocol';
+import { PIN_LENGTH, ROOMS_PATH, type Role, type RoomListing } from '@svoyak/protocol';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/core/Badge';
@@ -9,6 +8,7 @@ import { IconButton } from '@/components/core/IconButton';
 import { Input } from '@/components/forms/Input';
 import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
 import { useIndexable } from '@/lib/useIndexable';
+import { connection } from '@/net/connection';
 import { fetchRoom, findRoomByPin } from '@/net/rooms';
 import { JoinRefusal } from '@/screens/parts/JoinRefusal';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
@@ -46,19 +46,38 @@ export function JoinScreen({ roomId, onClose }: { roomId?: string; onClose: () =
     });
   }, [roomId, chosen]);
 
+  // The list is asked for once, then again whenever the server says it has changed (D-147)
+  // — and on every (re)connection, which may have missed a change.
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
-      const response = await fetch(`${ROOMS_PATH}?q=${encodeURIComponent(query)}`);
-      if (!response.ok || cancelled) return;
-      const body = (await response.json()) as { rooms: RoomListing[] };
-      if (!cancelled) setRooms(body.rooms);
+      try {
+        const response = await fetch(`${ROOMS_PATH}?q=${encodeURIComponent(query)}`);
+        if (!response.ok || cancelled) return;
+        const body = (await response.json()) as { rooms: RoomListing[] };
+        if (!cancelled) setRooms(body.rooms);
+      } catch {
+        // The server is out of reach: the next reconnection asks again.
+      }
     };
+    let online = false;
+    const stopState = connection.subscribe((state) => {
+      const nowOnline = state.status === 'online';
+      if (nowOnline && !online) {
+        connection.send({ t: 'watch_rooms', on: true });
+        void load();
+      }
+      online = nowOnline;
+    });
+    const stopMessages = connection.onMessage((message) => {
+      if (message.t === 'rooms_changed') void load();
+    });
     void load();
-    const timer = setInterval(load, 5000);
     return () => {
       cancelled = true;
-      clearInterval(timer);
+      stopState();
+      stopMessages();
+      connection.send({ t: 'watch_rooms', on: false });
     };
   }, [query]);
 

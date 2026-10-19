@@ -50,6 +50,7 @@ import {
   RemoveRoom,
   RoomChanged,
   RoomRemoved,
+  RoomsChanged,
   SelectAnswer,
   SendChat,
   SetReady,
@@ -58,6 +59,7 @@ import {
   StrikeTheme,
   SubmitAnswer,
   UpdateProfile,
+  WatchRooms,
 } from './roomMessages.ts';
 import { ShowShare } from './share.ts';
 
@@ -123,6 +125,7 @@ export const ServerMessage = z.discriminatedUnion('t', [
   RoomChanged,
   JoinRefused,
   RoomRemoved,
+  RoomsChanged,
   Kicked,
   SeatChanged,
   SeatPreload,
@@ -136,6 +139,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
   JoinRoom,
   LeaveRoom,
   UpdateProfile,
+  WatchRooms,
   StartGame,
   RemoveRoom,
   KickSeat,
