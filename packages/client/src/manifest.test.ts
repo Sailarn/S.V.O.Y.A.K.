@@ -21,9 +21,11 @@ describe('the web app manifest', () => {
     readFileSync(join(PUBLIC, 'manifest.webmanifest'), 'utf8'),
   ) as Manifest;
 
-  it('opens the app full screen at its front door', () => {
+  // `standalone`, not `fullscreen`: iOS has no full screen for web apps, and asked for one it
+  // lays its own blurred status bar over the page.
+  it('opens the app on its own, at its front door', () => {
     expect(manifest.start_url).toBe('/');
-    expect(manifest.display).toBe('fullscreen');
+    expect(manifest.display).toBe('standalone');
   });
 
   it('names icons that exist, at the sizes it says, a maskable one among them', () => {
