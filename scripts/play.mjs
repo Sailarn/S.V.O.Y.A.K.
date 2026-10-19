@@ -222,6 +222,8 @@ if (hasCommand('caffeinate')) {
 }
 
 say(tunnel.address ? `everyone: ${tunnel.address}` : 'no tunnel: this Wi-Fi only');
+// The Mac reaches its own Tailscale name privately: the link opening here proves nothing.
+if (tunnel.address) say('test that link on a phone with its Wi-Fi off — this Mac is no proof');
 for (const address of lanAddresses()) say(`this Wi-Fi: ${address}`);
 // The TV on this Mac skips the tunnel: its updates, media and sounds arrive at once instead of
 // out to the internet and back, behind the phones' downloads.
