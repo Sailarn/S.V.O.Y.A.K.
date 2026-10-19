@@ -298,6 +298,7 @@
   "continue": {
     "title": "Your last game",
     "action": "Continue",
+    "ended": "finished",
     "forget": "Take it off the menu"
   },
   "offline": {

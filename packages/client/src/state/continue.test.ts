@@ -21,6 +21,7 @@ const listing: RoomListing = {
   free: ['player', 'watcher'],
   packName: 'Ребята',
   startedAt: null,
+  endedAt: null,
 };
 
 describe('continueOffer', () => {
@@ -31,7 +32,7 @@ describe('continueOffer', () => {
       packName: 'Ребята',
       players: 2,
       seats: 4,
-      started: false,
+      stage: 'lobby',
       returning: true,
     });
   });
@@ -46,7 +47,11 @@ describe('continueOffer', () => {
   });
 
   it('says a game that has begun has begun', () => {
-    expect(continueOffer(memory, { ...listing, startedAt: 1 })?.started).toBe(true);
+    expect(continueOffer(memory, { ...listing, startedAt: 1 })?.stage).toBe('playing');
+  });
+
+  it('says a game that has ended is over, not still being played', () => {
+    expect(continueOffer(memory, { ...listing, startedAt: 1, endedAt: 2 })?.stage).toBe('ended');
   });
 
   it('asks again from someone who walked out', () => {

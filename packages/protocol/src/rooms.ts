@@ -93,6 +93,7 @@ export interface RoomListing {
   free: Role[];
   packName: string;
   startedAt: number | null;
+  endedAt: number | null;
 }
 
 export interface RoomList {

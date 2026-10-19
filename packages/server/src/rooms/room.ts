@@ -218,6 +218,7 @@ export function listingOf(room: RoomRecord): RoomListing {
     free: freeRoles(room),
     packName: room.packName,
     startedAt: room.startedAt,
+    endedAt: room.endedAt,
   };
 }
 

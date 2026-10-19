@@ -19,7 +19,8 @@ export function ContinueCard() {
     <section className="flex w-full flex-col gap-2 rounded-lg border border-line-subtle bg-surface-1 p-3 desk:max-w-190 phone:max-w-100">
       <div className="flex items-center gap-2">
         <span className="sv-label flex-1">{t('continue.title')}</span>
-        {offer.started ? <Badge tone="warn">{t('join.playing')}</Badge> : null}
+        {offer.stage === 'playing' ? <Badge tone="warn">{t('join.playing')}</Badge> : null}
+        {offer.stage === 'ended' ? <Badge>{t('continue.ended')}</Badge> : null}
         <span className="text-xs text-fg-muted tabular-nums">
           {offer.players}/{offer.seats}
         </span>
