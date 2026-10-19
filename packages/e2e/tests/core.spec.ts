@@ -67,6 +67,10 @@ test.describe('the core game', () => {
     await cell(table.oksana.page, 'Вміст', 100).click();
     await next(host);
     await next(host);
+    // The buzzers are open before the host moves on, or «Далі» would only open them.
+    await expect(
+      table.petro.page.getByRole('button', { name: t('board.buzz.armed') }),
+    ).toBeEnabled();
     await next(host);
 
     await host.page.getByRole('button', { name: t('chat.title') }).click();
