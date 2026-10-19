@@ -23,6 +23,7 @@ import {
 import { PreloadProgress, SeatPreload } from './preload.ts';
 import {
   ArmBuzzers,
+  AwardQuestion,
   Buzz,
   ChangeVerdict,
   ChooseAnswerer,
@@ -161,6 +162,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
   SetPicker,
   JudgeSeat,
   ChangeVerdict,
+  AwardQuestion,
   ContinueGame,
   GiveUp,
   EndWriting,

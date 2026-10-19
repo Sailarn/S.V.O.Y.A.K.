@@ -60,6 +60,8 @@ export interface RoomRecord {
   stats: GameStats;
   /** The host has put the QR code, PIN and link on every screen (D-99). */
   shareShown: boolean;
+  /** The last question checked for a line saying nobody scored on it, so it gets one once. */
+  unscoredNoted?: string;
 }
 
 export function newPin(): string {
@@ -250,6 +252,7 @@ export function restartGame(room: RoomRecord): void {
   room.scores = {};
   room.game = null;
   room.stats = {};
+  delete room.unscoredNoted;
 }
 
 /** Builds the board from the pack the moment play begins. Separate from `startGame`

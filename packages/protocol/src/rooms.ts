@@ -144,7 +144,11 @@ export type FeedEvent =
   | 'autoPauseChanged'
   | 'pickerChanged'
   | 'verdictChanged'
+  | 'unscored'
   | 'preloaded';
+
+/** How a question that nobody scored on came to its end. */
+export type UnscoredEnding = 'skipped' | 'timeUp' | 'passed' | 'wrong';
 
 /** What an event carries beyond who did it — names and numbers, never a sentence (D-37). */
 export type FeedDetail =
@@ -187,6 +191,21 @@ export type FeedDetail =
       from: { outcome: VerdictOutcome; multiplier: number };
       to: { outcome: VerdictOutcome; multiplier: number };
       delta: number;
+    }
+  /** A question that ended with nobody scoring on it: which, how, who held the answer at that
+   *  moment (when somebody had buzzed and was never judged), who passed — and, once the host
+   *  has given it to somebody after all, to whom. */
+  | {
+      kind: 'unscored';
+      theme: string;
+      price: number;
+      questionKind: QuestionKind;
+      /** The round it was played in, counted from 0. */
+      round: number;
+      ending: UnscoredEnding;
+      holder: string | null;
+      passed: string[];
+      awarded?: string;
     }
   /** A question the server picked because the picker's time ran out. */
   | { kind: 'cell'; theme: string; price: number }

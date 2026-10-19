@@ -40,6 +40,25 @@ test.describe('the core game', () => {
     await expectScore(table.tv.page, 'Петро', 200);
   });
 
+  test('a question skipped by mistake is given to a player from its line in the chat', async ({
+    browser,
+  }) => {
+    const table = await seatTable(browser);
+    const { host } = table;
+    await cell(table.oksana.page, 'Вміст', 100).click();
+    await next(host);
+    await next(host);
+    await next(host);
+
+    await host.page.getByRole('button', { name: t('chat.title') }).click();
+    await host.page.getByRole('button', { name: t('feed.unscored.award') }).click();
+    const card = host.page.getByRole('dialog');
+    await card.getByRole('button', { name: 'Петро', exact: true }).click();
+    await card.getByRole('button', { name: t('feed.unscored.apply') }).click();
+
+    await expectScore(table.tv.page, 'Петро', 100);
+  });
+
   test('a buzz shows at once on the phone, and gives the button back if no verdict comes', async ({
     browser,
   }) => {

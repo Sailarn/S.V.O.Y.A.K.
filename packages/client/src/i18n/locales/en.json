@@ -485,6 +485,18 @@
     "roundJumped": "{{who}} moved to round {{number}} «{{name}}»",
     "mediaSoundOn": "{{who}}: sounds and media on watchers only",
     "mediaSoundOff": "{{who}}: sounds and media for everyone",
+    "unscored": {
+      "skipped": "«{{theme}}» for {{price}}: nobody scored — skipped",
+      "timeUp": "«{{theme}}» for {{price}}: time's up, nobody scored",
+      "passed": "«{{theme}}» for {{price}}: everyone passed",
+      "wrong": "«{{theme}}» for {{price}}: nobody got it right",
+      "holder": "{{name}} was answering",
+      "passes": "passed: {{names}}",
+      "awarded": "given to {{name}}",
+      "award": "Give it to…",
+      "who": "To",
+      "apply": "Give"
+    },
     "info": {
       "open": "Where these points came from",
       "right": "Accepted",

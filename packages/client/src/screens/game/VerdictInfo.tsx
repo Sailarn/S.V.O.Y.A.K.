@@ -1,4 +1,5 @@
 import {
+  type AwardQuestion,
   type FeedDetail,
   type JudgeMultiplier,
   VERDICT_OUTCOMES,
@@ -17,11 +18,14 @@ import { MultiplierChoice, offeredMultiplier } from '@/screens/game/MultiplierCh
 
 type Verdict = Extract<FeedDetail, { kind: 'verdict' }>;
 
-/** What the host needs to change a verdict from its line (D-87): the room's penalty rule,
- *  for what a change would move, and the change itself. Absent for everyone else. */
+/** What the host needs to change a verdict from its line (D-87), or to give a question
+ *  nobody scored on to somebody after all: the room's penalty rule, for what either would
+ *  move, the seats to choose from, and the change itself. Absent for everyone else. */
 export interface VerdictChanging {
   penalty: boolean;
+  seats: { seat: number; name: string }[];
   onChange: (entryId: string, outcome: VerdictOutcome, multiplier: number) => void;
+  onAward: (award: Omit<AwardQuestion, 't'>) => void;
 }
 
 /** The same short words the judging pad uses, in its order. */

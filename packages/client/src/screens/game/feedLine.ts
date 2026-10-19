@@ -2,15 +2,40 @@ import type { FeedEntry } from '@svoyak/protocol';
 
 type LineParams = Record<string, string | number>;
 
+/** One translated piece of a line: its key, and what goes into it. */
+export interface LinePiece {
+  key: string;
+  params: LineParams;
+}
+
 /** A score change as the table reads it: `+300`, `−400` with a real minus, or `0`. */
 export function signed(amount: number): string {
   if (amount > 0) return `+${amount}`;
   return amount < 0 ? `−${Math.abs(amount)}` : '0';
 }
 
+/** What follows a question nobody scored on: who held the answer, who passed, who the host
+ *  gave it to after all — each its own short piece, read after the line itself. */
+export function unscoredExtras(detail: {
+  holder: string | null;
+  passed: string[];
+  awarded?: string;
+}): LinePiece[] {
+  const extras: LinePiece[] = [];
+  if (detail.holder !== null)
+    extras.push({ key: 'feed.unscored.holder', params: { name: detail.holder } });
+  if (detail.passed.length > 0) {
+    extras.push({ key: 'feed.unscored.passes', params: { names: detail.passed.join(', ') } });
+  }
+  if (detail.awarded !== undefined) {
+    extras.push({ key: 'feed.unscored.awarded', params: { name: detail.awarded } });
+  }
+  return extras;
+}
+
 /** Which translation a room event reads as, and what goes into it. The entry carries names
  *  and numbers only; the sentence is each reader's own language (D-37). */
-export function feedLine(entry: FeedEntry): { key: string; params: LineParams } {
+export function feedLine(entry: FeedEntry): LinePiece {
   const params: LineParams = { who: entry.who };
   const detail = entry.detail;
 
@@ -61,6 +86,11 @@ export function feedLine(entry: FeedEntry): { key: string; params: LineParams } 
       return {
         key: 'feed.verdictChanged',
         params: { ...params, subject: detail.subject, change: signed(detail.delta) },
+      };
+    case 'unscored':
+      return {
+        key: `feed.unscored.${detail.ending}`,
+        params: { ...params, theme: detail.theme, price: detail.price },
       };
     case 'picker':
       return { key: 'feed.pickerChanged', params: { ...params, subject: detail.subject } };

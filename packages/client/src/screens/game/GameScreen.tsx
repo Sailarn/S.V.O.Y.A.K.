@@ -65,6 +65,7 @@ export function GameScreen({
   const setPicker = useRoom((state) => state.setPicker);
   const nextStep = useRoom((state) => state.nextStep);
   const changeVerdict = useRoom((state) => state.changeVerdict);
+  const awardQuestion = useRoom((state) => state.awardQuestion);
   const setLiveRules = useRoom((state) => state.setLiveRules);
   const setPaused = useRoom((state) => state.setPaused);
   const jumpToRound = useRoom((state) => state.jumpToRound);
@@ -236,7 +237,14 @@ export function GameScreen({
                 <ChatPanel
                   feed={room.feed}
                   {...(role === 'host'
-                    ? { changing: { penalty: room.rules.penalty, onChange: changeVerdict } }
+                    ? {
+                        changing: {
+                          penalty: room.rules.penalty,
+                          seats: room.seats.map(({ seat, name }) => ({ seat, name })),
+                          onChange: changeVerdict,
+                          onAward: awardQuestion,
+                        },
+                      }
                     : {})}
                   open={chatOpen}
                   onToggle={() => setChatOpen((open) => !open)}

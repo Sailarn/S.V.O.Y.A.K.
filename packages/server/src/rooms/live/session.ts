@@ -5,6 +5,7 @@ import { readPack } from '../../packs/serve.ts';
 import type { Viewer } from '../game/privacy.ts';
 import { type RoomRecord, viewFor } from '../room.ts';
 import { remember, roomById } from '../store.ts';
+import { noteUnscored } from '../unscored.ts';
 import { syncPickClock } from './pickClock.ts';
 import { syncStepClock } from './stepClock.ts';
 
@@ -62,6 +63,8 @@ export function broadcast(room: RoomRecord): void {
 /** Saves a change and tells the whole room about it — the picker's clock and the question's
  *  steps brought in line with it first. */
 export function commit(room: RoomRecord): void {
+  // Every way a question ends passes through here: one place to see it ended unscored.
+  noteUnscored(room);
   syncStepClock(room);
   syncPickClock(room);
   remember(room);

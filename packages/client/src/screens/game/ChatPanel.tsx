@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '@/components/core/Icon';
 import { IconButton } from '@/components/core/IconButton';
 import { cn } from '@/lib/cn';
-import { feedLine } from '@/screens/game/feedLine';
+import { AwardInfo } from '@/screens/game/AwardInfo';
+import { feedLine, unscoredExtras } from '@/screens/game/feedLine';
 import { UnreadBadge } from '@/screens/game/UnreadBadge';
 import { type VerdictChanging, VerdictInfo } from '@/screens/game/VerdictInfo';
 
@@ -23,6 +24,7 @@ const FEED_ICONS: Partial<Record<FeedEvent, IconName>> = {
   mediaSoundChanged: 'volume-2',
   falseStartChanged: 'hourglass',
   themeStruck: 'x',
+  unscored: 'circle-slash',
 };
 
 /** A verdict wears its outcome; everything else its kind's glyph. */
@@ -53,6 +55,8 @@ function Line({ entry, changing }: { entry: FeedEntry; changing?: VerdictChangin
   // languages at the same table (D-37).
   const line = feedLine(entry);
   const verdict = entry.detail?.kind === 'verdict' ? entry.detail : null;
+  const unscored = entry.detail?.kind === 'unscored' ? entry.detail : null;
+  const extras = unscored ? unscoredExtras(unscored) : [];
   return (
     <p
       className={cn(
@@ -62,9 +66,14 @@ function Line({ entry, changing }: { entry: FeedEntry; changing?: VerdictChangin
       )}
     >
       <Icon name={lineIcon(entry)} size={12} />
-      <span className="min-w-0 flex-1">{t(line.key, line.params)}</span>
+      <span className="min-w-0 flex-1">
+        {[line, ...extras].map((piece) => t(piece.key, piece.params)).join(' · ')}
+      </span>
       {verdict ? (
         <VerdictInfo entryId={entry.id} verdict={verdict} {...(changing ? { changing } : {})} />
+      ) : null}
+      {unscored && changing && unscored.awarded === undefined ? (
+        <AwardInfo entryId={entry.id} unscored={unscored} changing={changing} />
       ) : null}
     </p>
   );

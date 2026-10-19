@@ -1,6 +1,6 @@
 import type { FeedEntry } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
-import { feedLine } from '@/screens/game/feedLine.ts';
+import { feedLine, unscoredExtras } from '@/screens/game/feedLine.ts';
 
 const base = { id: '1', at: 0, kind: 'event' as const, who: 'Богдан' };
 
@@ -167,5 +167,37 @@ describe('feedLine', () => {
       key: 'feed.preloadedFailed',
       params: { who: 'Богдан', number: 2, failed: 3 },
     });
+  });
+
+  it('reads a question nobody scored on by how it ended, with who held it, passed and got it', () => {
+    const entry: FeedEntry = {
+      id: 'e1',
+      at: 0,
+      kind: 'event',
+      who: '',
+      event: 'unscored',
+      detail: {
+        kind: 'unscored',
+        theme: 'Кіно',
+        price: 300,
+        questionKind: 'simple',
+        round: 0,
+        ending: 'skipped',
+        holder: 'Петро',
+        passed: ['Оля', 'Ігор'],
+        awarded: 'Петро',
+      },
+    };
+    const detail = entry.detail?.kind === 'unscored' ? entry.detail : null;
+
+    expect(feedLine(entry)).toEqual({
+      key: 'feed.unscored.skipped',
+      params: { who: '', theme: 'Кіно', price: 300 },
+    });
+    expect(detail && unscoredExtras(detail)).toEqual([
+      { key: 'feed.unscored.holder', params: { name: 'Петро' } },
+      { key: 'feed.unscored.passes', params: { names: 'Оля, Ігор' } },
+      { key: 'feed.unscored.awarded', params: { name: 'Петро' } },
+    ]);
   });
 });

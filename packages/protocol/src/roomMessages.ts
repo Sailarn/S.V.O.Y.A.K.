@@ -141,6 +141,17 @@ export const ChangeVerdict = z.object({
   multiplier: JudgeMultiplier,
 });
 
+/** The host gives a question nobody scored on to a player after all, from its line in the
+ *  feed: whoever it was, right or wrong, at a multiplier — a real verdict, scored and
+ *  counted like any other, that the feed then shows like any other. Host only. */
+export const AwardQuestion = z.object({
+  t: z.literal('award'),
+  entryId: z.string().min(1).max(64),
+  seat: z.number().int().min(1).max(64),
+  outcome: z.enum(['right', 'wrong']),
+  multiplier: JudgeMultiplier,
+});
+
 /** The seat the buzzer race gave the floor to taps straight off the pack's own lettered
  *  choices instead of answering aloud — always that seat's own pick, the same "never
  *  anyone else's seat" rule `buzz` already follows. Judged the instant it arrives, against
@@ -252,6 +263,7 @@ export type SubmitAnswer = z.infer<typeof SubmitAnswer>;
 export type StrikeTheme = z.infer<typeof StrikeTheme>;
 export type JudgeSeat = z.infer<typeof JudgeSeat>;
 export type ChangeVerdict = z.infer<typeof ChangeVerdict>;
+export type AwardQuestion = z.infer<typeof AwardQuestion>;
 export type ContinueGame = z.infer<typeof ContinueGame>;
 export type GiveUp = z.infer<typeof GiveUp>;
 export type EndWriting = z.infer<typeof EndWriting>;

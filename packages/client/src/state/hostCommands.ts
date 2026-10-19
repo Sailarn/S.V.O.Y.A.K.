@@ -1,4 +1,5 @@
 import type {
+  AwardQuestion,
   ClientMessage,
   LiveRules,
   PlaybackAction,
@@ -48,6 +49,8 @@ export interface HostCommands {
   finishAnswers: () => void;
   /** Changes a verdict already given, by its line in the feed (D-87). */
   changeVerdict: (entryId: string, outcome: VerdictOutcome, multiplier: number) => void;
+  /** Gives a question nobody scored on to a seat after all, by its line in the feed. */
+  awardQuestion: (award: Omit<AwardQuestion, 't'>) => void;
   /** Moves on from a decided question, revealed answer and all, back to the board. */
   continueGame: () => void;
   /** The host ends the question outright, crediting nobody — the clock ran out, everyone
@@ -98,6 +101,7 @@ export function hostCommands(isHost: () => boolean): HostCommands {
     finishAnswers: () => send({ t: 'finish_answers' }),
     changeVerdict: (entryId, outcome, multiplier) =>
       send({ t: 'change_verdict', entryId, outcome, multiplier }),
+    awardQuestion: (award) => send({ t: 'award', ...award }),
     continueGame: () => send({ t: 'continue' }),
     giveUp: () => send({ t: 'give_up' }),
     chooseStriker: (seat) => send({ t: 'choose_striker', seat }),

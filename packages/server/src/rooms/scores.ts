@@ -44,11 +44,13 @@ export function scoreVerdict(
     multiplier: number;
     theme: string;
     price: number;
+    /** The round the question was played in, when not the one on now. */
+    round?: number;
   },
 ): void {
   const before = room.scores[verdict.seat] ?? 0;
   const subject = seatName(room, verdict.seat) ?? '';
-  const round = room.game?.roundIndex ?? 0;
+  const round = verdict.round ?? room.game?.roundIndex ?? 0;
   if (verdict.delta !== 0) addScore(room, verdict.seat, verdict.delta);
   countVerdict(room, { round, seat: verdict.seat, outcome: verdict.outcome, delta: verdict.delta });
   note(room, {
