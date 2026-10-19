@@ -17,7 +17,9 @@ export default defineConfig({
   workers: 1,
   timeout: 60_000,
   expect: { timeout: 10_000 },
-  reporter: [['list']],
+  // On CI a failure is also marked on its line in GitHub, and a stray `test.only` fails the run.
+  reporter: process.env.CI ? [['list'], ['github']] : [['list']],
+  forbidOnly: Boolean(process.env.CI),
   use: {
     baseURL: `http://localhost:${APP_PORT}`,
     browserName: 'chromium',
