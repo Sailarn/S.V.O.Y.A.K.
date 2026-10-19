@@ -25,6 +25,21 @@ test.describe('the core game', () => {
     await expect(cell(table.tv.page, 'Вміст', 100)).toHaveCount(0);
   });
 
+  test('the host doubles a right answer with one tap', async ({ browser }) => {
+    const table = await seatTable(browser);
+    await cell(table.oksana.page, 'Вміст', 100).click();
+    await next(table.host);
+    await next(table.host);
+    await table.petro.page.getByRole('button', { name: t('board.buzz.armed') }).click();
+
+    await table.host.page.getByRole('button', { name: '2×' }).click();
+    await table.host.page
+      .getByRole('button', { name: new RegExp(`^${t('board.judge.accept')}`) })
+      .click();
+
+    await expectScore(table.tv.page, 'Петро', 200);
+  });
+
   test('a buzz shows at once on the phone, and gives the button back if no verdict comes', async ({
     browser,
   }) => {

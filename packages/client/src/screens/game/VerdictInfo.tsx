@@ -1,6 +1,6 @@
 import {
   type FeedDetail,
-  JUDGE_MULTIPLIERS,
+  type JudgeMultiplier,
   VERDICT_OUTCOMES,
   type VerdictOutcome,
   verdictDelta,
@@ -13,6 +13,7 @@ import { Icon } from '@/components/core/Icon';
 import { cn } from '@/lib/cn';
 import { useEscapeKey } from '@/lib/useEscapeKey';
 import { signed } from '@/screens/game/feedLine';
+import { MultiplierChoice, offeredMultiplier } from '@/screens/game/MultiplierChoice';
 
 type Verdict = Extract<FeedDetail, { kind: 'verdict' }>;
 
@@ -43,10 +44,9 @@ function VerdictChanger({
 }) {
   const { t } = useTranslation();
   const [outcome, setOutcome] = useState(verdict.outcome);
-  const [step, setStep] = useState(
-    Math.max(0, (JUDGE_MULTIPLIERS as readonly number[]).indexOf(verdict.multiplier)),
+  const [multiplier, setMultiplier] = useState<JudgeMultiplier>(
+    offeredMultiplier(verdict.multiplier),
   );
-  const multiplier = JUDGE_MULTIPLIERS[step] ?? 1;
   const delta = verdictDelta({ penalty }, verdict.questionKind, {
     outcome,
     price: verdict.price,
@@ -75,19 +75,7 @@ function VerdictChanger({
           </button>
         ))}
       </span>
-      <label className="flex items-center gap-2">
-        <input
-          type="range"
-          className="sv-range min-w-0 flex-1"
-          min={0}
-          max={JUDGE_MULTIPLIERS.length - 1}
-          step={1}
-          value={step}
-          aria-label={t('board.judge.multiplier')}
-          onChange={(event) => setStep(Number(event.target.value))}
-        />
-        <span className="w-9 text-right font-mono tabular-nums">{multiplier}×</span>
-      </label>
+      <MultiplierChoice value={multiplier} onChange={setMultiplier} />
       <span className="font-mono tabular-nums">
         {verdict.before} → {verdict.before + delta} ({signed(delta)})
       </span>

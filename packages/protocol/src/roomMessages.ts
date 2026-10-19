@@ -2,9 +2,10 @@ import { z } from 'zod';
 import { VERDICT_OUTCOMES } from './game.ts';
 import { type FeedEntry, PIN_LENGTH, Role, type RoomView } from './rooms.ts';
 
-/** The steps of the host's verdict multiplier (handoff: JudgePad) — half-answers and
- *  bonuses, as a share of what the verdict is worth. 1× is the neutral, usual case. */
-export const JUDGE_MULTIPLIERS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
+/** The steps of the host's verdict multiplier (D-139) — a half-answer, the usual case, a
+ *  bonus, as a share of what the verdict is worth. */
+export const JUDGE_MULTIPLIERS = [0.5, 1, 2] as const;
+export type JudgeMultiplier = (typeof JUDGE_MULTIPLIERS)[number];
 
 const JudgeMultiplier = z
   .number()
