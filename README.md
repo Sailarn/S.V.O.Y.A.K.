@@ -139,3 +139,8 @@ decisions as `D-xx`.
   [JetBrains Mono](https://www.jetbrains.com/lp/mono/), under the SIL Open Font License.
 - [uqr](https://github.com/unjs/uqr) for QR codes and [fflate](https://github.com/101arrowz/fflate)
   for sound-set zips, both MIT.
+
+## Licence
+
+MIT — see [`LICENSE`](LICENSE). The sounds in `packages/client/public/sounds` are SIGame's and
+are not covered by it until their origin is known.
