@@ -88,9 +88,13 @@ export function JudgePad({
         </Button>
       </div>
       {onWrongAndClose ? (
-        <Button variant="ghost" size="sm" block onClick={() => onWrongAndClose(multiplier)}>
+        <button
+          type="button"
+          onClick={() => onWrongAndClose(multiplier)}
+          className="cursor-pointer self-center px-2 py-1 text-red-300 text-sm underline-offset-2 hover:underline"
+        >
           {t('board.judge.rejectAndClose')}
-        </Button>
+        </button>
       ) : null}
     </div>
   );

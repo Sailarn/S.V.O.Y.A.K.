@@ -162,6 +162,8 @@ export function ChatPanel({
           placeholder={t('chat.placeholder')}
           aria-label={t('chat.placeholder')}
           onChange={(event) => setText(event.target.value)}
+          // iOS scrolls the page to the field for its keyboard and may leave it there.
+          onBlur={() => window.scrollTo(0, 0)}
           className={cn(
             // Anything under 16px makes iOS Safari zoom the whole page the moment it is tapped.
             'min-h-11 min-w-0 flex-1 rounded-sm border border-line bg-sunken px-2 text-base text-fg',
@@ -177,7 +179,7 @@ export function ChatPanel({
     <div
       role="dialog"
       aria-label={t('chat.title')}
-      className="fixed inset-0 z-40 flex flex-col bg-room p-2"
+      className="fixed inset-0 z-40 flex flex-col bg-room pt-[calc(env(safe-area-inset-top)+0.5rem)] pr-[calc(env(safe-area-inset-right)+0.5rem)] pb-[calc(env(safe-area-inset-bottom)+0.5rem)] pl-[calc(env(safe-area-inset-left)+0.5rem)]"
     >
       {chat}
     </div>

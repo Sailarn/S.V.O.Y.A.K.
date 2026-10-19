@@ -6,21 +6,21 @@ import { IconButton } from '@/components/core/IconButton';
 import { roomRoute } from '@/routes';
 import { useContinueOffer } from '@/state/continue';
 
-/** The way back into the game this browser was last in. One game, never a history: the
- *  room is still there or the card is not (D-41). */
+/** The way back into the game this browser was last in, while it is being played. One
+ *  game, never a history: the room is still there and playing, or the card is not (D-41). */
 export function ContinueCard() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { offer, forget } = useContinueOffer();
 
-  if (!offer) return null;
+  // Only a game being played is worth going back to from the menu.
+  if (offer?.stage !== 'playing') return null;
 
   return (
     <section className="flex w-full flex-col gap-2 rounded-lg border border-line-subtle bg-surface-1 p-3 desk:max-w-190 phone:max-w-100">
       <div className="flex items-center gap-2">
         <span className="sv-label flex-1">{t('continue.title')}</span>
-        {offer.stage === 'playing' ? <Badge tone="warn">{t('join.playing')}</Badge> : null}
-        {offer.stage === 'ended' ? <Badge>{t('continue.ended')}</Badge> : null}
+        <Badge tone="warn">{t('join.playing')}</Badge>
         <span className="text-xs text-fg-muted tabular-nums">
           {offer.players}/{offer.seats}
         </span>

@@ -207,6 +207,9 @@ export function admit(
     ready: false,
   };
   room.members.push(member);
+  // A seat taken once the game is on is bound to its taker's name, as at the start (D-28) —
+  // a rename later shows beside it; a seat somebody held before keeps their name.
+  if (seat !== null && room.startedAt !== null) room.bound[seat] ??= member.name;
   note(room, { kind: 'event', who: member.name, event: 'joined' });
   remember(room);
   return { member, room };

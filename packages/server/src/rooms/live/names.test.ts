@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { playingRoom, useLiveServer } from './harness.ts';
+import { connect, playingRoom, useLiveServer } from './harness.ts';
 
 useLiveServer();
 
@@ -60,5 +60,23 @@ describe('a name changed during the game', () => {
     host.close();
     picker.close();
     other.close();
+  });
+
+  it('shows beside the name of a player who sat down after the game began', async () => {
+    const { room, host, picker, other } = await playingRoom({ players: 3 });
+    const late = await connect();
+    late.join(room.roomId, 'player', { name: 'Пізній' });
+    await host.next('room', (message) => message.room.seats.some((seat) => seat.name === 'Пізній'));
+
+    late.socket.send(JSON.stringify({ t: 'profile', name: 'Котик', pic: null }));
+    const view = await host.next('room', (message) =>
+      message.room.seats.some((seat) => seat.name === 'Котик'),
+    );
+
+    expect(view.room.seats.find((seat) => seat.name === 'Котик')?.boundName).toBe('Пізній');
+    host.close();
+    picker.close();
+    other.close();
+    late.close();
   });
 });

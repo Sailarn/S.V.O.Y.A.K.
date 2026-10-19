@@ -8,13 +8,21 @@
 @import "./theme.css";
 
 @layer base {
+  /* The room's colour reaches every edge, under a phone's status bar too; only the content
+     keeps clear of it (the safe-area insets, on `Screen` and its bar). Nothing here ever
+     scrolls — every screen scrolls inside itself — so iOS can't leave the page shifted. */
   html {
     -webkit-text-size-adjust: 100%;
+    background: var(--bg-base);
+    overflow: clip;
+    overscroll-behavior: none;
   }
 
   body {
     margin: 0;
     height: 100dvh;
+    overflow: clip;
+    overscroll-behavior: none;
     background: var(--bg-base);
     color: var(--text-primary);
     font: 400 16px / 1.55 var(--font-ui);
