@@ -30,12 +30,16 @@ describe('starting', () => {
     await player.next('joined');
 
     player.socket.send(JSON.stringify({ t: 'start' }));
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    // One socket's messages are handled in order: once this line is back, so was the start.
+    player.socket.send(JSON.stringify({ t: 'chat', text: 'після старту' }));
+    await player.next('room', (message) =>
+      message.room.feed.some((entry) => entry.text === 'після старту'),
+    );
     const beforeStart = await fetchRoomList();
     expect(beforeStart.rooms.find((entry) => entry.roomId === room.roomId)?.startedAt).toBeNull();
 
     host.socket.send(JSON.stringify({ t: 'start' }));
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await host.next('room', (message) => message.room.startedAt !== null);
     const after = await fetchRoomList();
 
     expect(after.rooms.find((entry) => entry.roomId === room.roomId)?.startedAt).not.toBeNull();
