@@ -92,6 +92,8 @@ export function feedLine(entry: FeedEntry): LinePiece {
         key: `feed.unscored.${detail.ending}`,
         params: { ...params, theme: detail.theme, price: detail.price },
       };
+    case 'renamed':
+      return { key: 'feed.nameAccepted', params: { ...params, from: detail.from, to: detail.to } };
     case 'picker':
       return { key: 'feed.pickerChanged', params: { ...params, subject: detail.subject } };
     case 'cell':

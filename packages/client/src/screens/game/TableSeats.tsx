@@ -16,6 +16,7 @@ export function TableSeats({ room }: { room: RoomView }) {
   const role = useRoom((state) => state.role);
   const mySeat = useRoom((state) => state.seat);
   const kick = useRoom((state) => state.kick);
+  const acceptName = useRoom((state) => state.acceptName);
   const setScore = useRoom((state) => state.setScore);
   const editingScores = useHostEditing((state) => state.editing === 'scores');
   const setEditing = useHostEditing((state) => state.setEditing);
@@ -23,7 +24,7 @@ export function TableSeats({ room }: { room: RoomView }) {
 
   const isHost = role === 'host';
   const host: SeatHostActions | undefined = isHost
-    ? { onKick: kick, ...(editingScores ? { onScore: setScore } : {}) }
+    ? { onKick: kick, onAcceptName: acceptName, ...(editingScores ? { onScore: setScore } : {}) }
     : undefined;
 
   return (

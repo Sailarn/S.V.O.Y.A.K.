@@ -24,9 +24,16 @@ export function Screen({ children, className }: { children: ReactNode; className
 }
 
 /** The 46px bar every screen wears (52px on a phone). */
-export function ScreenBar({ children }: { children: ReactNode }) {
+/** The bar along a screen's top. `tight` packs its controls closer, for a bar that carries
+ *  more of them (the game's). */
+export function ScreenBar({ children, tight = false }: { children: ReactNode; tight?: boolean }) {
   return (
-    <div className="flex shrink-0 items-center gap-2 overflow-hidden border-b border-line-subtle bg-[color-mix(in_oklab,var(--bg-sunken)_60%,transparent)] px-3 desk:h-[46px] phone:h-13 phone:gap-1 phone:px-2">
+    <div
+      className={cn(
+        'flex shrink-0 items-center gap-2 overflow-hidden border-b border-line-subtle bg-[color-mix(in_oklab,var(--bg-sunken)_60%,transparent)] px-3 desk:h-[46px] phone:h-13 phone:gap-1 phone:px-2',
+        tight && 'gap-1 phone:gap-0.5',
+      )}
+    >
       {children}
     </div>
   );

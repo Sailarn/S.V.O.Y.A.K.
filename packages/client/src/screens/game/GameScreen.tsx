@@ -20,6 +20,7 @@ import { useChatUnread } from '@/screens/game/chatUnread';
 import { GameStage } from '@/screens/game/GameStage';
 import { HostPauseTag, PauseOverlay } from '@/screens/game/PauseOverlay';
 import { PickRing } from '@/screens/game/PickRing';
+import { ProfileButton } from '@/screens/game/ProfilePanel';
 import { RolePanel } from '@/screens/game/RolePanel';
 import { ShareOverlay } from '@/screens/game/ShareOverlay';
 import { TableSeats } from '@/screens/game/TableSeats';
@@ -122,7 +123,7 @@ export function GameScreen({
 
   return (
     <Screen>
-      <ScreenBar>
+      <ScreenBar tight>
         <Logo size="bar" />
         {/* Which round this is matters just as much on a phone as on the desk — it stays
             a real label on both, not a dot with the number hidden in a tooltip. */}
@@ -137,6 +138,7 @@ export function GameScreen({
         ) : null}
         <BarSpacer />
         <ScreenTools />
+        <ProfileButton />
         <IconButton
           icon="log-out"
           label={t('lobby.leave')}

@@ -145,6 +145,7 @@ export type FeedEvent =
   | 'pickerChanged'
   | 'verdictChanged'
   | 'unscored'
+  | 'nameAccepted'
   | 'preloaded';
 
 /** How a question that nobody scored on came to its end. */
@@ -207,6 +208,8 @@ export type FeedDetail =
       passed: string[];
       awarded?: string;
     }
+  /** The host took the name a seat's player goes by now as the seat's own. */
+  | { kind: 'renamed'; seat: number; from: string; to: string }
   /** A question the server picked because the picker's time ran out. */
   | { kind: 'cell'; theme: string; price: number }
   /** A final theme struck off, and by whom. */

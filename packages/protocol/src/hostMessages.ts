@@ -54,6 +54,13 @@ export const MoveSeat = z.object({
   to: z.number().int(),
 });
 
+/** The host takes a seat's new name as its own (D-28): the name it began the game with is no
+ *  longer shown beside it. Host only. */
+export const AcceptName = z.object({
+  t: z.literal('accept_name'),
+  seat: z.number().int(),
+});
+
 /** The host adds an empty seat at the end of the table, as in SIGame. Host only. */
 export const AddSeat = z.object({
   t: z.literal('add_seat'),
@@ -124,6 +131,7 @@ export type JumpToRound = z.infer<typeof JumpToRound>;
 export type SetCell = z.infer<typeof SetCell>;
 export type SetScore = z.infer<typeof SetScore>;
 export type MoveSeat = z.infer<typeof MoveSeat>;
+export type AcceptName = z.infer<typeof AcceptName>;
 export type AddSeat = z.infer<typeof AddSeat>;
 export type RemoveSeat = z.infer<typeof RemoveSeat>;
 export type SeatChanged = z.infer<typeof SeatChanged>;

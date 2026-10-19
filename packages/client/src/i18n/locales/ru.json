@@ -515,6 +515,7 @@
     "autoPauseOn": "{{who}}: автопауза, когда игрок пропал, — включена",
     "autoPauseOff": "{{who}}: автопауза, когда игрок пропал, — выключена",
     "pickerChanged": "{{who}}: вопрос выбирает {{subject}}",
+    "nameAccepted": "{{who}}: {{from}} теперь {{to}}",
     "verdictChanged": "{{who}} изменил(-а) вердикт: {{subject}} {{change}}",
     "seatAdded": "{{who}}: добавлено место {{seat}}",
     "seatRemoved": "{{who}}: убрано место {{seat}}",
@@ -811,6 +812,7 @@
   "seat": {
     "picking": "Выбирает вопрос",
     "ready": "Готов(-а) к игре",
+    "acceptName": "Принять имя «{{name}}»",
     "away": "Нет связи — место держим",
     "loading": "Загружает медиа раунда: {{percent}}%"
   },

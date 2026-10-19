@@ -63,10 +63,11 @@ function Score({ value }: { value: number }) {
   );
 }
 
-/** What only the host can do from the strip: send somebody out, and — while correcting
- *  scores — type a seat's score over. */
+/** What only the host can do from the strip: send somebody out, take a player's new name as
+ *  their seat's own, and — while correcting scores — type a seat's score over. */
 export interface SeatHostActions {
   onKick: (seat: number) => void;
+  onAcceptName: (seat: number) => void;
   onScore?: (seat: number, score: number) => void;
 }
 
@@ -116,8 +117,20 @@ export function SeatCard({
       </span>
       <Name mine={mine}>{seat.name}</Name>
       {seat.boundName ? (
-        <span className="w-full truncate text-center text-2xs text-fg-muted line-through">
-          {seat.boundName}
+        <span className="flex w-full items-center justify-center gap-0.5">
+          <span className="min-w-0 truncate text-center text-2xs text-fg-muted line-through">
+            {seat.boundName}
+          </span>
+          {host ? (
+            <IconButton
+              icon="check"
+              label={t('seat.acceptName', { name: seat.name })}
+              variant="quiet"
+              size="sm"
+              className="size-5 shrink-0"
+              onClick={() => host.onAcceptName(seat.seat)}
+            />
+          ) : null}
         </span>
       ) : null}
       {host?.onScore ? (

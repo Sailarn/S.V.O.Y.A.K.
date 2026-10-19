@@ -21,6 +21,8 @@ export interface HostCommands {
   showShare: (shown: boolean) => void;
   /** Sends whoever sits in that seat out of the room. Host only, and not a ban. */
   kick: (seat: number) => void;
+  /** Takes the name a seat's player goes by now as the seat's own (D-28). */
+  acceptName: (seat: number) => void;
   /** The host changes a rule that may change mid-game (D-57). */
   setLiveRules: (rules: Partial<LiveRules>) => void;
   /** The host pauses the game for the players, or lets it run again. */
@@ -86,6 +88,7 @@ export function hostCommands(isHost: () => boolean): HostCommands {
     judgePoints: () => send({ t: 'judge_points' }),
     showShare: (shown) => send({ t: 'show_share', shown }),
     kick: (seat) => send({ t: 'kick', seat }),
+    acceptName: (seat) => send({ t: 'accept_name', seat }),
     setLiveRules: (rules) => send({ t: 'set_live_rules', rules }),
     setPaused: (paused) => send({ t: 'pause', paused }),
     jumpToRound: (roundIndex) => send({ t: 'jump_to_round', roundIndex }),

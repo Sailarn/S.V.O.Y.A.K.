@@ -35,7 +35,13 @@ import {
 import { handlePreloadProgress } from './preload.ts';
 import { handleSetLiveRules } from './rules.ts';
 import { handleAwardQuestion, handleChangeVerdict, handleSetScore } from './scores.ts';
-import { handleAddSeat, handleMoveSeat, handleRemoveSeat } from './seats.ts';
+import {
+  handleAcceptName,
+  handleAddSeat,
+  handleMoveSeat,
+  handleRemoveSeat,
+  handleUpdateProfile,
+} from './seats.ts';
 import { send } from './session.ts';
 import { handleShowShare } from './share.ts';
 import { handleAdvanceShow, handleChooseFirst } from './show.ts';
@@ -100,6 +106,8 @@ export function handleMessage(socket: WebSocket, message: ClientMessage): void {
   if (message.t === 'set_score') handleSetScore(socket, message);
   if (message.t === 'change_verdict') handleChangeVerdict(socket, message);
   if (message.t === 'award') handleAwardQuestion(socket, message);
+  if (message.t === 'profile') handleUpdateProfile(socket, message);
+  if (message.t === 'accept_name') handleAcceptName(socket, message.seat);
   if (message.t === 'move_seat') handleMoveSeat(socket, message);
   if (message.t === 'add_seat') handleAddSeat(socket);
   if (message.t === 'remove_seat') handleRemoveSeat(socket, message.seat);

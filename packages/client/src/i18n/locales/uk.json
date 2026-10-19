@@ -515,6 +515,7 @@
     "autoPauseOn": "{{who}}: автопауза, коли гравець зник, — увімкнено",
     "autoPauseOff": "{{who}}: автопауза, коли гравець зник, — вимкнено",
     "pickerChanged": "{{who}}: питання обирає {{subject}}",
+    "nameAccepted": "{{who}}: {{from}} тепер {{to}}",
     "verdictChanged": "{{who}} змінив(-ла) вердикт: {{subject}} {{change}}",
     "seatAdded": "{{who}}: додано місце {{seat}}",
     "seatRemoved": "{{who}}: прибрано місце {{seat}}",
@@ -811,6 +812,7 @@
   "seat": {
     "picking": "Обирає питання",
     "ready": "Готовий(-а) до гри",
+    "acceptName": "Прийняти ім’я «{{name}}»",
     "away": "Немає зв’язку — місце тримаємо",
     "loading": "Завантажує медіа раунду: {{percent}}%"
   },

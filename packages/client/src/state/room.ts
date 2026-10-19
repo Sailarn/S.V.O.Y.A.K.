@@ -53,6 +53,8 @@ interface RoomState extends HostCommands {
   setReady: (ready: boolean) => void;
   /** Says something to everyone in the room. */
   say: (text: string) => void;
+  /** Tells the room this person's new name or picture, changed mid-game (D-143). */
+  updateProfile: (profile: { name: string; pic: string | null }) => void;
   /** Tells the room how far this screen has loaded the round's media (D-134). */
   reportPreload: (progress: { roundIndex: number; percent: number; failed: number }) => void;
   /** Opens a cell on the board. Only sent when this browser is the picker or the host —
@@ -153,6 +155,10 @@ export const useRoom = create<RoomState>((set, get) => ({
 
   setReady: (ready) => {
     if (get().role === 'player') connection.send({ t: 'ready', ready });
+  },
+
+  updateProfile: (profile) => {
+    if (get().room) connection.send({ t: 'profile', ...profile });
   },
 
   say: (text) => {

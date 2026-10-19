@@ -1,4 +1,5 @@
 import type { WebSocket } from 'ws';
+import { acceptName, updateProfile } from '../names.ts';
 import { addSeat, moveSeat, removeSeat } from '../seats.ts';
 import { commit, nameOf, present, send, senderOf } from './session.ts';
 
@@ -51,4 +52,20 @@ export function handleRemoveSeat(socket: WebSocket, seat: number): void {
     if (now != null) send(client, { t: 'seat', seat: now });
   }
   commit(room);
+}
+
+/** Anyone in the room changes their own name or picture, from their profile. */
+export function handleUpdateProfile(
+  socket: WebSocket,
+  profile: { name: string; pic: string | null },
+): void {
+  const sender = senderOf(socket);
+  if (sender && updateProfile(sender.room, sender.presence.token, profile)) commit(sender.room);
+}
+
+/** The host takes a seat's new name as its own, at any moment before the game ends. */
+export function handleAcceptName(socket: WebSocket, seat: number): void {
+  const sender = senderOf(socket, 'host');
+  if (!sender || sender.room.endedAt !== null) return;
+  if (acceptName(sender.room, seat, nameOf(sender.room, sender.presence))) commit(sender.room);
 }

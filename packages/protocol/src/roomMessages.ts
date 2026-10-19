@@ -57,6 +57,13 @@ export const JoinRoom = z.object({
 
 export const LeaveRoom = z.object({ t: z.literal('leave') });
 
+/** Anyone in the room changes their own name or picture mid-game, from their profile. */
+export const UpdateProfile = z.object({
+  t: z.literal('profile'),
+  name: JoinRoom.shape.name,
+  pic: JoinRoom.shape.pic,
+});
+
 export const StartGame = z.object({ t: z.literal('start') });
 
 /** The picker, or the host acting for them, opens a cell on the current round's board. */
@@ -265,6 +272,7 @@ export type JudgePoints = z.infer<typeof JudgePoints>;
 export type SubmitAnswer = z.infer<typeof SubmitAnswer>;
 export type StrikeTheme = z.infer<typeof StrikeTheme>;
 export type JudgeSeat = z.infer<typeof JudgeSeat>;
+export type UpdateProfile = z.infer<typeof UpdateProfile>;
 export type ChangeVerdict = z.infer<typeof ChangeVerdict>;
 export type AwardQuestion = z.infer<typeof AwardQuestion>;
 export type ContinueGame = z.infer<typeof ContinueGame>;

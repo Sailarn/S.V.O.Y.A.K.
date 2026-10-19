@@ -2,6 +2,7 @@ import type { ImportReport, PackSummary } from '@svoyak/siq';
 import { z } from 'zod';
 import { DiagnosticReport } from './diagnostics.ts';
 import {
+  AcceptName,
   AddSeat,
   AdvanceShow,
   ChooseFirst,
@@ -56,6 +57,7 @@ import {
   StartGame,
   StrikeTheme,
   SubmitAnswer,
+  UpdateProfile,
 } from './roomMessages.ts';
 import { ShowShare } from './share.ts';
 
@@ -133,6 +135,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
   Ping,
   JoinRoom,
   LeaveRoom,
+  UpdateProfile,
   StartGame,
   RemoveRoom,
   KickSeat,
@@ -177,6 +180,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
   MoveSeat,
   AddSeat,
   RemoveSeat,
+  AcceptName,
   PreloadProgress,
   DiagnosticReport,
 ]);

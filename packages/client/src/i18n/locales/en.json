@@ -515,6 +515,7 @@
     "autoPauseOn": "{{who}}: auto-pause when a player drops — on",
     "autoPauseOff": "{{who}}: auto-pause when a player drops — off",
     "pickerChanged": "{{who}}: {{subject}} picks the question",
+    "nameAccepted": "{{who}}: {{from}} is now {{to}}",
     "verdictChanged": "{{who}} changed a verdict: {{subject}} {{change}}",
     "seatAdded": "{{who}}: seat {{seat}} added",
     "seatRemoved": "{{who}}: seat {{seat}} removed",
@@ -811,6 +812,7 @@
   "seat": {
     "picking": "Choosing the next question",
     "ready": "Ready to play",
+    "acceptName": "Accept the name «{{name}}»",
     "away": "Not connected — the seat is kept",
     "loading": "Loading the round's media: {{percent}}%"
   },
