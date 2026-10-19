@@ -132,9 +132,7 @@ describe("the host's verdict", () => {
     );
     const openedAt = armed.room.game?.open?.race?.openedAt ?? 0;
     picker.socket.send(JSON.stringify({ t: 'buzz', at: openedAt }));
-    // Seat 2 already won once, earlier in this same inbox — `winnerSeat != null` alone
-    // would match that stale broadcast instead of waiting for this second race, which only
-    // the picker (seat 1) can win now that seat 2 is locked out.
+    // Only the picker (seat 1) can win this second race, with seat 2 locked out.
     await picker.next('room', (message) => message.room.game?.open?.race?.winnerSeat === 1);
 
     host.socket.send(JSON.stringify({ t: 'judge', outcome: 'wrong' }));

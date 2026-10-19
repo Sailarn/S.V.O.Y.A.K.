@@ -270,8 +270,6 @@ describe('a stakeAll question', () => {
 
     host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, outcome: 'right' }));
     host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 2, outcome: 'wrong' }));
-    // "reveal != null" alone would also match the earlier Cinema cell's own reveal,
-    // already sitting in the inbox from playCellCorrectly above — next() has no cursor.
     const view = await picker.next(
       'room',
       (message) =>

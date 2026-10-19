@@ -432,7 +432,7 @@ describe('round end and the next round', () => {
     for (const cell of FIRST_ROUND_CELLS) {
       await playCellCorrectly({ host, picker, other }, 0, cell);
     }
-    const view = await picker.next(
+    const view = await picker.current(
       'room',
       (message) => message.room.game?.show?.step === 'roundEnd',
     );
@@ -452,7 +452,7 @@ describe('round end and the next round', () => {
     for (const cell of FIRST_ROUND_CELLS) {
       await playCellCorrectly({ host, picker, other }, 0, cell);
     }
-    await picker.next('room', (message) => message.room.game?.show?.step === 'roundEnd');
+    await picker.current('room', (message) => message.room.game?.show?.step === 'roundEnd');
     picker.socket.send(JSON.stringify({ t: 'ready', ready: true }));
     const readied = await other.next('room', (message) =>
       message.room.seats.some((seat) => seat.ready),
@@ -483,7 +483,7 @@ describe('the game ending', () => {
     // The sample pack's final round: one theme, one question.
     await playCellCorrectly({ host, picker, other }, 1, { themeIndex: 0, questionIndex: 0 });
 
-    const view = await picker.next('room', (message) => message.room.phase === 'ended');
+    const view = await picker.current('room', (message) => message.room.phase === 'ended');
 
     expect(view.room.game?.open).toBeNull();
     expect(view.room.game?.rounds[1]?.themes[0]?.questions[0]?.played).toBe(true);
@@ -501,7 +501,7 @@ describe('the game ending', () => {
     await nextRound({ host, picker });
     await picker.next('room', (message) => message.room.game?.roundIndex === 1);
     await playCellCorrectly({ host, picker, other }, 1, { themeIndex: 0, questionIndex: 0 });
-    const view = await picker.next('room', (message) => message.room.phase === 'ended');
+    const view = await picker.current('room', (message) => message.room.phase === 'ended');
 
     const listing = await fetch(`${base}${ROOMS_PATH}/${view.room.roomId}`);
     expect(listing.status).toBe(200);

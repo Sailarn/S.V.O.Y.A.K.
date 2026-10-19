@@ -97,26 +97,57 @@ export async function connect() {
   });
   await new Promise((resolve) => socket.once('open', resolve));
 
+  /** How far `next` has read, per kind of message: each call looks only at what arrived
+   *  after the last message it handed back of that kind, so a second wait for the same shape
+   *  can't match the first one's message, still sitting earlier in the inbox. */
+  const readUpTo = new Map<Seen['t'], number>();
+
   /** Waits for a message of this kind, optionally for one that says something in
-   *  particular — a room's state is broadcast more than once. */
+   *  particular — a room's state is broadcast more than once. Only messages after the last
+   *  one this returned of the same kind count. */
   const next = async <T extends Seen['t']>(
     type: T,
     matches: (message: Extract<Seen, { t: T }>) => boolean = () => true,
   ) => {
     for (let attempt = 0; attempt < 100; attempt += 1) {
-      const found = inbox
-        .filter((message): message is Extract<Seen, { t: T }> => message.t === type)
-        .find(matches);
-      if (found) return found;
+      const from = readUpTo.get(type) ?? 0;
+      const index = inbox.findIndex(
+        (message, position) =>
+          position >= from && message.t === type && matches(message as Extract<Seen, { t: T }>),
+      );
+      const found = inbox[index] as Extract<Seen, { t: T }> | undefined;
+      if (found) {
+        readUpTo.set(type, index + 1);
+        return found;
+      }
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
     throw new Error(`no ${type} arrived`);
   };
 
+  /** Waits until the newest message of this kind matches — what the state is *now*, which
+   *  an earlier `next` (often a helper's) may already have handed back: the last cell's close
+   *  and the round's end arrive in one broadcast. `next` after it reads on from there. */
+  const current = async <T extends Seen['t']>(
+    type: T,
+    matches: (message: Extract<Seen, { t: T }>) => boolean = () => true,
+  ) => {
+    for (let attempt = 0; attempt < 100; attempt += 1) {
+      const index = inbox.findLastIndex((message) => message.t === type);
+      const newest = inbox[index] as Extract<Seen, { t: T }> | undefined;
+      if (newest && matches(newest)) {
+        readUpTo.set(type, Math.max(readUpTo.get(type) ?? 0, index + 1));
+        return newest;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    throw new Error(`the newest ${type} never matched`);
+  };
+
   const join = (roomId: string, role: Role, extra: Record<string, unknown> = {}) =>
     socket.send(JSON.stringify({ t: 'join', roomId, role, name: 'Оксана', pic: null, ...extra }));
 
-  return { socket, next, join, wire, close: () => socket.close() };
+  return { socket, next, current, join, wire, close: () => socket.close() };
 }
 
 /** The host presses «Далі» through a round's show and, on a tie for the lowest score, gives
@@ -137,7 +168,7 @@ export async function nextRound(players: {
   host: Awaited<ReturnType<typeof connect>>;
   picker: Awaited<ReturnType<typeof connect>>;
 }): Promise<void> {
-  await players.picker.next('room', (message) => message.room.game?.show?.step === 'roundEnd');
+  await players.picker.current('room', (message) => message.room.game?.show?.step === 'roundEnd');
   skipShow(players.host);
 }
 
@@ -275,10 +306,8 @@ export async function playCellCorrectly(
 ): Promise<void> {
   const { host, picker, other } = players;
   // Round and cell together, never the cell alone: two rounds can share the same
-  // (themeIndex, questionIndex) pair (the sample pack's final round does, against its own
-  // first round), and `next()` rescans the whole inbox on every call — a predicate that
-  // only names the cell can match an earlier round's own broadcast for that same cell
-  // instead of waiting for this one.
+  // (themeIndex, questionIndex) pair — the sample pack's final round does, against its own
+  // first round.
   const isThisCell = (message: Extract<Seen, { t: 'room' }>) =>
     message.room.game?.roundIndex === roundIndex &&
     message.room.game?.open?.themeIndex === cell.themeIndex &&

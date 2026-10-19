@@ -20,7 +20,7 @@ describe('the automatic pause', () => {
   it('gives a dropped player the grace to come back before pausing', async () => {
     process.env.SVOYAK_AWAY_GRACE_SECONDS = '0.3';
     const { room, host, picker, other } = await playingRoom();
-    const { token } = await other.next('joined');
+    const { token } = await other.current('joined');
 
     other.close();
     // The drop has registered — the seat is greyed out — before they come back.

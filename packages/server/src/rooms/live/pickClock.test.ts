@@ -9,7 +9,7 @@ describe("the picker's clock", () => {
     const before = Date.now();
     const { host, picker, other } = await playingRoom();
 
-    const view = await picker.next('room', (message) => message.room.game?.pickDeadline != null);
+    const view = await picker.current('room', (message) => message.room.game?.pickDeadline != null);
 
     expect(view.room.game?.pickDeadline).toBeGreaterThanOrEqual(before + PICK_SECONDS * 1000);
     host.close();
