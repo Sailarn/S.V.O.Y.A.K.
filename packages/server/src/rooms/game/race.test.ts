@@ -65,7 +65,7 @@ describe('armBuzzers', () => {
     pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
     armBuzzers(game, THINK_SECONDS, 1_000);
     resolveRace(game, new Map([[1, 1_050]]), ANSWER_SECONDS, 1_050);
-    judgeAnswer(game, pack, [1, 2], 'wrong');
+    judgeAnswer(game, pack, [1, 2], { outcome: 'wrong' });
 
     armBuzzers(game, THINK_SECONDS, 5_000);
 

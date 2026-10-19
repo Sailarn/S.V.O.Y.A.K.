@@ -39,6 +39,14 @@ function revealAndSpend(
   cells.boardQuestion.played = true;
 }
 
+/** A verdict as the host gives it: right, wrong or pass, when, and whether a wrong one
+ *  closes the question outright (a 50/50 whose other answer is now certain). */
+export interface Verdict {
+  outcome: VerdictOutcome;
+  now?: number;
+  closes?: boolean;
+}
+
 /** The host's verdict on whoever the race, hand-over or auction gave the floor to. A right
  *  answer closes the question outright: the cell is spent and the answer revealed. A wrong
  *  one shuts that seat out of this question and reopens the buzzers for whoever is left —
@@ -58,9 +66,7 @@ export function judgeAnswer(
   game: GameRecord,
   pack: Pack,
   seatedSeats: number[],
-  outcome: VerdictOutcome,
-  now = Date.now(),
-  closes = false,
+  { outcome, now = Date.now(), closes = false }: Verdict,
 ): { winnerSeat: number; price: number } | null {
   const open = liveQuestion(game);
   if (!open?.race || open.race.winnerSeat === null) return null;
@@ -117,8 +123,7 @@ export function selectAnswer(
   game: GameRecord,
   pack: Pack,
   seatedSeats: number[],
-  seat: number,
-  label: string,
+  { seat, label }: { seat: number; label: string },
 ): { winnerSeat: number; price: number; correct: boolean } | null {
   const open = liveQuestion(game);
   if (!open?.options?.some((option) => option.label === label)) return null;
@@ -130,7 +135,7 @@ export function selectAnswer(
   const correct = question.right.includes(label);
   if (!correct && !open.wrongLabels.includes(label)) open.wrongLabels.push(label);
 
-  const verdict = judgeAnswer(game, pack, seatedSeats, correct ? 'right' : 'wrong');
+  const verdict = judgeAnswer(game, pack, seatedSeats, { outcome: correct ? 'right' : 'wrong' });
   return verdict && { ...verdict, correct };
 }
 

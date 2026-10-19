@@ -81,7 +81,7 @@ export async function acceptIfNoQuestion(room: RoomRecord): Promise<void> {
   const pack = await packOf(room);
   if (!pack || !room.game) return;
   const theme = openThemeOf(room.game);
-  const result = judgeAnswer(room.game, pack, [...takenSeats(room)], 'right');
+  const result = judgeAnswer(room.game, pack, [...takenSeats(room)], { outcome: 'right' });
   if (!result) return;
 
   const { winnerSeat: seat, price } = result;
@@ -106,7 +106,11 @@ export async function handleJudge(
 
   const theme = openThemeOf(room.game);
   const seats = [...takenSeats(room)];
-  const result = judgeAnswer(room.game, pack, seats, outcome, clockNow(room.game), close);
+  const result = judgeAnswer(room.game, pack, seats, {
+    outcome,
+    now: clockNow(room.game),
+    closes: close,
+  });
   if (!result) return;
 
   const { winnerSeat: seat, price } = result;
@@ -131,7 +135,7 @@ export async function handleSelectAnswer(socket: WebSocket, label: string): Prom
 
   const questionKind = room.game.open.kind;
   const theme = openThemeOf(room.game);
-  const result = selectAnswer(room.game, pack, [...takenSeats(room)], seat, label);
+  const result = selectAnswer(room.game, pack, [...takenSeats(room)], { seat, label });
   if (!result) return;
 
   const { price } = result;

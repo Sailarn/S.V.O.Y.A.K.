@@ -40,7 +40,10 @@ export function answerPoint(
   const { point, right } = question;
   const correct = isPointRight(tap.spot, right, point.tolerance);
   point.taps.push({ seat: tap.seat, ...tap.spot, right: correct });
-  const verdict = judgeAnswer(game, pack, seatedSeats, correct ? 'right' : 'wrong', tap.now);
+  const verdict = judgeAnswer(game, pack, seatedSeats, {
+    outcome: correct ? 'right' : 'wrong',
+    now: tap.now,
+  });
   return verdict && { ...verdict, correct };
 }
 

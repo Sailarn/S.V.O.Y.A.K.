@@ -65,7 +65,7 @@ export function handleBid(socket: WebSocket, amount: number): void {
   if (turnSeat === null) return;
 
   const seatScore = room.scores[turnSeat] ?? 0;
-  if (!placeBid(game, turnSeat, amount, seatScore, clockNow(game))) return;
+  if (!placeBid(game, { seat: turnSeat, amount, seatScore, now: clockNow(game) })) return;
   commit(room);
 }
 
@@ -95,6 +95,6 @@ export function handleSetStake(socket: WebSocket, amount: number): void {
   if (seat === null) return;
 
   const seatScore = room.scores[seat] ?? 0;
-  if (!setStake(game, seat, amount, seatScore)) return;
+  if (!setStake(game, { seat, amount, seatScore })) return;
   commit(room);
 }

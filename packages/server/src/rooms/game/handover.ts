@@ -95,6 +95,14 @@ function resolveStakeIfDone(stake: StakeState, open: OpenQuestion, now: number):
   open.race = { openedAt: now, winnerSeat: stake.turn[0] as number };
 }
 
+/** An amount a seat puts up — an auction bid or a private stake — and that seat's score as
+ *  it stands, which caps it. */
+export interface StakeOffer {
+  seat: number;
+  amount: number;
+  seatScore: number;
+}
+
 /** Whoever is at the front of a `stake` auction's turn bids — a raise over the current
  *  high bid (or the pack's own minimum on the picker's opening turn), a multiple of the
  *  pack's own step, at most its own maximum, and never more than the greater of the
@@ -105,10 +113,7 @@ function resolveStakeIfDone(stake: StakeState, open: OpenQuestion, now: number):
  *  turn order for another round. */
 export function placeBid(
   game: GameRecord,
-  seat: number,
-  amount: number,
-  seatScore: number,
-  now = Date.now(),
+  { seat, amount, seatScore, now = Date.now() }: StakeOffer & { now?: number },
 ): boolean {
   const open = liveQuestion(game);
   if (!open?.stake || open.stake.turn[0] !== seat) return false;
@@ -153,12 +158,7 @@ export function passBid(game: GameRecord, seat: number, now = Date.now()): boole
  *  no floor a broke seat cannot reach the way a `stake` auction's board price sometimes is.
  *  Once every seated seat has staked, judging becomes `AllAnswerState`'s own shape — the
  *  same list `forAll` already uses, just seeded here instead of at pick time. */
-export function setStake(
-  game: GameRecord,
-  seat: number,
-  amount: number,
-  seatScore: number,
-): boolean {
+export function setStake(game: GameRecord, { seat, amount, seatScore }: StakeOffer): boolean {
   const open = liveQuestion(game);
   if (!open?.stakeAll?.pending.includes(seat)) return false;
   if (amount < 0 || amount > Math.max(seatScore, 0)) return false;

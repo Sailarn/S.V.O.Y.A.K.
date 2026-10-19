@@ -34,13 +34,13 @@ describe('judgeAnswer', () => {
     const game = startGameRecord(pack, [1, 2]);
     pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
 
-    expect(judgeAnswer(game, pack, [1, 2], 'right')).toBeNull();
+    expect(judgeAnswer(game, pack, [1, 2], { outcome: 'right' })).toBeNull();
   });
 
   it('closes the question on a right answer: the cell is spent and the answer revealed', () => {
     const game = raceWonBy(2);
 
-    const result = judgeAnswer(game, pack, [1, 2], 'right');
+    const result = judgeAnswer(game, pack, [1, 2], { outcome: 'right' });
 
     expect(result).toEqual({ winnerSeat: 2, price: 100 });
     expect(game.rounds[0]?.themes[0]?.questions[0]?.played).toBe(true);
@@ -53,7 +53,7 @@ describe('judgeAnswer', () => {
   it('gives the next turn to whoever answered correctly', () => {
     const game = raceWonBy(2);
 
-    judgeAnswer(game, pack, [1, 2], 'right');
+    judgeAnswer(game, pack, [1, 2], { outcome: 'right' });
 
     expect(game.pickerSeat).toBe(2);
   });
@@ -61,7 +61,7 @@ describe('judgeAnswer', () => {
   it('shuts the seat out and reopens the buzzers on a wrong answer, with others left to try', () => {
     const game = raceWonBy(2);
 
-    const result = judgeAnswer(game, pack, [1, 2], 'wrong');
+    const result = judgeAnswer(game, pack, [1, 2], { outcome: 'wrong' });
 
     expect(result).toEqual({ winnerSeat: 2, price: 100 });
     expect(game.open?.lockedOut).toEqual([2]);
@@ -78,7 +78,7 @@ describe('judgeAnswer', () => {
   it('leaves the think clock frozen at its buzz-time value once a right answer closes the question', () => {
     const game = raceWonBy(2);
 
-    judgeAnswer(game, pack, [1, 2], 'right');
+    judgeAnswer(game, pack, [1, 2], { outcome: 'right' });
 
     // Paused since the winning buzz (`resolveRace`, 1_100) and never touched again —
     // the question is over, so it no longer matters, but nothing resets it either.
@@ -87,11 +87,11 @@ describe('judgeAnswer', () => {
 
   it('closes the question anyway once every seated player has tried and failed', () => {
     const game = raceWonBy(1);
-    judgeAnswer(game, pack, [1, 2], 'wrong');
+    judgeAnswer(game, pack, [1, 2], { outcome: 'wrong' });
     armBuzzers(game, THINK_SECONDS, 1_300);
     resolveRace(game, new Map([[2, 1_350]]), ANSWER_SECONDS, 1_350);
 
-    const result = judgeAnswer(game, pack, [1, 2], 'wrong');
+    const result = judgeAnswer(game, pack, [1, 2], { outcome: 'wrong' });
 
     expect(result).toEqual({ winnerSeat: 2, price: 100 });
     expect(game.open?.lockedOut.sort()).toEqual([1, 2]);
@@ -106,7 +106,7 @@ describe('judgeAnswer', () => {
     const thinkDeadline = game.open?.thinkDeadline ?? 0;
     resolveRace(game, new Map([[1, thinkDeadline]]), ANSWER_SECONDS, thinkDeadline);
 
-    const result = judgeAnswer(game, pack, [1, 2], 'wrong');
+    const result = judgeAnswer(game, pack, [1, 2], { outcome: 'wrong' });
 
     expect(result).toEqual({ winnerSeat: 1, price: 100 });
     // Seat 2 never got a turn — the clock, not the seat list, is what closed it.
@@ -122,7 +122,7 @@ describe('judgeAnswer', () => {
     const thinkDeadline = game.open?.thinkDeadline ?? 0;
     resolveRace(game, new Map([[1, thinkDeadline - 1]]), ANSWER_SECONDS, thinkDeadline - 1);
 
-    judgeAnswer(game, pack, [1, 2], 'wrong');
+    judgeAnswer(game, pack, [1, 2], { outcome: 'wrong' });
 
     expect(game.open?.race).toBeNull();
     expect(game.open?.reveal).toBeNull();
@@ -130,11 +130,11 @@ describe('judgeAnswer', () => {
 
   it('leaves the previous picker in the turn when a question nobody took closes', () => {
     const game = raceWonBy(1);
-    judgeAnswer(game, pack, [1, 2], 'wrong');
+    judgeAnswer(game, pack, [1, 2], { outcome: 'wrong' });
     armBuzzers(game, THINK_SECONDS, 1_300);
     resolveRace(game, new Map([[2, 1_350]]), ANSWER_SECONDS, 1_350);
 
-    judgeAnswer(game, pack, [1, 2], 'wrong');
+    judgeAnswer(game, pack, [1, 2], { outcome: 'wrong' });
 
     expect(game.pickerSeat).toBe(1);
   });
@@ -145,7 +145,7 @@ describe('judgeAnswer', () => {
     chooseAnswerer(game, 2, 1_000);
     chooseSecretPrice(game, 500);
 
-    const result = judgeAnswer(game, pack, [1, 2, 3], 'wrong');
+    const result = judgeAnswer(game, pack, [1, 2, 3], { outcome: 'wrong' });
 
     expect(result).toEqual({ winnerSeat: 2, price: 500 });
     // Seats 1 and 3 never got a turn — only the chosen seat ever answers a secret question.
@@ -157,7 +157,7 @@ describe('judgeAnswer', () => {
   it('refuses to judge a secret question before its price is chosen', () => {
     const game = handedSecret();
 
-    expect(judgeAnswer(game, pack, [1, 2], 'right')).toBeNull();
+    expect(judgeAnswer(game, pack, [1, 2], { outcome: 'right' })).toBeNull();
     expect(game.open?.reveal).toBeNull();
   });
 
@@ -165,16 +165,19 @@ describe('judgeAnswer', () => {
     const game = handedSecret();
     chooseSecretPrice(game, 100);
 
-    expect(judgeAnswer(game, pack, [1, 2], 'right')).toEqual({ winnerSeat: 2, price: 100 });
+    expect(judgeAnswer(game, pack, [1, 2], { outcome: 'right' })).toEqual({
+      winnerSeat: 2,
+      price: 100,
+    });
   });
 
   it('closes a stake question on a wrong answer instead of reopening it, crediting the price it was won at', () => {
     const game = stakeGame([1, 2, 3]);
-    placeBid(game, 1, 100, 500, 1_000);
+    placeBid(game, { seat: 1, amount: 100, seatScore: 500, now: 1_000 });
     passBid(game, 2);
     passBid(game, 3);
 
-    const result = judgeAnswer(game, pack, [1, 2, 3], 'wrong');
+    const result = judgeAnswer(game, pack, [1, 2, 3], { outcome: 'wrong' });
 
     expect(result).toEqual({ winnerSeat: 1, price: 100 });
     expect(game.open?.reveal).not.toBeNull();
@@ -182,11 +185,11 @@ describe('judgeAnswer', () => {
 
   it('uses the winning bid as the price, not the board price, once a stake auction resolves', () => {
     const game = stakeGame([1, 2]);
-    placeBid(game, 1, 100, 500);
-    placeBid(game, 2, 300, 500);
+    placeBid(game, { seat: 1, amount: 100, seatScore: 500 });
+    placeBid(game, { seat: 2, amount: 300, seatScore: 500 });
     passBid(game, 1);
 
-    const result = judgeAnswer(game, pack, [1, 2], 'right');
+    const result = judgeAnswer(game, pack, [1, 2], { outcome: 'right' });
 
     expect(result).toEqual({ winnerSeat: 2, price: 300 });
   });
@@ -209,20 +212,20 @@ describe('selectAnswer', () => {
     armBuzzers(game, THINK_SECONDS, 1_000);
     resolveRace(game, new Map([[1, 1_100]]), ANSWER_SECONDS);
 
-    expect(selectAnswer(game, pack, [1, 2], 1, 'A')).toBeNull();
+    expect(selectAnswer(game, pack, [1, 2], { seat: 1, label: 'A' })).toBeNull();
   });
 
   it('refuses a label the pack never offered', () => {
     const game = raceWonBy(1);
 
-    expect(selectAnswer(game, pack, [1, 2], 1, 'Z')).toBeNull();
+    expect(selectAnswer(game, pack, [1, 2], { seat: 1, label: 'Z' })).toBeNull();
     expect(game.open?.wrongLabels).toEqual([]);
   });
 
   it('refuses a seat that is not the one currently holding the floor', () => {
     const game = raceWonBy(1);
 
-    expect(selectAnswer(game, pack, [1, 2], 2, 'A')).toBeNull();
+    expect(selectAnswer(game, pack, [1, 2], { seat: 2, label: 'A' })).toBeNull();
   });
 
   it('ends the question, nobody scoring, once only the right choice is left untried', () => {
@@ -230,12 +233,12 @@ describe('selectAnswer', () => {
     pickShown(game, pack, { themeIndex: 1, questionIndex: 2 }, [1, 2, 3]);
     armBuzzers(game, THINK_SECONDS, 1_000);
     resolveRace(game, new Map([[1, 1_100]]), ANSWER_SECONDS, 1_100);
-    selectAnswer(game, pack, [1, 2, 3], 1, 'B');
+    selectAnswer(game, pack, [1, 2, 3], { seat: 1, label: 'B' });
     const afterOne = game.open?.reveal;
     armBuzzers(game, THINK_SECONDS, 2_000);
     resolveRace(game, new Map([[2, 2_100]]), ANSWER_SECONDS, 2_100);
 
-    const result = selectAnswer(game, pack, [1, 2, 3], 2, 'C');
+    const result = selectAnswer(game, pack, [1, 2, 3], { seat: 2, label: 'C' });
 
     expect(afterOne).toBeNull();
     expect(result?.correct).toBe(false);
@@ -246,7 +249,7 @@ describe('selectAnswer', () => {
   it('closes the question and scores it on the right label', () => {
     const game = raceWonBy(2);
 
-    const result = selectAnswer(game, pack, [1, 2], 2, 'A');
+    const result = selectAnswer(game, pack, [1, 2], { seat: 2, label: 'A' });
 
     expect(result).toEqual({ winnerSeat: 2, price: 300, correct: true });
     expect(game.open?.reveal).not.toBeNull();
@@ -256,7 +259,7 @@ describe('selectAnswer', () => {
   it('marks a wrong label and reopens the buzzers, with others left to try', () => {
     const game = raceWonBy(1);
 
-    const result = selectAnswer(game, pack, [1, 2], 1, 'B');
+    const result = selectAnswer(game, pack, [1, 2], { seat: 1, label: 'B' });
 
     expect(result).toEqual({ winnerSeat: 1, price: 300, correct: false });
     expect(game.open?.wrongLabels).toEqual(['B']);
@@ -267,11 +270,11 @@ describe('selectAnswer', () => {
 
   it('never records the same wrong label twice', () => {
     const first = raceWonBy(1);
-    selectAnswer(first, pack, [1, 2], 1, 'B');
+    selectAnswer(first, pack, [1, 2], { seat: 1, label: 'B' });
     armBuzzers(first, THINK_SECONDS, 1_300);
     resolveRace(first, new Map([[2, 1_350]]), ANSWER_SECONDS, 1_350);
 
-    selectAnswer(first, pack, [1, 2], 2, 'B');
+    selectAnswer(first, pack, [1, 2], { seat: 2, label: 'B' });
 
     expect(first.open?.wrongLabels).toEqual(['B']);
   });
@@ -380,8 +383,8 @@ describe('finishAllAnswer', () => {
   it("uses each seat's own stake as its price on an everyone-stakes question", () => {
     const game = startGameRecord(pack, [1, 2]);
     pickShown(game, pack, { themeIndex: 1, questionIndex: 1 }, [1, 2]);
-    setStake(game, 1, 300, 500);
-    setStake(game, 2, 150, 500);
+    setStake(game, { seat: 1, amount: 300, seatScore: 500 });
+    setStake(game, { seat: 2, amount: 150, seatScore: 500 });
     toLastStep(game);
     openWriting(game, ANSWER_SECONDS, 1_000);
 
@@ -443,9 +446,9 @@ describe('once the question is decided', () => {
     pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2]);
     armBuzzers(game, THINK_SECONDS, 1_000);
     resolveRace(game, new Map([[1, 1_100]]), ANSWER_SECONDS, 1_100);
-    judgeAnswer(game, pack, [1, 2], 'right');
+    judgeAnswer(game, pack, [1, 2], { outcome: 'right' });
 
-    expect(judgeAnswer(game, pack, [1, 2], 'right')).toBeNull();
+    expect(judgeAnswer(game, pack, [1, 2], { outcome: 'right' })).toBeNull();
   });
 
   it('refuses to mark a seat of an everyone-answers question', () => {

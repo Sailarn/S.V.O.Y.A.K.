@@ -40,8 +40,8 @@ describe('openWriting', () => {
     pickShown(game, pack, { themeIndex: 1, questionIndex: 1 }, [1, 2]);
 
     expect(openWriting(game, ANSWER_SECONDS, 1_000)).toBe(false);
-    setStake(game, 1, 0, 0);
-    setStake(game, 2, 0, 0);
+    setStake(game, { seat: 1, amount: 0, seatScore: 0 });
+    setStake(game, { seat: 2, amount: 0, seatScore: 0 });
     toLastStep(game);
     expect(openWriting(game, ANSWER_SECONDS, 1_000)).toBe(true);
   });
