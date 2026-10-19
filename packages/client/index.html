@@ -5,6 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#1b2340" />
+    <!-- Installable (D-144): on the home screen it opens full screen — iOS's nearest is a
+         standalone app reaching under the status bar, the page keeping clear of the notch
+         by the safe-area insets. No service worker: every request goes to the network
+         exactly as in a browser tab. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="S.V.O.Y.A.K" />
     <title>S.V.O.Y.A.K — інтелектуальна вікторина</title>
     <!-- The front door is the only page worth indexing; the router marks the rest
          noindex. These tags are also what Discord and Telegram show for a shared link. -->

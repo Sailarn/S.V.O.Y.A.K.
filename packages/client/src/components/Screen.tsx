@@ -15,6 +15,8 @@ export function Screen({ children, className }: { children: ReactNode; className
         'sv',
         layout === 'p' ? 'sv--p' : 'sv--d',
         'relative flex h-full min-h-0 flex-col overflow-clip bg-room bg-(image:--bg-glow) text-fg',
+        // Clear of a phone's notch and home bar, in landscape too; nothing on a desk.
+        'pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]',
         className,
       )}
     >
