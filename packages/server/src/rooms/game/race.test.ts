@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ANSWER_SECONDS, pack, pickShown, THINK_SECONDS } from './fixture.ts';
+import { ANSWER_SECONDS, pack, pickShown, stakeGame, THINK_SECONDS } from './fixture.ts';
 import {
   armBuzzers,
   clampBuzz,
@@ -108,6 +108,13 @@ describe('lockFalseStart', () => {
 
     expect(lockFalseStart(game, { seat: 2, seconds: 3, now: 2_000 })).toBe(false);
     expect(game.open?.falseStartUntil).toEqual({ 2: 4_000 });
+  });
+
+  it('ignores a press during a question that never races for an answerer', () => {
+    const game = stakeGame([1, 2]);
+
+    expect(lockFalseStart(game, { seat: 2, seconds: 3, now: 1_000 })).toBe(false);
+    expect(game.open?.falseStartUntil).toEqual({});
   });
 
   it('locks again for a fresh early press once the last lock has run out', () => {

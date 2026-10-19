@@ -41,14 +41,16 @@ export function armBuzzers(game: GameRecord, thinkSeconds: number, now = Date.no
 /** A press that arrived before the buzzers opened: when the room plays with false starts,
  *  it locks that seat's button for `seconds` (D-69) — held for a moment, never shut out of
  *  the question — after which it may press again. A press while its lock is still running
- *  does not stretch it. Returns whether it changed anything, so the caller only broadcasts
+ *  does not stretch it, and one during a question that never races (`NO_RACE_KINDS`) has
+ *  no buzzer to jump the gun on, so it locks nothing. Returns whether it changed anything, so the caller only broadcasts
  *  when it did. */
 export function lockFalseStart(
   game: GameRecord,
   press: { seat: number; seconds: number; now: number },
 ): boolean {
   const open = liveQuestion(game);
-  if (!open || open.race !== null || isFalseStartLocked(open, press.seat, press.now)) return false;
+  if (!open || NO_RACE_KINDS.has(open.kind) || open.race !== null) return false;
+  if (isFalseStartLocked(open, press.seat, press.now)) return false;
 
   open.falseStartUntil[press.seat] = press.now + press.seconds * 1000;
   return true;
