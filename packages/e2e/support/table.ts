@@ -1,5 +1,10 @@
-import type { Browser, BrowserContext, Locator, Page } from '@playwright/test';
-import { expect } from '@playwright/test';
+import {
+  type Browser,
+  type BrowserContext,
+  expect,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 import { TEST_PACK } from './globalSetup.ts';
 import { t } from './i18n.ts';
 
@@ -15,6 +20,15 @@ export interface Person {
   page: Page;
 }
 
+/** Every browser opened for a person since the last test ended. */
+const opened: BrowserContext[] = [];
+
+/** Closes every browser opened for a person — after each test (`support/test.ts`). */
+export async function closeEveryone(): Promise<void> {
+  const contexts = opened.splice(0);
+  await Promise.all(contexts.map((context) => context.close().catch(() => undefined)));
+}
+
 /** Someone at the table, in a browser of their own: their profile already set, so they go
  *  straight to the menu, in Ukrainian. */
 export async function person(
@@ -23,6 +37,7 @@ export async function person(
   device: keyof typeof DEVICES,
 ): Promise<Person> {
   const context = await browser.newContext(DEVICES[device]);
+  opened.push(context);
   await context.addInitScript(
     (account) => {
       window.localStorage.setItem('svoyak.account', JSON.stringify(account));

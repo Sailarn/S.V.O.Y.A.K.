@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
 import { t } from '../support/i18n.ts';
 import { cell, expectScore, seatTable } from '../support/table.ts';
+import { expect, test } from '../support/test.ts';
 
 test('the host judges everyone’s answers as they come, silently, and sums up at will, as in SIGame', async ({
   browser,

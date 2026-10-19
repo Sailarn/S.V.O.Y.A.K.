@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { App } from '@/App';
+import { StatusBarScrim } from '@/components/StatusBarScrim';
 import { initI18n } from '@/i18n';
 import { installMediaUnlock } from '@/lib/media/browserDeck';
 import { useAccount } from '@/state/account';
@@ -26,5 +27,6 @@ createRoot(mount).render(
     <BrowserRouter>
       <App />
     </BrowserRouter>
+    <StatusBarScrim />
   </StrictMode>,
 );

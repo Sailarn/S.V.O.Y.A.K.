@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
 import { t } from '../support/i18n.ts';
 import { cell, expectScore, next, seat, seatTable, type Table } from '../support/table.ts';
+import { expect, test } from '../support/test.ts';
 
 /** Оксана picks «Вміст» 100, Петро buzzes first and is judged right. */
 async function petroAnswersFirstQuestion({ host, oksana, petro, tv }: Table): Promise<void> {

@@ -15,9 +15,8 @@ export function Screen({ children, className }: { children: ReactNode; className
         'sv',
         layout === 'p' ? 'sv--p' : 'sv--d',
         'relative flex h-full min-h-0 flex-col overflow-clip bg-room bg-(image:--bg-glow) text-fg',
-        // Clear of a phone's notch and home bar, in landscape too; nothing on a desk. The top
-        // is the bar's own to keep clear (`ScreenBar`), its colour reaching under the status bar.
-        'pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]',
+        // Clear of a phone's notch, status bar and home bar, in landscape too; nothing on a desk.
+        'sv-safe',
         className,
       )}
     >
@@ -34,8 +33,6 @@ export function ScreenBar({ children, tight = false }: { children: ReactNode; ti
     <div
       className={cn(
         'flex shrink-0 items-center gap-2 overflow-hidden border-b border-line-subtle bg-[color-mix(in_oklab,var(--bg-sunken)_60%,transparent)] px-3 desk:h-[46px] phone:h-13 phone:gap-1 phone:px-2',
-        // Up under a phone's status bar — the screen's own top inset — its controls still below it.
-        'box-content -mt-[env(safe-area-inset-top)] pt-[env(safe-area-inset-top)]',
         tight && 'gap-1 phone:gap-0.5',
       )}
     >

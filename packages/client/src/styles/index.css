@@ -31,8 +31,11 @@
     text-wrap: pretty;
   }
 
+  /* Pinned to the viewport itself: in an installed iOS app `100dvh` comes up short of the
+     screen, and the app would end above its bottom edge. */
   #root {
-    height: 100%;
+    position: fixed;
+    inset: 0;
   }
 
   button {
@@ -154,3 +157,32 @@
     opacity: 0.25;
   }
 }
+
+/* A screen keeps its content clear of a phone's notch, status bar and home bar (D-144) — in
+   the installed app with a little air under the status bar, as the clock sits right on it. */
+.sv-safe {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+/* The status bar's own strip, clipped to its height, above everything (`StatusBarScrim`). */
+.sv-status-scrim {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+  background: var(--bg-base);
+  clip-path: inset(0 0 calc(100% - env(safe-area-inset-top)) 0);
+}
+
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  .sv-safe {
+    padding-top: calc(env(safe-area-inset-top) + 8px);
+  }
+
+  .sv-status-scrim {
+    display: block;
+  }
+}
+

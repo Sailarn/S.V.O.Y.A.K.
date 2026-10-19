@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
 import { t } from '../support/i18n.ts';
 import { seat, seatTable } from '../support/table.ts';
+import { expect, test } from '../support/test.ts';
 
 test('the host adds a seat and takes one away in a running game, as in SIGame', async ({
   browser,

@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
 import { t } from '../support/i18n.ts';
 import { seatTable } from '../support/table.ts';
+import { expect, test } from '../support/test.ts';
 
 test('a screen whose sound is off says so, and one click turns it on', async ({ browser }) => {
   const { tv } = await seatTable(browser);

@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
 import { t } from '../support/i18n.ts';
 import { seat, seatTable } from '../support/table.ts';
+import { expect, test } from '../support/test.ts';
 
 test('a player renames themselves from the game, and the host accepts the new name', async ({
   browser,

@@ -1,14 +1,15 @@
-import { expect, test } from '@playwright/test';
 import { createGame, person } from '../support/table.ts';
+import { expect, test } from '../support/test.ts';
 
 test('a new game shows up on an open join screen by itself', async ({ browser }) => {
+  const name = `Гра ${Date.now()}`;
   const guest = await person(browser, 'Гість', 'phone');
   const host = await person(browser, 'Ведучий', 'desktop');
   await guest.page.goto('/join');
-  await expect(guest.page.getByText('Гра в середу')).toHaveCount(0);
+  await expect(guest.page.getByText(name)).toHaveCount(0);
 
-  await createGame(host, 'Гра в середу');
+  await createGame(host, name);
 
-  // Well inside the old five-second poll: the server says the list changed.
-  await expect(guest.page.getByText('Гра в середу')).toBeVisible({ timeout: 4_000 });
+  // The screen never asks again on its own: only the server's word can bring the game in.
+  await expect(guest.page.getByText(name)).toBeVisible();
 });

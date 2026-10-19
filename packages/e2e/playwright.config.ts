@@ -5,7 +5,7 @@ import { defineConfig } from '@playwright/test';
 /** The test server and app run on ports of their own, beside `pnpm dev`. */
 const SERVER_PORT = 7788;
 const APP_PORT = 5174;
-/** A data folder of the run's own, cleared before it (`support/globalSetup.ts`). */
+/** A data folder of the run's own, emptied as its server starts. */
 export const DATA_DIR = join(tmpdir(), 'svoyak-e2e');
 
 const repo = join(import.meta.dirname, '..', '..');
@@ -29,7 +29,10 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: 'pnpm --filter @svoyak/server exec tsx src/main.ts',
+      // The data folder is emptied here, by the server's own start: Playwright starts its
+      // servers before `globalSetup`, and a server that has read the last run's rooms keeps
+      // them in memory however the folder is emptied after.
+      command: `rm -rf '${DATA_DIR}' && pnpm --filter @svoyak/server exec tsx src/main.ts`,
       cwd: repo,
       url: `http://127.0.0.1:${SERVER_PORT}/api/health`,
       reuseExistingServer: false,
