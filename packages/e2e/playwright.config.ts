@@ -20,6 +20,8 @@ export default defineConfig({
   // On CI a failure is also marked on its line in GitHub, and a stray `test.only` fails the run.
   reporter: process.env.CI ? [['list'], ['github']] : [['list']],
   forbidOnly: Boolean(process.env.CI),
+  // A hung run stops with its report at 15 minutes, before the CI job's own limit kills it.
+  ...(process.env.CI ? { globalTimeout: 15 * 60_000 } : {}),
   use: {
     baseURL: `http://localhost:${APP_PORT}`,
     browserName: 'chromium',
