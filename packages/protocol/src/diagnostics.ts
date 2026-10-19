@@ -1,5 +1,10 @@
 import { z } from 'zod';
 
+/** The cookie naming a browser in the diagnostics log: the page sets it, and every media
+ *  request and socket from that browser carries it, so the log can say who asked for what.
+ *  Tabs of one browser share it. */
+export const BROWSER_COOKIE = 'svoyak-browser';
+
 /** What a screen tells the server's diagnostics log (D-137): how it is doing, never a move
  *  in the game. Nothing in the game reads it; with the log switched off it is dropped. */
 export const DIAGNOSTIC_KINDS = [

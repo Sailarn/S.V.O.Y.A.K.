@@ -4,6 +4,8 @@ import { DiagnosticReport } from '@svoyak/protocol';
 import type { WebSocket, WebSocketServer } from 'ws';
 import { present } from '../rooms/live/session.ts';
 import { roomById } from '../rooms/store.ts';
+import { browserOf } from './browser.ts';
+import { byteSize } from './bytes.ts';
 import type { RoomLogs } from './writer.ts';
 
 /** Who is on a socket, as the log names them. */
@@ -19,12 +21,23 @@ export interface Screen {
   openedAt: number;
   roomId: string | null;
   who: Who | null;
+  /** The browser it comes from, as its media requests name it too. */
+  browser: string | null;
   wire: Socket;
   messagesIn: number;
   messagesOut: number;
+  /** The messages' own bytes, as the game wrote them — uncompressed, and nothing else that
+   *  may share the connection's socket (behind Vite's proxy, the page's media does). */
+  bytesIn: number;
+  bytesOut: number;
   /** What the counts were the last time `sinceLast` read them. */
-  last: { wireIn: number; wireOut: number; messagesIn: number; messagesOut: number };
+  last: Counts;
 }
+
+type Counts = Pick<Screen, 'messagesIn' | 'messagesOut' | 'bytesIn' | 'bytesOut'> & {
+  wireIn: number;
+  wireOut: number;
+};
 
 function whoIs(socket: WebSocket): { roomId: string; who: Who } | null {
   const presence = present.get(socket);
@@ -36,21 +49,24 @@ function whoIs(socket: WebSocket): { roomId: string; who: Who } | null {
   };
 }
 
-/** How a screen's traffic moved since it was last read (D-137): the bytes on the wire —
- *  compressed, as the tunnel carries them — and the messages either way. */
-export function sinceLast(screen: Screen): Record<string, number> {
-  const now = {
+function countsOf(screen: Screen): Counts {
+  return {
     wireIn: screen.wire.bytesRead,
     wireOut: screen.wire.bytesWritten,
     messagesIn: screen.messagesIn,
     messagesOut: screen.messagesOut,
+    bytesIn: screen.bytesIn,
+    bytesOut: screen.bytesOut,
   };
-  const moved = {
-    wireIn: now.wireIn - screen.last.wireIn,
-    wireOut: now.wireOut - screen.last.wireOut,
-    messagesIn: now.messagesIn - screen.last.messagesIn,
-    messagesOut: now.messagesOut - screen.last.messagesOut,
-  };
+}
+
+/** How a screen's traffic moved since it was last read (D-137): the bytes on the wire —
+ *  compressed, as the tunnel carries them — the messages either way, and their own bytes. */
+export function sinceLast(screen: Screen): Counts {
+  const now = countsOf(screen);
+  const moved = Object.fromEntries(
+    Object.entries(now).map(([name, count]) => [name, count - screen.last[name as keyof Counts]]),
+  ) as Counts;
   screen.last = now;
   return moved;
 }
@@ -72,10 +88,20 @@ export function watchSockets(sockets: WebSocketServer, logs: RoomLogs): Set<Scre
         openedAt: Date.now(),
         roomId: null,
         who: null,
+        browser: browserOf(request.headers.cookie),
         wire,
         messagesIn: 0,
         messagesOut: 0,
-        last: { wireIn: wire.bytesRead, wireOut: wire.bytesWritten, messagesIn: 0, messagesOut: 0 },
+        bytesIn: 0,
+        bytesOut: 0,
+        last: {
+          wireIn: wire.bytesRead,
+          wireOut: wire.bytesWritten,
+          messagesIn: 0,
+          messagesOut: 0,
+          bytesIn: 0,
+          bytesOut: 0,
+        },
       };
       screens.add(screen);
 
@@ -83,6 +109,7 @@ export function watchSockets(sockets: WebSocketServer, logs: RoomLogs): Set<Scre
       Object.assign(socket, {
         send: (...args: unknown[]) => {
           screen.messagesOut += 1;
+          screen.bytesOut += byteSize(args[0]);
           send(...args);
         },
       });
@@ -96,6 +123,7 @@ export function watchSockets(sockets: WebSocketServer, logs: RoomLogs): Set<Scre
           kind: 'connection',
           event: 'joined',
           screen: screen.id,
+          browser: screen.browser,
           ...known.who,
         });
       };
@@ -103,6 +131,7 @@ export function watchSockets(sockets: WebSocketServer, logs: RoomLogs): Set<Scre
       socket.on('message', (raw) => {
         try {
           screen.messagesIn += 1;
+          screen.bytesIn += byteSize(raw);
           const receivedAt = Date.now();
           const message: unknown = JSON.parse(String(raw));
           // After the game's own handler: a join has made its presence by then.
@@ -150,14 +179,12 @@ export function watchSockets(sockets: WebSocketServer, logs: RoomLogs): Set<Scre
             kind: 'connection',
             event: 'closed',
             screen: screen.id,
+            browser: screen.browser,
             ...screen.who,
             code,
             reason: String(reason),
             seconds: Math.round((Date.now() - screen.openedAt) / 1000),
-            wireIn: wire.bytesRead,
-            wireOut: wire.bytesWritten,
-            messagesIn: screen.messagesIn,
-            messagesOut: screen.messagesOut,
+            ...countsOf(screen),
           });
         } catch {
           // As above.

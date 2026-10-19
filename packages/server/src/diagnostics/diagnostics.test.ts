@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
   base,
+  connect,
   packId,
   playingRoom,
   racedWonByOther,
@@ -39,6 +40,38 @@ describe('the diagnostics log', () => {
       expect.objectContaining({ kind: 'connection', event: 'closed', role: 'player' }),
     );
     host.close();
+    other.close();
+  });
+
+  it('counts the bytes of the messages themselves, either way', async () => {
+    const { room, host, picker, other } = await playingRoom();
+    const watcher = await connect();
+    let received = 0;
+    watcher.socket.on('message', (raw: Buffer) => {
+      received += raw.byteLength;
+    });
+    const join = JSON.stringify({
+      t: 'join',
+      roomId: room.roomId,
+      role: 'watcher',
+      name: 'ТВ',
+      pic: null,
+    });
+    watcher.socket.send(join);
+    await watcher.next('joined');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    watcher.close();
+    const lines = await logOf(room.roomId);
+
+    // The watcher sent only its join, so what came in is exactly that. What went out is at
+    // least what arrived: a broadcast sent as it closed may never have reached it.
+    const closed = lines.find((line) => line.event === 'closed' && line.role === 'watcher');
+    expect(closed?.bytesIn).toBe(Buffer.byteLength(join));
+    expect(closed?.bytesOut).toBeGreaterThanOrEqual(received);
+    expect(received).toBeGreaterThan(0);
+    host.close();
+    picker.close();
     other.close();
   });
 
