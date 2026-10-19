@@ -1,6 +1,13 @@
 import type { Pack } from '@svoyak/siq';
 import { describe, expect, it } from 'vitest';
-import { chooseStriker, startFinal, strikeOrder, strikersNow, strikeTheme } from './final.ts';
+import {
+  chooseStriker,
+  nextFinalTheme,
+  startFinal,
+  strikeOrder,
+  strikersNow,
+  strikeTheme,
+} from './final.ts';
 import { pack } from './fixture.ts';
 import { type GameRecord, startGameRecord } from './record.ts';
 
@@ -165,5 +172,62 @@ describe('chooseStriker', () => {
     ]);
 
     expect(chooseStriker(game, 3)).toBe(false);
+  });
+});
+
+describe('nextFinalTheme', () => {
+  const finalists = [
+    { seat: 1, score: 300 },
+    { seat: 2, score: 900 },
+  ];
+
+  /** Plays the final's open question to its end: revealed, and its cell spent. */
+  function playOpen(game: GameRecord): void {
+    const open = game.open;
+    const cell = open && game.rounds[1]?.themes[open.themeIndex]?.questions[open.questionIndex];
+    if (cell) cell.played = true;
+    game.open = null;
+  }
+
+  it('brings the struck themes back once the theme struck down to is played', () => {
+    const finalPack = packWithFinal(3);
+    const game = inFinal(finalPack);
+    startFinal(game, finalPack, finalists);
+    strikeTheme(game, finalPack, { striker: 'host', themeIndex: 0 });
+    strikeTheme(game, finalPack, { striker: 'host', themeIndex: 2 });
+    playOpen(game);
+
+    expect(nextFinalTheme(game, finalPack, finalists)).toBe('striking');
+    expect(game.rounds[1]?.themes.map((theme) => theme.questions[0]?.played)).toEqual([
+      false,
+      true,
+      false,
+    ]);
+    expect(strikersNow(game)).toHaveLength(1);
+  });
+
+  it('opens the last theme left straight away', () => {
+    const finalPack = packWithFinal(2);
+    const game = inFinal(finalPack);
+    startFinal(game, finalPack, finalists);
+    strikeTheme(game, finalPack, { striker: 'host', themeIndex: 0 });
+    playOpen(game);
+
+    expect(nextFinalTheme(game, finalPack, finalists)).toBe('question');
+    expect(game.open).toMatchObject({ themeIndex: 0, kind: 'stakeAll' });
+  });
+
+  it('is over once every theme has been played, or nobody is left to play', () => {
+    const finalPack = packWithFinal(2);
+    const game = inFinal(finalPack);
+    startFinal(game, finalPack, finalists);
+    strikeTheme(game, finalPack, { striker: 'host', themeIndex: 0 });
+    playOpen(game);
+    const noFinalists = structuredClone(game);
+
+    expect(nextFinalTheme(noFinalists, finalPack, [])).toBe('over');
+    nextFinalTheme(game, finalPack, finalists);
+    playOpen(game);
+    expect(nextFinalTheme(game, finalPack, finalists)).toBe('over');
   });
 });

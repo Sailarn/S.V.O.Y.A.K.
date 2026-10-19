@@ -112,6 +112,17 @@ export function NewGameForm() {
           onChange={(checked) => state.setRule('finalForEveryone', checked)}
         />
       </FormRow>
+      <FormRow
+        label={t('newGame.finalAllThemes')}
+        hint={t('newGame.finalAllThemesHint')}
+        control="fit"
+      >
+        <Switch
+          checked={state.rules.finalAllThemes === true}
+          label={state.rules.finalAllThemes ? t('newGame.on') : t('newGame.off')}
+          onChange={(checked) => state.setRule('finalAllThemes', checked)}
+        />
+      </FormRow>
       <FormRow label={t('newGame.autoPause')} hint={t('newGame.autoPauseHint')} control="fit">
         <Switch
           checked={state.rules.autoPause}

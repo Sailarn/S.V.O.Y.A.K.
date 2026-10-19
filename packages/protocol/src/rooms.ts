@@ -37,6 +37,10 @@ export const GameRules = z.object({
   /** A final played SIGame's way (D-73) takes only players with a score above zero; on,
    *  every seated player plays it. Set before the start. */
   finalForEveryone: z.boolean(),
+  /** SIGame's final plays every theme, not just the one struck down to: after each, the
+   *  striking starts over among the themes left (D-145). Off, absent included. Set before the
+   *  start. */
+  finalAllThemes: z.boolean().optional(),
   /** A seated player dropping off or leaving mid-game pauses it for everyone (D-76). The
    *  host may switch it while the game runs. */
   autoPause: z.boolean(),

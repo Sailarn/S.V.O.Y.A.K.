@@ -86,6 +86,7 @@ export function startFinal(
     seats: finalists.map((finalist) => finalist.seat),
     order: strikeOrder(finalists, themes.length),
     slot: 0,
+    struck: [],
   };
   if (themes.length > 1) return 'striking';
   openFinalQuestion(game, pack);
@@ -133,7 +134,35 @@ export function strikeTheme(
   for (const cell of game.rounds[game.roundIndex]?.themes[strike.themeIndex]?.questions ?? []) {
     cell.played = true;
   }
+  final.struck.push(strike.themeIndex);
   final.slot = (final.slot + 1) % final.order.length;
   if (themesInPlay(game).length === 1) openFinalQuestion(game, pack);
   return true;
+}
+
+/** SIGame's final with every theme played (`PlayAllQuestionsInFinalRound`, D-145): once the
+ *  theme struck down to has been played, the themes struck on the way come back, and the
+ *  striking starts over among them — the finalists and their order as the scores now stand —
+ *  until every theme has been played. `over` when nothing comes back or nobody is left to
+ *  play; the struck themes then stay struck, and the round is finished. */
+export function nextFinalTheme(
+  game: GameRecord,
+  pack: Pack,
+  finalists: Finalist[],
+): 'striking' | 'question' | 'over' {
+  const final = game.final;
+  if (!final || final.roundIndex !== game.roundIndex || game.open !== null) return 'over';
+  if (final.struck.length === 0 || finalists.length === 0) return 'over';
+
+  const themes = game.rounds[game.roundIndex]?.themes ?? [];
+  for (const themeIndex of final.struck) {
+    for (const cell of themes[themeIndex]?.questions ?? []) cell.played = false;
+  }
+  final.struck = [];
+  final.seats = finalists.map((finalist) => finalist.seat);
+  final.order = strikeOrder(finalists, themesInPlay(game).length);
+  final.slot = 0;
+  if (themesInPlay(game).length > 1) return 'striking';
+  openFinalQuestion(game, pack);
+  return 'question';
 }

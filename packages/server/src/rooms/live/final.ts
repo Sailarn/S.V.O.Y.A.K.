@@ -2,6 +2,7 @@ import type { WebSocket } from 'ws';
 import {
   chooseStriker,
   type Finalist,
+  nextFinalTheme,
   startFinal,
   strikersNow,
   strikeTheme,
@@ -37,6 +38,15 @@ export async function startFinalIfDue(
   const started = startFinal(game, pack, finalistsOf(room));
   if (started === 'striking' || started === 'question') commit(room);
   return started;
+}
+
+/** When the room plays every final theme (D-145): the theme just played is done, and the
+ *  striking starts over among the themes left — or, with one left, it opens. False when the
+ *  final is over (nothing left, or nobody left to play it), for the caller to end it. */
+export async function playNextFinalTheme(room: RoomRecord): Promise<boolean> {
+  const pack = await packOf(room);
+  if (!pack || !room.game) return false;
+  return nextFinalTheme(room.game, pack, finalistsOf(room)) !== 'over';
 }
 
 /** A finalist strikes a theme on their own turn, or the host does for whoever has it; the

@@ -16,7 +16,7 @@ import { nextStep } from '../game/steps.ts';
 import { giveUpQuestion } from '../game/verdict.ts';
 import { beginPlay, note, restartGame, seatName, startGame, takenSeats } from '../room.ts';
 import { closeRoundStats } from '../stats.ts';
-import { startFinalIfDue } from './final.ts';
+import { playNextFinalTheme, startFinalIfDue } from './final.ts';
 import { commit, isPickerOrHost, nameOf, packOf, senderOf } from './session.ts';
 import { scheduleShow } from './show.ts';
 
@@ -83,12 +83,19 @@ export async function handlePick(
  *  question is still live — judging comes first. Closing the last question of the last
  *  round is what ends the game (`gameEnded`): the room stays exactly as it is, just marked
  *  so the end screen takes over (`phaseOf`) instead of the board. */
-export function handleContinue(socket: WebSocket): void {
+export async function handleContinue(socket: WebSocket): Promise<void> {
   const sender = senderOf(socket, 'host');
   const game = sender?.room.game;
   if (!sender || !game || !closeQuestion(game)) return;
 
   const { room } = sender;
+  // A final that plays every theme goes on to the next before the round counts as over.
+  if (game.final?.roundIndex === game.roundIndex && room.rules.finalAllThemes) {
+    if (await playNextFinalTheme(room)) {
+      commit(room);
+      return;
+    }
+  }
   if (roundFinished(game)) closeRoundStats(room, game.roundIndex);
   if (gameEnded(game)) room.endedAt = Date.now();
   // A round with nothing left shows its results (D-92), everyone saying when they are

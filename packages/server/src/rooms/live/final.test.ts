@@ -79,4 +79,35 @@ describe("SIGame's final", () => {
     picker.close();
     other.close();
   });
+
+  it('ends the game when every theme is to be played and none is left', async () => {
+    const players = await playingRoom({
+      rules: { ...EVERYONE_PLAYS.rules, finalAllThemes: true } as CreateRoom['rules'],
+    });
+    const { host, picker, other } = players;
+    host.socket.send(JSON.stringify({ t: 'set_score', seat: 1, score: 500 }));
+    host.socket.send(JSON.stringify({ t: 'jump_to_round', roundIndex: 1 }));
+    await picker.next('room', isFinalQuestion);
+
+    picker.socket.send(JSON.stringify({ t: 'set_stake', amount: 400 }));
+    other.socket.send(JSON.stringify({ t: 'set_stake', amount: 0 }));
+    await picker.next(
+      'room',
+      (message) => isFinalQuestion(message) && message.room.game?.open?.allAnswer != null,
+    );
+    await everyoneWrites(players, isFinalQuestion);
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 1, outcome: 'right' }));
+    host.socket.send(JSON.stringify({ t: 'judge_seat', seat: 2, outcome: 'wrong' }));
+    await picker.next(
+      'room',
+      (message) => isFinalQuestion(message) && message.room.game?.open?.reveal != null,
+    );
+    host.socket.send(JSON.stringify({ t: 'continue' }));
+    const ended = await picker.next('room', (message) => message.room.phase === 'ended');
+
+    expect(ended.room.seats.find((seat) => seat.seat === 1)?.score).toBe(900);
+    host.close();
+    picker.close();
+    other.close();
+  });
 });

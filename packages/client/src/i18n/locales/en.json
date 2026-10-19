@@ -384,6 +384,8 @@
     "falseStartSeconds": "Button lock",
     "finalForEveryone": "Final for everyone",
     "finalForEveryoneHint": "otherwise only players above zero play the final",
+    "finalAllThemes": "Final: every theme",
+    "finalAllThemesHint": "after each theme, striking starts over among those left, as in SIGame; otherwise one is played",
     "autoPause": "Auto-pause when a player drops",
     "autoPauseHint": "A player disconnects or leaves — the game pauses until the host resumes it",
     "soundMap": "Game sounds",

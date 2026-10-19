@@ -38,6 +38,9 @@ export interface FinalState {
   seats: number[];
   order: number[][];
   slot: number;
+  /** The themes struck since the last theme was played — back on the board for the next
+   *  turn of striking when the room plays every final theme (D-145). */
+  struck: number[];
 }
 
 /** A cell by its place on the current round's board. */

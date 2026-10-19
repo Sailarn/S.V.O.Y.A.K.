@@ -146,7 +146,8 @@ describe('removeSeat', () => {
       [1],
     );
     const final = roomWith([], { game: startGameRecord(pack, [1]) });
-    if (final.game) final.game.final = { roundIndex: 1, seats: [1], order: [[1]], slot: 0 };
+    if (final.game)
+      final.game.final = { roundIndex: 1, seats: [1], order: [[1]], slot: 0, struck: [] };
     const two = roomWith([], { seats: 2 });
 
     expect(removeSeat(open, 2, 'Богдан')).toBeNull();
