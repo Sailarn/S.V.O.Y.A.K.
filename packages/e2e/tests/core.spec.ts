@@ -84,11 +84,14 @@ test.describe('the core game', () => {
     for (const silence of silenced) silence();
     silenced = [];
     await expect(petroOnHost.getByRole('button', { name: t('seat.away') })).toBeVisible();
+    // The game pauses for him once the grace is up; only then does he come back.
+    const resume = table.host.page.getByRole('button', { name: t('hostPause.resume') });
+    await expect(resume).toBeVisible();
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 
     await expect(petroOnHost.getByRole('button', { name: t('seat.away') })).toHaveCount(0);
-    // The game paused for him while he was gone; with him back, the host carries on.
-    await table.host.page.getByRole('button', { name: t('hostPause.resume') }).click();
+    // With him back, the host carries on.
+    await resume.click();
     await cell(table.oksana.page, 'Вміст', 100).click();
     await next(table.host);
     await expect(page.getByText('Скільки буде 2 + 2?', { exact: false })).toBeVisible();

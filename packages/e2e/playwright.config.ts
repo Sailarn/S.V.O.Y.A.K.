@@ -34,8 +34,9 @@ export default defineConfig({
       env: {
         PORT: String(SERVER_PORT),
         SVOYAK_DATA_DIR: DATA_DIR,
-        // A dropped player is noticed at once, not after a real table's 15 s.
-        SVOYAK_AWAY_GRACE_SECONDS: '1',
+        // A dropped player pauses the game well inside an expect's 10 s, not after a real
+        // table's minute; a phone's reload, slow as it is on a CI runner, never counts as one.
+        SVOYAK_AWAY_GRACE_SECONDS: '5',
       },
     },
     {
