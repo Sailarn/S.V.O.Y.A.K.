@@ -40,6 +40,25 @@ test.describe('the core game', () => {
     await expectScore(table.tv.page, 'Петро', 200);
   });
 
+  test('a wrong answer that gives the other away ends the question, nobody else let in', async ({
+    browser,
+  }) => {
+    const table = await seatTable(browser);
+    await cell(table.oksana.page, 'Вміст', 100).click();
+    await next(table.host);
+    await next(table.host);
+    await table.petro.page.getByRole('button', { name: t('board.buzz.armed') }).click();
+
+    await table.host.page.getByRole('button', { name: t('board.judge.rejectAndClose') }).click();
+
+    await expectScore(table.tv.page, 'Петро', -100);
+    await expect(
+      table.oksana.page.getByRole('button', { name: t('board.buzz.armed') }),
+    ).toHaveCount(0);
+    await next(table.host);
+    await expect(cell(table.tv.page, 'Вміст', 100)).toHaveCount(0);
+  });
+
   test('a question skipped by mistake is given to a player from its line in the chat', async ({
     browser,
   }) => {

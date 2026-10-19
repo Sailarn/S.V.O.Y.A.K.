@@ -26,6 +26,7 @@ export function JudgePad({
   said,
   amounts,
   onVerdict,
+  onWrongAndClose,
 }: {
   who?: string;
   /** What they typed; `null` when they typed nothing in time; absent for an answer given
@@ -34,6 +35,9 @@ export function JudgePad({
   /** What a right and a wrong verdict are worth at 1×. */
   amounts: { right: number; wrong: number };
   onVerdict: (outcome: VerdictOutcome, multiplier: number) => void;
+  /** A wrong verdict that also ends the question, the answer shown, nobody else let in — for
+   *  a question one wrong guess gives away. Absent where every seat answers at once. */
+  onWrongAndClose?: (multiplier: number) => void;
 }) {
   const { t } = useTranslation();
   const [multiplier, setMultiplier] = useState<JudgeMultiplier>(1);
@@ -83,6 +87,11 @@ export function JudgePad({
           <VerdictLabel word={t('board.judge.reject')} points={signed(-points.wrong)} />
         </Button>
       </div>
+      {onWrongAndClose ? (
+        <Button variant="ghost" size="sm" block onClick={() => onWrongAndClose(multiplier)}>
+          {t('board.judge.rejectAndClose')}
+        </Button>
+      ) : null}
     </div>
   );
 }

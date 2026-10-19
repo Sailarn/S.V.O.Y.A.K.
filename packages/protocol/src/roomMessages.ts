@@ -129,6 +129,9 @@ export const JudgeAnswer = z.object({
   t: z.literal('judge'),
   outcome: VerdictOutcome,
   multiplier: JudgeMultiplier,
+  /** A wrong answer that also ends the question, answer shown, buzzers never reopened —
+   *  for a question whose other answer a wrong guess gives away. */
+  close: z.boolean().optional(),
 });
 
 /** The host changes a verdict already given (D-87), from the feed line that records it:

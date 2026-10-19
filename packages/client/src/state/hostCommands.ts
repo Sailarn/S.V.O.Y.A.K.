@@ -39,8 +39,9 @@ export interface HostCommands {
   removeSeat: (seat: number) => void;
   /** The host's explicit "go" — opens the buzzers for the currently open question. */
   armBuzzers: () => void;
-  /** The host's verdict on whoever the race gave the floor to. */
-  judge: (outcome: VerdictOutcome, multiplier: number) => void;
+  /** The host's verdict on whoever the race gave the floor to; `close` ends the question on
+   *  a wrong one, the answer shown, instead of reopening the buzzers. */
+  judge: (outcome: VerdictOutcome, multiplier: number, close?: boolean) => void;
   /** The host's silent mark on one seat of an everyone-answers question (D-132). */
   judgeSeat: (seat: number, outcome: VerdictOutcome, multiplier: number) => void;
   /** Ends an everyone-answers question's writing before its clock (D-132). */
@@ -95,7 +96,8 @@ export function hostCommands(isHost: () => boolean): HostCommands {
     addSeat: () => send({ t: 'add_seat' }),
     removeSeat: (seat) => send({ t: 'remove_seat', seat }),
     armBuzzers: () => send({ t: 'arm_buzzers' }),
-    judge: (outcome, multiplier) => send({ t: 'judge', outcome, multiplier }),
+    judge: (outcome, multiplier, close) =>
+      send({ t: 'judge', outcome, multiplier, ...(close ? { close } : {}) }),
     judgeSeat: (seat, outcome, multiplier) => send({ t: 'judge_seat', seat, outcome, multiplier }),
     endWriting: () => send({ t: 'end_writing' }),
     finishAnswers: () => send({ t: 'finish_answers' }),

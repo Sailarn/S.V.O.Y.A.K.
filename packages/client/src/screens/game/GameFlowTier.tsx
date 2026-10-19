@@ -274,6 +274,7 @@ export function GameFlowTier({
           {...(open.answers[answerer] ? { said: open.answers[answerer] } : {})}
           amounts={verdictAmounts(open, boardPrice, room.rules.penalty)}
           onVerdict={onJudge}
+          onWrongAndClose={(multiplier) => onJudge('wrong', multiplier, true)}
         />
         <Button variant="ghost" size="sm" block disabled={held} onClick={onGiveUp}>
           {t('board.next')}

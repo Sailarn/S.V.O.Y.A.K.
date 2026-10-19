@@ -93,9 +93,9 @@ export async function acceptIfNoQuestion(room: RoomRecord): Promise<void> {
  *  question's price and right answer, the same way `handlePick` reads it for the prompt. */
 export async function handleJudge(
   socket: WebSocket,
-  verdict: { outcome: VerdictOutcome; multiplier: number },
+  verdict: { outcome: VerdictOutcome; multiplier: number; close?: boolean | undefined },
 ): Promise<void> {
-  const { outcome, multiplier } = verdict;
+  const { outcome, multiplier, close = false } = verdict;
   const sender = senderOf(socket, 'host');
   if (!sender?.room.game) return;
 
@@ -106,7 +106,7 @@ export async function handleJudge(
 
   const theme = openThemeOf(room.game);
   const seats = [...takenSeats(room)];
-  const result = judgeAnswer(room.game, pack, seats, outcome, clockNow(room.game));
+  const result = judgeAnswer(room.game, pack, seats, outcome, clockNow(room.game), close);
   if (!result) return;
 
   const { winnerSeat: seat, price } = result;

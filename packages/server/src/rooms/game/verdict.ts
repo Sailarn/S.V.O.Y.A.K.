@@ -48,8 +48,9 @@ function revealAndSpend(
  *  had already run out the moment this seat buzzed, or the kind only ever gives one seat a
  *  turn at all (`secret`, `stake` — answered alone, so a wrong guess ends it exactly like
  *  everyone having tried), or only right choices are left untried on a lettered-options
- *  question — in which case the question closes anyway, revealed, with nobody having
- *  answered it. Refuses when there is no winner waiting to be judged, which
+ *  question, or the host closes it with the wrong verdict (`closes`: a 50/50 whose other
+ *  answer is now certain) — in which case the question closes anyway, revealed, with
+ *  nobody having answered it. Refuses when there is no winner waiting to be judged, which
  *  includes a `secret` question whose price is still to be chosen, and once the question
  *  is already decided — a verdict pressed twice scores once.
  *  Scoring the verdict is the caller's job: scores live on the room, not the game. */
@@ -59,6 +60,7 @@ export function judgeAnswer(
   seatedSeats: number[],
   outcome: VerdictOutcome,
   now = Date.now(),
+  closes = false,
 ): { winnerSeat: number; price: number } | null {
   const open = liveQuestion(game);
   if (!open?.race || open.race.winnerSeat === null) return null;
@@ -88,7 +90,7 @@ export function judgeAnswer(
         open.wrongLabels.includes(option.label) || cells.question.right.includes(option.label),
     ) ?? false;
   // A pass (D-87) ends the question for everyone: the answer is shown, nobody scores.
-  if (outcome !== 'wrong' || everyoneHasTried || timeIsUp || onlyRightLeft) {
+  if (outcome !== 'wrong' || closes || everyoneHasTried || timeIsUp || onlyRightLeft) {
     revealAndSpend(open, cells);
     // Whoever answered correctly picks next; a question nobody took leaves the previous
     // picker's turn untouched.

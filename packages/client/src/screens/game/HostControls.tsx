@@ -16,7 +16,7 @@ export interface HostActions {
   onJudgePoints: () => void;
   onOpenPack: () => void;
   onArmBuzzers: () => void;
-  onJudge: (outcome: VerdictOutcome, multiplier: number) => void;
+  onJudge: (outcome: VerdictOutcome, multiplier: number, close?: boolean) => void;
   onJudgeSeat: (seat: number, outcome: VerdictOutcome, multiplier: number) => void;
   /** Ends everyone's writing before its clock (D-132). */
   onEndWriting: () => void;

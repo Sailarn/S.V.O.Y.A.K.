@@ -68,6 +68,26 @@ describe("the host's verdict", () => {
     other.close();
   });
 
+  it('closes the question on a wrong verdict the host closes it with, others left or not', async () => {
+    const { host, picker, other } = await racedWonByOther();
+
+    host.socket.send(JSON.stringify({ t: 'judge', outcome: 'wrong', close: true }));
+    const view = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
+
+    expect(view.room.seats.find((seat) => seat.seat === 2)?.score).toBe(-100);
+    expect(view.room.game?.open?.race?.winnerSeat).toBe(2);
+    expect(view.room.game?.rounds[0]?.themes[0]?.questions[0]?.played).toBe(true);
+    expect(view.room.feed).toContainEqual(
+      expect.objectContaining({
+        event: 'unscored',
+        detail: expect.objectContaining({ ending: 'wrong' }),
+      }),
+    );
+    host.close();
+    picker.close();
+    other.close();
+  });
+
   it('does not penalize a wrong verdict when the room disables the rule', async () => {
     const { host, picker, other } = await racedWonByOther({
       rules: {
