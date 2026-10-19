@@ -56,66 +56,81 @@ import {
 } from './verdict.ts';
 import { handleWatchRooms } from './watchers.ts';
 
+type Handler<Type extends ClientMessage['t']> = (
+  socket: WebSocket,
+  message: Extract<ClientMessage, { t: Type }>,
+) => void;
+
+/** One handler per client message (D-148): a message type added to the protocol without
+ *  one here fails to compile, instead of being ignored without a word. */
+const HANDLERS: { [Type in ClientMessage['t']]: Handler<Type> } = {
+  // A clock-sync probe (D-55) — never tied to a room, so no presence check, just an
+  // immediate echo with the server's own current time.
+  ping: (socket, message) => send(socket, { t: 'pong', at: Date.now(), echo: message.at }),
+  // A screen's report to the diagnostics log (D-137): its own socket listener reads it
+  // (`diagnostics/sockets.ts`); nothing in the game acts on it.
+  diag: () => {},
+  join: (socket, message) => handleJoin(socket, message),
+  start: (socket) => void handleStart(socket),
+  restart: (socket) => handleRestart(socket),
+  show_share: (socket, message) => handleShowShare(socket, message.shown),
+  leave: (socket) => handleLeave(socket),
+  remove_room: (socket) => handleRemoveRoom(socket),
+  kick: (socket, message) => handleKick(socket, message.seat),
+  ready: (socket, message) => handleReady(socket, message.ready),
+  chat: (socket, message) => handleChat(socket, message.text),
+  pick: (socket, message) => void handlePick(socket, message.themeIndex, message.questionIndex),
+  choose_answerer: (socket, message) => handleChooseAnswerer(socket, message.seat),
+  choose_price: (socket, message) => handleChoosePrice(socket, message.amount),
+  bid: (socket, message) => handleBid(socket, message.amount),
+  pass_bid: (socket) => handlePassBid(socket),
+  set_stake: (socket, message) => handleSetStake(socket, message.amount),
+  arm_buzzers: (socket) => handleArmBuzzers(socket),
+  buzz: (socket, message) => handleBuzz(socket, message.at),
+  pass_question: (socket) => void handlePassQuestion(socket),
+  submit_answer: (socket, message) => handleSubmitAnswer(socket, message.text),
+  strike_theme: (socket, message) => void handleStrikeTheme(socket, message.themeIndex),
+  choose_striker: (socket, message) => handleChooseStriker(socket, message.seat),
+  judge: (socket, message) => void handleJudge(socket, message),
+  select_answer: (socket, message) => void handleSelectAnswer(socket, message.label),
+  point_answer: (socket, message) => void handlePointAnswer(socket, { x: message.x, y: message.y }),
+  judge_points: (socket) => void handleJudgePoints(socket),
+  judge_seat: (socket, message) => void handleJudgeSeat(socket, message),
+  finish_answers: (socket) => void handleFinishAnswers(socket),
+  end_writing: (socket) => handleEndWriting(socket),
+  advance_show: (socket) => handleAdvanceShow(socket),
+  choose_first: (socket, message) => handleChooseFirst(socket, message.seat),
+  show_question: (socket) => handleShowQuestion(socket),
+  next_step: (socket) => handleNextStep(socket),
+  control_media: (socket, message) => handleControlMedia(socket, message),
+  set_picker: (socket, message) => handleSetPicker(socket, message.seat),
+  continue: (socket) => void handleContinue(socket),
+  give_up: (socket) => void handleGiveUp(socket),
+  set_live_rules: (socket, message) => handleSetLiveRules(socket, message.rules),
+  pause: (socket, message) => handlePause(socket, message.paused),
+  jump_to_round: (socket, message) => handleJumpToRound(socket, message.roundIndex),
+  set_score: (socket, message) => handleSetScore(socket, message),
+  change_verdict: (socket, message) => handleChangeVerdict(socket, message),
+  award: (socket, message) => handleAwardQuestion(socket, message),
+  profile: (socket, message) => handleUpdateProfile(socket, message),
+  watch_rooms: (socket, message) => handleWatchRooms(socket, message.on),
+  accept_name: (socket, message) => handleAcceptName(socket, message.seat),
+  move_seat: (socket, message) => handleMoveSeat(socket, message),
+  add_seat: (socket) => handleAddSeat(socket),
+  remove_seat: (socket, message) => handleRemoveSeat(socket, message.seat),
+  preload_progress: (socket, message) => handlePreloadProgress(socket, message),
+  set_cell: (socket, { themeIndex, questionIndex, played }) =>
+    handleSetCell(socket, { themeIndex, questionIndex }, played),
+};
+
 /** Hands one checked message from a browser to whatever acts on it. Each handler decides
  *  for itself whether this sender may ask for it; a player's move during a pause never
  *  reaches one. */
 export function handleMessage(socket: WebSocket, message: ClientMessage): void {
   if (isFrozenMove(socket, message.t)) return;
 
-  // A clock-sync probe (D-55) — never tied to a room, so no presence check, just an
-  // immediate echo with the server's own current time.
-  if (message.t === 'ping') send(socket, { t: 'pong', at: Date.now(), echo: message.at });
-  if (message.t === 'join') handleJoin(socket, message);
-  if (message.t === 'start') void handleStart(socket);
-  if (message.t === 'restart') handleRestart(socket);
-  if (message.t === 'show_share') handleShowShare(socket, message.shown);
-  if (message.t === 'leave') handleLeave(socket);
-  if (message.t === 'remove_room') handleRemoveRoom(socket);
-  if (message.t === 'kick') handleKick(socket, message.seat);
-  if (message.t === 'ready') handleReady(socket, message.ready);
-  if (message.t === 'chat') handleChat(socket, message.text);
-  if (message.t === 'pick') void handlePick(socket, message.themeIndex, message.questionIndex);
-  if (message.t === 'choose_answerer') handleChooseAnswerer(socket, message.seat);
-  if (message.t === 'choose_price') handleChoosePrice(socket, message.amount);
-  if (message.t === 'bid') handleBid(socket, message.amount);
-  if (message.t === 'pass_bid') handlePassBid(socket);
-  if (message.t === 'set_stake') handleSetStake(socket, message.amount);
-  if (message.t === 'arm_buzzers') handleArmBuzzers(socket);
-  if (message.t === 'buzz') handleBuzz(socket, message.at);
-  if (message.t === 'pass_question') void handlePassQuestion(socket);
-  if (message.t === 'submit_answer') handleSubmitAnswer(socket, message.text);
-  if (message.t === 'strike_theme') void handleStrikeTheme(socket, message.themeIndex);
-  if (message.t === 'choose_striker') handleChooseStriker(socket, message.seat);
-  if (message.t === 'judge') void handleJudge(socket, message);
-  if (message.t === 'select_answer') void handleSelectAnswer(socket, message.label);
-  if (message.t === 'point_answer') void handlePointAnswer(socket, { x: message.x, y: message.y });
-  if (message.t === 'judge_points') void handleJudgePoints(socket);
-  if (message.t === 'judge_seat') void handleJudgeSeat(socket, message);
-  if (message.t === 'finish_answers') void handleFinishAnswers(socket);
-  if (message.t === 'end_writing') handleEndWriting(socket);
-  if (message.t === 'advance_show') handleAdvanceShow(socket);
-  if (message.t === 'choose_first') handleChooseFirst(socket, message.seat);
-  if (message.t === 'show_question') handleShowQuestion(socket);
-  if (message.t === 'next_step') handleNextStep(socket);
-  if (message.t === 'control_media') handleControlMedia(socket, message);
-  if (message.t === 'set_picker') handleSetPicker(socket, message.seat);
-  if (message.t === 'continue') void handleContinue(socket);
-  if (message.t === 'give_up') void handleGiveUp(socket);
-  if (message.t === 'set_live_rules') handleSetLiveRules(socket, message.rules);
-  if (message.t === 'pause') handlePause(socket, message.paused);
-  if (message.t === 'jump_to_round') handleJumpToRound(socket, message.roundIndex);
-  if (message.t === 'set_score') handleSetScore(socket, message);
-  if (message.t === 'change_verdict') handleChangeVerdict(socket, message);
-  if (message.t === 'award') handleAwardQuestion(socket, message);
-  if (message.t === 'profile') handleUpdateProfile(socket, message);
-  if (message.t === 'watch_rooms') handleWatchRooms(socket, message.on);
-  if (message.t === 'accept_name') handleAcceptName(socket, message.seat);
-  if (message.t === 'move_seat') handleMoveSeat(socket, message);
-  if (message.t === 'add_seat') handleAddSeat(socket);
-  if (message.t === 'remove_seat') handleRemoveSeat(socket, message.seat);
-  if (message.t === 'preload_progress') handlePreloadProgress(socket, message);
-  if (message.t === 'set_cell') {
-    const { themeIndex, questionIndex, played } = message;
-    handleSetCell(socket, { themeIndex, questionIndex }, played);
-  }
+  // The map pairs each type with its own message; TypeScript can't follow that pairing
+  // through an indexed call, so the lookup widens it once here.
+  const handler = HANDLERS[message.t] as Handler<ClientMessage['t']>;
+  handler(socket, message);
 }
