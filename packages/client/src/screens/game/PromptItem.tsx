@@ -6,18 +6,28 @@ import { Lightbox } from '@/components/feedback/Lightbox';
 import { cn } from '@/lib/cn';
 import { useMediaUrl } from '@/lib/media/mediaSource';
 import type { Followed } from '@/lib/media/useQuestionMedia';
+import { useSlowToLoad } from '@/lib/media/useSlowToLoad';
 import { packEntryOf } from '@/net/packs';
 import type { MediaBarMode } from '@/screens/game/MediaBar';
 import { QuestionMedia } from '@/screens/game/QuestionMedia';
 
 /** A file that will not load says so, in place of a broken image icon or a silent, empty
- *  player — the question keeps going either way, it just says what happened. */
-function FailedMedia() {
+ *  player — or one still loading after ten seconds, beside it — and offers to open it on
+ *  its own in a new tab, to be seen or saved there. Only on the device it happens on. */
+function MediaTrouble({ url, failed }: { url: string; failed: boolean }) {
   const { t } = useTranslation();
   return (
-    <p className="flex items-center gap-2 text-amber-300 text-sm">
+    <p className="flex flex-wrap items-center justify-center gap-2 text-amber-300 text-sm">
       <Icon name="wifi-off" size={16} />
-      {t('board.mediaFailed')}
+      {failed ? t('board.mediaFailed') : t('board.mediaSlow')}
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="font-semibold text-fg underline underline-offset-2"
+      >
+        {t('board.mediaOpen')}
+      </a>
     </p>
   );
 }
@@ -63,13 +73,17 @@ export function PromptItem({
 }) {
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   const mediaUrl = useMediaUrl();
   const entry = packEntryOf(item);
   const url = entry ? mediaUrl(packId, entry) : item.value;
+  const slow = useSlowToLoad(url, ready || item.kind === 'text' || item.kind === 'html');
   const onError = () => setFailed(true);
+  const onReady = () => setReady(true);
 
-  if (failed) return <FailedMedia />;
+  if (failed) return <MediaTrouble url={url} failed />;
+  const trouble = slow ? <MediaTrouble url={url} failed={false} /> : null;
 
   switch (item.kind) {
     case 'image': {
@@ -82,8 +96,9 @@ export function PromptItem({
             onClick={() => setZoomed(true)}
             className={cn('cursor-zoom-in', layout.button)}
           >
-            <img src={url} alt="" onError={onError} className={layout.image} />
+            <img src={url} alt="" onError={onError} onLoad={onReady} className={layout.image} />
           </button>
+          {trouble}
           {zoomed ? (
             <Lightbox
               source={url}
@@ -99,14 +114,18 @@ export function PromptItem({
     case 'audio':
     case 'video':
       return (
-        <QuestionMedia
-          kind={item.kind}
-          url={url}
-          follows={follows}
-          {...(onControl ? { onControl } : {})}
-          onFailed={onError}
-          {...(onMediaEnded ? { onEnded: onMediaEnded } : {})}
-        />
+        <>
+          <QuestionMedia
+            kind={item.kind}
+            url={url}
+            follows={follows}
+            {...(onControl ? { onControl } : {})}
+            onFailed={onError}
+            onReady={onReady}
+            {...(onMediaEnded ? { onEnded: onMediaEnded } : {})}
+          />
+          {trouble}
+        </>
       );
     // `html` is pack markup nobody's real pack uses yet; shown as plain text rather than
     // trusting a stranger's pack with `dangerouslySetInnerHTML` (D-43).

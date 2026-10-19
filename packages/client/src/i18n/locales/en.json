@@ -550,6 +550,8 @@
       "pass": "Pass"
     },
     "reveal": "Answer",
+    "mediaSlow": "Still loading",
+    "mediaOpen": "Open",
     "mediaFailed": "This file will not load",
     "secret": {
       "handsOver": "{{name}} hands this question to someone else",

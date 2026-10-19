@@ -1,8 +1,10 @@
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { cn } from '@/lib/cn';
 import type { MediaKind } from '@/lib/media/mediaDeck';
 import { type Followed, useQuestionMedia } from '@/lib/media/useQuestionMedia';
+import { onceReady } from '@/lib/media/useSlowToLoad';
 import { MediaBar, type MediaBarMode } from '@/screens/game/MediaBar';
 import { useMediaSound } from '@/state/mediaSound';
 
@@ -33,6 +35,7 @@ export function QuestionMedia({
   follows,
   onControl,
   onFailed,
+  onReady,
   onEnded,
 }: {
   kind: MediaKind;
@@ -41,6 +44,8 @@ export function QuestionMedia({
   /** The host's controls over the shared playback; absent for everyone else. */
   onControl?: MediaBarMode & { kind: 'host' };
   onFailed: () => void;
+  /** The clip can play: it has loaded enough to start. */
+  onReady: () => void;
   onEnded?: () => void;
 }) {
   const { t } = useTranslation();
@@ -55,6 +60,9 @@ export function QuestionMedia({
     onFailed,
     ...(onEnded ? { onEnded } : {}),
   });
+  // Once per element, not again for every render's new callback.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: see above.
+  useEffect(() => onceReady(element, onReady), [element]);
   const follower: MediaBarMode = { kind: 'follower', onPlay: playHere, onDetach: detach };
   const mode: MediaBarMode = follows ? (onControl ?? follower) : { kind: 'own' };
 
