@@ -165,6 +165,13 @@
     env(safe-area-inset-left);
 }
 
+/* The top bar as one solid colour in the installed app: the colour its see-through background
+   shows over the room, without the room's glow coming through — the glow is brightest right
+   at the top, and under the status bar it read as a blur. */
+:root {
+  --bar-solid: color-mix(in oklab, var(--bg-sunken) 60%, var(--bg-base));
+}
+
 /* The status bar's own strip, clipped to its height, above everything (`StatusBarScrim`). */
 .sv-status-scrim {
   display: none;
@@ -183,6 +190,15 @@
 
   .sv-status-scrim {
     display: block;
+    background: var(--bar-solid);
+  }
+
+  /* The top bar reaches up under the status bar, its controls where they were. */
+  .sv-bar {
+    box-sizing: content-box;
+    margin-top: calc(-1 * (env(safe-area-inset-top) + 8px));
+    padding-top: calc(env(safe-area-inset-top) + 8px);
+    background: var(--bar-solid);
   }
 }
 

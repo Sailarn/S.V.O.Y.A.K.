@@ -32,7 +32,7 @@ export function ScreenBar({ children, tight = false }: { children: ReactNode; ti
   return (
     <div
       className={cn(
-        'flex shrink-0 items-center gap-2 overflow-hidden border-b border-line-subtle bg-[color-mix(in_oklab,var(--bg-sunken)_60%,transparent)] px-3 desk:h-[46px] phone:h-13 phone:gap-1 phone:px-2',
+        'sv-bar flex shrink-0 items-center gap-2 overflow-hidden border-b border-line-subtle bg-[color-mix(in_oklab,var(--bg-sunken)_60%,transparent)] px-3 desk:h-[46px] phone:h-13 phone:gap-1 phone:px-2',
         tight && 'gap-1 phone:gap-0.5',
       )}
     >
