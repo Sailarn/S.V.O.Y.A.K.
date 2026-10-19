@@ -130,13 +130,24 @@ export function GameScreen({
         <Badge tone={bar.tone} {...(room.game ? {} : { dot: true })}>
           {t(bar.key, bar.params)}
         </Badge>
-        {soundOff ? (
+        {soundOff && !phone ? (
           // Its own tap is what turns the sound on (D-136).
           <Button variant="danger" size="sm" icon="volume-x" onClick={unlockSounds}>
             {t('board.soundOff')}
           </Button>
         ) : null}
         <BarSpacer />
+        {soundOff && phone ? (
+          // A phone's bar has no room for the words: the same tap, as an icon by settings.
+          <IconButton
+            icon="volume-x"
+            label={t('board.soundOff')}
+            variant="danger"
+            size="sm"
+            className="phone:size-10"
+            onClick={unlockSounds}
+          />
+        ) : null}
         <ScreenTools />
         <ProfileButton />
         <IconButton

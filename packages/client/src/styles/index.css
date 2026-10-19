@@ -184,8 +184,17 @@
 }
 
 @media (display-mode: standalone), (display-mode: fullscreen) {
+  /* An installed iOS app reports a viewport short of the screen by its status bar's height —
+     until the page itself is at least the screen's height (recipai's way). */
+  html,
+  body {
+    min-height: 100vh;
+  }
+
+  /* 20px: iOS softens what sits just under its status bar, ~25px past it; the bar's contents
+     start clear of that. */
   .sv-safe {
-    padding-top: calc(env(safe-area-inset-top) + 8px);
+    padding-top: calc(env(safe-area-inset-top) + 20px);
   }
 
   .sv-status-scrim {
@@ -196,9 +205,8 @@
   /* The top bar reaches up under the status bar, its controls where they were. */
   .sv-bar {
     box-sizing: content-box;
-    margin-top: calc(-1 * (env(safe-area-inset-top) + 8px));
-    padding-top: calc(env(safe-area-inset-top) + 8px);
+    margin-top: calc(-1 * (env(safe-area-inset-top) + 20px));
+    padding-top: calc(env(safe-area-inset-top) + 20px);
     background: var(--bar-solid);
   }
 }
-
