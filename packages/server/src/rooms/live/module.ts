@@ -275,3 +275,45 @@ export async function handleModuleSettle(socket: WebSocket, accept: boolean): Pr
   giveUpQuestion(room.game, pack);
   commit(room);
 }
+
+/** The timers a game pause stopped, by room — the ones to run on when it ends. */
+const heldByPause = new Map<string, string[]>();
+/** Whether each room's module was last told the game is paused. */
+const pausedModules = new Map<string, boolean>();
+
+/** A game pause is a module's pause, always (D-154): its timers stop where they are and run
+ *  on when the game does, and the brain is told either way. Called with every change to the
+ *  room, as the game's own clocks are. */
+export function syncModulePause(room: RoomRecord): void {
+  const module = liveModule(room);
+  const paused = room.game?.pausedSince != null;
+  if (!module) {
+    pausedModules.delete(room.roomId);
+    return;
+  }
+  if ((pausedModules.get(room.roomId) ?? false) === paused) return;
+  pausedModules.set(room.roomId, paused);
+
+  const now = Date.now();
+  const held: string[] = [];
+  for (const [name, timer] of Object.entries(module.timers)) {
+    if (paused && timer.runningSince !== null) {
+      held.push(name);
+      module.timers[name] = { remainingMs: timeLeft(timer, now), runningSince: null };
+      clearTimeout(timerHandles.get(room.roomId)?.get(name));
+      timerHandles.get(room.roomId)?.delete(name);
+    }
+  }
+  if (paused) heldByPause.set(room.roomId, held);
+  // Only the timers the pause stopped run on: one the brain paused itself stays paused.
+  if (!paused) {
+    for (const name of heldByPause.get(room.roomId) ?? []) {
+      const timer = module.timers[name];
+      if (!timer) continue;
+      module.timers[name] = { ...timer, runningSince: now };
+      scheduleTimer(room, name, timer.remainingMs);
+    }
+    heldByPause.delete(room.roomId);
+  }
+  toBrain(room, { t: 'pause', paused });
+}

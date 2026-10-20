@@ -100,6 +100,27 @@ describe('a module cell in a live room', () => {
     expect((await host.next('module_in')).message).toEqual({ t: 'race', open: false, winner: 2 });
   });
 
+  it('stops its timers for a game pause and tells the brain, then runs them on', async () => {
+    const { host, picker, out } = await moduleTable();
+    out({ t: 'timer', action: 'start', name: 'set', ms: 60_000 });
+    await picker.next('room', (message) => message.room.game?.open?.module?.timers.set != null);
+
+    host.socket.send(JSON.stringify({ t: 'pause', paused: true }));
+    const paused = await picker.next(
+      'room',
+      (message) => message.room.game?.open?.module?.timers.set?.runningSince === null,
+    );
+    expect((await host.next('module_in')).message).toEqual({ t: 'pause', paused: true });
+    host.socket.send(JSON.stringify({ t: 'pause', paused: false }));
+
+    expect(paused.room.game?.open?.module?.timers.set?.remainingMs).toBeGreaterThan(55_000);
+    expect((await host.next('module_in')).message).toEqual({ t: 'pause', paused: false });
+    await picker.next(
+      'room',
+      (message) => message.room.game?.open?.module?.timers.set?.runningSince != null,
+    );
+  });
+
   it("turns the brain's result into a proposal, and moves the scores only once the host accepts", async () => {
     const { host, picker, out } = await moduleTable();
 
