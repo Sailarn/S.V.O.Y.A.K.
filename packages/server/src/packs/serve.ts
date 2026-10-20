@@ -47,10 +47,13 @@ async function findEntry(path: string, wanted: string) {
   return null;
 }
 
-/** The whole parsed pack, for the inspector and later for the game itself. Parsing an
- *  80 KB document per request is cheaper than keeping a second copy on disk in step with
- *  the first. */
-export async function readPack(packId: string): Promise<Pack> {
+/** How many parsed packs are kept: a few games' worth, a few megabytes each. */
+const PARSED_KEPT = 8;
+/** Packs are content-addressed and never change once stored, so a parsed one stays right
+ *  for as long as it is kept. Newest use last. */
+const parsed = new Map<string, Promise<Pack>>();
+
+async function parseStoredPack(packId: string): Promise<Pack> {
   const zip = await yauzl.open(packPath(packId)).catch(() => {
     throw new PackNotFound(packId);
   });
@@ -65,6 +68,34 @@ export async function readPack(packId: string): Promise<Pack> {
     await zip.close();
   }
   throw new PackNotFound(packId);
+}
+
+/** A deleted pack is no longer kept parsed (D-162). */
+export function forgetParsed(packId: string): void {
+  parsed.delete(packId);
+}
+
+/** The whole parsed pack, for the game's every move and for the screens. Read off disk once
+ *  and kept while it is among the last few used: the game asks for it on nearly every move,
+ *  and parsing a big pack each time was most of what a game cost the server. Never changed
+ *  by whoever gets it. */
+export function readPack(packId: string): Promise<Pack> {
+  const kept = parsed.get(packId);
+  if (kept) {
+    parsed.delete(packId);
+    parsed.set(packId, kept);
+    return kept;
+  }
+
+  const reading = parseStoredPack(packId);
+  parsed.set(packId, reading);
+  // A pack that could not be read is asked about afresh next time.
+  reading.catch(() => parsed.delete(packId));
+  for (const oldest of parsed.keys()) {
+    if (parsed.size <= PARSED_KEPT) break;
+    parsed.delete(oldest);
+  }
+  return reading;
 }
 
 /** Reads one entry out of the archive without unpacking it. Zip entries are deflated, so

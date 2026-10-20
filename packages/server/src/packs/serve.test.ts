@@ -8,7 +8,7 @@ import { SAMPLE_PACK_XML } from '@svoyak/siq/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createSvoyakServer, type SvoyakServer } from '../server.ts';
 import { importPack } from './import.ts';
-import { contentTypeFor } from './serve.ts';
+import { contentTypeFor, forgetParsed, readPack } from './serve.ts';
 
 const workspace = mkdtempSync(join(tmpdir(), 'svoyak-serve-'));
 const PICTURE = 'a pretend jpeg';
@@ -64,6 +64,26 @@ describe('GET /api/packs/:id', () => {
     const response = await fetch(`${base}/api/packs/${'0'.repeat(64)}`);
 
     expect(response.status).toBe(404);
+  });
+});
+
+describe('readPack', () => {
+  it('reads a pack off disk once, however often the game asks', async () => {
+    const first = await readPack(packId);
+
+    const second = await readPack(packId);
+
+    expect(second).toBe(first);
+  });
+
+  it('reads a pack afresh once it was deleted', async () => {
+    const first = await readPack(packId);
+
+    forgetParsed(packId);
+    const again = await readPack(packId);
+
+    expect(again).not.toBe(first);
+    expect(again).toEqual(first);
   });
 });
 

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { packPath, packSummaryPath, packsDir } from '../storage/paths.ts';
 import { packTtlMs } from '../storage/retention.ts';
 import type { ImportedPack } from './import.ts';
+import { forgetParsed } from './serve.ts';
 
 export interface StoredPack extends ImportedPack {
   storedAt: number;
@@ -85,6 +86,7 @@ export function expirePacks(inUse: Set<string>, now = Date.now()): string[] {
     try {
       rmSync(packPath(packId), { force: true });
       rmSync(packSummaryPath(packId), { force: true });
+      forgetParsed(packId);
     } catch {
       // The record goes last, so a pack whose archive would not go is found again next sweep.
     }
