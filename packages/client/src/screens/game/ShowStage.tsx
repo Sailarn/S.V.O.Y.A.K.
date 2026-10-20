@@ -17,6 +17,7 @@ import { serverNow } from '@/net/connection';
 import { mediaUrl, packEntryOf } from '@/net/packs';
 import { RoundEndStage } from '@/screens/game/RoundEndStage';
 import { entryAt, nextEntryAt } from '@/screens/game/showReveal';
+import { VoiceChatLink } from '@/screens/game/VoiceChatLink';
 
 const CARD =
   'flex h-full min-h-0 w-full flex-col items-center justify-center gap-4 overflow-y-auto p-3 text-center';
@@ -24,7 +25,15 @@ const COMES_IN = 'motion-safe:animate-[sv-show-in_var(--dur-reveal)_var(--ease-o
 
 /** The pack's own card: its logo, its name, who made it, when, and what they say about
  *  it. It stays until the host moves on. */
-function PackCard({ packId, intro }: { packId: string; intro: PackIntro }) {
+function PackCard({
+  packId,
+  intro,
+  voiceLink,
+}: {
+  packId: string;
+  intro: PackIntro;
+  voiceLink: string | null;
+}) {
   const { t } = useTranslation();
   const logoEntry = intro.logo ? packEntryOf(intro.logo) : undefined;
   const logoUrl = logoEntry ? mediaUrl(packId, logoEntry) : intro.logo?.value;
@@ -56,6 +65,7 @@ function PackCard({ packId, intro }: { packId: string; intro: PackIntro }) {
       {intro.comment ? (
         <p className="max-w-xl whitespace-pre-line text-fg-secondary text-sm">{intro.comment}</p>
       ) : null}
+      <VoiceChatLink link={voiceLink} />
     </div>
   );
 }
@@ -225,11 +235,13 @@ export function ShowStage({
   seats,
   stats,
   isHost,
+  voiceLink,
   onChooseFirst,
 }: {
   packId: string;
   game: GameView;
   show: ShowState;
+  voiceLink: string | null;
   seats: SeatView[];
   stats: GameStats;
   isHost: boolean;
@@ -238,7 +250,9 @@ export function ShowStage({
   const round = game.rounds[game.roundIndex];
   const heldAt = game.pausedSince;
 
-  if (show.step === 'package') return <PackCard packId={packId} intro={game.intro} />;
+  if (show.step === 'package') {
+    return <PackCard packId={packId} intro={game.intro} voiceLink={voiceLink} />;
+  }
   if (show.step === 'gameThemes') {
     return <ThemeScroll themes={game.intro.themes} show={show} heldAt={heldAt} />;
   }
@@ -261,6 +275,7 @@ export function ShowStage({
         rounds={game.rounds}
         seats={seats}
         stats={stats}
+        voiceLink={voiceLink}
       />
     );
   }

@@ -905,6 +905,7 @@
     "pinHint": "Tap to copy",
     "copyLink": "Copy the link",
     "show": "Show the QR code to everyone",
-    "hide": "Hide the QR code"
+    "hide": "Hide the QR code",
+    "voiceChat": "Voice chat"
   }
 }

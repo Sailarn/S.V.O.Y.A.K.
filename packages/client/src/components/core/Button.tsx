@@ -46,6 +46,11 @@ export interface ButtonProps
   children?: ReactNode;
 }
 
+/** The button's look on something that is not a button — a link that leaves the game. */
+export function buttonClasses(variants: VariantProps<typeof button> = {}): string {
+  return button(variants);
+}
+
 /** The one button. `accept` and `reject` are reserved for the host's judgement. */
 export function Button({
   variant,

@@ -78,6 +78,7 @@ export function GameStage({ room }: { room: RoomView }) {
         players={room.seatCount}
         host={room.host}
         watchers={room.watchers}
+        voiceLink={room.voiceLink}
       />
     );
   }
@@ -91,6 +92,7 @@ export function GameStage({ room }: { room: RoomView }) {
         seats={room.seats}
         stats={room.stats}
         isHost={isHost}
+        voiceLink={room.voiceLink}
         onChooseFirst={chooseFirst}
       />
     );

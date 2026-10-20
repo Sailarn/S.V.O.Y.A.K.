@@ -2,6 +2,7 @@ import type { BoardRound, GameStats, SeatView } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/core/Icon';
 import { ResultRows, ScoreDynamics } from '@/screens/game/Results';
+import { VoiceChatLink } from '@/screens/game/VoiceChatLink';
 
 /** A round that is over (D-92): the lobby and the end screen in one — the standings with
  *  what each player did this round, the score round by round, and who is ready for the
@@ -11,11 +12,13 @@ export function RoundEndStage({
   rounds,
   seats,
   stats,
+  voiceLink,
 }: {
   roundIndex: number;
   rounds: BoardRound[];
   seats: SeatView[];
   stats: GameStats;
+  voiceLink: string | null;
 }) {
   const { t } = useTranslation();
   const name = rounds[roundIndex]?.name.trim() ?? '';
@@ -44,6 +47,7 @@ export function RoundEndStage({
         {t('lobby.readyCount', { ready, players: seats.length })}
       </p>
       <p className="text-fg-muted text-sm">{t('roundEnd.waiting')}</p>
+      <VoiceChatLink link={voiceLink} />
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn';
 import { useCopy } from '@/lib/useCopy';
 import { roomRoute } from '@/routes';
 import { useJoinLink } from '@/screens/game/ShareOverlay';
+import { VoiceChatLink } from '@/screens/game/VoiceChatLink';
 
 function InviteButton({
   icon,
@@ -46,6 +47,7 @@ export function LobbyStage({
   players,
   host,
   watchers,
+  voiceLink,
 }: {
   roomId: string;
   pin: string;
@@ -53,6 +55,7 @@ export function LobbyStage({
   players: number;
   host: RoomView['host'];
   watchers: number;
+  voiceLink: string | null;
 }) {
   const { t } = useTranslation();
   const { copied, failed, copy } = useCopy();
@@ -85,6 +88,7 @@ export function LobbyStage({
           pin
           onClick={() => copy('pin', pin)}
         />
+        <VoiceChatLink link={voiceLink} />
       </div>
 
       {joinLink ? (
