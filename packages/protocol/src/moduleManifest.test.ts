@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkManifest, MODULE_API } from './moduleManifest.ts';
+import { checkManifest, MODULE_API, resultProblem } from './moduleManifest.ts';
 
 const SPEED_ROUND = {
   id: 'speed-round',
@@ -52,5 +52,41 @@ describe('checkManifest', () => {
 
   it('says plainly when the file is not JSON at all', () => {
     expect(checkManifest('{ id: speed-round }')).toMatchObject({ ok: false });
+  });
+});
+
+describe('resultProblem', () => {
+  const table = { seats: [1, 2], price: 100, maxScore: 10 };
+
+  it('takes points for seated seats, within the limit', () => {
+    expect(
+      resultProblem(
+        {
+          scores: [
+            { seat: 1, delta: 700 },
+            { seat: 2, delta: -1_000 },
+          ],
+        },
+        table,
+      ),
+    ).toBeNull();
+  });
+
+  it('turns away an empty seat, a seat twice, and points beyond the limit', () => {
+    expect(resultProblem({ scores: [{ seat: 3, delta: 100 }] }, table)).toContain('seat 3');
+    expect(
+      resultProblem(
+        {
+          scores: [
+            { seat: 1, delta: 1 },
+            { seat: 1, delta: 1 },
+          ],
+        },
+        table,
+      ),
+    ).toContain('twice');
+    expect(resultProblem({ scores: [{ seat: 1, delta: 1_000_000 }] }, table)).toContain(
+      'limit of 1000',
+    );
   });
 });

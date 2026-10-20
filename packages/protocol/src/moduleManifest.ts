@@ -113,3 +113,24 @@ export function checkManifest(text: string): ManifestCheck {
   }
   return problems.length > 0 ? { ok: false, problems } : { ok: true, manifest };
 }
+
+/** A module's proposed result as the game checks it before the host sees it (§6.9): every
+ *  seat seated, at most one entry each, whole points within `limits.maxScore` × the cell's
+ *  price either way. Null when it holds; otherwise what is wrong, for the host and the
+ *  author. */
+export function resultProblem(
+  result: { scores: { seat: number; delta: number }[] },
+  table: { seats: number[]; price: number; maxScore: number },
+): string | null {
+  const seen = new Set<number>();
+  const cap = table.maxScore * Math.max(1, Math.abs(table.price));
+  for (const { seat, delta } of result.scores) {
+    if (!table.seats.includes(seat)) return `the result names seat ${seat}, where nobody sits`;
+    if (seen.has(seat)) return `the result names seat ${seat} twice`;
+    seen.add(seat);
+    if (!Number.isInteger(delta)) return `seat ${seat}'s points are not a whole number`;
+    if (Math.abs(delta) > cap)
+      return `seat ${seat}'s ${delta} points are beyond the module's limit of ${cap}`;
+  }
+  return null;
+}

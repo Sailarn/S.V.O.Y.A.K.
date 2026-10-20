@@ -1,0 +1,120 @@
+import type { ModuleManifest, ToModule } from '@svoyak/protocol';
+import { describe, expect, it } from 'vitest';
+import { LocalTable, type TableEvent } from '@/lib/modules/localTable';
+
+const MANIFEST = {
+  id: 'speed-round',
+  version: '1.0.0',
+  api: 1,
+  name: { uk: 'Самий Умний', ru: 'Самый Умный', en: 'The Smartest' },
+  players: { min: 1, max: 1 },
+  content: { type: 'object' },
+  settings: { type: 'object' },
+  limits: { maxScore: 60 },
+  assets: [],
+} as ModuleManifest;
+
+/** A table with the host's copy (the brain), Оксана's phone and the TV, each one's messages
+ *  kept. */
+function table() {
+  const events: TableEvent[] = [];
+  const local = new LocalTable(
+    {
+      manifest: MANIFEST,
+      content: { questions: [{ text: 'Столиця Португалії?', answer: 'Лісабон' }] },
+      settings: { seconds: 60 },
+      players: [{ seat: 1, name: 'Оксана', pic: null }],
+      picker: 1,
+      price: 100,
+      language: 'uk',
+      assets: {},
+    },
+    (event) => events.push(event),
+  );
+  const inbox: Record<string, ToModule[]> = { host: [], oksana: [], tv: [] };
+  local.connect('host', { role: 'host', seat: null, brain: true }, (message) =>
+    inbox.host?.push(message),
+  );
+  local.connect('oksana', { role: 'player', seat: 1, brain: false }, (message) =>
+    inbox.oksana?.push(message),
+  );
+  local.connect('tv', { role: 'watcher', seat: null, brain: false }, (message) =>
+    inbox.tv?.push(message),
+  );
+  for (const id of ['host', 'oksana', 'tv']) local.receive(id, { t: 'ready' });
+  return { local, events, inbox };
+}
+
+describe('LocalTable', () => {
+  it('gives the content to the brain alone', () => {
+    const { inbox } = table();
+
+    expect(inbox.host?.[0]).toMatchObject({
+      t: 'init',
+      content: { questions: [{ answer: 'Лісабон' }] },
+    });
+    expect(inbox.oksana?.[0]).not.toHaveProperty('content');
+    expect(inbox.tv?.[0]).not.toHaveProperty('content');
+  });
+
+  it("carries the brain's views out — a seat its own, everyone else the shared one", () => {
+    const { local, inbox } = table();
+
+    local.receive('host', {
+      t: 'show',
+      views: { all: { q: 1 }, seats: { '1': { q: 1, field: true } } },
+    });
+
+    expect(inbox.oksana?.at(-1)).toEqual({ t: 'view', view: { q: 1, field: true } });
+    expect(inbox.tv?.at(-1)).toEqual({ t: 'view', view: { q: 1 } });
+  });
+
+  it("carries a player's input to the brain, tagged with who sent it — never a watcher's", () => {
+    const { local, inbox } = table();
+
+    local.receive('oksana', { t: 'input', data: { answer: 'Лісабон' } });
+    local.receive('tv', { t: 'input', data: { answer: 'forged' } });
+
+    const inputs = inbox.host?.filter((message) => message.t === 'input');
+    expect(inputs).toEqual([
+      { t: 'input', from: { role: 'player', seat: 1 }, data: { answer: 'Лісабон' } },
+    ]);
+  });
+
+  it("refuses the brain's own moves from anyone else", () => {
+    const { local, events } = table();
+
+    local.receive('oksana', { t: 'finish', scores: [{ seat: 1, delta: 6000 }], summary: '' });
+
+    expect(events).toEqual([
+      { kind: 'refused', copy: 'oksana', reason: "«finish» is the brain's alone" },
+    ]);
+  });
+
+  it('starts a reloaded brain from its last saved state', () => {
+    const { local, inbox } = table();
+    local.receive('host', { t: 'save', state: { index: 4 } });
+
+    local.receive('host', { t: 'ready' });
+
+    expect(inbox.host?.at(-1)).toMatchObject({ t: 'init', saved: { index: 4 } });
+  });
+
+  it('takes a result within the limits, and turns away one beyond them', () => {
+    const { local, events } = table();
+
+    local.receive('host', { t: 'finish', scores: [{ seat: 1, delta: 99_999 }], summary: '' });
+    local.receive('host', {
+      t: 'finish',
+      scores: [{ seat: 1, delta: 700, note: '7 / 10' }],
+      summary: '7 з 10',
+    });
+
+    expect(events[0]).toMatchObject({ kind: 'refused' });
+    expect(events[1]).toEqual({
+      kind: 'result',
+      scores: [{ seat: 1, delta: 700, note: '7 / 10' }],
+      summary: '7 з 10',
+    });
+  });
+});
