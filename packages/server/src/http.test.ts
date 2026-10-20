@@ -55,6 +55,16 @@ describe('creating a room', () => {
     expect(room.hostKey).not.toBe('');
   });
 
+  it('refuses settings far bigger than any room needs, without holding them', async () => {
+    const response = await fetch(`${base}${ROOMS_PATH}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'x'.repeat(100 * 1024) }),
+    });
+
+    expect(response.status).toBe(400);
+  });
+
   it('refuses a pack the server does not have', async () => {
     const response = await postRoom('0'.repeat(64));
 

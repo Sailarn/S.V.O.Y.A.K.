@@ -13,6 +13,7 @@ import {
 } from '@svoyak/protocol';
 import { downloadLink, reasonOf } from '../packs/fetchExternal.ts';
 import { STRANGERS_BYTES_HEADERS } from '../packs/serve.ts';
+import { bodyOf, JSON_BODY_LIMIT } from '../requestBody.ts';
 import { convert, hasFfmpeg } from './ffmpeg.ts';
 
 /** The largest file the helper takes to convert. */
@@ -34,23 +35,11 @@ function fail(res: ServerResponse, status: number, message: string): void {
   sendJson(res, status, body);
 }
 
-async function bodyOf(req: IncomingMessage, limit: number): Promise<Buffer> {
-  const chunks: Buffer[] = [];
-  let total = 0;
-  for await (const chunk of req) {
-    const buffer = chunk as Buffer;
-    total += buffer.byteLength;
-    if (total > limit) throw new RangeError('too large');
-    chunks.push(buffer);
-  }
-  return Buffer.concat(chunks);
-}
-
 async function fetchRoute(req: IncomingMessage, res: ServerResponse): Promise<void> {
   let url: string;
   try {
     const parsed = MediaFetchRequest.safeParse(
-      JSON.parse((await bodyOf(req, 64 * 1024)).toString('utf8')),
+      JSON.parse((await bodyOf(req, JSON_BODY_LIMIT)).toString('utf8')),
     );
     if (!parsed.success) {
       fail(res, 400, 'Only an http or https address can be downloaded.');
