@@ -26,6 +26,7 @@ Nothing outside the folder can load: no CDNs, no web fonts, no fetch. Keep it al
   "players": { "min": 2 },           // add "max" if needed
   "content": { "type": "object", "properties": { … } },   // JSON Schema of what the pack author types in
   "settings": { "type": "object", "properties": { … } },  // JSON Schema, with "default" on each
+  // a string field with "format": "pack-audio" lets the pack author choose one of the pack's audio files (music, a sound)
   "limits": { "maxScore": 1 },       // most points a seat can win or lose, × the cell's price
   "assets": [{ "name": "intro", "file": "assets/intro.mp4", "type": "video" }]
 }
@@ -63,7 +64,8 @@ game.onTimer((name) => …)                // a timer ran out
 game.race.open({ seats })                // the game's buzzer for these seats (all by default)
 game.race.close()
 game.onRace((seat) => …)                 // who won the buzzer
-game.media.play(name, { fromMs, toMs, for: 'all'|'host'|seat })  // everyone hears it in sync
+game.media.play(name, { fromMs, toMs, loop, for: 'all'|'host'|seat })  // an asset; everyone hears it in sync
+game.media.playFile(file, { …the same })  // one of the pack's audio files, named by a "pack-audio" field
 game.media.stop()
 game.onEndRequested(() => …)             // the host pressed «end»: finish within 3 seconds
 game.finish({ scores: [{ seat, delta, note }], summary })  // whole numbers, once

@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { IconButton } from '@/components/core/IconButton';
@@ -27,6 +28,39 @@ export interface FormSchema {
   /** What the field means, shown under it. */
   description?: string;
   default?: unknown;
+  /** `pack-audio`: a string naming one of the pack's audio files, chosen from them (D-158). */
+  format?: string;
+}
+
+/** The pack's audio files by name, for a `pack-audio` field to choose from. */
+export const PackAudioFiles = createContext<readonly string[]>([]);
+
+/** A `pack-audio` field: one of the pack's audio files, or none. */
+function PackAudioField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: unknown;
+  onChange: (value: unknown) => void;
+}) {
+  const { t } = useTranslation();
+  const files = useContext(PackAudioFiles);
+  const chosen = typeof value === 'string' ? value : '';
+  // A file no longer in the pack still shows, so the author sees what the cell names.
+  const names = chosen && !files.includes(chosen) ? [chosen, ...files] : files;
+  return (
+    <SelectField
+      label={label}
+      value={chosen}
+      options={[
+        { value: '', label: t('editor.module.noAudio') },
+        ...names.map((name) => ({ value: name, label: name })),
+      ]}
+      onChange={onChange}
+    />
+  );
 }
 
 type JsonObject = Record<string, unknown>;
@@ -198,6 +232,9 @@ function BareField({
         onChange={(chosen) => onChange(schema.enum?.find((option) => String(option) === chosen))}
       />
     );
+  }
+  if (schema.type === 'string' && schema.format === 'pack-audio') {
+    return <PackAudioField label={label} value={value} onChange={onChange} />;
   }
   if (schema.type === 'string') {
     const text = typeof value === 'string' ? value : '';

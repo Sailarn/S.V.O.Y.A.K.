@@ -1,4 +1,10 @@
-import type { ControlUse, ModuleViewer, SeatView } from '@svoyak/protocol';
+import {
+  type ControlUse,
+  hearsMedia,
+  type ModuleMedia,
+  type ModuleViewer,
+  type SeatView,
+} from '@svoyak/protocol';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
@@ -11,6 +17,7 @@ import { currentFrameTheme } from '@/lib/modules/frameTheme';
 import { LocalTable, type TableEvent, type TablePlayer } from '@/lib/modules/localTable';
 import { PlayersStrip } from '@/screens/game/PlayersStrip';
 import { HostModulePanel, PlayerModuleControls } from '@/screens/modules/ModuleControls';
+import { ModuleMediaPlayer } from '@/screens/modules/ModuleMediaPlayer';
 
 /** The test table: the host's copy is the brain, two players, the TV (§9). */
 export const TEST_PLAYERS: TablePlayer[] = [
@@ -72,6 +79,38 @@ function ModuleFrame({
   );
 }
 
+/** One of the pack's audio files, by name, as a file — for a table played from the editor. */
+export type PackAudio = (file: string) => Promise<Blob | null>;
+
+/** Where the module's media is at the test table: its own asset, or the editor's pack file —
+ *  none at «Тест модуля», which has no pack. */
+function useMediaUrl(
+  media: ModuleMedia | null,
+  assets: Record<string, string>,
+  packAudio: PackAudio | undefined,
+): string | null {
+  const source = media?.source;
+  const asset = source && 'asset' in source ? (assets[source.asset] ?? null) : null;
+  const file = source && 'file' in source ? source.file : null;
+  const [fileUrl, setFileUrl] = useState<string | null>(null);
+  useEffect(() => {
+    setFileUrl(null);
+    if (!file || !packAudio) return;
+    let current = true;
+    let made = '';
+    void packAudio(file).then((blob) => {
+      if (!current || !blob) return;
+      made = URL.createObjectURL(blob);
+      setFileUrl(made);
+    });
+    return () => {
+      current = false;
+      if (made) URL.revokeObjectURL(made);
+    };
+  }, [file, packAudio]);
+  return asset ?? fileUrl;
+}
+
 /** The seats as the game's strip draws them, with the points the host accepted. */
 function seatViews(scores: Record<number, number>): SeatView[] {
   return TEST_PLAYERS.map((player) => ({
@@ -87,7 +126,17 @@ function seatViews(scores: Record<number, number>): SeatView[] {
  *  module's frame, a player's controls at its foot — the seats under it, and on the host's
  *  screen the side panel with the host's controls. Looked at as the host, either player or the
  *  TV, every copy running all the while. */
-function TestTable({ table, page }: { table: LocalTable; page: string }) {
+function TestTable({
+  table,
+  page,
+  assets,
+  packAudio,
+}: {
+  table: LocalTable;
+  page: string;
+  assets: Record<string, string>;
+  packAudio: PackAudio | undefined;
+}) {
   const { t } = useTranslation();
   const [lookingAs, setLookingAs] = useState('host');
   const [loads, setLoads] = useState<Record<string, number>>({});
@@ -100,10 +149,16 @@ function TestTable({ table, page }: { table: LocalTable; page: string }) {
     return totals;
   }, [settled, screen.proposal]);
   const current = COPIES.find((copy) => copy.id === lookingAs) ?? COPIES[0];
+  const mediaUrl = useMediaUrl(screen.media, assets, packAudio);
   const titleOf = (label: string) => (label.startsWith('moduleTest.') ? t(label) : label);
   if (!current) return null;
   const { viewer } = current;
   const phone = viewer.role === 'player';
+  // Only the copy looked through is heard: the others are its neighbours at the same table.
+  const heard =
+    screen.media && hearsMedia(screen.media, { host: viewer.role === 'host', seat: viewer.seat })
+      ? screen.media
+      : null;
   const use = (control: ControlUse['control'], value?: string | number) =>
     table.use(
       { role: viewer.role === 'host' ? 'host' : 'player', seat: viewer.seat },
@@ -113,6 +168,7 @@ function TestTable({ table, page }: { table: LocalTable; page: string }) {
 
   return (
     <div className="flex flex-col gap-3">
+      {heard && mediaUrl ? <ModuleMediaPlayer key={mediaUrl} media={heard} url={mediaUrl} /> : null}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-fg-secondary text-sm">{t('moduleTest.lookAs')}</span>
         {COPIES.map((copy) => (
@@ -203,12 +259,15 @@ export function ModuleTable({
   settings,
   price,
   onEvent,
+  packAudio,
 }: {
   bundle: ModuleBundle;
   content: unknown;
   settings: unknown;
   price: number;
   onEvent: (event: TableEvent) => void;
+  /** The pack's audio files, when the table is played from the editor. */
+  packAudio?: PackAudio;
 }) {
   const { i18n } = useTranslation();
   // The table is made once per run: a new event handler each render must not remake it.
@@ -243,5 +302,5 @@ export function ModuleTable({
       }),
     [bundle],
   );
-  return <TestTable table={table} page={page} />;
+  return <TestTable table={table} page={page} assets={bundle.assets} packAudio={packAudio} />;
 }

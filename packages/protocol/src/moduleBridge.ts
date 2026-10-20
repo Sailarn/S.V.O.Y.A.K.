@@ -18,6 +18,13 @@ const Json: z.ZodType<unknown> = z.unknown();
 const TimerName = z.string().regex(/^[a-z][a-z0-9-]{0,31}$/);
 const AssetName = z.string().regex(/^[a-z][a-z0-9-]*$/);
 const Audience = z.union([z.literal('all'), z.literal('host'), z.number().int()]);
+/** A file of the pack's own `Audio/`, by its name — one the cell's content or settings name,
+ *  the pack author having chosen it in the cell's form. */
+const PackAudio = z
+  .string()
+  .min(1)
+  .max(200)
+  .regex(/^[^/\\]+$/);
 
 /** The game's own controls a module may switch on for a player (D-155): the answer field,
  *  «Пас», and choosing another player. The buzzer is the race's (`race.open`). */
@@ -76,9 +83,14 @@ export const FromModule = z.discriminatedUnion('t', [
   z.object({
     t: z.literal('media'),
     action: z.enum(['play', 'stop']),
+    /** One of the module's own assets… */
     name: AssetName.optional(),
+    /** …or one of the pack's audio files. */
+    file: PackAudio.optional(),
     fromMs: z.number().int().min(0).optional(),
     toMs: z.number().int().min(0).optional(),
+    /** Played over and over until it is stopped: music under a set. */
+    loop: z.boolean().optional(),
     for: Audience.optional(),
   }),
   z.object({

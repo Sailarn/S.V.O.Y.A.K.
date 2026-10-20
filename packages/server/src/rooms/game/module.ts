@@ -27,9 +27,14 @@ export function openModule(cell: ModuleCell): OpenModule {
 
 /** What a screen may see of the module: the host gets the brain's content, its saved state and
  *  what each seat typed, to start or resume the brain; every other screen gets only its own
- *  view and the controls, never the answer for the host. */
+ *  view and the controls, never the answer for the host. Its media goes to the screens it is
+ *  for. */
 export function moduleFor(module: OpenModule, viewer: Viewer): OpenModule {
-  const { content, saved, views = {}, answers, ...shared } = module;
+  const { content, saved, views = {}, answers, media, ...everyone } = module;
+  const hears =
+    media &&
+    (media.for === 'all' || (viewer.host ? media.for === 'host' : media.for === viewer.seat));
+  const shared = hears ? { ...everyone, media } : everyone;
   if (viewer.host) return { ...shared, content, saved, answers: answers ?? {} };
   const own = viewer.seat === null ? undefined : views.seats?.[String(viewer.seat)];
   const view = own ?? views.all;

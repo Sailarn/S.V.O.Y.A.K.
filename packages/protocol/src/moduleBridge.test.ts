@@ -23,6 +23,13 @@ describe('readFromModule', () => {
     expect(readFromModule('ready')).toBeNull();
   });
 
+  it("plays one of the pack's audio files by its name, never by a path", () => {
+    expect(
+      readFromModule({ t: 'media', action: 'play', file: 'Мелодія 1.mp3', loop: true }),
+    ).toBeTruthy();
+    expect(readFromModule({ t: 'media', action: 'play', file: '../Images/a.png' })).toBeNull();
+  });
+
   it('drops a view or an input heavier than its cap', () => {
     const heavy = 'х'.repeat(MODULE_VIEW_MAX_BYTES);
 

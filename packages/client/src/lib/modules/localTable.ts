@@ -6,7 +6,9 @@ import {
   MODULE_API,
   type ModuleControls,
   type ModuleManifest,
+  type ModuleMedia,
   type ModuleViewer,
+  mediaPlayed,
   NO_MODULE_CONTROLS,
   readFromModule,
   resultProblem,
@@ -59,6 +61,8 @@ export interface TableScreen {
   answers: Record<number, string>;
   /** The module's proposed result, once it has finished, for the host to accept or decline. */
   proposal: ModuleResult | null;
+  /** What the module is playing; null when nothing is. */
+  media: ModuleMedia | null;
 }
 
 export interface ModuleResult {
@@ -80,6 +84,7 @@ export class LocalTable {
     race: null,
     answers: {},
     proposal: null,
+    media: null,
   };
   private readonly screenListeners = new Set<() => void>();
   private readonly ready = new Set<string>();
@@ -241,8 +246,8 @@ export class LocalTable {
       this.setScreen({ race: message.action === 'open' ? (message.seats ?? this.seats()) : null });
     },
     controls: (_id, _copy, message) => this.setScreen({ controls: message.controls }),
-    // Media plays through the game's own player, which the test table doesn't have yet.
-    media: () => {},
+    media: (_id, _copy, message) =>
+      this.setScreen({ media: mediaPlayed(message, this.now()) ?? null }),
     finish: (_id, _copy, message) => this.finish(message),
   };
 
@@ -269,6 +274,7 @@ export class LocalTable {
         controls: NO_MODULE_CONTROLS,
         race: null,
         proposal: { scores: [], summary: '' },
+        media: null,
       });
       this.problem(
         'brain',
@@ -360,6 +366,7 @@ export class LocalTable {
       controls: NO_MODULE_CONTROLS,
       race: null,
       proposal: { scores, summary: result.summary },
+      media: null,
     });
     this.onEvent({ kind: 'result', scores, summary: result.summary });
   }

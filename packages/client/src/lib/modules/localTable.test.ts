@@ -223,4 +223,15 @@ describe("the game's controls", () => {
     expect(local.currentScreen().race).toBeNull();
     expect(inbox.host?.at(-1)).toEqual({ t: 'race', open: false, winner: 1 });
   });
+
+  it('plays what the brain plays until it stops it or finishes', () => {
+    const { local } = table();
+
+    local.receive('host', { t: 'media', action: 'play', file: 'set.mp3', loop: true });
+    const playing = local.currentScreen().media;
+    local.receive('host', { t: 'finish', scores: [], summary: '' });
+
+    expect(playing).toMatchObject({ source: { file: 'set.mp3' }, loop: true });
+    expect(local.currentScreen().media).toBeNull();
+  });
 });

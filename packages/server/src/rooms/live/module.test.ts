@@ -121,6 +121,37 @@ describe('a module cell in a live room', () => {
     );
   });
 
+  it('plays its media for the screens it is for, stands it still for a pause, and stops it at the end', async () => {
+    const { host, picker, other, out } = await moduleTable();
+
+    out({ t: 'media', action: 'play', file: 'set.mp3', loop: true, for: 1 });
+    const heard = await picker.next(
+      'room',
+      (message) => message.room.game?.open?.module?.media != null,
+    );
+    host.socket.send(JSON.stringify({ t: 'pause', paused: true }));
+    const paused = await picker.next(
+      'room',
+      (message) => message.room.game?.open?.module?.media?.pausedAt != null,
+    );
+    // Seen once the pause is, so after the media began.
+    const unheard = await other.next('room', (message) => message.room.game?.pausedSince != null);
+    out({ t: 'finish', scores: [], summary: '' });
+    const finished = await picker.next(
+      'room',
+      (message) => message.room.game?.open?.module?.proposal != null,
+    );
+
+    expect(heard.room.game?.open?.module?.media).toMatchObject({
+      source: { file: 'set.mp3' },
+      loop: true,
+      for: 1,
+    });
+    expect(unheard.room.game?.open?.module).not.toHaveProperty('media');
+    expect(paused.room.game?.open?.module?.media?.pausedAt).toBeGreaterThan(0);
+    expect(finished.room.game?.open?.module).not.toHaveProperty('media');
+  });
+
   it("turns the brain's result into a proposal, and moves the scores only once the host accepts", async () => {
     const { host, picker, out } = await moduleTable();
 

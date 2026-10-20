@@ -27,6 +27,69 @@ export interface ModuleTimer {
   runningSince: number | null;
 }
 
+/** What a module plays (D-158): one of its assets or one of the pack's audio files, from a
+ *  point, to one or its end, once or over and over — every screen it is for playing it in
+ *  step, as the game's own clips are (D-88). */
+export interface ModuleMedia {
+  source: { asset: string } | { file: string };
+  fromMs: number;
+  toMs: number | null;
+  loop: boolean;
+  /** Who hears it: everyone, the host, or one seat. */
+  for: 'all' | 'host' | number;
+  /** Server time it started playing from `fromMs`, moved on by the length of any pause. */
+  startedAt: number;
+  /** Server time a game pause stopped it; null while it plays. */
+  pausedAt: number | null;
+}
+
+/** What the brain's `media` message plays from `now`: the asset or pack file it names — or
+ *  nothing, for a stop or a play that names neither. */
+export function mediaPlayed(message: FromModule, now: number): ModuleMedia | undefined {
+  if (message.t !== 'media' || message.action === 'stop') return undefined;
+  const source = message.file
+    ? { file: message.file }
+    : message.name
+      ? { asset: message.name }
+      : null;
+  if (!source) return undefined;
+  return {
+    source,
+    fromMs: message.fromMs ?? 0,
+    toMs: message.toMs ?? null,
+    loop: message.loop ?? false,
+    for: message.for ?? 'all',
+    startedAt: now,
+    pausedAt: null,
+  };
+}
+
+/** Whether a screen hears the module's media: everyone does what is for all; the host what is
+ *  for the host; a seat what is for it. */
+export function hearsMedia(
+  media: ModuleMedia,
+  viewer: { host: boolean; seat: number | null },
+): boolean {
+  if (media.for === 'all') return true;
+  return viewer.host ? media.for === 'host' : media.for === viewer.seat;
+}
+
+/** Where a module's media stands, in seconds into its file, at `now` on the server's clock —
+ *  round again from `fromMs` once a looping one reaches its end (`toMs`, or the file's
+ *  `durationSeconds` when it has none). */
+export function moduleMediaPosition(
+  media: ModuleMedia,
+  now: number,
+  durationSeconds: number,
+): number {
+  const from = media.fromMs / 1000;
+  const end = media.toMs === null ? durationSeconds : Math.min(media.toMs / 1000, durationSeconds);
+  const played = Math.max(0, (media.pausedAt ?? now) - media.startedAt) / 1000;
+  const span = end - from;
+  if (!media.loop || !Number.isFinite(span) || span <= 0) return from + played;
+  return from + (played % span);
+}
+
 /** A module cell while it is open. The server keeps it whole; each screen gets what it may see
  *  (`privateTo`): the brain's content, saved state and the typed answers reach the host only;
  *  every other screen gets its own `view`. */
@@ -48,6 +111,8 @@ export interface OpenModule {
   /** What each seat last typed in the game's answer field — the host's only. */
   answers?: Record<number, string>;
   timers: Record<string, ModuleTimer>;
+  /** What the module is playing, for the screens it is for; absent when nothing is. */
+  media?: ModuleMedia;
   /** Once the module has finished: its result, for the host to accept or decline. */
   proposal: ModuleProposal | null;
 }

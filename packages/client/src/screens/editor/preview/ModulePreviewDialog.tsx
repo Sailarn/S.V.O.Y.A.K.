@@ -1,5 +1,6 @@
+import { folderFor } from '@svoyak/siq';
 import { attributeValue, type ItemPath, moduleCellOf, type XmlElement } from '@svoyak/siq/document';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { IconButton } from '@/components/core/IconButton';
@@ -22,7 +23,11 @@ function runOf(question: XmlElement | undefined, id: number) {
  *  the preview opened; «Почати знову» takes it afresh. */
 export function ModulePreviewDialog({ path, onClose }: { path: ItemPath; onClose: () => void }) {
   const { t } = useTranslation();
-  const { packId } = usePack();
+  const { packId, media } = usePack();
+  const packAudio = useCallback(
+    (file: string) => media.file(`${folderFor('audio')}/${file}`),
+    [media],
+  );
   const question = useItem(path);
   const [run, setRun] = useState(() => runOf(question, 0));
   const read = usePackModule(packId, run.cell?.ref ?? null);
@@ -68,6 +73,7 @@ export function ModulePreviewDialog({ path, onClose }: { path: ItemPath; onClose
             settings={run.cell.settings}
             price={run.price}
             onEvent={() => undefined}
+            packAudio={packAudio}
           />
         ) : null}
       </div>

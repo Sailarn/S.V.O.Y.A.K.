@@ -62,6 +62,7 @@ export const BRIDGE_SCRIPT = `(() => {
     media: {
       url: (name) => init.assets[name],
       play: (name, options = {}) => send({ t: 'media', action: 'play', name, ...options }),
+      playFile: (file, options = {}) => send({ t: 'media', action: 'play', file, ...options }),
       stop: () => send({ t: 'media', action: 'stop' }),
     },
     onPause: (listener) => { listeners.pause.push(listener); },

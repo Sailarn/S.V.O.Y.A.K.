@@ -2,6 +2,7 @@ import {
   type ControlUse,
   controlAllowed,
   type FromModule,
+  mediaPlayed,
   NO_MODULE_CONTROLS,
   type OpenModule,
   readFromModule,
@@ -105,6 +106,7 @@ function propose(room: RoomRecord, module: OpenModule, message: FromModule): voi
   module.proposal = { scores, summary: message.summary };
   module.controls = NO_MODULE_CONTROLS;
   module.race = null;
+  delete module.media;
   clearTimers(room.roomId);
   clearTimeout(endWatches.get(room.roomId));
   endWatches.delete(room.roomId);
@@ -145,11 +147,17 @@ export function handleModuleOut(socket: WebSocket, raw: unknown): void {
     case 'race':
       module.race = message.action === 'open' ? (message.seats ?? [...takenSeats(room)]) : null;
       break;
+    case 'media': {
+      const media = mediaPlayed(message, Date.now());
+      if (media) module.media = media;
+      else delete module.media;
+      break;
+    }
     case 'finish':
       propose(room, module, message);
       break;
     default:
-      // `ready`, `input`, `media`: nothing for the server to keep yet.
+      // `ready`, `input`: nothing for the server to keep.
       return;
   }
   commit(room);
@@ -234,6 +242,7 @@ export function handleModuleEnd(socket: WebSocket): void {
     still.proposal = { scores: [], summary: '' };
     still.controls = NO_MODULE_CONTROLS;
     still.race = null;
+    delete still.media;
     clearTimers(room.roomId);
     commit(room);
   }, END_MS);
@@ -305,6 +314,13 @@ export function syncModulePause(room: RoomRecord): void {
     }
   }
   if (paused) heldByPause.set(room.roomId, held);
+  // The media stands where the pause stopped it, and plays on from there.
+  if (module.media) {
+    const { media } = module;
+    module.media = paused
+      ? { ...media, pausedAt: now }
+      : { ...media, startedAt: media.startedAt + (now - (media.pausedAt ?? now)), pausedAt: null };
+  }
   // Only the timers the pause stopped run on: one the brain paused itself stays paused.
   if (!paused) {
     for (const name of heldByPause.get(room.roomId) ?? []) {

@@ -2,6 +2,7 @@ import { folderFor, normaliseName } from '../media.ts';
 import { elementOf, withPart } from './children.ts';
 import type { MediaItemKind } from './content.ts';
 import { attributeValue, childElement, childElements, textOf, withRoot } from './edit.ts';
+import { moduleCellOf } from './module.ts';
 import { encodeAttribute, encodeText } from './text.ts';
 import { rootOf, type XmlDocument, type XmlElement } from './xmlTree.ts';
 
@@ -91,6 +92,35 @@ function itemPath(item: XmlElement): string | null {
   return mediaPath(kind, name.startsWith('@') ? name.slice(1) : name);
 }
 
+/** A file's name as a module cell's form stores one: no folder, an extension. */
+const FILE_NAME = /^[^/\\]+\.[a-z0-9]{2,4}$/i;
+
+/** The strings anywhere inside a JSON value. */
+function stringsIn(value: unknown): string[] {
+  if (typeof value === 'string') return [value];
+  if (Array.isArray(value)) return value.flatMap(stringsIn);
+  if (typeof value === 'object' && value !== null) return Object.values(value).flatMap(stringsIn);
+  return [];
+}
+
+/** The pack's audio a module cell inside `element` may name — music under a set, chosen in
+ *  its form (D-158). The form's schema isn't at hand here, so every value that reads as a file
+ *  name counts: one naming no file of the pack keeps nothing. */
+function moduleAudioIn(element: XmlElement, into: string[]): string[] {
+  for (const child of element.children) {
+    if (child.kind !== 'element') continue;
+    const cell = child.name === 'question' ? moduleCellOf(child) : null;
+    if (!cell) {
+      moduleAudioIn(child, into);
+      continue;
+    }
+    for (const text of stringsIn([cell.content, cell.settings])) {
+      if (FILE_NAME.test(text)) into.push(mediaPath('audio', text));
+    }
+  }
+  return into;
+}
+
 /** Every file in the pack something inside `element` uses (a round, a theme, a question),
  *  paths unescaped: `Images/boat.png`. */
 export function usedMediaIn(element: XmlElement): Set<string> {
@@ -99,6 +129,7 @@ export function usedMediaIn(element: XmlElement): Set<string> {
     const path = itemPath(item);
     if (path) used.add(path);
   }
+  for (const path of moduleAudioIn(element, [])) used.add(path);
   return used;
 }
 

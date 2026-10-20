@@ -305,7 +305,8 @@
       "content": "Content",
       "settings": "Settings",
       "addItem": "Add",
-      "removeItem": "Remove"
+      "removeItem": "Remove",
+      "noAudio": "No sound"
     },
     "exportSiq": "Save as .siq without modules"
   },

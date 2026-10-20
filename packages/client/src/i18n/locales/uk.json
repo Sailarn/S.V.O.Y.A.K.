@@ -305,7 +305,8 @@
       "content": "Вміст",
       "settings": "Налаштування",
       "addItem": "Додати",
-      "removeItem": "Прибрати"
+      "removeItem": "Прибрати",
+      "noAudio": "Без звуку"
     },
     "exportSiq": "Зберегти як .siq без модулів"
   },

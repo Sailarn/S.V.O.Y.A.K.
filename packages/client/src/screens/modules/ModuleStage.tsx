@@ -1,6 +1,7 @@
 import {
   BRAIN_ONLY_MESSAGES,
   MODULE_API,
+  type ModuleMedia,
   type ModuleViewer,
   type OpenModule,
   type OpenQuestion,
@@ -9,6 +10,7 @@ import {
   readFromModule,
   type ToModule,
 } from '@svoyak/protocol';
+import { folderFor } from '@svoyak/siq';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BRIDGE_SCRIPT } from '@/lib/modules/bridgeScript';
@@ -18,7 +20,9 @@ import { currentFrameTheme } from '@/lib/modules/frameTheme';
 import type { TableScreen } from '@/lib/modules/localTable';
 import { loadPackModule } from '@/lib/modules/packModule';
 import { connection, serverNow } from '@/net/connection';
+import { mediaUrl } from '@/net/packs';
 import { PlayerModuleControls } from '@/screens/modules/ModuleControls';
+import { ModuleMediaPlayer } from '@/screens/modules/ModuleMediaPlayer';
 
 const LANGUAGES = ['uk', 'ru', 'en'] as const;
 
@@ -29,7 +33,20 @@ export function moduleScreen(module: OpenModule): TableScreen {
     race: module.race,
     answers: module.answers ?? {},
     proposal: module.proposal,
+    media: module.media ?? null,
   };
+}
+
+/** Where a module's media is: one of its own assets, or a file of the pack's `Audio/`. */
+function mediaSource(
+  media: ModuleMedia,
+  packId: string,
+  assets: Record<string, string>,
+): string | undefined {
+  const { source } = media;
+  return 'asset' in source
+    ? assets[source.asset]
+    : mediaUrl(packId, `${folderFor('audio')}/${source.file}`);
 }
 
 /** The open cell's price on the board. */
@@ -161,10 +178,17 @@ export function ModuleStage({
   }, [timersKey]);
 
   const players = room.seats.map(({ seat, name, pic }) => ({ seat, name, pic }));
+  const sounding =
+    read?.ok && module.media
+      ? mediaSource(module.media, room.packId, read.bundle.assets)
+      : undefined;
 
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col gap-2">
       <div className="relative min-h-0 flex-1">
+        {module.media && sounding ? (
+          <ModuleMediaPlayer key={sounding} media={module.media} url={sounding} />
+        ) : null}
         {read && !read.ok ? (
           <p className="text-amber-300 text-sm">{t('module.broken', { ref: module.ref })}</p>
         ) : null}
