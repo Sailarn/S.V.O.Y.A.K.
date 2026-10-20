@@ -1,6 +1,6 @@
 import type { ServerResponse } from 'node:http';
 import { type Pack, parsePackage } from '@svoyak/siq';
-import yauzl, { type Entry } from 'yauzl-promise';
+import yauzl, { type Entry, type Zip } from 'yauzl-promise';
 import { notePackServed } from '../metrics/perRoom.ts';
 import { packPath } from '../storage/paths.ts';
 
@@ -29,22 +29,71 @@ export function contentTypeFor(entry: string): string {
 
 export class PackNotFound extends Error {}
 
-async function findEntry(path: string, wanted: string) {
-  const zip = await yauzl.open(path);
-  const target = decodeURIComponent(wanted).normalize('NFC').toLowerCase();
+/** How many packs are kept open: the ones the games now on are playing. */
+const OPEN_KEPT = 8;
 
-  for await (const entry of zip) {
-    let name = entry.filename;
-    try {
-      name = decodeURIComponent(name);
-    } catch {
-      // A stray percent that is not an escape: compare the raw name.
-    }
-    if (name.normalize('NFC').toLowerCase() === target) return { zip, entry };
+/** A pack's archive, open, with its files by name — so serving one is a lookup, not a scan of
+ *  the whole archive's directory. Closed once dropped from the kept ones and nobody is still
+ *  reading from it. */
+interface OpenPack {
+  zip: Zip;
+  files: Map<string, Entry>;
+  readers: number;
+  dropped: boolean;
+}
+
+const open = new Map<string, Promise<OpenPack>>();
+
+/** A file's name the way the questions and the archive are matched: decoded, in one Unicode
+ *  form, any case. */
+function nameKey(name: string): string {
+  let decoded = name;
+  try {
+    decoded = decodeURIComponent(name);
+  } catch {
+    // A stray percent that is not an escape: compare the raw name.
+  }
+  return decoded.normalize('NFC').toLowerCase();
+}
+
+async function openPack(packId: string): Promise<OpenPack> {
+  const zip = await yauzl.open(packPath(packId));
+  const files = new Map<string, Entry>();
+  for await (const entry of zip) files.set(nameKey(entry.filename), entry);
+  return { zip, files, readers: 0, dropped: false };
+}
+
+function closeIfDone(pack: OpenPack): void {
+  if (pack.dropped && pack.readers === 0) void pack.zip.close().catch(() => undefined);
+}
+
+function dropOpen(packId: string): void {
+  const opening = open.get(packId);
+  open.delete(packId);
+  void opening
+    ?.then((pack) => {
+      pack.dropped = true;
+      closeIfDone(pack);
+    })
+    .catch(() => undefined);
+}
+
+function openedPack(packId: string): Promise<OpenPack> {
+  const kept = open.get(packId);
+  if (kept) {
+    open.delete(packId);
+    open.set(packId, kept);
+    return kept;
   }
 
-  await zip.close();
-  return null;
+  const opening = openPack(packId);
+  open.set(packId, opening);
+  opening.catch(() => open.delete(packId));
+  for (const oldest of open.keys()) {
+    if (open.size <= OPEN_KEPT) break;
+    dropOpen(oldest);
+  }
+  return opening;
 }
 
 /** How many parsed packs are kept: a few games' worth, a few megabytes each. */
@@ -70,9 +119,10 @@ async function parseStoredPack(packId: string): Promise<Pack> {
   throw new PackNotFound(packId);
 }
 
-/** A deleted pack is no longer kept parsed (D-162). */
-export function forgetParsed(packId: string): void {
+/** A deleted pack is no longer kept parsed or open (D-162). */
+export function forgetPack(packId: string): void {
   parsed.delete(packId);
+  dropOpen(packId);
 }
 
 /** The whole parsed pack, for the game's every move and for the screens. Read off disk once
@@ -150,12 +200,13 @@ export async function serveMedia(
   rangeHeader: string | undefined,
   res: ServerResponse,
 ): Promise<void> {
-  const found = await findEntry(packPath(packId), wanted).catch(() => {
+  const pack = await openedPack(packId).catch(() => {
     throw new PackNotFound(packId);
   });
-  if (!found) throw new PackNotFound(`${packId}/${wanted}`);
+  const entry = pack.files.get(nameKey(wanted));
+  if (!entry) throw new PackNotFound(`${packId}/${wanted}`);
 
-  const { zip, entry } = found;
+  pack.readers += 1;
   try {
     const size = entry.uncompressedSize;
     const range = parseRange(rangeHeader, size);
@@ -179,6 +230,7 @@ export async function serveMedia(
     await streamEntry(entry, res, range);
     notePackServed(packId, range ? range.end - range.start + 1 : size);
   } finally {
-    await zip.close();
+    pack.readers -= 1;
+    closeIfDone(pack);
   }
 }

@@ -8,7 +8,7 @@ import { SAMPLE_PACK_XML } from '@svoyak/siq/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createSvoyakServer, type SvoyakServer } from '../server.ts';
 import { importPack } from './import.ts';
-import { contentTypeFor, forgetParsed, readPack } from './serve.ts';
+import { contentTypeFor, forgetPack, readPack } from './serve.ts';
 
 const workspace = mkdtempSync(join(tmpdir(), 'svoyak-serve-'));
 const PICTURE = 'a pretend jpeg';
@@ -79,7 +79,7 @@ describe('readPack', () => {
   it('reads a pack afresh once it was deleted', async () => {
     const first = await readPack(packId);
 
-    forgetParsed(packId);
+    forgetPack(packId);
     const again = await readPack(packId);
 
     expect(again).not.toBe(first);
@@ -93,6 +93,24 @@ describe('GET /api/packs/:id/media/:entry', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toBe('image/jpeg');
+    expect(await response.text()).toBe(PICTURE);
+  });
+
+  it('serves many screens at once from the one open archive', async () => {
+    const url = `${base}/api/packs/${packId}/media/Images/i%20(1).jpg`;
+
+    const bodies = await Promise.all(
+      Array.from({ length: 12 }, async () => (await fetch(url)).text()),
+    );
+
+    expect(bodies.every((body) => body === PICTURE)).toBe(true);
+  });
+
+  it('still serves a pack it let go of, opening it again', async () => {
+    forgetPack(packId);
+
+    const response = await fetch(`${base}/api/packs/${packId}/media/Images/i%20(1).jpg`);
+
     expect(await response.text()).toBe(PICTURE);
   });
 
