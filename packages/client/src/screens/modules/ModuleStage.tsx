@@ -1,0 +1,194 @@
+import {
+  BRAIN_ONLY_MESSAGES,
+  MODULE_API,
+  type ModuleViewer,
+  type OpenModule,
+  type OpenQuestion,
+  type Role,
+  type RoomView,
+  readFromModule,
+  type ToModule,
+} from '@svoyak/protocol';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { BRIDGE_SCRIPT } from '@/lib/modules/bridgeScript';
+import type { BundleRead } from '@/lib/modules/bundle';
+import { frameDocument } from '@/lib/modules/frameDocument';
+import { currentFrameTheme } from '@/lib/modules/frameTheme';
+import type { TableScreen } from '@/lib/modules/localTable';
+import { loadPackModule } from '@/lib/modules/packModule';
+import { connection, serverNow } from '@/net/connection';
+import { PlayerModuleControls } from '@/screens/modules/ModuleControls';
+
+const LANGUAGES = ['uk', 'ru', 'en'] as const;
+
+/** What the game draws around the stage, from the open module as this screen sees it. */
+export function moduleScreen(module: OpenModule): TableScreen {
+  return {
+    controls: module.controls,
+    race: module.race,
+    answers: module.answers ?? {},
+    proposal: module.proposal,
+  };
+}
+
+/** The open cell's price on the board. */
+function priceOf(room: RoomView, open: OpenQuestion): number {
+  const game = room.game;
+  return (
+    game?.rounds[game.roundIndex]?.themes[open.themeIndex]?.questions[open.questionIndex]?.price ??
+    0
+  );
+}
+
+/** A module cell in the game (D-153, D-155): the module's frame on the stage, the game's own
+ *  controls at its foot. The host's copy is the brain — what it says goes to the server, and
+ *  what the server tells it comes back in; every other copy draws the view the server hands
+ *  this screen. */
+export function ModuleStage({
+  room,
+  open,
+  module,
+  role,
+  mySeat,
+}: {
+  room: RoomView;
+  open: OpenQuestion;
+  module: OpenModule;
+  role: Role;
+  mySeat: number | null;
+}) {
+  const { t, i18n } = useTranslation();
+  const [read, setRead] = useState<BundleRead | null>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const brain = role === 'host';
+  // The frame's messages are answered from the room as it stands when they arrive.
+  const latest = useRef({ room, open, module });
+  latest.current = { room, open, module };
+
+  useEffect(() => {
+    let current = true;
+    void loadPackModule(room.packId, module.ref).then((loaded) => {
+      if (current) setRead(loaded);
+    });
+    return () => {
+      current = false;
+    };
+  }, [room.packId, module.ref]);
+
+  const page = useMemo(
+    () =>
+      read?.ok
+        ? frameDocument({
+            html: read.bundle.html,
+            code: read.bundle.code,
+            theme: currentFrameTheme(),
+            bridge: BRIDGE_SCRIPT,
+          })
+        : '',
+    [read],
+  );
+
+  useEffect(() => {
+    if (!read?.ok) return;
+    const assets = read.bundle.assets;
+    const post = (message: ToModule) => frame.current?.contentWindow?.postMessage(message, '*');
+    const viewer: ModuleViewer = {
+      role: role === 'host' ? 'host' : role === 'player' ? 'player' : 'watcher',
+      seat: mySeat,
+      brain,
+    };
+    const initFor = (): ToModule => {
+      const { room: now, open: question, module: cell } = latest.current;
+      const language = LANGUAGES.find((each) => i18n.language.startsWith(each)) ?? 'uk';
+      return {
+        t: 'init',
+        api: MODULE_API,
+        me: viewer,
+        players: now.seats.map(({ seat, name, pic }) => ({ seat, name, pic })),
+        picker: now.game?.pickerSeat ?? null,
+        price: priceOf(now, question),
+        settings: cell.settings,
+        language,
+        assets,
+        ...(brain ? { content: cell.content } : {}),
+        ...(brain && cell.saved !== undefined ? { saved: cell.saved } : {}),
+        ...(!brain && cell.view !== undefined ? { view: cell.view } : {}),
+      };
+    };
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== frame.current?.contentWindow) return;
+      const message = readFromModule(event.data);
+      if (!message) return;
+      if (message.t === 'ready') post(initFor());
+      else if (message.t === 'input') connection.send({ t: 'module_input', data: message.data });
+      else if (brain && BRAIN_ONLY_MESSAGES.has(message.t)) {
+        connection.send({ t: 'module_out', message });
+      }
+    };
+    window.addEventListener('message', onMessage);
+    const stopHearing = brain
+      ? connection.onMessage((message) => {
+          if (message.t === 'module_in') post(message.message);
+        })
+      : () => {};
+    return () => {
+      window.removeEventListener('message', onMessage);
+      stopHearing();
+    };
+  }, [read, brain, role, mySeat, i18n.language]);
+
+  // Every copy but the brain draws the view it is handed; every copy may draw the timers.
+  const viewKey = JSON.stringify(module.view ?? null);
+  const timersKey = JSON.stringify(module.timers);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: posted when the view's content changes, not its object.
+  useEffect(() => {
+    const target = frame.current?.contentWindow;
+    if (!target || brain || module.view === undefined) return;
+    target.postMessage({ t: 'view', view: module.view } satisfies ToModule, '*');
+  }, [viewKey, brain]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: posted when the timers change, not their object.
+  useEffect(() => {
+    const target = frame.current?.contentWindow;
+    if (!target) return;
+    for (const [name, timer] of Object.entries(module.timers)) {
+      const running = timer.runningSince !== null;
+      const remainingMs = running
+        ? Math.max(0, timer.remainingMs - (serverNow() - (timer.runningSince ?? 0)))
+        : timer.remainingMs;
+      target.postMessage({ t: 'timer', name, remainingMs, running } satisfies ToModule, '*');
+    }
+  }, [timersKey]);
+
+  const players = room.seats.map(({ seat, name, pic }) => ({ seat, name, pic }));
+
+  return (
+    <div className="flex min-h-0 w-full flex-1 flex-col gap-2">
+      <div className="relative min-h-0 flex-1">
+        {read && !read.ok ? (
+          <p className="text-amber-300 text-sm">{t('module.broken', { ref: module.ref })}</p>
+        ) : null}
+        {page ? (
+          <iframe
+            ref={frame}
+            title={module.ref}
+            sandbox="allow-scripts"
+            srcDoc={page}
+            className="absolute inset-0 h-full w-full border-0"
+          />
+        ) : null}
+      </div>
+      {role === 'player' && mySeat !== null && !open.reveal ? (
+        <PlayerModuleControls
+          seat={mySeat}
+          screen={moduleScreen(module)}
+          players={players}
+          onUse={(control, value) =>
+            connection.send({ t: 'module_use', control, ...(value === undefined ? {} : { value }) })
+          }
+          onPress={() => connection.send({ t: 'module_press' })}
+        />
+      ) : null}
+    </div>
+  );
+}

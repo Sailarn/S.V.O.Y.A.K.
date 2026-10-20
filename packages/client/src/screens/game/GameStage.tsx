@@ -16,6 +16,7 @@ import { SecretPricePick } from '@/screens/game/SecretPricePick';
 import { ShowStage } from '@/screens/game/ShowStage';
 import { StakeAllStaking } from '@/screens/game/StakeAllStaking';
 import { StakeAuction } from '@/screens/game/StakeAuction';
+import { ModuleStage } from '@/screens/modules/ModuleStage';
 import { useHostEditing } from '@/state/hostEditing';
 import { useRoom } from '@/state/room';
 
@@ -140,6 +141,19 @@ export function GameStage({ room }: { room: RoomView }) {
   }
 
   // A cat with no question has nothing to show but who got what (D-85).
+  // A module cell paints its own stage, from the question's start to the host's «Далі» after
+  // it (D-153).
+  if (open.module) {
+    return (
+      <ModuleStage
+        room={room}
+        open={open}
+        module={open.module}
+        role={role ?? 'watcher'}
+        mySeat={mySeat}
+      />
+    );
+  }
   if (open.kind === 'secretNoQuestion' && open.reveal && open.race?.winnerSeat != null) {
     const receiver = open.race.winnerSeat;
     return (

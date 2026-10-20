@@ -984,6 +984,7 @@
     "accept": "Accept",
     "decline": "Decline",
     "accepted": "Result accepted",
-    "declined": "Result declined — the score didn't change"
+    "declined": "Result declined — the score didn't change",
+    "broken": "The module {{ref}} didn't load from the pack — end it, and the host scores by hand"
   }
 }

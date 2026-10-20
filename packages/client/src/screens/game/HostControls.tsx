@@ -8,9 +8,12 @@ import type {
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
+import { connection } from '@/net/connection';
 import { GameFlowTier } from '@/screens/game/GameFlowTier';
 import { PanelTier } from '@/screens/game/PanelTier';
 import { HostToolsSheet } from '@/screens/game/tools/HostToolsSheet';
+import { HostModulePanel } from '@/screens/modules/ModuleControls';
+import { moduleScreen } from '@/screens/modules/ModuleStage';
 
 /** Everything the host's side panel can ask the room to do. */
 export interface HostActions {
@@ -148,7 +151,18 @@ export function HostControls({
           <p className="whitespace-pre-line text-fg-secondary text-sm">{room.game.open.hostNote}</p>
         </PanelTier>
       ) : null}
-      {room.game ? (
+      {room.game?.open?.module && !room.game.open.announcing && !room.game.open.reveal ? (
+        <HostModulePanel
+          screen={moduleScreen(room.game.open.module)}
+          players={room.seats.map(({ seat, name, pic }) => ({ seat, name, pic }))}
+          settled={null}
+          onUse={(control, value) =>
+            connection.send({ t: 'module_use', control, ...(value === undefined ? {} : { value }) })
+          }
+          onEnd={() => connection.send({ t: 'module_end' })}
+          onSettle={(accept) => connection.send({ t: 'module_settle', accept })}
+        />
+      ) : room.game ? (
         <GameFlowTier room={room} actions={actions} />
       ) : (
         <StartTier room={room} ready={ready} onStart={actions.onStart} />

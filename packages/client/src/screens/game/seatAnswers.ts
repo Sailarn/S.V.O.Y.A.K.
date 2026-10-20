@@ -11,9 +11,11 @@ export interface SeatAnswer {
 /** Who holds the floor on the open question — the buzzer's winner, or the seat a cat or an
  *  auction went to — until the verdict; null when nobody does. */
 export function answeringSeat(
-  open: Pick<OpenQuestion, 'race' | 'reveal'> | null | undefined,
+  open: Pick<OpenQuestion, 'race' | 'reveal' | 'module'> | null | undefined,
 ): number | null {
   if (!open || open.reveal) return null;
+  // In a module cell the module says who answers (D-155).
+  if (open.module) return open.module.controls.answering;
   return open.race?.winnerSeat ?? null;
 }
 
