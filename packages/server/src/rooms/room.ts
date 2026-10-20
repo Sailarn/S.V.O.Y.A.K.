@@ -12,6 +12,7 @@ import type {
 } from '@svoyak/protocol';
 import { FEED_KEPT, PIN_LENGTH } from '@svoyak/protocol';
 import type { Pack } from '@svoyak/siq';
+import { appealableIn } from './appeals.ts';
 import { privateTo, type Viewer } from './game/privacy.ts';
 import { type GameRecord, gameViewOf, startGameRecord } from './game/record.ts';
 
@@ -41,6 +42,8 @@ export interface RoomRecord {
   /** In the join screen's list; private otherwise — by link or PIN only (D-152). */
   listed: boolean;
   voiceLink: string | null;
+  /** Seats the host has taken the right to appeal from (D-151). */
+  appealBarred?: number[];
   packId: string;
   packName: string;
   seats: number;
@@ -180,6 +183,7 @@ export function viewOf(room: RoomRecord): RoomView {
     // A room saved before rooms could be private was in the list, and stays there.
     listed: room.listed ?? true,
     voiceLink: room.voiceLink ?? null,
+    appealBarred: room.appealBarred ?? [],
   };
 }
 
@@ -192,7 +196,14 @@ export function viewFor(room: RoomRecord, viewer: Viewer): RoomView {
   const view = viewer.host ? { ...shared, password: room.password } : shared;
   const open = view.game?.open;
   if (!view.game || !open) return view;
-  return { ...view, game: { ...view.game, open: privateTo(open, viewer) } };
+  const appealable = appealableIn(room);
+  const seen = privateTo(open, viewer);
+  // Only when somebody may: most questions never offer an appeal at all.
+  const offered = appealable && appealable.mine.length + appealable.against.length > 0;
+  return {
+    ...view,
+    game: { ...view.game, open: offered ? { ...seen, appealable } : seen },
+  };
 }
 
 /** Which roles a newcomer could still take. The host slot is free the moment its holder

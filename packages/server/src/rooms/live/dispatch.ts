@@ -2,6 +2,12 @@ import type { ClientMessage } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
 import { handleSetAccess } from './access.ts';
 import { handleSubmitAnswer } from './answers.ts';
+import {
+  handleAppeal,
+  handleSetAppealRight,
+  handleSettleAppeal,
+  handleVoteAppeal,
+} from './appeal.ts';
 import { handleSetCell } from './board.ts';
 import { handleArmBuzzers, handleBuzz, handlePassQuestion } from './buzzer.ts';
 import { handleChooseStriker, handleStrikeTheme } from './final.ts';
@@ -121,6 +127,10 @@ const HANDLERS: { [Type in ClientMessage['t']]: Handler<Type> } = {
   add_seat: (socket) => handleAddSeat(socket),
   remove_seat: (socket, message) => handleRemoveSeat(socket, message.seat),
   preload_progress: (socket, message) => handlePreloadProgress(socket, message),
+  appeal: (socket, message) => handleAppeal(socket, message.kind),
+  vote_appeal: (socket, message) => handleVoteAppeal(socket, message.right),
+  settle_appeal: (socket, message) => handleSettleAppeal(socket, message.accept),
+  set_appeal_right: (socket, message) => handleSetAppealRight(socket, message),
   set_cell: (socket, { themeIndex, questionIndex, played }) =>
     handleSetCell(socket, { themeIndex, questionIndex }, played),
 };

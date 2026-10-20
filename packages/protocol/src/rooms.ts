@@ -51,6 +51,9 @@ export const GameRules = z.object({
    *  seats after every question, and each ordinary question is the picker's own, no risk.
    *  Set before the start. */
   gameMode: z.enum(['classic', 'turns']).optional(),
+  /** Players may appeal a verdict and the table votes (D-151); on — the default, absent
+   *  included — or off. Set before the start. */
+  appeals: z.boolean().optional(),
   /** A seated player dropping off or leaving mid-game pauses it for everyone (D-76). The
    *  host may switch it while the game runs. */
   autoPause: z.boolean(),
@@ -174,6 +177,10 @@ export type FeedEvent =
   | 'passwordChanged'
   | 'listedChanged'
   | 'voiceLinkChanged'
+  | 'appealStarted'
+  | 'appealAccepted'
+  | 'appealRejected'
+  | 'appealRightChanged'
   | 'pickerChanged'
   | 'verdictChanged'
   | 'unscored'
@@ -206,6 +213,11 @@ export type FeedDetail =
       price: number;
     }
   | { kind: 'score'; subject: string; from: number; to: number; reason?: string }
+  /** An appeal (D-151): `subject` is whose answer is disputed; `mine` when they appealed
+   *  their own. */
+  | { kind: 'appeal'; subject: string; mine: boolean }
+  /** The host let `subject` appeal, or took the right away. */
+  | { kind: 'appealRight'; subject: string; allowed: boolean }
   /** A round, counted from 1, and its name in the pack. */
   | { kind: 'round'; number: number; name: string }
   /** A room switch the host flipped, and where it now stands. */
@@ -298,6 +310,8 @@ export interface RoomView {
   shareShown: boolean;
   /** In the join screen's list, or private: by link or PIN only (D-152). */
   listed: boolean;
+  /** Seats the host has taken the right to appeal from (D-151). */
+  appealBarred: number[];
   voiceLink: string | null;
   /** The room's password — in the host's own view only, for the tools to show and change. */
   password?: string;

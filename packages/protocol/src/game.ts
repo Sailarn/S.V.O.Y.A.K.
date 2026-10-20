@@ -1,4 +1,5 @@
 import type { AnswerOption, ContentItem, QuestionKind } from '@svoyak/siq';
+import type { Appealable, AppealState } from './appeals.ts';
 import type { PointQuestion, PointSpot } from './points.ts';
 
 /** The answer as the host reads it (D-97): lines to accept, and the pack's lines not to. */
@@ -201,6 +202,12 @@ export interface OpenQuestion {
   shownAt: number;
   /** Null until the host arms the buzzers for this question. */
   race: RaceState | null;
+  /** An appeal against a verdict on this question, while its vote runs (D-151). */
+  appeal?: AppealState;
+  /** Seats that have appealed this question already — each may once. */
+  appealed?: number[];
+  /** Who may appeal now (D-151) — added to each view by the server, never stored. */
+  appealable?: Appealable;
   /** Seats shut out of this question — a false start, or a wrong answer already judged.
    *  Stays until the question closes. */
   lockedOut: number[];

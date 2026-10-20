@@ -1,5 +1,6 @@
 import type { ImportReport, PackSummary } from '@svoyak/siq';
 import { z } from 'zod';
+import { Appeal, SetAppealRight, SettleAppeal, VoteAppeal } from './appeals.ts';
 import { DiagnosticReport } from './diagnostics.ts';
 import {
   AcceptName,
@@ -64,6 +65,7 @@ import {
 } from './roomMessages.ts';
 import { ShowShare } from './share.ts';
 
+export * from './appeals.ts';
 export * from './board.ts';
 export * from './diagnostics.ts';
 export * from './feed.ts';
@@ -188,6 +190,10 @@ export const ClientMessage = z.discriminatedUnion('t', [
   RemoveSeat,
   AcceptName,
   PreloadProgress,
+  Appeal,
+  VoteAppeal,
+  SettleAppeal,
+  SetAppealRight,
   DiagnosticReport,
 ]);
 export type ClientMessage = z.infer<typeof ClientMessage>;

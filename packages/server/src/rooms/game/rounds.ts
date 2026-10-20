@@ -34,7 +34,8 @@ export function roundDetail(game: GameRecord): FeedDetail {
  *  live: judging comes first. An emptied round is the caller's to end (`roundFinished`):
  *  its results come up, or, for the last round, the end of the game (`gameEnded`). */
 export function closeQuestion(game: GameRecord, seatedSeats: number[] = []): boolean {
-  if (!game.open?.reveal) return false;
+  // An appeal's vote holds the game at the shown answer until it is settled (D-151).
+  if (!game.open?.reveal || game.open.appeal) return false;
 
   game.open = null;
   if (game.turnTaking) game.pickerSeat = nextInTurn(seatedSeats, game.pickerSeat);

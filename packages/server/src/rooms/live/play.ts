@@ -16,6 +16,7 @@ import { nextStep } from '../game/steps.ts';
 import { giveUpQuestion } from '../game/verdict.ts';
 import { beginPlay, note, restartGame, seatName, startGame, takenSeats } from '../room.ts';
 import { closeRoundStats } from '../stats.ts';
+import { settleExpiredAppeal } from './appeal.ts';
 import { playNextFinalTheme, startFinalIfDue } from './final.ts';
 import { commit, isPickerOrHost, nameOf, packOf, senderOf } from './session.ts';
 import { scheduleShow } from './show.ts';
@@ -86,6 +87,7 @@ export async function handlePick(
 export async function handleContinue(socket: WebSocket): Promise<void> {
   const sender = senderOf(socket, 'host');
   const game = sender?.room.game;
+  if (sender) settleExpiredAppeal(sender.room);
   if (!sender || !game || !closeQuestion(game, [...takenSeats(sender.room)])) return;
 
   const { room } = sender;
