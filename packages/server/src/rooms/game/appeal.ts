@@ -21,6 +21,9 @@ export interface VerdictLine {
  *  against it is not SIGame's to offer, and an accepted appeal undoes nobody else. */
 const EVERYONE_ANSWERS: ReadonlySet<OpenQuestion['kind']> = new Set(['forAll', 'stakeAll']);
 
+/** «Апеляція» needs somebody else to vote: alone, the appealer's word only ties the host's,
+ *  and a tie keeps the verdict. */
+const MINE_NEEDS_PLAYERS = 2;
 /** «Невірно» needs a vote it can win: with three players or fewer, the host and the
  *  answer's owner already hold half (SIGame's `AppellationFailedTooFewPlayers`). */
 const AGAINST_NEEDS_PLAYERS = 4;
@@ -53,10 +56,9 @@ export interface AppealTable {
 }
 
 /** Who may appeal right now (D-151): only once the answer is shown and while no other
- *  appeal runs; each seat once per question, and only a seat present and not barred.
- *  «Апеляція» is for a seat judged wrong on this question; «Невірно» against its right
- *  answer, by anybody else — when one seat answered, and the table is big enough to win
- *  the vote. */
+ *  appeal runs; each seat once per question, and only a seat present and not barred — and
+ *  only at a table big enough to win the vote. «Апеляція» is for a seat judged wrong on this
+ *  question; «Невірно» against its right answer, by anybody else, when one seat answered. */
 export function appealOptions(open: OpenQuestion, table: AppealTable): Appealable {
   const none = { mine: [], against: [] };
   if (!table.on || !open.reveal || open.appeal) return none;
@@ -65,9 +67,12 @@ export function appealOptions(open: OpenQuestion, table: AppealTable): Appealabl
     table.present.includes(seat) &&
     !table.barred.includes(seat) &&
     !(open.appealed ?? []).includes(seat);
-  const mine = [
-    ...new Set(table.lines.filter((line) => line.outcome === 'wrong').map((line) => line.seat)),
-  ].filter(mayAppeal);
+  const mineOpen = table.present.length >= MINE_NEEDS_PLAYERS;
+  const mine = mineOpen
+    ? [
+        ...new Set(table.lines.filter((line) => line.outcome === 'wrong').map((line) => line.seat)),
+      ].filter(mayAppeal)
+    : [];
   const right = table.lines.filter((line) => line.outcome === 'right');
   const againstOpen =
     !EVERYONE_ANSWERS.has(open.kind) &&
@@ -118,9 +123,7 @@ export function voteAppeal(open: OpenQuestion, vote: { seat: number; right: bool
 
 /** Where the vote stands: `accepted` or `rejected` once it is decided — a strict majority of
  *  everyone with a say, or, once everyone asked has voted or the time is up, whichever side
- *  has more, a tie keeping the verdict (SIGame's) — and null while it is still open. With
- *  nobody to ask — one player at the table — the vote stays open for the host to settle, or
- *  for its time to run out: settled at once, it would vanish before anyone saw it. */
+ *  has more, a tie keeping the verdict (SIGame's) — and null while it is still open. */
 export function appealOutcome(open: OpenQuestion, now: number): 'accepted' | 'rejected' | null {
   const appeal = open.appeal;
   if (!appeal) return null;
@@ -131,8 +134,7 @@ export function appealOutcome(open: OpenQuestion, now: number): 'accepted' | 're
   const [forIt, againstIt] = appeal.kind === 'mine' ? [right, wrong] : [wrong, right];
   if (forIt * 2 > total) return 'accepted';
   if (againstIt * 2 > total) return 'rejected';
-  const everyoneVoted =
-    appeal.voters.length > 0 && Object.keys(appeal.votes).length === appeal.voters.length;
+  const everyoneVoted = Object.keys(appeal.votes).length === appeal.voters.length;
   const finished = everyoneVoted || now >= appeal.deadline;
   if (!finished) return null;
   return forIt > againstIt ? 'accepted' : 'rejected';

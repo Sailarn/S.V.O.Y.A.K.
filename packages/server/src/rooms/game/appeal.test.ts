@@ -54,6 +54,13 @@ describe('appealOptions', () => {
     expect(appealOptions(shown('forAll'), table(lines)).against).toEqual([]);
   });
 
+  it('keeps «Апеляція» for two players or more — alone, nobody can outvote the host', () => {
+    const lines = [line(1, 'wrong')];
+
+    expect(appealOptions(shown(), table(lines, [1])).mine).toEqual([]);
+    expect(appealOptions(shown(), table(lines, [1, 2])).mine).toEqual([1]);
+  });
+
   it('lets each seat appeal once a question, and never one the host barred', () => {
     const open = { ...shown(), appealed: [1] };
     const lines = [line(1, 'wrong'), line(2, 'wrong')];
@@ -100,15 +107,6 @@ describe('the vote', () => {
     expect(appealOutcome(open, 1)).toBeNull();
     voteAppeal(open, { seat: 4, right: true });
     expect(appealOutcome(open, 1)).toBe('rejected');
-  });
-
-  it('stays open for the host when there is nobody to ask — one player at the table', () => {
-    const open = shown();
-    startAppeal(open, table([line(1, 'wrong')], [1]), { kind: 'mine', by: 1, now: 0 });
-
-    expect(open.appeal?.voters).toEqual([]);
-    expect(appealOutcome(open, 1)).toBeNull();
-    expect(appealOutcome(open, 31_000)).toBe('rejected');
   });
 
   it('decides on what it has once the time is up', () => {
