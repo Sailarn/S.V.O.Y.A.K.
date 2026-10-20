@@ -114,6 +114,13 @@ describe('GET /api/packs/:id/media/:entry', () => {
     expect(await response.text()).toBe(PICTURE);
   });
 
+  it("serves every file as a stranger's: sandboxed, never sniffed into a page of the game's", async () => {
+    const response = await fetch(`${base}/api/packs/${packId}/media/Images/i%20(1).jpg`);
+
+    expect(response.headers.get('content-security-policy')).toMatch(/^sandbox;/);
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+  });
+
   it('serves a byte range, so video can seek', async () => {
     const response = await fetch(`${base}/api/packs/${packId}/media/Images/i%20(1).jpg`, {
       headers: { range: 'bytes=2-5' },

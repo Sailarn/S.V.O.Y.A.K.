@@ -22,6 +22,17 @@ const CONTENT_TYPES: Record<string, string> = {
   txt: 'text/plain; charset=utf-8',
 };
 
+/** For bytes that came from a pack or a link — a stranger's: never a page of the game's own.
+ *  Opened directly, an `.html` or `.svg` from a pack would otherwise run its script as the
+ *  game, with the host keys in reach; `sandbox` gives it an origin of its own and no script,
+ *  and `nosniff` keeps a browser from guessing a page out of anything else. As a picture, a
+ *  sound or a clip in the game's own page, it plays as before. */
+export const STRANGERS_BYTES_HEADERS: Readonly<Record<string, string>> = {
+  'content-security-policy':
+    "sandbox; default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'",
+  'x-content-type-options': 'nosniff',
+};
+
 export function contentTypeFor(entry: string): string {
   const extension = entry.slice(entry.lastIndexOf('.') + 1).toLowerCase();
   return CONTENT_TYPES[extension] ?? 'application/octet-stream';
@@ -211,6 +222,7 @@ export async function serveMedia(
     const size = entry.uncompressedSize;
     const range = parseRange(rangeHeader, size);
     const headers: Record<string, string> = {
+      ...STRANGERS_BYTES_HEADERS,
       'content-type': contentTypeFor(entry.filename),
       'accept-ranges': 'bytes',
       // A pack is content-addressed, so its files can never change under a client.

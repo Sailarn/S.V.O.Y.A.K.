@@ -12,6 +12,7 @@ import {
   MediaFetchRequest,
 } from '@svoyak/protocol';
 import { downloadLink, reasonOf } from '../packs/fetchExternal.ts';
+import { STRANGERS_BYTES_HEADERS } from '../packs/serve.ts';
 import { convert, hasFfmpeg } from './ffmpeg.ts';
 
 /** The largest file the helper takes to convert. */
@@ -62,7 +63,10 @@ async function fetchRoute(req: IncomingMessage, res: ServerResponse): Promise<vo
   }
   try {
     const { bytes, contentType } = await downloadLink(url);
-    res.writeHead(200, { 'content-type': contentType ?? 'application/octet-stream' });
+    res.writeHead(200, {
+      ...STRANGERS_BYTES_HEADERS,
+      'content-type': contentType ?? 'application/octet-stream',
+    });
     res.end(bytes);
   } catch (error) {
     fail(res, 502, reasonOf(error));
@@ -98,7 +102,7 @@ async function convertRoute(req: IncomingMessage, res: ServerResponse, url: URL)
       res.writeHead(204).end();
       return;
     }
-    res.writeHead(200, { 'content-type': CONTENT_TYPES[target] });
+    res.writeHead(200, { ...STRANGERS_BYTES_HEADERS, 'content-type': CONTENT_TYPES[target] });
     res.end(converted);
   } catch {
     fail(res, 415, 'ffmpeg could not read the file.');
