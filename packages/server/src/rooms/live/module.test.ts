@@ -20,9 +20,23 @@ const MODULE_XML = `<?xml version="1.0" encoding="utf-8"?>
   </rounds>
 </package>`;
 
+/** The module's manifest, in the pack beside the cell: a seat may win at most the price. */
+const MANIFEST = JSON.stringify({
+  id: 'speed-round',
+  version: '0.1.0',
+  api: 1,
+  name: { uk: 'Самий Умний', ru: 'Самый Умный', en: 'The Smartest' },
+  players: { min: 1 },
+  content: { type: 'object' },
+  settings: { type: 'object' },
+  limits: { maxScore: 1 },
+});
+
 let modulePackId: string;
 beforeAll(async () => {
-  modulePackId = await importXmlPack(MODULE_XML);
+  modulePackId = await importXmlPack(MODULE_XML, {
+    'modules/speed-round@0.1.0/module.json': MANIFEST,
+  });
 });
 
 /** A table with the module cell picked and up: the host's copy about to start the brain. */
@@ -150,6 +164,21 @@ describe('a module cell in a live room', () => {
     expect(unheard.room.game?.open?.module).not.toHaveProperty('media');
     expect(paused.room.game?.open?.module?.media?.pausedAt).toBeGreaterThan(0);
     expect(finished.room.game?.open?.module).not.toHaveProperty('media');
+  });
+
+  it("proposes nothing of a result beyond its module's own limit: the host scores by hand", async () => {
+    const { picker, out } = await moduleTable();
+
+    out({ t: 'finish', scores: [{ seat: 1, delta: 200 }], summary: 'Оксана: 2 / 1' });
+
+    const proposed = await picker.next(
+      'room',
+      (message) => message.room.game?.open?.module?.proposal != null,
+    );
+    expect(proposed.room.game?.open?.module?.proposal).toEqual({
+      scores: [],
+      summary: 'Оксана: 2 / 1',
+    });
   });
 
   it("turns the brain's result into a proposal, and moves the scores only once the host accepts", async () => {

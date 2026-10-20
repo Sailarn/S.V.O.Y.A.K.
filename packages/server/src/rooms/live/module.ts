@@ -1,5 +1,6 @@
 import {
   type ControlUse,
+  checkManifest,
   controlAllowed,
   type FromModule,
   mediaPlayed,
@@ -9,7 +10,9 @@ import {
   resultProblem,
   type ToModule,
 } from '@svoyak/protocol';
+import { moduleFolder } from '@svoyak/siq';
 import type { WebSocket } from 'ws';
+import { readPackFile } from '../../packs/serve.ts';
 import { movedTimer, timeLeft } from '../game/module.ts';
 import { giveUpQuestion } from '../game/verdict.ts';
 import { note, type RoomRecord, seatName, takenSeats } from '../room.ts';
@@ -24,8 +27,8 @@ import { commit, nameOf, packOf, present, seatOf, send, senderOf } from './sessi
 
 /** How long the brain has to finish after the host's «Завершити модуль» (§2). */
 const END_MS = 3_000;
-/** The most the score of one module cell may be, as a multiple of its price, when the brain
- *  doesn't say — every module's manifest does; this is the server's own ceiling. */
+/** The most a seat may win or lose in a module cell, as a multiple of its price, for a module
+ *  whose manifest can't be read: the most any manifest may say. */
 const MAX_SCORE_TIMES_PRICE = 100;
 
 /** The module timers running in each room, by name. Never persisted: after a restart the
@@ -88,14 +91,15 @@ function moveTimer(room: RoomRecord, module: OpenModule, message: FromModule): v
 }
 
 /** The brain's result, checked as «Тест модуля» checks it, becomes the host's proposal. */
-function propose(room: RoomRecord, module: OpenModule, message: FromModule): void {
+function propose(
+  room: RoomRecord,
+  module: OpenModule,
+  message: FromModule,
+  maxScore: number,
+): void {
   if (message.t !== 'finish' || module.proposal) return;
   const price = room.game?.open ? priceOf(room) : 0;
-  const problem = resultProblem(message, {
-    seats: [...takenSeats(room)],
-    price,
-    maxScore: MAX_SCORE_TIMES_PRICE,
-  });
+  const problem = resultProblem(message, { seats: [...takenSeats(room)], price, maxScore });
   const scores = problem
     ? []
     : message.scores.map(({ seat, delta, note }) => ({
@@ -110,6 +114,26 @@ function propose(room: RoomRecord, module: OpenModule, message: FromModule): voi
   clearTimers(room.roomId);
   clearTimeout(endWatches.get(room.roomId));
   endWatches.delete(room.roomId);
+}
+
+/** The module's own limit on a seat's score (its manifest's `limits.maxScore`), read from the
+ *  pack. */
+async function maxScoreOf(room: RoomRecord, ref: string): Promise<number> {
+  const bytes = await readPackFile(room.packId, `${moduleFolder(ref)}module.json`);
+  const checked = bytes ? checkManifest(bytes.toString('utf8')) : null;
+  return checked?.ok ? checked.manifest.limits.maxScore : MAX_SCORE_TIMES_PRICE;
+}
+
+/** The brain's result, checked against its module's own limits, once they are read. */
+async function proposeWithinLimits(
+  room: RoomRecord,
+  module: OpenModule,
+  message: FromModule,
+): Promise<void> {
+  const maxScore = await maxScoreOf(room, module.ref);
+  if (liveModule(room) !== module || module.proposal) return;
+  propose(room, module, message, maxScore);
+  commit(room);
 }
 
 /** The open cell's price on the board. */
@@ -154,8 +178,8 @@ export function handleModuleOut(socket: WebSocket, raw: unknown): void {
       break;
     }
     case 'finish':
-      propose(room, module, message);
-      break;
+      void proposeWithinLimits(room, module, message);
+      return;
     default:
       // `ready`, `input`: nothing for the server to keep.
       return;

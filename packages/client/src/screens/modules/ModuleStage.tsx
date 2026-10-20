@@ -13,6 +13,7 @@ import {
 import { folderFor } from '@svoyak/siq';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { detectLanguage } from '@/i18n';
 import { BRIDGE_SCRIPT } from '@/lib/modules/bridgeScript';
 import type { BundleRead } from '@/lib/modules/bundle';
 import { frameDocument } from '@/lib/modules/frameDocument';
@@ -47,6 +48,25 @@ function mediaSource(
   return 'asset' in source
     ? assets[source.asset]
     : mediaUrl(packId, `${folderFor('audio')}/${source.file}`);
+}
+
+/** The name of the pack's module `ref` in this screen's language, once it is read — and the
+ *  module read ahead of its stage. */
+export function useModuleName(packId: string, ref: string | null): string | undefined {
+  const { i18n } = useTranslation();
+  const [read, setRead] = useState<BundleRead | null>(null);
+  useEffect(() => {
+    setRead(null);
+    if (!ref) return;
+    let current = true;
+    void loadPackModule(packId, ref).then((loaded) => {
+      if (current) setRead(loaded);
+    });
+    return () => {
+      current = false;
+    };
+  }, [packId, ref]);
+  return read?.ok ? read.bundle.manifest.name[detectLanguage([i18n.language])] : undefined;
 }
 
 /** The open cell's price on the board. */

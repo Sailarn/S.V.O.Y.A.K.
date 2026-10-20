@@ -66,6 +66,21 @@ export async function readPack(packId: string): Promise<Pack> {
   throw new PackNotFound(packId);
 }
 
+/** One file of a stored pack, whole — a small one, such as a module's manifest; null when the
+ *  pack hasn't got it. */
+export async function readPackFile(packId: string, wanted: string): Promise<Buffer | null> {
+  const found = await findEntry(packPath(packId), wanted).catch(() => null);
+  if (!found) return null;
+  const { zip, entry } = found;
+  try {
+    const chunks: Buffer[] = [];
+    for await (const chunk of await entry.openReadStream()) chunks.push(chunk as Buffer);
+    return Buffer.concat(chunks);
+  } finally {
+    await zip.close();
+  }
+}
+
 /** Reads one entry out of the archive without unpacking it. Zip entries are deflated, so
  *  a byte range is served by reading from the start and skipping — which is what a video
  *  seeking in the inspector needs, and the files are small enough for that to be fine. */

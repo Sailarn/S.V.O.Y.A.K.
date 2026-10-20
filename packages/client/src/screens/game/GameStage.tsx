@@ -16,7 +16,7 @@ import { SecretPricePick } from '@/screens/game/SecretPricePick';
 import { ShowStage } from '@/screens/game/ShowStage';
 import { StakeAllStaking } from '@/screens/game/StakeAllStaking';
 import { StakeAuction } from '@/screens/game/StakeAuction';
-import { ModuleStage } from '@/screens/modules/ModuleStage';
+import { ModuleStage, useModuleName } from '@/screens/modules/ModuleStage';
 import { useHostEditing } from '@/state/hostEditing';
 import { useRoom } from '@/state/room';
 
@@ -56,6 +56,7 @@ export function GameStage({ room }: { room: RoomView }) {
   useEffect(() => {
     if (questionOpen && editingBoard) setEditing(null);
   }, [questionOpen, editingBoard, setEditing]);
+  const moduleName = useModuleName(room.packId, room.game?.open?.module?.ref ?? null);
 
   const isHost = role === 'host';
   const { game } = room;
@@ -136,6 +137,7 @@ export function GameStage({ room }: { room: RoomView }) {
         theme={openTheme.name}
         {...(openTheme.comment ? { comment: openTheme.comment } : {})}
         price={openQuestion.price}
+        {...(moduleName ? { module: moduleName } : {})}
       />
     );
   }
