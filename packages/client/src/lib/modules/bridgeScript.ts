@@ -91,6 +91,8 @@ export const BRIDGE_SCRIPT = `(() => {
     pause: (message) => tell('pause', message.paused),
     endRequested: () => tell('endRequested'),
     clock: (message) => { offsetMs = message.now - Date.now(); },
+    // The game checking the page still runs: a page stuck in a loop never answers.
+    ping: () => send({ t: 'pong' }),
   };
 
   window.addEventListener('message', (event) => {

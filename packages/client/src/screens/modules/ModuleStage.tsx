@@ -13,19 +13,26 @@ import {
 import { folderFor } from '@svoyak/siq';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/core/Button';
 import { detectLanguage } from '@/i18n';
 import { BRIDGE_SCRIPT } from '@/lib/modules/bridgeScript';
 import type { BundleRead } from '@/lib/modules/bundle';
 import { frameDocument } from '@/lib/modules/frameDocument';
 import { currentFrameTheme } from '@/lib/modules/frameTheme';
+import {
+  cellMark,
+  hasHung,
+  markRunning,
+  PING_MS,
+  tabStorage,
+  wasRunning,
+} from '@/lib/modules/frameWatch';
 import type { TableScreen } from '@/lib/modules/localTable';
 import { loadPackModule } from '@/lib/modules/packModule';
 import { connection, serverNow } from '@/net/connection';
 import { mediaUrl } from '@/net/packs';
 import { PlayerModuleControls } from '@/screens/modules/ModuleControls';
 import { ModuleMediaPlayer } from '@/screens/modules/ModuleMediaPlayer';
-
-const LANGUAGES = ['uk', 'ru', 'en'] as const;
 
 /** What the game draws around the stage, from the open module as this screen sees it. */
 export function moduleScreen(module: OpenModule): TableScreen {
@@ -99,6 +106,16 @@ export function ModuleStage({
   const [read, setRead] = useState<BundleRead | null>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const brain = role === 'host';
+  const mark = cellMark(room.roomId, [
+    room.game?.roundIndex ?? 0,
+    open.themeIndex,
+    open.questionIndex,
+  ]);
+  // Running when this tab's page last went: maybe the module hung it (D-154). Asked first.
+  const [held, setHeld] = useState(() => wasRunning(tabStorage(), mark));
+  const [hung, setHung] = useState(false);
+  const [starts, setStarts] = useState(0);
+  const heardAt = useRef(0);
   // The frame's messages are answered from the room as it stands when they arrive.
   const latest = useRef({ room, open, module });
   latest.current = { room, open, module };
@@ -137,7 +154,7 @@ export function ModuleStage({
     };
     const initFor = (): ToModule => {
       const { room: now, open: question, module: cell } = latest.current;
-      const language = LANGUAGES.find((each) => i18n.language.startsWith(each)) ?? 'uk';
+      const language = detectLanguage([i18n.language]);
       return {
         t: 'init',
         api: MODULE_API,
@@ -155,6 +172,7 @@ export function ModuleStage({
     };
     const onMessage = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow) return;
+      heardAt.current = Date.now();
       const message = readFromModule(event.data);
       if (!message) return;
       if (message.t === 'ready') post(initFor());
@@ -197,6 +215,28 @@ export function ModuleStage({
     }
   }, [timersKey]);
 
+  // While the frame runs, this tab says so, and asks it every two seconds whether its page
+  // still does; one silent too long is switched off.
+  const running = page !== '' && !held && !hung;
+  useEffect(() => {
+    if (!running) return;
+    markRunning(tabStorage(), mark);
+    heardAt.current = Date.now();
+    const asking = window.setInterval(() => {
+      if (hasHung(heardAt.current, Date.now())) setHung(true);
+      else frame.current?.contentWindow?.postMessage({ t: 'ping' } satisfies ToModule, '*');
+    }, PING_MS);
+    return () => {
+      window.clearInterval(asking);
+      markRunning(tabStorage(), null);
+    };
+  }, [running, mark]);
+  const startAgain = () => {
+    setHeld(false);
+    setHung(false);
+    setStarts((earlier) => earlier + 1);
+  };
+
   const players = room.seats.map(({ seat, name, pic }) => ({ seat, name, pic }));
   const sounding =
     read?.ok && module.media
@@ -212,8 +252,19 @@ export function ModuleStage({
         {read && !read.ok ? (
           <p className="text-amber-300 text-sm">{t('module.broken', { ref: module.ref })}</p>
         ) : null}
-        {page ? (
+        {held || hung ? (
+          <div className="flex h-full flex-col items-center justify-center gap-3 p-4 text-center">
+            <p className="max-w-md text-amber-300 text-sm">
+              {t(hung ? 'module.hung' : 'module.held')}
+            </p>
+            <Button size="sm" icon="refresh-cw" onClick={startAgain}>
+              {t('module.startAgain')}
+            </Button>
+          </div>
+        ) : null}
+        {running ? (
           <iframe
+            key={starts}
             ref={frame}
             title={module.ref}
             sandbox="allow-scripts"

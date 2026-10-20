@@ -54,6 +54,9 @@ export type ModuleControls = z.infer<typeof ModuleControls>;
 /** What a module's frame may send the game. */
 export const FromModule = z.discriminatedUnion('t', [
   z.object({ t: z.literal('ready') }),
+  // The bridge itself, never the module: the answer to the game's `ping`, while the frame's
+  // page still runs (D-154).
+  z.object({ t: z.literal('pong') }),
   // The brain only:
   z.object({ t: z.literal('save'), state: Json }),
   z.object({
@@ -179,6 +182,8 @@ export const ToModule = z.discriminatedUnion('t', [
   z.object({ t: z.literal('pause'), paused: z.boolean() }),
   z.object({ t: z.literal('endRequested') }),
   z.object({ t: z.literal('clock'), now: z.number() }),
+  /** Is the frame's page still running? The bridge answers `pong` (D-154). */
+  z.object({ t: z.literal('ping') }),
 ]);
 export type ToModule = z.infer<typeof ToModule>;
 export type ControlUse = Extract<ToModule, { t: 'control' }>;

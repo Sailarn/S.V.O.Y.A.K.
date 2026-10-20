@@ -989,6 +989,9 @@
     "decline": "Decline",
     "accepted": "Result accepted",
     "declined": "Result declined — the score didn't change",
-    "broken": "The module {{ref}} didn't load from the pack — end it, and the host scores by hand"
+    "broken": "The module {{ref}} didn't load from the pack — end it, and the host scores by hand",
+    "hung": "The module stopped responding and has been switched off on this screen. The host can end the module and score it by hand.",
+    "held": "The page reloaded while this module was playing. If it froze the page, don't start it again — the host can end the module.",
+    "startAgain": "Start the module again"
   }
 }

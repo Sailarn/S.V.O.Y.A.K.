@@ -246,6 +246,8 @@ export class LocalTable {
       this.setScreen({ race: message.action === 'open' ? (message.seats ?? this.seats()) : null });
     },
     controls: (_id, _copy, message) => this.setScreen({ controls: message.controls }),
+    // The test table has its own reload for a copy that hangs; it doesn't ask.
+    pong: () => {},
     media: (_id, _copy, message) =>
       this.setScreen({ media: mediaPlayed(message, this.now()) ?? null }),
     finish: (_id, _copy, message) => this.finish(message),
