@@ -39,6 +39,7 @@ export interface Snapshot {
 
 /** One room on the stats page: how far it is, who is in, and what it costs. */
 export interface GameCost {
+  roomId: string;
   pin: string;
   name: string;
   packName: string;
@@ -86,6 +87,7 @@ function monthBytesOut(now: number): number | null {
 function gameCost(room: RoomRecord): GameCost {
   const sent = sentTo(room.roomId);
   return {
+    roomId: room.roomId,
     pin: room.pin,
     name: room.name,
     packName: room.packName,

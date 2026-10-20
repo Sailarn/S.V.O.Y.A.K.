@@ -1,10 +1,18 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { join } from 'node:path';
+import { summarize } from '../diagnostics/summary.ts';
+import { roomLogDir } from '../diagnostics/writer.ts';
+import { roomById } from '../rooms/store.ts';
+import { gamePage } from './gamePage.ts';
 import { statsPage } from './page.ts';
 import { snapshot } from './snapshot.ts';
 
 export const STATS_PAGE_PATH = '/stats';
 export const STATS_JSON_PATH = '/api/stats';
+/** `/stats/game/<room id>`: one game's diagnostics, read for a person. */
+const GAME_PAGE = /^\/stats\/game\/([0-9a-f-]{36})$/;
 
 function digest(text: string): Buffer {
   return createHash('sha256').update(text).digest();
@@ -17,24 +25,47 @@ export function isStatsKey(given: string | null, key = process.env.SVOYAK_STATS_
   return timingSafeEqual(digest(given), digest(key));
 }
 
-/** `/stats?key=…` as a page, `/api/stats?key=…` as JSON. Anything without the key is told
- *  there is nothing here, as for any address the server doesn't know. */
+const HEADERS = { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' };
+
+/** A game's log, summarized; null when the server keeps none for it. */
+function gameSummary(roomId: string) {
+  try {
+    return summarize(readFileSync(join(roomLogDir(), `${roomId}.jsonl`), 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+/** `/stats?key=…` as a page, `/api/stats?key=…` as JSON, `/stats/game/<room>?key=…` one
+ *  game's diagnostics. Anything without the key is told there is nothing here, as for any
+ *  address the server doesn't know. */
 export function statsRoute(req: IncomingMessage, res: ServerResponse, url: URL): boolean {
   const asPage = url.pathname === STATS_PAGE_PATH;
-  if (req.method !== 'GET' || (!asPage && url.pathname !== STATS_JSON_PATH)) return false;
+  const game = GAME_PAGE.exec(url.pathname);
+  if (req.method !== 'GET' || (!asPage && !game && url.pathname !== STATS_JSON_PATH)) {
+    return false;
+  }
 
   if (!isStatsKey(url.searchParams.get('key'))) {
     res.writeHead(404).end();
     return true;
   }
 
+  if (game) {
+    const roomId = game[1] ?? '';
+    const room = roomById(roomId);
+    const title = room ? `${room.name} — ${room.pin}` : roomId;
+    res.writeHead(200, { ...HEADERS, 'content-type': 'text/html; charset=utf-8' });
+    res.end(gamePage(title, gameSummary(roomId)));
+    return true;
+  }
+
   const stats = snapshot();
-  const headers = { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' };
   if (asPage) {
-    res.writeHead(200, { ...headers, 'content-type': 'text/html; charset=utf-8' });
-    res.end(statsPage(stats));
+    res.writeHead(200, { ...HEADERS, 'content-type': 'text/html; charset=utf-8' });
+    res.end(statsPage(stats, url.searchParams.get('key') ?? ''));
   } else {
-    res.writeHead(200, { ...headers, 'content-type': 'application/json; charset=utf-8' });
+    res.writeHead(200, { ...HEADERS, 'content-type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify(stats));
   }
   return true;

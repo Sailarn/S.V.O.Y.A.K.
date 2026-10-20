@@ -23,10 +23,13 @@ describe('statsPage', () => {
   it('shows an error’s text as text, never as markup', () => {
     const stats = snapshot();
 
-    const page = statsPage({
-      ...stats,
-      errors: { total: 1, latest: [{ at: 0, message: '<script>alert(1)</script>' }] },
-    });
+    const page = statsPage(
+      {
+        ...stats,
+        errors: { total: 1, latest: [{ at: 0, message: '<script>alert(1)</script>' }] },
+      },
+      'key',
+    );
 
     expect(page).toContain('&lt;script&gt;');
     expect(page).not.toContain('<script>');
