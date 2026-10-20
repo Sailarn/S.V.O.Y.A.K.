@@ -23,6 +23,7 @@ import { importPack, PackTooLargeError } from './packs/import.ts';
 import { isPlayable, markUsed } from './packs/registry.ts';
 import { PackNotFound, readPack, serveMedia } from './packs/serve.ts';
 import { packSummary } from './packs/summary.ts';
+import { bodyOf, JSON_BODY_LIMIT } from './requestBody.ts';
 import { commit } from './rooms/live/session.ts';
 import { listingOf, type RoomRecord } from './rooms/room.ts';
 import { listRooms, openRoom, removeRoom, roomById, roomByPin } from './rooms/store.ts';
@@ -178,9 +179,7 @@ async function getPack(
 }
 
 async function readBody(req: IncomingMessage): Promise<unknown> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(chunk as Buffer);
-  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  return JSON.parse((await bodyOf(req, JSON_BODY_LIMIT)).toString('utf8'));
 }
 
 /** Creating a room needs a pack that is actually on the server: everything else about the

@@ -6,7 +6,7 @@ import { pack } from './rooms/game/fixture.ts';
 import { startGameRecord } from './rooms/game/record.ts';
 import { roomWith } from './rooms/roomFixture.ts';
 import { remember, resetRooms, roomById } from './rooms/store.ts';
-import { createSvoyakServer, type SvoyakServer } from './server.ts';
+import { createSvoyakServer, MAX_MESSAGE_BYTES, type SvoyakServer } from './server.ts';
 
 describe('server', () => {
   let server: SvoyakServer;
@@ -67,6 +67,16 @@ describe('server', () => {
 
     socket.close();
     expect(extensions).toContain('permessage-deflate');
+  });
+
+  it('closes a socket that sends a message heavier than any the game sends', async () => {
+    const socket = new WebSocket(`ws://${base}${SOCKET_PATH}`);
+    await new Promise((resolve) => socket.once('open', resolve));
+
+    socket.send('x'.repeat(MAX_MESSAGE_BYTES + 1));
+    const code = await new Promise<number>((resolve) => socket.once('close', resolve));
+
+    expect(code).toBe(1009);
   });
 
   it('refuses sockets on other paths', async () => {

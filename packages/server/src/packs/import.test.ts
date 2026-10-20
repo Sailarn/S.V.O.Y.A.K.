@@ -8,7 +8,14 @@ import { Readable } from 'node:stream';
 import { SAMPLE_PACK_XML } from '@svoyak/siq/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PRIVATE_LINKS_ENV } from './fetchExternal.ts';
-import { importPack, MAX_PACK_BYTES, openStoredPack, PackTooLargeError } from './import.ts';
+import {
+  importPack,
+  MAX_CONTENT_XML_BYTES,
+  MAX_PACK_BYTES,
+  MAX_PACK_ENTRIES,
+  openStoredPack,
+  PackTooLargeError,
+} from './import.ts';
 
 const workspace = mkdtempSync(join(tmpdir(), 'svoyak-packs-'));
 
@@ -109,6 +116,33 @@ describe('importPack', () => {
     );
 
     await expect(importPack('huge.siq', tooBig)).rejects.toThrow(PackTooLargeError);
+  });
+
+  it('refuses questions that unpack past the cap — a zip bomb — before holding them', async () => {
+    const bomb = SAMPLE_PACK_XML.replace(
+      '<rounds>',
+      `<!--${' '.repeat(MAX_CONTENT_XML_BYTES)}--><rounds>`,
+    );
+
+    await expect(importPack('bomb.siq', Readable.from(buildArchive(bomb)))).rejects.toThrow(
+      PackTooLargeError,
+    );
+  });
+
+  it('refuses a pack of more files than any pack has', async () => {
+    const build = mkdtempSync(join(tmpdir(), 'svoyak-build-'));
+    writeFileSync(join(build, 'content.xml'), SAMPLE_PACK_XML);
+    execFileSync('mkdir', ['-p', join(build, 'Images')]);
+    for (let index = 0; index <= MAX_PACK_ENTRIES; index += 1) {
+      writeFileSync(join(build, 'Images', `${index}.jpg`), '');
+    }
+    execFileSync('zip', ['-q', '-r', '-0', join(build, 'pack.siq'), 'content.xml', 'Images'], {
+      cwd: build,
+    });
+
+    await expect(
+      importPack('many.siq', Readable.from(readFileSync(join(build, 'pack.siq')))),
+    ).rejects.toThrow(PackTooLargeError);
   });
 
   it('pulls a link into the pack, so the game plays no urls', async () => {

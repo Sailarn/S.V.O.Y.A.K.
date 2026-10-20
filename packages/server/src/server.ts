@@ -3,6 +3,7 @@ import { parseClientMessage, SOCKET_PATH } from '@svoyak/protocol';
 import { type WebSocket, WebSocketServer } from 'ws';
 import { startDiagnostics } from './diagnostics/index.ts';
 import { handleHttp } from './http.ts';
+import { messageBudget } from './messageBudget.ts';
 import { expireMedia } from './packs/registry.ts';
 import { handleMessage } from './rooms/live/dispatch.ts';
 import { handleDisconnect } from './rooms/live/membership.ts';
@@ -18,6 +19,10 @@ const SWEEP_MS = 24 * 60 * 60 * 1000;
 /** Messages smaller than this go as they are: compressing a buzz saves nothing. A room
  *  update — tens of kilobytes of JSON — shrinks five- to tenfold. */
 const COMPRESS_FROM_BYTES = 1024;
+/** The most one message may weigh: the biggest a browser sends is a module's views, capped
+ *  at a few tens of kilobytes each. Past it the socket is closed — the library's own default
+ *  would hold 100 MB. */
+export const MAX_MESSAGE_BYTES = 1024 * 1024;
 
 export interface SvoyakServer {
   readonly http: Server;
@@ -48,6 +53,7 @@ export function createSvoyakServer(): SvoyakServer {
   const http = createServer(diagnostics?.http(handleHttp) ?? handleHttp);
   const sockets = new WebSocketServer({
     noServer: true,
+    maxPayload: MAX_MESSAGE_BYTES,
     perMessageDeflate: { threshold: COMPRESS_FROM_BYTES },
   });
   diagnostics?.watch(sockets);
@@ -62,15 +68,20 @@ export function createSvoyakServer(): SvoyakServer {
 
   sockets.on('connection', (socket) => {
     send(socket, { t: 'welcome', serverTime: Date.now() });
+    const withinBudget = messageBudget();
 
     socket.on('message', (raw) => {
-      // Everything a browser sends is checked before anything acts on it.
+      // A flood is dropped unread; everything else is checked before anything acts on it.
+      if (!withinBudget()) return;
       const message = parseClientMessage(String(raw));
       if (!message) return;
 
       handleMessage(socket, message);
     });
 
+    // A broken or oversized frame ends that socket: unheard, the error only reaches the
+    // process's last-resort log and leaves the socket hanging.
+    socket.on('error', () => socket.terminate());
     socket.on('close', () => handleDisconnect(socket));
   });
 
