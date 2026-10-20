@@ -337,6 +337,8 @@
     "voiceLinkHint": "Optional. A Discord, Meet, Telegram… link — shown at the start of the game and between rounds.",
     "voiceLinkInvalid": "Needs a link starting with https://",
     "players": "Players",
+    "turnTaking": "Turn-taking",
+    "turnTakingHint": "As in SIGame: after every question the pick passes to the next player round the table, whoever answered. An ordinary question is the picker's own: no risk, double the price for a right answer, nothing for a wrong one. Special questions and the final play as usual.",
     "thinkTime": "Time to buzz in",
     "thinkTimeHint": "How long the table has to buzz in before the question closes for lack of one.",
     "answerTime": "Answer time",

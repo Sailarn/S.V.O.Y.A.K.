@@ -99,8 +99,8 @@ export function judgeAnswer(
   if (outcome !== 'wrong' || closes || everyoneHasTried || timeIsUp || onlyRightLeft) {
     revealAndSpend(open, cells);
     // Whoever answered correctly picks next; a question nobody took leaves the previous
-    // picker's turn untouched.
-    if (outcome === 'right') game.pickerSeat = winnerSeat;
+    // picker's turn untouched. In turn-taking the turn moves on its own (`closeQuestion`).
+    if (outcome === 'right' && !game.turnTaking) game.pickerSeat = winnerSeat;
   } else {
     open.race = null;
     open.answerDeadline = null;

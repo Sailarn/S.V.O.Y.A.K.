@@ -29,6 +29,8 @@ export interface GameRecord {
   intro: PackIntro;
   /** When the picker's turn runs out, while the board waits on them (D-75). */
   pickDeadline: number | null;
+  /** SIGame's turn-taking (D-152): the turn passes along the seats after every question. */
+  turnTaking?: true;
 }
 
 /** A final played SIGame's way (D-73). `order` holds, per turn, the seats that may take it
@@ -89,8 +91,13 @@ function introFrom(pack: Pack): PackIntro {
   };
 }
 
-export function startGameRecord(pack: Pack, seatedSeats: number[]): GameRecord {
+export function startGameRecord(
+  pack: Pack,
+  seatedSeats: number[],
+  { turnTaking = false }: { turnTaking?: boolean } = {},
+): GameRecord {
   return {
+    ...(turnTaking ? { turnTaking: true as const } : {}),
     rounds: boardFrom(pack),
     roundIndex: 0,
     pickerSeat: firstPicker(seatedSeats),

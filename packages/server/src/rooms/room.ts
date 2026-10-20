@@ -270,7 +270,9 @@ export function restartGame(room: RoomRecord): void {
  *  awaits the pack, then calls both. Idempotent, like `startGame`. */
 export function beginPlay(room: RoomRecord, pack: Pack): void {
   if (room.game !== null) return;
-  room.game = startGameRecord(pack, [...takenSeats(room)]);
+  room.game = startGameRecord(pack, [...takenSeats(room)], {
+    turnTaking: room.rules.gameMode === 'turns',
+  });
 }
 
 /** Who a seat is, by name: whoever sits in it now, or else the nickname bound to it when

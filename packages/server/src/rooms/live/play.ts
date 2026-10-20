@@ -86,7 +86,7 @@ export async function handlePick(
 export async function handleContinue(socket: WebSocket): Promise<void> {
   const sender = senderOf(socket, 'host');
   const game = sender?.room.game;
-  if (!sender || !game || !closeQuestion(game)) return;
+  if (!sender || !game || !closeQuestion(game, [...takenSeats(sender.room)])) return;
 
   const { room } = sender;
   // A final that plays every theme goes on to the next before the round counts as over.

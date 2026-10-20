@@ -192,6 +192,9 @@ export interface OpenQuestion {
   /** While announcing, a special question's own card is up after its theme and price (D-84):
    *  its type, and in a line what that means. */
   kindAnnounced: boolean;
+  /** An ordinary question played as the picker's own in a turn-taking game (D-152): no risk,
+   *  and no card of its own — every question of such a game is one. */
+  turn?: true;
   /** Server time the question itself came up — the one reference every viewer's own media element
    *  seeks against, so a video or clip that autoplays lands at roughly the same point for
    *  everyone regardless of whose connection loaded it fastest. */

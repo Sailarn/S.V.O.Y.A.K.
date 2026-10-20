@@ -118,6 +118,15 @@ export const ROOM_SETTINGS: readonly RoomSetting[] = [
     write: (voiceLink) => ({ voiceLink }),
   },
   {
+    id: 'gameMode',
+    label: 'newGame.turnTaking',
+    hint: 'newGame.turnTakingHint',
+    live: false,
+    control: 'switch',
+    read: (settings) => settings.rules.gameMode === 'turns',
+    write: (turns) => ({ rules: { gameMode: turns ? 'turns' : 'classic' } }),
+  },
+  {
     id: 'thinkSeconds',
     label: 'newGame.thinkTime',
     hint: 'newGame.thinkTimeHint',

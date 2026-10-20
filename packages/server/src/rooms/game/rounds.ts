@@ -33,11 +33,20 @@ export function roundDetail(game: GameRecord): FeedDetail {
  *  itself, "next question" and "next round" alike). Refuses while the question is still
  *  live: judging comes first. An emptied round is the caller's to end (`roundFinished`):
  *  its results come up, or, for the last round, the end of the game (`gameEnded`). */
-export function closeQuestion(game: GameRecord): boolean {
+export function closeQuestion(game: GameRecord, seatedSeats: number[] = []): boolean {
   if (!game.open?.reveal) return false;
 
   game.open = null;
+  if (game.turnTaking) game.pickerSeat = nextInTurn(seatedSeats, game.pickerSeat);
   return true;
+}
+
+/** The seat after this one, going round the table in seat order (D-152). */
+export function nextInTurn(seatedSeats: number[], seat: number | null): number | null {
+  const order = [...seatedSeats].sort((left, right) => left - right);
+  if (order.length === 0) return seat;
+  const after = order.find((each) => seat !== null && each > seat);
+  return after ?? order[0] ?? null;
 }
 
 /** The host moves the board to another round — forward to skip, back to undo a jump made

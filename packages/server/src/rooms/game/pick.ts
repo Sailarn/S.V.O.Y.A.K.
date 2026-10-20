@@ -143,7 +143,7 @@ export function showQuestion(game: GameRecord, now = Date.now()): boolean {
   const open = game.open;
   if (!open?.announcing) return false;
   // A special question's own card comes first, and waits for the host too (D-84).
-  if (KINDS_ANNOUNCED.has(open.kind) && !open.kindAnnounced) {
+  if (KINDS_ANNOUNCED.has(open.kind) && !open.kindAnnounced && !open.turn) {
     open.kindAnnounced = true;
     return true;
   }
@@ -175,10 +175,14 @@ export function pickQuestion(
 
   const question = packQuestionOf(game, pack, cell);
   if (!question) return false;
+  // In turn-taking an ordinary question is the picker's own, as no-risk (D-152).
+  const turn = game.turnTaking === true && question.kind === 'simple';
+  const kind = turn ? 'noRisk' : question.kind;
 
   game.open = {
     ...cell,
-    kind: question.kind,
+    kind,
+    ...(turn ? { turn: true as const } : {}),
     prompt: question.prompt,
     ...(question.hostNote ? { hostNote: question.hostNote } : {}),
     ...(question.unknownType ? { unknownType: question.unknownType } : {}),
@@ -222,7 +226,7 @@ export function pickQuestion(
     shownAt: now,
     // A no-risk question is the picker's own, answered alone with no race (D-81).
     race:
-      question.kind === 'noRisk' && game.pickerSeat !== null
+      kind === 'noRisk' && game.pickerSeat !== null
         ? { openedAt: now, winnerSeat: game.pickerSeat }
         : null,
     lockedOut: [],

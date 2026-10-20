@@ -46,6 +46,11 @@ export const GameRules = z.object({
    *  anyone who pressed within a short window of the first press, drawn at random. Set
    *  before the start. */
   buzzerMode: z.enum(['first', 'random']).optional(),
+  /** `classic` — the right answer takes the turn to pick, the default, absent included;
+   *  `turns` — SIGame's turn-taking (`GameMode.TurnTaking`, D-152): the turn passes along the
+   *  seats after every question, and each ordinary question is the picker's own, no risk.
+   *  Set before the start. */
+  gameMode: z.enum(['classic', 'turns']).optional(),
   /** A seated player dropping off or leaving mid-game pauses it for everyone (D-76). The
    *  host may switch it while the game runs. */
   autoPause: z.boolean(),
