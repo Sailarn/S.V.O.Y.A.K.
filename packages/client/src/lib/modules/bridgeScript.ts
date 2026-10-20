@@ -7,7 +7,7 @@
 // JavaScript, as the frame runs it; nothing in it reaches beyond `parent.postMessage`.
 
 export const BRIDGE_SCRIPT = `(() => {
-  const listeners = { view: [], input: [], control: [], timeUp: [], race: [], pause: [], endRequested: [] };
+  const listeners = { view: [], input: [], control: [], timeUp: [], race: [], pause: [], endRequested: [], mediaEnd: [] };
   const timers = {};
   let init = null;
   let lastView;
@@ -64,6 +64,7 @@ export const BRIDGE_SCRIPT = `(() => {
       play: (name, options = {}) => send({ t: 'media', action: 'play', name, ...options }),
       playFile: (file, options = {}) => send({ t: 'media', action: 'play', file, ...options }),
       stop: () => send({ t: 'media', action: 'stop' }),
+      onEnd: (listener) => { listeners.mediaEnd.push(listener); },
     },
     onPause: (listener) => { listeners.pause.push(listener); },
     onEndRequested: (listener) => { listeners.endRequested.push(listener); },
@@ -90,6 +91,7 @@ export const BRIDGE_SCRIPT = `(() => {
     race: (message) => { if (message.winner !== null) tell('race', message.winner); },
     pause: (message) => tell('pause', message.paused),
     endRequested: () => tell('endRequested'),
+    mediaEnd: () => tell('mediaEnd'),
     clock: (message) => { offsetMs = message.now - Date.now(); },
     // The game checking the page still runs: a page stuck in a loop never answers.
     ping: () => send({ t: 'pong' }),

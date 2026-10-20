@@ -17,7 +17,7 @@ import { currentFrameTheme } from '@/lib/modules/frameTheme';
 import { LocalTable, type TableEvent, type TablePlayer } from '@/lib/modules/localTable';
 import { PlayersStrip } from '@/screens/game/PlayersStrip';
 import { HostModulePanel, PlayerModuleControls } from '@/screens/modules/ModuleControls';
-import { ModuleMediaPlayer } from '@/screens/modules/ModuleMediaPlayer';
+import { ModuleMediaPlayer, mediaKind } from '@/screens/modules/ModuleMediaPlayer';
 
 /** The test table: the host's copy is the brain, two players, the TV (§9). */
 export const TEST_PLAYERS: TablePlayer[] = [
@@ -129,12 +129,12 @@ function seatViews(scores: Record<number, number>): SeatView[] {
 function TestTable({
   table,
   page,
-  assets,
+  bundle,
   packAudio,
 }: {
   table: LocalTable;
   page: string;
-  assets: Record<string, string>;
+  bundle: ModuleBundle;
   packAudio: PackAudio | undefined;
 }) {
   const { t } = useTranslation();
@@ -149,7 +149,7 @@ function TestTable({
     return totals;
   }, [settled, screen.proposal]);
   const current = COPIES.find((copy) => copy.id === lookingAs) ?? COPIES[0];
-  const mediaUrl = useMediaUrl(screen.media, assets, packAudio);
+  const mediaUrl = useMediaUrl(screen.media, bundle.assets, packAudio);
   const titleOf = (label: string) => (label.startsWith('moduleTest.') ? t(label) : label);
   if (!current) return null;
   const { viewer } = current;
@@ -168,7 +168,6 @@ function TestTable({
 
   return (
     <div className="flex flex-col gap-3">
-      {heard && mediaUrl ? <ModuleMediaPlayer key={mediaUrl} media={heard} url={mediaUrl} /> : null}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-fg-secondary text-sm">{t('moduleTest.lookAs')}</span>
         {COPIES.map((copy) => (
@@ -204,6 +203,15 @@ function TestTable({
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden">
           <div className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden rounded-md border border-line-subtle bg-(image:--surface-table) p-3">
             <div className="relative min-h-0 flex-1">
+              {heard && mediaUrl ? (
+                <ModuleMediaPlayer
+                  key={mediaUrl}
+                  media={heard}
+                  url={mediaUrl}
+                  kind={mediaKind(heard, bundle.manifest.assets)}
+                  onEnd={() => table.mediaEnded()}
+                />
+              ) : null}
               {COPIES.map((copy) => (
                 <ModuleFrame
                   key={copy.id}
@@ -302,5 +310,5 @@ export function ModuleTable({
       }),
     [bundle],
   );
-  return <TestTable table={table} page={page} assets={bundle.assets} packAudio={packAudio} />;
+  return <TestTable table={table} page={page} bundle={bundle} packAudio={packAudio} />;
 }

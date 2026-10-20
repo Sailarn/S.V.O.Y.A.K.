@@ -64,9 +64,10 @@ game.onTimer((name) => …)                // a timer ran out
 game.race.open({ seats })                // the game's buzzer for these seats (all by default)
 game.race.close()
 game.onRace((seat) => …)                 // who won the buzzer
-game.media.play(name, { fromMs, toMs, loop, for: 'all'|'host'|seat })  // an asset; everyone hears it in sync
+game.media.play(name, { fromMs, toMs, loop, for: 'all'|'host'|seat })  // an asset; everyone hears it in sync — a video covers the stage, no controls
 game.media.playFile(file, { …the same })  // one of the pack's audio files, named by a "pack-audio" field
-game.media.stop()
+game.media.stop()                        // also how the host skips a video: give them "next" while it plays
+game.media.onEnd(() => …)                // brain: what it played, once only, reached its end (or could not play)
 game.onEndRequested(() => …)             // the host pressed «end»: finish within 3 seconds
 game.finish({ scores: [{ seat, delta, note }], summary })  // whole numbers, once
 // every copy:

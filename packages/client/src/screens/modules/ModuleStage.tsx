@@ -32,7 +32,7 @@ import { loadPackModule } from '@/lib/modules/packModule';
 import { connection, serverNow } from '@/net/connection';
 import { mediaUrl } from '@/net/packs';
 import { PlayerModuleControls } from '@/screens/modules/ModuleControls';
-import { ModuleMediaPlayer } from '@/screens/modules/ModuleMediaPlayer';
+import { ModuleMediaPlayer, mediaKind } from '@/screens/modules/ModuleMediaPlayer';
 
 /** What the game draws around the stage, from the open module as this screen sees it. */
 export function moduleScreen(module: OpenModule): TableScreen {
@@ -55,6 +55,11 @@ function mediaSource(
   return 'asset' in source
     ? assets[source.asset]
     : mediaUrl(packId, `${folderFor('audio')}/${source.file}`);
+}
+
+/** Tells the module's frame something, once it is there. */
+function postTo(frame: HTMLIFrameElement | null, message: ToModule): void {
+  frame?.contentWindow?.postMessage(message, '*');
 }
 
 /** The name of the pack's module `ref` in this screen's language, once it is read — and the
@@ -146,7 +151,7 @@ export function ModuleStage({
   useEffect(() => {
     if (!read?.ok) return;
     const assets = read.bundle.assets;
-    const post = (message: ToModule) => frame.current?.contentWindow?.postMessage(message, '*');
+    const post = (message: ToModule) => postTo(frame.current, message);
     const viewer: ModuleViewer = {
       role: role === 'host' ? 'host' : role === 'player' ? 'player' : 'watcher',
       seat: mySeat,
@@ -224,7 +229,7 @@ export function ModuleStage({
     heardAt.current = Date.now();
     const asking = window.setInterval(() => {
       if (hasHung(heardAt.current, Date.now())) setHung(true);
-      else frame.current?.contentWindow?.postMessage({ t: 'ping' } satisfies ToModule, '*');
+      else postTo(frame.current, { t: 'ping' });
     }, PING_MS);
     return () => {
       window.clearInterval(asking);
@@ -246,8 +251,14 @@ export function ModuleStage({
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col gap-2">
       <div className="relative min-h-0 flex-1">
-        {module.media && sounding ? (
-          <ModuleMediaPlayer key={sounding} media={module.media} url={sounding} />
+        {read?.ok && module.media && sounding ? (
+          <ModuleMediaPlayer
+            key={sounding}
+            media={module.media}
+            url={sounding}
+            kind={mediaKind(module.media, read.bundle.manifest.assets)}
+            onEnd={brain ? () => postTo(frame.current, { t: 'mediaEnd' }) : undefined}
+          />
         ) : null}
         {read && !read.ok ? (
           <p className="text-amber-300 text-sm">{t('module.broken', { ref: module.ref })}</p>

@@ -263,6 +263,12 @@ export class LocalTable {
     });
   }
 
+  /** What the module played, once only, reached its end on the screen looked through: the
+   *  brain hears it, as it would from the host's screen in a game. */
+  mediaEnded(): void {
+    if (this.screen.media && !this.finished) this.toBrain({ t: 'mediaEnd' });
+  }
+
   /** The host's «Завершити»: the brain is asked to finish now, and has 3 seconds (§6.7). */
   requestEnd(): void {
     if (this.finished) return;

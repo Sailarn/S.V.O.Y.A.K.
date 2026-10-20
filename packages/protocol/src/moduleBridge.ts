@@ -181,6 +181,8 @@ export const ToModule = z.discriminatedUnion('t', [
   z.object({ t: z.literal('race'), open: z.boolean(), winner: z.number().int().nullable() }),
   z.object({ t: z.literal('pause'), paused: z.boolean() }),
   z.object({ t: z.literal('endRequested') }),
+  /** What the module played, once only, has reached its end — to the brain. */
+  z.object({ t: z.literal('mediaEnd') }),
   z.object({ t: z.literal('clock'), now: z.number() }),
   /** Is the frame's page still running? The bridge answers `pong` (D-154). */
   z.object({ t: z.literal('ping') }),

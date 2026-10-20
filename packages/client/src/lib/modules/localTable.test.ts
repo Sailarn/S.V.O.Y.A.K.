@@ -234,4 +234,16 @@ describe("the game's controls", () => {
     expect(playing).toMatchObject({ source: { file: 'set.mp3' }, loop: true });
     expect(local.currentScreen().media).toBeNull();
   });
+
+  it('tells the brain alone that what it played has ended — nothing, once it has stopped', () => {
+    const { local, inbox } = table();
+    local.receive('host', { t: 'media', action: 'play', name: 'intro' });
+
+    local.mediaEnded();
+    local.receive('host', { t: 'media', action: 'stop' });
+    local.mediaEnded();
+
+    expect(inbox.host?.filter((message) => message.t === 'mediaEnd')).toHaveLength(1);
+    expect(inbox.tv?.some((message) => message.t === 'mediaEnd')).toBe(false);
+  });
 });
