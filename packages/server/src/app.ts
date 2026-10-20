@@ -38,8 +38,15 @@ function isFile(path: string): boolean {
   }
 }
 
+/** The game is never shown inside another site's page: a frame there could lay its own
+ *  buttons over the host's and have them pressed. The header, not a content policy's
+ *  `frame-ancestors`: a module's frame is built from the page and would inherit a policy. */
+const NOT_FRAMED = { 'x-frame-options': 'DENY' };
+
 function send(res: ServerResponse, path: string, cache: string): void {
   res.writeHead(200, {
+    ...NOT_FRAMED,
+    'x-content-type-options': 'nosniff',
     'content-type': TYPES[extname(path).toLowerCase()] ?? 'application/octet-stream',
     'cache-control': cache,
   });
