@@ -1,5 +1,5 @@
 import type { ModuleManifest, ToModule } from '@svoyak/protocol';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LocalTable, type TableEvent } from '@/lib/modules/localTable';
 
 const MANIFEST = {
@@ -116,5 +116,52 @@ describe('LocalTable', () => {
       scores: [{ seat: 1, delta: 700, note: '7 / 10' }],
       summary: '7 з 10',
     });
+  });
+});
+
+describe("LocalTable's own checks", () => {
+  it("tells the author when a copy never says it's ready, or the brain never shows a view", () => {
+    vi.useFakeTimers();
+    const events: TableEvent[] = [];
+    const local = new LocalTable(
+      {
+        manifest: MANIFEST,
+        content: {},
+        settings: {},
+        players: [],
+        picker: null,
+        price: 100,
+        language: 'uk',
+        assets: {},
+      },
+      (event) => events.push(event),
+    );
+    local.connect('host', { role: 'host', seat: null, brain: true }, () => {});
+    local.connect('tv', { role: 'watcher', seat: null, brain: false }, () => {});
+    local.receive('host', { t: 'ready' });
+
+    vi.advanceTimersByTime(5_000);
+
+    expect(events.map((event) => event.kind === 'refused' && event.copy)).toEqual(['tv', 'host']);
+    expect(events[0]).toMatchObject({ reason: expect.stringContaining('svoyak.ready()') });
+    expect(events[1]).toMatchObject({ reason: expect.stringContaining('game.show') });
+    local.close();
+    vi.useRealTimers();
+  });
+
+  it('tells the author when the brain does not finish within 3 seconds of the end', () => {
+    vi.useFakeTimers();
+    const { local, events } = table();
+    local.receive('host', { t: 'show', views: { all: {} } });
+
+    local.requestEnd();
+    vi.advanceTimersByTime(3_000);
+
+    expect(events.at(-1)).toMatchObject({
+      kind: 'refused',
+      reason: expect.stringContaining('game.finish'),
+    });
+    local.close();
+    vi.useRealTimers();
   });
 });

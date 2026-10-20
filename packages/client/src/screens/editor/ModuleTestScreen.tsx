@@ -147,6 +147,7 @@ export function ModuleTestScreen({ onClose }: { onClose: () => void }) {
       (event) => setEvents((earlier) => [...earlier, { id: earlier.length, event }]),
     );
   }, [bundle, run]);
+  useEffect(() => () => table?.close(), [table]);
   const page = useMemo(
     () =>
       bundle

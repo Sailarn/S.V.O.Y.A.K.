@@ -13,6 +13,11 @@ import {
 // start, carries the brain's views out and the others' inputs in, keeps the brain's state for
 // a reload, runs the timers and the buzzer, and checks the result.
 
+/** How long a copy has to say it is ready, and the brain to show its first view (§9). */
+const READY_MS = 5_000;
+/** How long the brain has to finish once the host ends it (§6.7). */
+const END_MS = 3_000;
+
 export interface TablePlayer {
   seat: number;
   name: string;
@@ -41,6 +46,10 @@ export class LocalTable {
   private state: unknown;
   private views: { host?: unknown; all?: unknown; seats?: Record<string, unknown> } = {};
   private race: { seats: number[] } | null = null;
+  private readonly ready = new Set<string>();
+  private shown = false;
+  private finished = false;
+  private readonly watches: ReturnType<typeof setTimeout>[] = [];
 
   constructor(
     private readonly cell: {
@@ -57,9 +66,31 @@ export class LocalTable {
     private readonly now: () => number = Date.now,
   ) {}
 
-  /** A copy's frame is up; it says `ready` before anything reaches it. */
+  /** A copy's frame is up; it says `ready` before anything reaches it — within 5 seconds, or
+   *  the author is told (§9), and a brain shows its first view within 5 seconds of that. */
   connect(id: string, viewer: ModuleViewer, post: (message: ToModule) => void): void {
     this.copies.set(id, { viewer, post });
+    this.watch(READY_MS, () => {
+      if (!this.copies.has(id) || this.ready.has(id)) return;
+      this.problem(
+        id,
+        'the module never called svoyak.ready() within 5 seconds. Call it as the first thing in play.js, and do everything else in its .then.',
+      );
+    });
+  }
+
+  /** Stops the table's own checks: the test is over. */
+  close(): void {
+    for (const watch of this.watches) clearTimeout(watch);
+    for (const timer of this.timers.values()) if (timer.handle) clearTimeout(timer.handle);
+  }
+
+  private watch(ms: number, check: () => void): void {
+    this.watches.push(setTimeout(check, ms));
+  }
+
+  private problem(copy: string, reason: string): void {
+    this.onEvent({ kind: 'refused', copy, reason });
   }
 
   disconnect(id: string): void {
@@ -83,9 +114,22 @@ export class LocalTable {
       return;
     }
 
-    if (message.t === 'ready') copy.post(this.initFor(copy.viewer));
+    if (message.t === 'ready') {
+      this.ready.add(id);
+      copy.post(this.initFor(copy.viewer));
+      if (brain) {
+        this.watch(READY_MS, () => {
+          if (this.shown || this.finished) return;
+          this.problem(
+            id,
+            "the brain (the host's copy) never called game.show(…) within 5 seconds of starting. Show every screen its first view as soon as the module starts.",
+          );
+        });
+      }
+    }
     if (message.t === 'save') this.state = message.state;
     if (message.t === 'show') {
+      this.shown = true;
       this.views = message.views;
       for (const each of this.copies.values()) {
         if (!each.viewer.brain) each.post({ t: 'view', view: this.viewOf(each.viewer) });
@@ -102,9 +146,16 @@ export class LocalTable {
     if (message.t === 'finish') this.finish(message);
   }
 
-  /** The host's «Завершити»: the brain is asked to finish now. */
+  /** The host's «Завершити»: the brain is asked to finish now, and has 3 seconds (§6.7). */
   requestEnd(): void {
     this.toBrain({ t: 'endRequested' });
+    this.watch(END_MS, () => {
+      if (this.finished) return;
+      this.problem(
+        'brain',
+        "the module did not call game.finish(…) within 3 seconds of the host's «end». Listen with game.onEndRequested(…) and finish at once with what the players have so far.",
+      );
+    });
   }
 
   private seats(): number[] {
@@ -188,6 +239,7 @@ export class LocalTable {
     }
     for (const timer of this.timers.values()) if (timer.handle) clearTimeout(timer.handle);
     this.timers.clear();
+    this.finished = true;
     const scores = result.scores.map(({ seat, delta, note }) => ({
       seat,
       delta,
