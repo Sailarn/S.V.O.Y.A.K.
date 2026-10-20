@@ -202,6 +202,11 @@ export interface OpenQuestion {
   shownAt: number;
   /** Null until the host arms the buzzers for this question. */
   race: RaceState | null;
+  /** The pack's background audio while it plays (`placement="background"`, SIGame's default
+   *  for audio, set not to wait for its end): which content item, on a playback of its own
+   *  that runs on under the steps after it — held for an answer like any clip — until a later
+   *  step brings a clip of its own. */
+  background?: { index: number; playback: Playback };
   /** An appeal against a verdict on this question, while its vote runs (D-151). */
   appeal?: AppealState;
   /** Seats that have appealed this question already — each may once. */

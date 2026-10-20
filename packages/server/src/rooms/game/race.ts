@@ -146,6 +146,7 @@ export function resolveRace(
     open.answerDeadline = now + answerSeconds * 1000;
     // The clip stops for everyone while the winner answers (D-67, D-88).
     holdPlayback(open.playback, now);
+    if (open.background) holdPlayback(open.background.playback, now);
   }
   return winner;
 }

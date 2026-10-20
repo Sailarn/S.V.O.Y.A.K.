@@ -43,6 +43,7 @@ export function resumeGame(game: GameRecord, now = Date.now()): boolean {
   if (open.stepStartedAt !== null) open.stepStartedAt += pauseMs;
   if (open.stepUntil !== null) open.stepUntil += pauseMs;
   shiftPlayback(open.playback, pauseMs);
+  shiftPlayback(open.background?.playback ?? null, pauseMs);
   shiftPlayback(open.answerPlayback, pauseMs);
   return true;
 }

@@ -25,6 +25,12 @@ describe('stepOnScreen', () => {
     expect(stepOnScreen([listen, picture], 1)).toEqual([{ item: picture, index: 1 }]);
   });
 
+  it('leaves background music out of the step: it plays on a player of its own', () => {
+    const music = { ...clip, waitForFinish: false };
+
+    expect(stepOnScreen([music, picture], 0)).toEqual([{ item: picture, index: 1 }]);
+  });
+
   it('keeps the last thing to look at on screen under a step of audio alone', () => {
     expect(stepOnScreen([picture, clip], 1)).toEqual([
       { item: picture, index: 0 },

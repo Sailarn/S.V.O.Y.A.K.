@@ -22,6 +22,7 @@ import type { MediaBarMode } from '@/screens/game/MediaBar';
 import { MyBuzzer } from '@/screens/game/MyBuzzer';
 import { PointPicker } from '@/screens/game/PointPicker';
 import { PointPicture } from '@/screens/game/PointPicture';
+import { PromptItem } from '@/screens/game/PromptItem';
 import { PromptList } from '@/screens/game/PromptList';
 import { answersByPoint, pointMarkers, pointPictureOf, sentSpot } from '@/screens/game/pointView';
 import { lookBackSlides } from '@/screens/game/promptStep';
@@ -122,6 +123,10 @@ export function QuestionStage({
         ...(questionControl ? { onControl: questionControl } : {}),
       };
   const answerControl = hostControl('answer');
+  // The pack's background music, under every step after its own until a clip takes over —
+  // on its own playback, so a step changing doesn't start it again.
+  const background = open.background && !reveal ? open.background : null;
+  const backgroundItem = background ? open.prompt[background.index] : undefined;
   // Only the seat the race gave the floor to, and only before the question is decided —
   // everyone else sees the same grid, read-only, the same as a tap from them would do
   // nothing on the server either.
@@ -248,6 +253,16 @@ export function QuestionStage({
             )}
           </div>
         )}
+        {background && backgroundItem ? (
+          <div className="absolute inset-x-2 bottom-2 z-10 flex justify-center">
+            <PromptItem
+              key={background.index}
+              packId={packId}
+              item={backgroundItem}
+              follows={{ playback: background.playback, frozenAt: pausedSince }}
+            />
+          </div>
+        ) : null}
         {reveal ? (
           <Button
             variant="secondary"

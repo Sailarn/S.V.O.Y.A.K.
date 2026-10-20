@@ -106,6 +106,7 @@ export function judgeAnswer(
     open.answerDeadline = null;
     // The question goes on for the rest: its clip runs again from where it stopped.
     releasePlayback(open.playback, now);
+    if (open.background) releasePlayback(open.background.playback, now);
   }
 
   return { winnerSeat, price: answererPrice(open, cells.boardQuestion.price) };

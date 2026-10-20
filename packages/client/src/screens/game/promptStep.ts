@@ -1,5 +1,5 @@
 import type { OpenQuestion } from '@svoyak/protocol';
-import { type ContentItem, contentSteps } from '@svoyak/siq';
+import { type ContentItem, contentSteps, runsOn } from '@svoyak/siq';
 
 /** One content item on screen, with its place in the question's own content — a stable
  *  key, since the pack's order never changes. */
@@ -51,7 +51,10 @@ export function lineAt(prompt: ContentItem[], step: number): PlacedItem | null {
  *  plays over the last picture or text, the way SIGame keeps it on screen. */
 export function stepOnScreen(prompt: ContentItem[], step: number): PlacedItem[] {
   const numbered = numberedSteps(prompt);
-  const current = numbered[Math.min(step, numbered.length - 1)] ?? [];
+  // Background audio is not the step's: it plays under the steps on a player of its own.
+  const current = (numbered[Math.min(step, numbered.length - 1)] ?? []).filter(
+    (entry) => !runsOn(entry.item),
+  );
   if (current.some((entry) => isVisual(entry.item))) return current;
 
   const behind = numbered

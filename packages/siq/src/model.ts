@@ -43,6 +43,13 @@ export interface ContentItem {
   seconds?: number;
 }
 
+/** An audio item that does not wait for its own end: SIGame's background music
+ *  (`placement="background"`, its default for audio), playing on under whatever comes after
+ *  it rather than as a step of its own. */
+export function runsOn(item: ContentItem): boolean {
+  return item.kind === 'audio' && !item.waitForFinish;
+}
+
 /** A question's content as SIGame plays it (`QuestionEngine`): one step at a time, each
  *  gathering items until one that waits for its own end (`waitForFinish`, on unless the
  *  pack says otherwise), shown together and in place of the step before. Content that ends

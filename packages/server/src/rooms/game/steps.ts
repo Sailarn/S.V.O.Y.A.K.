@@ -1,5 +1,5 @@
 import { contentOnScreen, type OpenQuestion, presentationSteps } from '@svoyak/protocol';
-import { type ContentItem, contentSteps } from '@svoyak/siq';
+import { type ContentItem, contentSteps, runsOn } from '@svoyak/siq';
 import { freshPlayback } from './playback.ts';
 import type { GameRecord } from './record.ts';
 
@@ -26,14 +26,34 @@ function optionSeconds(content: ContentItem[]): number {
 }
 
 /** How long a step stays up before the next, in seconds — null for one that waits for its
- *  own audio or video to end. Its last item decides: that is the one it waits for. */
+ *  own audio or video to end. Its last item decides: that is the one it waits for; audio
+ *  that runs on waits for nothing (SIGame moves on at once). */
 function stepSeconds(step: ContentItem[]): number | null {
   const last = step.at(-1);
   if (!last) return 0;
+  if (runsOn(last)) return 0;
   if (last.seconds !== undefined) return last.seconds;
   if (last.kind === 'audio' || last.kind === 'video') return null;
   if (last.kind !== 'text') return PICTURE_SECONDS;
   return readingSeconds(last.value, SHORTEST_TEXT_STEP_SECONDS);
+}
+
+/** A step's own audio and video take over from the background (D-88's one shared clip at a
+ *  time); background audio in it starts afresh, on a playback of its own. */
+function enterBackground(
+  open: OpenQuestion,
+  steps: ContentItem[][],
+  step: number,
+  now: number,
+): void {
+  const offset = steps.slice(0, step).reduce((count, group) => count + group.length, 0);
+  const items = steps[step] ?? [];
+  const position = items.findIndex(runsOn);
+  if (position !== -1) {
+    open.background = { index: offset + position, playback: freshPlayback(now) };
+  } else if (items.some((item) => item.kind === 'audio' || item.kind === 'video')) {
+    delete open.background;
+  }
 }
 
 /** Enters a step: one of the content's own, or — past them — the next lettered choice
@@ -49,7 +69,10 @@ function enterStep(open: OpenQuestion, step: number, now: number): void {
   open.stepStartedAt = now;
   // Each step's clip starts from its beginning, for everyone (D-88); a choice appearing
   // leaves the clip on screen where it is.
-  if (content) open.playback = freshPlayback(now);
+  if (content) {
+    open.playback = freshPlayback(now);
+    enterBackground(open, steps, step, now);
+  }
   open.stepUntil = last || seconds === null ? null : now + seconds * 1000;
 }
 
