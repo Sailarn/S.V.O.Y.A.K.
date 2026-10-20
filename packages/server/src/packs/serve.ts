@@ -1,6 +1,7 @@
 import type { ServerResponse } from 'node:http';
 import { type Pack, parsePackage } from '@svoyak/siq';
 import yauzl, { type Entry } from 'yauzl-promise';
+import { notePackServed } from '../metrics/perRoom.ts';
 import { packPath } from '../storage/paths.ts';
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -145,6 +146,7 @@ export async function serveMedia(
     }
 
     await streamEntry(entry, res, range);
+    notePackServed(packId, range ? range.end - range.start + 1 : size);
   } finally {
     await zip.close();
   }

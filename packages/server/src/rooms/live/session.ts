@@ -1,6 +1,7 @@
 import type { FeedEntry, Role, ServerMessage } from '@svoyak/protocol';
 import type { Pack } from '@svoyak/siq';
 import type { WebSocket } from 'ws';
+import { noteRoomSent } from '../../metrics/perRoom.ts';
 import { readPack } from '../../packs/serve.ts';
 import type { Viewer } from '../game/privacy.ts';
 import { type RoomRecord, viewFor } from '../room.ts';
@@ -58,6 +59,7 @@ export function broadcast(room: RoomRecord): void {
       payloads.set(key, payload);
     }
     socket.send(payload);
+    noteRoomSent(room.roomId, payload.length);
   }
 }
 
