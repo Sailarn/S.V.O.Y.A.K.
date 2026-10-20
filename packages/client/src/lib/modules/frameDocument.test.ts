@@ -40,7 +40,11 @@ describe('frameDocument', () => {
     expect(at(MODULE_POLICY)).toBeGreaterThan(-1);
     expect(at('RTCPeerConnection')).toBeLessThan(at('<body>'));
     expect(at('--sv-surface-2')).toBeLessThan(at('<body>'));
-    expect(at('window.svoyak')).toBeLessThan(at('default-src *'));
+    expect(at('window.svoyak')).toBeLessThan(at('<body>'));
+  });
+
+  it("drops a policy the module brings: the game's is the only one", () => {
+    expect(page).not.toContain('default-src *');
   });
 
   it('keeps no network in the policy at all', () => {

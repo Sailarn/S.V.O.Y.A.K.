@@ -1,5 +1,5 @@
 // A module's page as its frame gets it (docs/03-modules.md §7, §10): the game's own pieces
-// first — the content policy, the WebRTC switch-off, the theme, the bridge — then the module's
+// first — the content policy, WebRTC and beacons switched off, the theme, the bridge — then the module's
 // HTML, its own scripts and styles inlined. Nothing the module writes comes before the
 // game's, so nothing it writes can undo them.
 
@@ -16,12 +16,14 @@ export const MODULE_POLICY = [
   "base-uri 'none'",
 ].join('; ');
 
-/** WebRTC is the hole a content policy doesn't cover (§10): a peer connection can reach a
- *  stranger's server with no `connect-src` at all. Gone before the module's first line. */
-const NO_WEBRTC = `(() => {
+/** What a content policy doesn't reliably cover (§10), switched off before the module's first
+ *  line: WebRTC — a peer connection can reach a stranger's server with no \`connect-src\` at
+ *  all — and \`navigator.sendBeacon\`, which the break-in test caught claiming to have sent. */
+const SEALED = `(() => {
   for (const name of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel', 'RTCIceCandidate']) {
     try { Object.defineProperty(window, name, { value: undefined, writable: false, configurable: false }); } catch {}
   }
+  try { Object.defineProperty(Navigator.prototype, 'sendBeacon', { value: () => false, writable: false, configurable: false }); } catch {}
 })();`;
 
 const escapeAttribute = (value: string) => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
@@ -64,11 +66,16 @@ export function frameDocument(page: {
     '<meta charset="utf-8">',
     `<meta http-equiv="Content-Security-Policy" content="${escapeAttribute(MODULE_POLICY)}">`,
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    `<script>${NO_WEBRTC}</script>`,
+    `<script>${SEALED}</script>`,
     `<style>${page.theme}</style>`,
     `<script>${page.bridge}</script>`,
   ].join('\n');
-  // The module's own <head> and <body> come after the game's, inside one document.
-  const body = module.replace(/<!doctype[^>]*>/i, '').replace(/<\/?html[^>]*>/gi, '');
+  // The module's own <head> and <body> come after the game's, inside one document. A policy
+  // of its own could only narrow the game's — and block its own inline code — so it goes: the
+  // policy is the game's to set.
+  const body = module
+    .replace(/<!doctype[^>]*>/i, '')
+    .replace(/<\/?html[^>]*>/gi, '')
+    .replace(/<meta\b[^>]*http-equiv\s*=\s*["']?content-security-policy["']?[^>]*>/gi, '');
   return `<!doctype html>\n<html>\n<head>\n${head}\n</head>\n${body}\n</html>`;
 }
