@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import type { CreateRoom, FeedEvent, Role, RoomListing } from '@svoyak/protocol';
 import { forgetRoomSounds } from '../sounds/store.ts';
 import { dataDir } from '../storage/paths.ts';
+import { roomTtlMs } from '../storage/retention.ts';
 import { pauseGame } from './game/pause.ts';
 import {
   createRoom,
@@ -43,6 +44,12 @@ function save(room: RoomRecord): void {
   const written = `${file}.tmp`;
   writeFileSync(written, JSON.stringify(room, null, 2));
   renameSync(written, file);
+}
+
+/** Starts the room's expiry clock when the last person goes, stops it when anyone is back. */
+function trackVacancy(room: RoomRecord, now = Date.now()): void {
+  if (room.members.some((member) => member.connected)) delete room.vacantSince;
+  else room.vacantSince ??= now;
 }
 
 /** Pauses the room's game if it is running; whether it did. */
@@ -81,6 +88,7 @@ function load(): void {
         member.connected = false;
         member.awaySince = now;
       }
+      trackVacancy(room, now);
       rooms.set(room.roomId, room);
     } catch {
       // A half-written room from a crash is skipped rather than stopping the server.
@@ -113,6 +121,7 @@ function roomsChanged(): void {
 export function openRoom(request: CreateRoom, packName: string): RoomRecord {
   load();
   const room = createRoom(request, packName);
+  trackVacancy(room);
   rooms.set(room.roomId, room);
   save(room);
   roomsChanged();
@@ -162,6 +171,7 @@ export function packsInUse(): Set<string> {
 
 export function remember(room: RoomRecord): void {
   load();
+  trackVacancy(room);
   rooms.set(room.roomId, room);
   save(room);
   roomsChanged();
@@ -275,6 +285,18 @@ export function removeRoom(roomId: string): void {
   } catch {
     // The room is gone from memory either way.
   }
+}
+
+/** Deletes every room nobody has been in for a day (D-162) — its game, scores and
+ *  statistics with it. Says which went. */
+export function expireVacantRooms(now = Date.now()): string[] {
+  load();
+  const ttl = roomTtlMs();
+  const expired = [...rooms.values()]
+    .filter((room) => room.vacantSince !== undefined && now - room.vacantSince >= ttl)
+    .map((room) => room.roomId);
+  for (const roomId of expired) removeRoom(roomId);
+  return expired;
 }
 
 /** Only for tests: forget everything held in memory. */

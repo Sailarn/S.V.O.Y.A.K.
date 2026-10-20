@@ -194,8 +194,7 @@ async function createRoomRoute(req: IncomingMessage, res: ServerResponse): Promi
     }
 
     const summary = await packSummary(parsed.data.packId);
-    // A pack whose media has expired still has its record, which is how it is recognised
-    // when it comes back — but it cannot be played until it does (D-48).
+    // Packs are deleted a day after the last room that used them (D-162).
     if (!summary || !isPlayable(parsed.data.packId)) {
       fail(res, 404, 'That pack is no longer on the server. Upload it again.');
       return;

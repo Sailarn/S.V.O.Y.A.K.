@@ -3,18 +3,19 @@ import { parseClientMessage, SOCKET_PATH } from '@svoyak/protocol';
 import { type WebSocket, WebSocketServer } from 'ws';
 import { startDiagnostics } from './diagnostics/index.ts';
 import { handleHttp } from './http.ts';
-import { expireMedia } from './packs/registry.ts';
+import { expirePacks } from './packs/registry.ts';
 import { handleMessage } from './rooms/live/dispatch.ts';
 import { handleDisconnect } from './rooms/live/membership.ts';
 import { releaseAwayEverywhere } from './rooms/live/release.ts';
 import { send } from './rooms/live/session.ts';
-import { packsInUse, pauseRunningGames, roomIds } from './rooms/store.ts';
+import { expireVacantRooms, packsInUse, pauseRunningGames, roomIds } from './rooms/store.ts';
 import { sweepSounds } from './sounds/store.ts';
 
 const HEARTBEAT_MS = 15_000;
 /** How often held places are checked for having run out (D-107). */
 const RELEASE_CHECK_MS = 15_000;
-const SWEEP_MS = 24 * 60 * 60 * 1000;
+/** How often rooms and packs past their day are deleted (D-162). */
+const SWEEP_MS = 60 * 60 * 1000;
 /** Messages smaller than this go as they are: compressing a buzz saves nothing. A room
  *  update — tens of kilobytes of JSON — shrinks five- to tenfold. */
 const COMPRESS_FROM_BYTES = 1024;
@@ -78,11 +79,11 @@ export function createSvoyakServer(): SvoyakServer {
   // Places held for people who dropped are freed once their time is up (D-107).
   const release = setInterval(() => releaseAwayEverywhere(Date.now()), RELEASE_CHECK_MS);
   release.unref();
-  // Packs nobody is playing let go of their media after a fortnight. Once a day is often
-  // enough for something measured in days, and the first sweep happens at startup.
-  // Sounds no room holds any more go the same way (D-103).
+  // Rooms nobody has been in for a day go, then the packs no room points at any more
+  // (D-162), then the sounds no room holds (D-103). Hourly, and once at startup.
   const tidy = () => {
-    expireMedia(packsInUse());
+    expireVacantRooms();
+    expirePacks(packsInUse());
     sweepSounds(roomIds());
   };
   tidy();

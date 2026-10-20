@@ -3,10 +3,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { packPath, packSummaryPath, packsDir } from '../storage/paths.ts';
-import { expireMedia, MEDIA_TTL_MS, markUsed, matchUpload, storedPack } from './registry.ts';
+import { expirePacks, markUsed, matchUpload, storedPack } from './registry.ts';
 
 const workspace = mkdtempSync(join(tmpdir(), 'svoyak-registry-'));
 const NOW = Date.UTC(2026, 0, 30);
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 function store(packId: string, overrides: Record<string, unknown> = {}): void {
   writeFileSync(
@@ -66,50 +67,56 @@ describe('matchUpload', () => {
 
     expect(matchUpload('stranger', 'unknown')).toBeNull();
   });
-
-  it('does not offer a pack whose media has expired', () => {
-    store('aaa', { mediaExpiredAt: NOW });
-
-    expect(matchUpload('source-aaa')).toBeNull();
-  });
 });
 
-describe('expiring media', () => {
-  it('takes the archive from a pack nobody has used in a fortnight', () => {
+describe('expiring packs', () => {
+  it('deletes a pack nobody has used for a day, archive and record', () => {
     store('aaa');
 
-    const expired = expireMedia(new Set(), NOW + MEDIA_TTL_MS + 1);
+    const expired = expirePacks(new Set(), NOW + DAY_MS);
 
     expect(expired).toEqual(['aaa']);
     expect(existsSync(packPath('aaa'))).toBe(false);
-    expect(storedPack('aaa')).toMatchObject({ fileName: 'aaa.siq' });
+    expect(storedPack('aaa')).toBeNull();
   });
 
-  it('keeps a pack a game still points at, however old it is', () => {
+  it('keeps a pack a room still points at, however old it is', () => {
     store('aaa');
 
-    const expired = expireMedia(new Set(['aaa']), NOW + MEDIA_TTL_MS * 10);
+    const expired = expirePacks(new Set(['aaa']), NOW + DAY_MS * 10);
 
     expect(expired).toEqual([]);
     expect(existsSync(packPath('aaa'))).toBe(true);
   });
 
-  it('keeps a pack used inside the fortnight', () => {
+  it('keeps a pack used inside the day', () => {
     store('aaa');
 
-    expect(expireMedia(new Set(), NOW + MEDIA_TTL_MS - 1)).toEqual([]);
+    expect(expirePacks(new Set(), NOW + DAY_MS - 1)).toEqual([]);
   });
 
-  it('starts the fortnight again each time a game points at the pack', () => {
+  it('starts the day again each time a room points at the pack', () => {
     store('aaa');
-    markUsed('aaa', NOW + MEDIA_TTL_MS);
+    markUsed('aaa', NOW + DAY_MS);
 
-    expect(expireMedia(new Set(), NOW + MEDIA_TTL_MS + 1)).toEqual([]);
+    expect(expirePacks(new Set(), NOW + DAY_MS + 1)).toEqual([]);
   });
 
-  it('leaves an already expired pack alone', () => {
-    store('aaa', { mediaExpiredAt: NOW });
+  it('takes its day from the server setting', () => {
+    store('aaa');
+    process.env.SVOYAK_PACK_TTL_HOURS = '1';
 
-    expect(expireMedia(new Set(), NOW + MEDIA_TTL_MS * 10)).toEqual([]);
+    const expired = expirePacks(new Set(), NOW + DAY_MS / 24);
+    delete process.env.SVOYAK_PACK_TTL_HOURS;
+
+    expect(expired).toEqual(['aaa']);
+  });
+
+  it('forgets an expired pack, so the same file uploaded again is new', () => {
+    store('aaa');
+
+    expirePacks(new Set(), NOW + DAY_MS);
+
+    expect(matchUpload('source-aaa')).toBeNull();
   });
 });

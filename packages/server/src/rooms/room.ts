@@ -51,6 +51,9 @@ export interface RoomRecord {
   /** Proves the browser that created the room is its host. */
   hostKey: string;
   createdAt: number;
+  /** Since when nobody has been connected — the clock the room's expiry runs on (D-162).
+   *  Absent while somebody is in the room. */
+  vacantSince?: number;
   startedAt: number | null;
   endedAt: number | null;
   members: Member[];
