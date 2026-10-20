@@ -14,7 +14,15 @@ import {
   SECRET_KINDS,
   type Theme,
 } from './model.ts';
-import { SEQUENTIAL_ORDER, THEME_ORDER_ATTRIBUTE, THEME_QUESTION_ATTRIBUTE } from './svoyak.ts';
+import {
+  MODULE_ATTRIBUTE,
+  MODULE_CONTENT_ELEMENT,
+  MODULE_SETTINGS_ELEMENT,
+  parseModuleRef,
+  SEQUENTIAL_ORDER,
+  THEME_ORDER_ATTRIBUTE,
+  THEME_QUESTION_ATTRIBUTE,
+} from './svoyak.ts';
 import {
   asNode,
   asNodes,
@@ -174,6 +182,27 @@ function logoOf(value: string | undefined): ContentItem | undefined {
   };
 }
 
+/** JSON written inside a module cell; an empty object for none, or for what doesn't read. */
+function jsonOf(text: string): unknown {
+  if (text.trim() === '') return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    return {};
+  }
+}
+
+/** A module cell's module and its content and settings, when the question is one. */
+function moduleCellOf(node: Node): Question['module'] {
+  const ref = attribute(node, MODULE_ATTRIBUTE) ?? '';
+  if (!parseModuleRef(ref)) return undefined;
+  return {
+    ref: ref.trim(),
+    content: jsonOf(textOf(node[MODULE_CONTENT_ELEMENT])),
+    settings: jsonOf(textOf(node[MODULE_SETTINGS_ELEMENT])),
+  };
+}
+
 function parseQuestion(node: Node): Question {
   const params = paramsByName(node);
   const right = asNode(node.right);
@@ -217,6 +246,9 @@ function parseQuestion(node: Node): Question {
 
   const stake = priceRange(params.get('price'));
   if ((question.kind === 'stake' || question.kind === 'stakeAll') && stake) question.stake = stake;
+
+  const module = moduleCellOf(node);
+  if (module) question.module = module;
 
   return question;
 }

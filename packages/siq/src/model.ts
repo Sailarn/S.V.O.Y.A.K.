@@ -117,6 +117,17 @@ export interface Question {
   };
   /** `stake` only, when the pack narrows the allowed bids. */
   stake?: PriceRange;
+  /** A module cell (D-153): the module that plays it, and what the pack's author gave it. */
+  module?: ModuleCell;
+}
+
+/** A question a module plays: which module, at which version, and the cell's own content and
+ *  settings, as the module's forms describe them. */
+export interface ModuleCell {
+  /** `<id>@<version>`, the folder its files sit under in the pack. */
+  ref: string;
+  content: unknown;
+  settings: unknown;
 }
 
 export interface Theme {

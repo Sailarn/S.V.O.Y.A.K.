@@ -204,6 +204,38 @@ describe('what the sample pack does not carry', () => {
     expect(extras.rounds[0]?.themes[0]?.sequential).toBeUndefined();
   });
 
+  it('reads a module cell: its module, and the content and settings the author gave it', () => {
+    const cell = parsePackage(
+      EXTRAS_XML.replace(
+        '<question price="100" type="secretPublicPrice">',
+        '<question price="100" svoyak:module="speed-round@0.1.0"><svoyak:content>{"questions":[{"text":"Q","answer":"A"}]}</svoyak:content><svoyak:settings>{"seconds":60}</svoyak:settings>',
+      ).replace('</question>', '</question>'),
+    );
+    const [moduleCell, plain] = [...everyQuestion(cell)];
+
+    expect(moduleCell?.module).toEqual({
+      ref: 'speed-round@0.1.0',
+      content: { questions: [{ text: 'Q', answer: 'A' }] },
+      settings: { seconds: 60 },
+    });
+    expect(plain?.module).toBeUndefined();
+  });
+
+  it('reads a module cell whose JSON is broken as an empty one, never failing the pack', () => {
+    const cell = parsePackage(
+      EXTRAS_XML.replace(
+        '<question price="100" type="secretPublicPrice">',
+        '<question price="100" svoyak:module="speed-round@0.1.0"><svoyak:content>{oops</svoyak:content>',
+      ),
+    );
+
+    expect([...everyQuestion(cell)][0]?.module).toEqual({
+      ref: 'speed-round@0.1.0',
+      content: {},
+      settings: {},
+    });
+  });
+
   it('puts the theme question before a question that has only media, as the host line', () => {
     const asked = parsePackage(
       EXTRAS_XML.replace(
