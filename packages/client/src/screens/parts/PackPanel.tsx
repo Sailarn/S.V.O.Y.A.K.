@@ -11,7 +11,8 @@ import { packRoute, ROUTES } from '@/routes';
 import { useNavigation } from '@/state/navigation';
 import { useNewGame } from '@/state/newGame';
 
-const PACK_EXTENSION = '.siq';
+/** SIGame's packs, and ours that carry modules (D-153). */
+const PACK_EXTENSION = '.siq, .svo';
 const BYTES_IN_MB = 1024 * 1024;
 /** Enough to show the shape of the problem without turning into a wall of file names. */
 const WARNINGS_SHOWN = 4;

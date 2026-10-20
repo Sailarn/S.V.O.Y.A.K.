@@ -27,6 +27,7 @@ import {
   usedMedia,
   usedMediaIn,
   withManifest,
+  withoutModuleCells,
   withRenamedMedia,
   writeZip,
   type XmlDocument,
@@ -180,6 +181,9 @@ export interface EditorState {
   redo(id: string): void;
   save(id: string): Promise<boolean>;
   saveAs(id: string): Promise<boolean>;
+  /** Writes a copy of the pack as a plain `.siq`, its module cells and modules left out
+   *  (D-153); the pack itself stays as it is. */
+  exportSiq(id: string): Promise<boolean>;
   close(id: string): Promise<void>;
   restore(id: string): Promise<void>;
   discardDraft(id: string): Promise<void>;
@@ -219,6 +223,11 @@ export const DRAFT_DELAY_MS = 1_000;
 
 /** Where a pack keeps its media; anything else in the archive is SIGame's own. */
 const MEDIA_FOLDER = /^(Images|Audio|Video|Html)\//;
+
+/** The file name with another extension: `pack.siq` → `pack.svo`. */
+function withExtension(fileName: string, extension: '.siq' | '.svo'): string {
+  return `${fileName.replace(/\.(siq|svo)$/i, '')}${extension}`;
+}
 
 /** Every module the pack holds, by `<id>@<version>`: saved in its archive or added since. */
 export function packModules(pack: EditorPack): string[] {
@@ -703,7 +712,12 @@ export function createEditorStore(services: EditorServices): UseBoundStore<Store
         const pack = find(id);
         if (!pack) return false;
         try {
-          const target = await services.pickSaveTarget(pack.fileName);
+          const target = await services.pickSaveTarget(
+            withExtension(
+              pack.fileName,
+              modulesUsed(pack.history.present).length > 0 ? '.svo' : '.siq',
+            ),
+          );
           if (!target) return false;
           const written = await writeTo(id, target);
           if (written) await services.handles.remember(id, target);
@@ -711,6 +725,37 @@ export function createEditorStore(services: EditorServices): UseBoundStore<Store
         } catch (error) {
           set({ error: errorOf(error) });
           return false;
+        }
+      },
+
+      exportSiq: async (id) => {
+        const pack = find(id);
+        if (!pack) return false;
+        try {
+          const target = await services.pickSaveTarget(withExtension(pack.fileName, '.siq'));
+          if (!target) return false;
+          set({ busy: true });
+          const document = withoutModuleCells(pack.history.present);
+          const kept = keptOnSave(document);
+          const added = [...pack.added].filter(([path]) => kept(path));
+          const modules = pack.file.entries
+            .map((entry) => pathOfEntry(entry.name))
+            .filter((path) => path.startsWith('modules/'));
+          const removed = new Set([...unusedOf(document, pack.removed), ...modules]);
+          const listed = await withListedFiles(pack, document, added, removed);
+          const written = await saveSiq(
+            pack.file,
+            listed,
+            new Map(added.map(([path, file]) => [path, file.file])),
+            removed,
+          );
+          await services.writePack(target, written);
+          return true;
+        } catch (error) {
+          set({ error: errorOf(error) });
+          return false;
+        } finally {
+          set({ busy: false });
         }
       },
 

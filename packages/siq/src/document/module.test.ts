@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parsePackage } from '../parse.ts';
-import { moduleCellOf, modulesUsed, withModuleCell } from './module.ts';
+import { moduleCellOf, modulesUsed, withModuleCell, withoutModuleCells } from './module.ts';
 import { itemAt } from './structure.ts';
 import { parseXml, serializeXml } from './xmlTree.ts';
 
@@ -32,5 +32,21 @@ describe('a module cell in the pack', () => {
     expect(serializeXml(cleared)).not.toContain('svoyak:module');
     expect(serializeXml(cleared)).not.toContain('svoyak:content');
     expect(modulesUsed(cleared)).toEqual([]);
+  });
+});
+
+describe('a pack stripped to a plain .siq', () => {
+  it('loses its module cells and keeps every other question', () => {
+    const two = PACK.replace(
+      '</questions>',
+      '<question price="200"><params><param name="question" type="content"><item>p</item></param></params><right><answer>b</answer></right></question></questions>',
+    );
+    const withCell = withModuleCell(parseXml(two), [0, 0, 0], CELL);
+
+    const stripped = parsePackage(serializeXml(withoutModuleCells(withCell)));
+
+    expect(stripped.rounds[0]?.themes[0]?.questions.map((question) => question.price)).toEqual([
+      200,
+    ]);
   });
 });

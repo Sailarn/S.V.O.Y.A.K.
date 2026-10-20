@@ -303,7 +303,8 @@
       "settings": "Settings",
       "addItem": "Add",
       "removeItem": "Remove"
-    }
+    },
+    "exportSiq": "Save as .siq without modules"
   },
   "continue": {
     "title": "Your last game",

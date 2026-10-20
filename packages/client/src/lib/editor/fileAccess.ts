@@ -28,8 +28,17 @@ declare global {
   }
 }
 
-const SIQ_TYPES: PickerType[] = [
-  { description: 'SIGame pack', accept: { 'application/x-zip-compressed': ['.siq'] } },
+const SIQ_TYPE: PickerType = {
+  description: 'SIGame pack',
+  accept: { 'application/x-zip-compressed': ['.siq'] },
+};
+/** S.V.O.Y.A.K's own pack: a `.siq` that carries modules (D-153). */
+const SVO_TYPE: PickerType = {
+  description: 'S.V.O.Y.A.K pack',
+  accept: { 'application/x-zip-compressed': ['.svo'] },
+};
+const PACK_TYPES: PickerType[] = [
+  { description: 'Pack', accept: { 'application/x-zip-compressed': ['.siq', '.svo'] } },
 ];
 
 export class PermissionDeniedError extends Error {}
@@ -51,17 +60,19 @@ function cancelled(error: unknown): boolean {
 /** The packs the person picked; none when they closed the picker. */
 export async function pickPacks(): Promise<PackHandle[]> {
   try {
-    return (await window.showOpenFilePicker?.({ multiple: true, types: SIQ_TYPES })) ?? [];
+    return (await window.showOpenFilePicker?.({ multiple: true, types: PACK_TYPES })) ?? [];
   } catch (error) {
     if (cancelled(error)) return [];
     throw error;
   }
 }
 
-/** Where the person wants a pack saved; null when they closed the picker. */
+/** Where the person wants a pack saved, as the kind its suggested name ends in; null when
+ *  they closed the picker. */
 export async function pickSaveTarget(suggestedName: string): Promise<PackHandle | null> {
+  const types = [/\.svo$/i.test(suggestedName) ? SVO_TYPE : SIQ_TYPE];
   try {
-    return (await window.showSaveFilePicker?.({ suggestedName, types: SIQ_TYPES })) ?? null;
+    return (await window.showSaveFilePicker?.({ suggestedName, types })) ?? null;
   } catch (error) {
     if (cancelled(error)) return null;
     throw error;

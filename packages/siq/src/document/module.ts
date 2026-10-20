@@ -87,3 +87,20 @@ export function modulesUsed(document: XmlDocument): string[] {
   visit(rootOf(document));
   return [...refs];
 }
+
+/** The pack as a plain `.siq` (D-153): every module cell gone — a module is a question type,
+ *  and a pack without that type simply hasn't got those questions. */
+export function withoutModuleCells(document: XmlDocument): XmlDocument {
+  const strip = (element: XmlElement): XmlElement => ({
+    ...element,
+    children: element.children
+      .filter(
+        (child) =>
+          child.kind !== 'element' ||
+          child.name !== 'question' ||
+          attributeValue(child, MODULE_ATTRIBUTE) === undefined,
+      )
+      .map((child) => (child.kind === 'element' ? strip(child) : child)),
+  });
+  return withRoot(document, strip(rootOf(document)));
+}

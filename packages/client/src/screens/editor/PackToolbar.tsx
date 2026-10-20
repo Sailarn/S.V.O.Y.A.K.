@@ -1,4 +1,4 @@
-import { outlineOf, searchPack, withTypography } from '@svoyak/siq/document';
+import { modulesUsed, outlineOf, searchPack, withTypography } from '@svoyak/siq/document';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
@@ -12,6 +12,8 @@ function SaveButton({ pack, busy }: { pack: EditorPack; busy: boolean }) {
   const { t } = useTranslation();
   const save = useEditor((state) => state.save);
   const saveAs = useEditor((state) => state.saveAs);
+  const exportSiq = useEditor((state) => state.exportSiq);
+  const hasModules = modulesUsed(pack.history.present).length > 0;
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const menuRef = useCloseOnOutsidePress<HTMLDivElement>(open, close);
@@ -43,6 +45,18 @@ function SaveButton({ pack, busy }: { pack: EditorPack; busy: boolean }) {
           >
             {t('editor.saveAs')}
           </button>
+          {hasModules ? (
+            <button
+              type="button"
+              className="cursor-pointer rounded-sm border-0 bg-transparent px-3 py-2 text-left text-fg text-sm hover:bg-white/6"
+              onClick={() => {
+                close();
+                void exportSiq(pack.id);
+              }}
+            >
+              {t('editor.exportSiq')}
+            </button>
+          ) : null}
         </div>
       ) : null}
     </div>
