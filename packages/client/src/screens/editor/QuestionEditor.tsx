@@ -8,6 +8,7 @@ import {
   itemView,
   MAX_OPTIONS,
   MIN_OPTIONS,
+  moduleCellOf,
   type NumberSet,
   newMediaItem,
   newTextItem,
@@ -45,6 +46,7 @@ import {
   SelectField,
   wholeNumber,
 } from '@/screens/editor/fields';
+import { ModuleCellFields } from '@/screens/editor/ModuleCellFields';
 import { MediaMenu, MediaPreview } from '@/screens/editor/media';
 import { useItem, usePack } from '@/screens/editor/packEditing';
 
@@ -379,8 +381,18 @@ export function QuestionEditor({ path }: { path: ItemPath }) {
   const change: Change = (edit) => changeItem(path, edit);
   const answerSeconds = settings.answerSeconds === null ? '' : String(settings.answerSeconds);
 
+  // A module cell is its module's: its forms say everything there is to say (D-153).
+  if (moduleCellOf(question)) {
+    return (
+      <div className="flex flex-col gap-3">
+        <ModuleCellFields path={path} />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-3">
+      <ModuleCellFields path={path} />
       <TypeFields settings={settings} change={change} />
       <ContentList path={path} place={['question']} title={t('editor.question.questionContent')} />
       <AnsweringFields path={path} settings={settings} change={change} />

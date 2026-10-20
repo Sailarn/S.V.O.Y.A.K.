@@ -55,9 +55,15 @@ function withoutHidden(files: Map<string, Uint8Array>): Map<string, Uint8Array> 
   );
 }
 
+/** A module's own files, by their path inside it: hidden ones left out, the folder they were
+ *  brought in taken off. */
+export function moduleFiles(raw: Map<string, Uint8Array>): Map<string, Uint8Array> {
+  return relative(withoutHidden(raw));
+}
+
 /** Reads a module from its files, by path, and checks it (§9). */
 export function readBundle(raw: Map<string, Uint8Array>): BundleRead {
-  const files = relative(withoutHidden(raw));
+  const files = moduleFiles(raw);
   const size = [...files.values()].reduce((total, bytes) => total + bytes.length, 0);
   const problems: string[] = [];
   if (size > MODULE_MAX_BYTES) {

@@ -1,4 +1,4 @@
-import { normaliseName } from '@svoyak/siq';
+import { moduleFolder, normaliseName, parseModuleRef } from '@svoyak/siq';
 import {
   CONTENT_ENTRY,
   type ItemPath,
@@ -9,6 +9,7 @@ import {
   type MediaItemKind,
   manifestOf,
   mediaPath,
+  modulesUsed,
   type NewPackDetails,
   newPack,
   openSiq,
@@ -61,6 +62,7 @@ import {
   startWorkingCopy,
   type WorkingCopy,
 } from '@/lib/editor/workingCopy';
+import { type BundleRead, moduleFiles, readBundle } from '@/lib/modules/bundle';
 
 /** Everything the store reaches outside itself for — the browser's, or a test's fakes. */
 export interface EditorServices {
@@ -152,6 +154,12 @@ export interface EditorState {
    *  bytes already there are that file, a taken name gets a number (D-120). Null when it
    *  couldn't be added. */
   addMedia(id: string, kind: MediaItemKind, file: File): Promise<string | null>;
+  /** Puts a module's files into the pack under `modules/<id>@<version>/` (D-153) once it
+   *  passes the checks: its reference, or what is wrong with it. */
+  addModule(
+    id: string,
+    files: Map<string, Uint8Array>,
+  ): Promise<{ ok: true; ref: string } | { ok: false; problems: string[] }>;
   selectItem(id: string, path: ItemPath | null): void;
   /** Selects an item and opens the tree down to it: a warning's or a search's jump. */
   revealItem(id: string, path: ItemPath): void;
@@ -211,6 +219,46 @@ export const DRAFT_DELAY_MS = 1_000;
 
 /** Where a pack keeps its media; anything else in the archive is SIGame's own. */
 const MEDIA_FOLDER = /^(Images|Audio|Video|Html)\//;
+
+/** Every module the pack holds, by `<id>@<version>`: saved in its archive or added since. */
+export function packModules(pack: EditorPack): string[] {
+  const paths = [
+    ...pack.file.entries.map((entry) => pathOfEntry(entry.name)),
+    ...pack.added.keys(),
+  ];
+  const refs = paths.flatMap((path) => {
+    const match = /^modules\/([^/]+)\//.exec(path);
+    return match?.[1] && parseModuleRef(match[1]) ? [match[1]] : [];
+  });
+  return [...new Set(refs)].sort();
+}
+
+/** One of the pack's modules, read and checked as «Тест модуля» reads one. */
+export async function packModule(pack: EditorPack, ref: string): Promise<BundleRead> {
+  const folder = moduleFolder(ref);
+  const paths = [
+    ...new Set([
+      ...pack.file.entries.map((entry) => pathOfEntry(entry.name)),
+      ...pack.added.keys(),
+    ]),
+  ].filter((path) => path.startsWith(folder));
+  const files = await Promise.all(
+    paths.map(async (path) => {
+      const blob = await mediaFile(pack, path);
+      const bytes = blob ? new Uint8Array(await blob.arrayBuffer()) : new Uint8Array();
+      return [path.slice(folder.length), bytes] as const;
+    }),
+  );
+  return readBundle(new Map(files));
+}
+
+/** Whether an added file goes into the next save: media the pack's text uses, and the files
+ *  of every module a cell plays. */
+function keptOnSave(document: XmlDocument): (path: string) => boolean {
+  const media = usedMedia(document);
+  const modules = modulesUsed(document).map(moduleFolder);
+  return (path) => media.has(path) || modules.some((folder) => path.startsWith(folder));
+}
 
 /** A file from the pack: one added since saving, or one in its archive. */
 export async function mediaFile(pack: EditorPack, path: string): Promise<Blob | null> {
@@ -444,8 +492,8 @@ export function createEditorStore(services: EditorServices): UseBoundStore<Store
       set({ busy: true });
       try {
         const document = pack.history.present;
-        const used = usedMedia(document);
-        const added = [...pack.added].filter(([path]) => used.has(path));
+        const kept = keptOnSave(document);
+        const added = [...pack.added].filter(([path]) => kept(path));
         // A file marked for removal but used again since is kept.
         const removed = new Set(unusedOf(document, pack.removed));
         const listed = await withListedFiles(pack, document, added, removed);
@@ -620,6 +668,27 @@ export function createEditorStore(services: EditorServices): UseBoundStore<Store
         } catch (error) {
           set({ error: errorOf(error) });
           return null;
+        }
+      },
+      addModule: async (id, raw) => {
+        const pack = find(id);
+        const read = readBundle(raw);
+        if (!pack || !read.ok) return { ok: false, problems: read.ok ? [] : read.problems };
+        const { manifest } = read.bundle;
+        const ref = `${manifest.id}@${manifest.version}`;
+        try {
+          const added = new Map(pack.added);
+          for (const [path, bytes] of moduleFiles(raw)) {
+            const file = new File([new Uint8Array(bytes)], path.split('/').pop() ?? path);
+            const inPack = `${moduleFolder(ref)}${path}`;
+            await pack.copy.addFile(inPack, file);
+            added.set(inPack, { file, hash: await sha256Hex(file) });
+          }
+          update(id, () => ({ added }));
+          return { ok: true, ref };
+        } catch (error) {
+          set({ error: errorOf(error) });
+          return { ok: false, problems: [] };
         }
       },
       undo: (id) => changeHistory(id, undo),

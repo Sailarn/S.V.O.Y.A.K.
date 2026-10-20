@@ -293,6 +293,16 @@
       "wrong": "Do not accept",
       "spot": "Spot {{x}}, {{y}} · tolerance {{deviation}}",
       "fromTheme": "from the theme"
+    },
+    "module": {
+      "playedBy": "Played by",
+      "ordinary": "An ordinary question",
+      "add": "Add a module to the pack",
+      "broken": "The pack's module {{ref}} doesn't pass the checks — add it again",
+      "content": "Content",
+      "settings": "Settings",
+      "addItem": "Add",
+      "removeItem": "Remove"
     }
   },
   "continue": {
