@@ -72,6 +72,7 @@ export * from './feed.ts';
 export * from './game.ts';
 export * from './hostMessages.ts';
 export * from './media.ts';
+export * from './moduleManifest.ts';
 export * from './points.ts';
 export * from './preload.ts';
 export * from './questionFlow.ts';

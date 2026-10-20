@@ -1,0 +1,115 @@
+import { z } from 'zod';
+
+// A module's manifest, `module.json` (docs/03-modules.md §5, D-153): what the game reads
+// before running a line of the module's code. Every problem is told as an instruction an AI
+// chat can act on with no other context (§9) — the author pastes it back as it is.
+
+/** The module API this game speaks. A module written for another is refused, loudly. */
+export const MODULE_API = 1;
+
+/** A module's own cap, its media included, inside the pack's 200 MB (D-153). */
+export const MODULE_MAX_BYTES = 10 * 1024 * 1024;
+
+const ID = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
+const VERSION = /^\d+\.\d+\.\d+$/;
+const ASSET_NAME = /^[a-z][a-z0-9-]*$/;
+
+const Localised = z.object({ uk: z.string().min(1), ru: z.string().min(1), en: z.string().min(1) });
+
+/** A form the editor draws (§8): a JSON Schema object, checked here only for its shape. */
+const FormSchema = z.object({ type: z.literal('object') }).passthrough();
+
+export const ModuleAsset = z.object({
+  /** How the module asks for it: `game.media.url(name)`. */
+  name: z.string().regex(ASSET_NAME),
+  /** Its path inside the bundle, under `assets/`. */
+  file: z.string().startsWith('assets/'),
+  type: z.enum(['image', 'audio', 'video']),
+});
+
+export const ModuleManifest = z.object({
+  id: z.string().regex(ID),
+  version: z.string().regex(VERSION),
+  api: z.number().int(),
+  name: Localised,
+  /** An asset's name, shown on the cell's card and in the editor. */
+  icon: z.string().regex(ASSET_NAME).optional(),
+  players: z.object({ min: z.number().int().min(1), max: z.number().int().min(1).optional() }),
+  content: FormSchema,
+  settings: FormSchema,
+  limits: z.object({
+    /** The most a seat may win or lose, as a multiple of the cell's price. */
+    maxScore: z.number().positive().max(100),
+  }),
+  assets: z.array(ModuleAsset).default([]),
+});
+export type ModuleManifest = z.infer<typeof ModuleManifest>;
+export type ModuleAsset = z.infer<typeof ModuleAsset>;
+
+/** What each field must be, in words, for a problem with it. */
+const EXPECTED: Record<string, string> = {
+  id: 'lowercase letters, digits and single dashes, starting with a letter, like "speed-round"',
+  version: 'three whole numbers with dots, like "1.0.0"',
+  api: `the number ${MODULE_API}`,
+  name: 'an object with "uk", "ru" and "en", each a non-empty string',
+  icon: 'the name of one of the assets listed in "assets"',
+  players: 'an object like { "min": 1, "max": 1 } — "max" may be left out',
+  content: 'a JSON Schema object: { "type": "object", "properties": { … } }',
+  settings: 'a JSON Schema object: { "type": "object", "properties": { … } }',
+  limits: 'an object like { "maxScore": 20 } — at most 100',
+  assets:
+    'a list of { "name": "intro", "file": "assets/intro.mp4", "type": "video" } (type: image, audio or video)',
+};
+
+export type ManifestCheck =
+  | { ok: true; manifest: ModuleManifest }
+  | { ok: false; problems: string[] };
+
+/** Reads `module.json` as the game will, and says what is wrong with it, field by field. */
+export function checkManifest(text: string): ManifestCheck {
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    return {
+      ok: false,
+      problems: ['module.json is not valid JSON. Rewrite it as one JSON object, with no comments.'],
+    };
+  }
+
+  const parsed = ModuleManifest.safeParse(json);
+  if (!parsed.success) {
+    const fields = [...new Set(parsed.error.issues.map((issue) => String(issue.path[0] ?? '')))];
+    return {
+      ok: false,
+      problems: fields.map((field) =>
+        field === ''
+          ? 'module.json must be one JSON object, { … }.'
+          : `module.json: "${field}" must be ${EXPECTED[field] ?? 'set as the module spec says'}.`,
+      ),
+    };
+  }
+
+  const manifest = parsed.data;
+  const problems: string[] = [];
+  if (manifest.api !== MODULE_API) {
+    problems.push(
+      `module.json: "api" is ${manifest.api}, but this game speaks module API ${MODULE_API}. Set "api": ${MODULE_API} and follow the spec you were given for it.`,
+    );
+  }
+  const names = manifest.assets.map((asset) => asset.name);
+  for (const name of new Set(names.filter((each, index) => names.indexOf(each) !== index))) {
+    problems.push(`module.json: two assets are named "${name}". Give each asset its own name.`);
+  }
+  if (manifest.icon !== undefined && !names.includes(manifest.icon)) {
+    problems.push(
+      `module.json: "icon" is "${manifest.icon}", which is not in "assets". Add it there, or remove "icon".`,
+    );
+  }
+  if (manifest.players.max !== undefined && manifest.players.max < manifest.players.min) {
+    problems.push(
+      'module.json: "players.max" is less than "players.min". Make "max" at least "min".',
+    );
+  }
+  return problems.length > 0 ? { ok: false, problems } : { ok: true, manifest };
+}
