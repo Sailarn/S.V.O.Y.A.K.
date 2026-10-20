@@ -42,6 +42,12 @@ export default defineConfig({
         // A dropped player pauses the game well inside an expect's 10 s, not after a real
         // table's minute; a phone's reload, slow as it is on a CI runner, never counts as one.
         SVOYAK_AWAY_GRACE_SECONDS: '5',
+        // A run opens dozens of rooms and uploads from one address in minutes; the limits
+        // a public server keeps (D-163) are the unit tests' to check.
+        SVOYAK_ROOMS_PER_HOUR: '0',
+        SVOYAK_UPLOADS_PER_HOUR: '0',
+        SVOYAK_SOUNDS_PER_HOUR: '0',
+        SVOYAK_CONNECTIONS_PER_ADDRESS: '0',
       },
     },
     {

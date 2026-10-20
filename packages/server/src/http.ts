@@ -17,6 +17,8 @@ import {
 } from '@svoyak/protocol';
 import { PackParseError } from '@svoyak/siq';
 import { appRoute } from './app.ts';
+import { clientAddress } from './limits/address.ts';
+import { type Refusal, refusePackUpload, refuseRoom, refuseSoundUpload } from './limits/gates.ts';
 import { mediaRoute } from './media/routes.ts';
 import { networkInfo } from './network.ts';
 import { importPack, PackTooLargeError } from './packs/import.ts';
@@ -25,7 +27,7 @@ import { PackNotFound, readPack, serveMedia } from './packs/serve.ts';
 import { packSummary } from './packs/summary.ts';
 import { commit } from './rooms/live/session.ts';
 import { listingOf, type RoomRecord } from './rooms/room.ts';
-import { listRooms, openRoom, removeRoom, roomById, roomByPin } from './rooms/store.ts';
+import { everyRoom, listRooms, openRoom, removeRoom, roomById, roomByPin } from './rooms/store.ts';
 import {
   NotAudioError,
   SoundTooLargeError,
@@ -50,6 +52,13 @@ function fail(res: ServerResponse, status: number, message: string): void {
   sendJson(res, status, body);
 }
 
+/** Answers a refused request (D-163). Whatever the browser was still sending is drained
+ *  rather than read, so it does not land on the disk. */
+function refuse(req: IncomingMessage, res: ServerResponse, refusal: Refusal): void {
+  req.resume();
+  fail(res, refusal.status, refusal.message);
+}
+
 function fileNameOf(req: IncomingMessage): string {
   const header = req.headers[PACK_NAME_HEADER];
   const raw = Array.isArray(header) ? header[0] : header;
@@ -65,6 +74,11 @@ function fileNameOf(req: IncomingMessage): string {
  *  what the pack contains and what is wrong with it. Nothing about a pack's contents is
  *  ever a reason to refuse it (D-29). */
 async function uploadPack(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const refusal = refusePackUpload(clientAddress(req));
+  if (refusal) {
+    refuse(req, res, refusal);
+    return;
+  }
   try {
     const imported = await importPack(fileNameOf(req), req);
     const body: PackUploadResult = imported;
@@ -96,6 +110,11 @@ async function uploadSound(
 ): Promise<void> {
   if (!fromHost(req, room)) {
     fail(res, 403, 'Only the host can give this game its sounds.');
+    return;
+  }
+  const refusal = refuseSoundUpload(clientAddress(req));
+  if (refusal) {
+    refuse(req, res, refusal);
     return;
   }
   try {
@@ -197,6 +216,12 @@ async function createRoomRoute(req: IncomingMessage, res: ServerResponse): Promi
     // Packs are deleted a day after the last room that used them (D-162).
     if (!summary || !isPlayable(parsed.data.packId)) {
       fail(res, 404, 'That pack is no longer on the server. Upload it again.');
+      return;
+    }
+
+    const refusal = refuseRoom(clientAddress(req), everyRoom().length);
+    if (refusal) {
+      fail(res, refusal.status, refusal.message);
       return;
     }
 

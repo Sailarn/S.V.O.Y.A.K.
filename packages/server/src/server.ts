@@ -3,6 +3,9 @@ import { parseClientMessage, SOCKET_PATH } from '@svoyak/protocol';
 import { type WebSocket, WebSocketServer } from 'ws';
 import { startDiagnostics } from './diagnostics/index.ts';
 import { handleHttp } from './http.ts';
+import { clientAddress } from './limits/address.ts';
+import { ConnectionCount } from './limits/connections.ts';
+import { RateLimit } from './limits/rateLimit.ts';
 import { expirePacks } from './packs/registry.ts';
 import { handleMessage } from './rooms/live/dispatch.ts';
 import { handleDisconnect } from './rooms/live/membership.ts';
@@ -19,6 +22,12 @@ const SWEEP_MS = 60 * 60 * 1000;
 /** Messages smaller than this go as they are: compressing a buzz saves nothing. A room
  *  update — tens of kilobytes of JSON — shrinks five- to tenfold. */
 const COMPRESS_FROM_BYTES = 1024;
+/** The largest message a browser may send (D-163): every one of them is a few hundred bytes
+ *  of JSON, and the library's own limit is 100 MB. */
+const MAX_MESSAGE_BYTES = 256 * 1024;
+const SECOND_MS = 1000;
+/** The one key a connection's own message allowance is counted under. */
+const OWN_MESSAGES = 'messages';
 
 export interface SvoyakServer {
   readonly http: Server;
@@ -50,21 +59,35 @@ export function createSvoyakServer(): SvoyakServer {
   const sockets = new WebSocketServer({
     noServer: true,
     perMessageDeflate: { threshold: COMPRESS_FROM_BYTES },
+    maxPayload: MAX_MESSAGE_BYTES,
   });
   diagnostics?.watch(sockets);
+  const connections = new ConnectionCount();
 
   http.on('upgrade', (req, socket, head) => {
     if (req.url !== SOCKET_PATH) {
       socket.destroy();
       return;
     }
+    // Past its share of connections an address is turned away before the handshake (D-163);
+    // the browser tries again as after any dropped connection.
+    const address = clientAddress(req);
+    if (!connections.admit(address)) {
+      socket.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n');
+      return;
+    }
+    // Counted out when the connection underneath closes — a failed handshake included.
+    socket.once('close', () => connections.release(address));
     sockets.handleUpgrade(req, socket, head, (ws) => sockets.emit('connection', ws, req));
   });
 
   sockets.on('connection', (socket) => {
     send(socket, { t: 'welcome', serverTime: Date.now() });
+    const messages = new RateLimit('SVOYAK_MESSAGES_PER_SECOND', SECOND_MS);
 
     socket.on('message', (raw) => {
+      // Past its allowance a connection's messages are dropped unread (D-163).
+      if (!messages.take(OWN_MESSAGES)) return;
       // Everything a browser sends is checked before anything acts on it.
       const message = parseClientMessage(String(raw));
       if (!message) return;

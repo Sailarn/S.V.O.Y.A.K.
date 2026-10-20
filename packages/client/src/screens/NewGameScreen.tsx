@@ -8,6 +8,7 @@ import { sendSoundSet } from '@/lib/sound/roomSounds';
 import { useIndexable } from '@/lib/useIndexable';
 import { useLayout } from '@/lib/useLayout';
 import { createRoom } from '@/net/rooms';
+import { ServerBusy } from '@/net/serverBusy';
 import { roomRoute } from '@/routes';
 import { NewGameForm } from '@/screens/parts/NewGameForm';
 import { PackPanel } from '@/screens/parts/PackPanel';
@@ -64,8 +65,8 @@ export function NewGameScreen({ onClose }: { onClose: () => void }) {
       // the loader.
       state.setStatus('idle');
       void navigate(roomRoute(room.roomId));
-    } catch {
-      state.setStatus('unavailable');
+    } catch (error) {
+      state.setStatus(error instanceof ServerBusy ? 'busy' : 'failed');
     }
   }
 
@@ -97,8 +98,10 @@ export function NewGameScreen({ onClose }: { onClose: () => void }) {
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line-subtle bg-[color-mix(in_oklab,var(--bg-sunken)_40%,transparent)] px-4 py-3">
-        {state.status === 'unavailable' ? (
-          <span className="text-sm text-amber-300">{t('newGame.notReady')}</span>
+        {state.status === 'failed' || state.status === 'busy' ? (
+          <span className="text-sm text-amber-300">
+            {t(state.status === 'busy' ? 'newGame.busy' : 'newGame.createFailed')}
+          </span>
         ) : null}
         <BarSpacer />
         {phone ? null : (

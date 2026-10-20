@@ -4,6 +4,7 @@ import {
   PACKS_PATH,
   type PackUploadResult,
 } from '@svoyak/protocol';
+import { isServerBusy, ServerBusy } from '@/net/serverBusy';
 
 export class UploadFailed extends Error {}
 
@@ -25,7 +26,9 @@ export function uploadPack(
         resolve(JSON.parse(request.responseText) as PackUploadResult);
         return;
       }
-      reject(new UploadFailed(errorFrom(request)));
+      reject(
+        isServerBusy(request.status) ? new ServerBusy() : new UploadFailed(errorFrom(request)),
+      );
     });
 
     request.addEventListener('error', () => reject(new UploadFailed('')));

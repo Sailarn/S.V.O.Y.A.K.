@@ -19,7 +19,19 @@ describe('server', () => {
     base = `127.0.0.1:${port}`;
   });
 
-  afterEach(() => server.close());
+  afterEach(() => {
+    process.env.SVOYAK_CONNECTIONS_PER_ADDRESS = '0';
+    process.env.SVOYAK_MESSAGES_PER_SECOND = '0';
+    return server.close();
+  });
+
+  function opened(): Promise<WebSocket> {
+    const socket = new WebSocket(`ws://${base}${SOCKET_PATH}`);
+    return new Promise((resolve, reject) => {
+      socket.once('open', () => resolve(socket));
+      socket.once('error', reject);
+    });
+  }
 
   it('answers the health check', async () => {
     const response = await fetch(`http://${base}${HEALTH_PATH}`);
@@ -67,6 +79,37 @@ describe('server', () => {
 
     socket.close();
     expect(extensions).toContain('permessage-deflate');
+  });
+
+  it('turns an address away past its share of connections, and lets it in once one closes', async () => {
+    process.env.SVOYAK_CONNECTIONS_PER_ADDRESS = '1';
+    const first = await opened();
+
+    const second = await opened().then(
+      () => 'open',
+      () => 'refused',
+    );
+    first.close();
+    await new Promise((resolve) => first.once('close', resolve));
+    const third = await opened();
+    const thirdOpen = third.readyState === WebSocket.OPEN;
+    third.close();
+
+    expect(second).toBe('refused');
+    expect(thirdOpen).toBe(true);
+  });
+
+  it('drops what a connection sends past its allowance a second', async () => {
+    process.env.SVOYAK_MESSAGES_PER_SECOND = '1';
+    const socket = await opened();
+    const replies: string[] = [];
+    socket.on('message', (data) => replies.push(String(data)));
+
+    for (let ping = 0; ping < 3; ping++) socket.send(JSON.stringify({ t: 'ping', at: ping }));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    socket.close();
+
+    expect(replies.filter((raw) => parseServerMessage(raw)?.t === 'pong')).toHaveLength(1);
   });
 
   it('refuses sockets on other paths', async () => {

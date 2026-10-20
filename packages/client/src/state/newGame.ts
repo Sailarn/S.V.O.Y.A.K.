@@ -1,5 +1,6 @@
 import { DEFAULT_SOUND_MAP, type GameRules, type PackUploadResult } from '@svoyak/protocol';
 import { create } from 'zustand';
+import { ServerBusy } from '@/net/serverBusy';
 import { uploadPack } from '@/net/uploadPack';
 import { type RoomSettingsChange, voiceLinkProblem } from '@/screens/parts/settings/roomSettings';
 
@@ -23,10 +24,10 @@ export const DEFAULT_RULES: GameRules = {
 export const PLAYER_LIMITS = { min: 2, max: 10, default: 4 } as const;
 
 /** `uploading` and `reading` are the two halves of choosing a pack: the file going up,
- *  then the server making sense of it. */
-export type PackStatus = 'none' | 'uploading' | 'reading' | 'ready' | 'failed';
+ *  then the server making sense of it. `busy` is the server turning it away for now. */
+export type PackStatus = 'none' | 'uploading' | 'reading' | 'ready' | 'failed' | 'busy';
 
-export type CreationStatus = 'idle' | 'creating' | 'unavailable';
+export type CreationStatus = 'idle' | 'creating' | 'failed' | 'busy';
 
 interface NewGameState {
   name: string;
@@ -89,7 +90,7 @@ export const useNewGame = create<NewGameState>((set) => ({
       set({ pack, packStatus: 'ready', packProgress: 1 });
     } catch (error) {
       set({
-        packStatus: 'failed',
+        packStatus: error instanceof ServerBusy ? 'busy' : 'failed',
         packError: error instanceof Error ? error.message : '',
         pack: null,
       });

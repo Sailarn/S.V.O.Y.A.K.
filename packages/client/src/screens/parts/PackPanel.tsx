@@ -261,6 +261,7 @@ export function PackPanel() {
       {status === 'failed' ? (
         <p className="text-sm text-red-300">{error || t('newGame.uploadFailed')}</p>
       ) : null}
+      {status === 'busy' ? <p className="text-sm text-red-300">{t('newGame.packBusy')}</p> : null}
       {hidden}
     </div>
   );
