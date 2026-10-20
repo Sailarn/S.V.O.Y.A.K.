@@ -1,10 +1,11 @@
-import type { ModuleViewer } from '@svoyak/protocol';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ModuleViewer, SeatView } from '@svoyak/protocol';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { Icon } from '@/components/core/Icon';
 import { IconButton } from '@/components/core/IconButton';
 import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
+import { cn } from '@/lib/cn';
 import { BRIDGE_SCRIPT } from '@/lib/modules/bridgeScript';
 import { bundleFiles, droppedFiles, type ModuleBundle, readBundle } from '@/lib/modules/bundle';
 import { frameDocument } from '@/lib/modules/frameDocument';
@@ -12,6 +13,8 @@ import { currentFrameTheme } from '@/lib/modules/frameTheme';
 import { LocalTable, type TableEvent, type TablePlayer } from '@/lib/modules/localTable';
 import { MODULE_PROMPT } from '@/lib/modules/modulePrompt';
 import { useCopy } from '@/lib/useCopy';
+import { PlayersStrip } from '@/screens/game/PlayersStrip';
+import { ModuleControls } from '@/screens/modules/ModuleControls';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
 
 /** The test table: the host's copy is the brain, two players, the TV (§9). */
@@ -19,6 +22,7 @@ const PLAYERS: TablePlayer[] = [
   { seat: 1, name: 'Оксана', pic: null },
   { seat: 2, name: 'Петро', pic: null },
 ];
+/** Every copy of the module at the test table; the author looks through one at a time. */
 const COPIES: { id: string; label: string; viewer: ModuleViewer }[] = [
   { id: 'host', label: 'moduleTest.host', viewer: { role: 'host', seat: null, brain: true } },
   { id: 'seat-1', label: 'Оксана', viewer: { role: 'player', seat: 1, brain: false } },
@@ -57,24 +61,27 @@ function parsed(text: string): { value: unknown } | null {
 }
 
 /** One copy of the module in its own sandboxed frame (§10): no same origin, so no cookies,
- *  storage or page of the game's; the bridge is its only way out. */
+ *  storage or page of the game's; the bridge is its only way out. Every copy keeps running
+ *  while another is looked at — the brain above all. */
 function ModuleFrame({
   id,
-  label,
+  title,
   viewer,
   page,
   table,
+  shown,
+  loads,
 }: {
   id: string;
-  label: string;
+  title: string;
   viewer: ModuleViewer;
   page: string;
   table: LocalTable;
+  shown: boolean;
+  /** Bumped to reload this copy. */
+  loads: number;
 }) {
-  const { t } = useTranslation();
   const frame = useRef<HTMLIFrameElement>(null);
-  const [loads, setLoads] = useState(0);
-  const shown = label.startsWith('moduleTest.') ? t(label) : label;
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
@@ -89,26 +96,127 @@ function ModuleFrame({
   }, [id, viewer, table]);
 
   return (
-    <div className="flex min-h-0 flex-col gap-1 rounded-md border border-line bg-surface-1 p-2">
-      <div className="flex items-center gap-2">
-        <span className="min-w-0 flex-1 truncate font-semibold text-sm">{shown}</span>
+    <iframe
+      key={loads}
+      ref={frame}
+      title={title}
+      sandbox="allow-scripts"
+      srcDoc={page}
+      className={cn('absolute inset-0 h-full w-full border-0', !shown && 'invisible')}
+    />
+  );
+}
+
+/** The seats as the game's strip draws them, with the points the module's results gave. */
+function seatViews(scores: Record<number, number>): SeatView[] {
+  return PLAYERS.map((player) => ({
+    ...player,
+    score: scores[player.seat] ?? 0,
+    away: false,
+    boundName: null,
+    ready: false,
+  }));
+}
+
+/** The module as the table would see it (D-155): one game screen — the module's stage, the
+ *  seats with whoever answers marked, the game's own controls — as whichever copy the author
+ *  picks: the host, either player, or the TV. */
+function TestTable({
+  table,
+  page,
+  events,
+}: {
+  table: LocalTable;
+  page: string;
+  events: TableEvent[];
+}) {
+  const { t } = useTranslation();
+  const [lookingAs, setLookingAs] = useState('host');
+  const [loads, setLoads] = useState<Record<string, number>>({});
+  const screen = useSyncExternalStore(table.subscribe, table.currentScreen);
+  const scores = useMemo(() => {
+    const totals: Record<number, number> = {};
+    for (const event of events) {
+      if (event.kind !== 'result') continue;
+      for (const { seat, delta } of event.scores) totals[seat] = (totals[seat] ?? 0) + delta;
+    }
+    return totals;
+  }, [events]);
+  const current = COPIES.find((copy) => copy.id === lookingAs) ?? COPIES[0];
+  const titleOf = (label: string) => (label.startsWith('moduleTest.') ? t(label) : label);
+  if (!current) return null;
+  const { viewer } = current;
+  const phone = viewer.role === 'player';
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-fg-secondary text-sm">{t('moduleTest.lookAs')}</span>
+        {COPIES.map((copy) => (
+          <Button
+            key={copy.id}
+            size="sm"
+            variant={copy.id === lookingAs ? 'primary' : 'secondary'}
+            aria-pressed={copy.id === lookingAs}
+            onClick={() => setLookingAs(copy.id)}
+          >
+            {titleOf(copy.label)}
+          </Button>
+        ))}
+        <span className="flex-1" />
         <Button
           size="sm"
           variant="ghost"
           icon="refresh-cw"
-          onClick={() => setLoads((count) => count + 1)}
+          onClick={() =>
+            setLoads((earlier) => ({ ...earlier, [lookingAs]: (earlier[lookingAs] ?? 0) + 1 }))
+          }
         >
           {t('moduleTest.reload')}
         </Button>
       </div>
-      <iframe
-        key={loads}
-        ref={frame}
-        title={shown}
-        sandbox="allow-scripts"
-        srcDoc={page}
-        className="h-80 w-full rounded-sm border border-line-subtle bg-room"
-      />
+
+      <div
+        className={cn(
+          'mx-auto flex w-full flex-col gap-3 rounded-lg border border-line-subtle bg-room p-3',
+          phone ? 'max-w-[420px]' : 'max-w-5xl',
+        )}
+      >
+        <div className="relative h-[min(56vh,520px)] overflow-hidden rounded-md border border-line bg-surface-1">
+          {COPIES.map((copy) => (
+            <ModuleFrame
+              key={copy.id}
+              id={copy.id}
+              title={titleOf(copy.label)}
+              viewer={copy.viewer}
+              page={page}
+              table={table}
+              shown={copy.id === lookingAs}
+              loads={loads[copy.id] ?? 0}
+            />
+          ))}
+        </div>
+        <PlayersStrip
+          seats={seatViews(scores)}
+          seatCount={PLAYERS.length}
+          mySeat={viewer.seat}
+          answeringSeat={screen.controls.answering}
+        />
+        <ModuleControls
+          viewer={viewer}
+          screen={screen}
+          players={PLAYERS}
+          onUse={(control, value) =>
+            table.use(
+              { role: viewer.role === 'host' ? 'host' : 'player', seat: viewer.seat },
+              control,
+              value,
+            )
+          }
+          onPress={() => viewer.seat !== null && table.press(viewer.seat)}
+          onEnd={() => table.requestEnd()}
+        />
+      </div>
     </div>
   );
 }
@@ -334,21 +442,17 @@ export function ModuleTestScreen({ onClose }: { onClose: () => void }) {
               >
                 {t('moduleTest.run')}
               </Button>
-              {table ? (
-                <Button icon="square" onClick={() => table.requestEnd()}>
-                  {t('moduleTest.end')}
-                </Button>
-              ) : null}
             </div>
           </>
         ) : null}
 
         {table ? (
-          <div key={run?.id} className="grid gap-2 desk:grid-cols-2">
-            {COPIES.map((copy) => (
-              <ModuleFrame key={copy.id} {...copy} page={page} table={table} />
-            ))}
-          </div>
+          <TestTable
+            key={run?.id}
+            table={table}
+            page={page}
+            events={events.map(({ event }) => event)}
+          />
         ) : null}
 
         {events.length > 0 ? (

@@ -82,6 +82,24 @@ describe('the bridge in a module frame', () => {
     expect(seen).toEqual([{ index: 3 }]);
   });
 
+  it("switches the game's controls on, and hands their use to the module", async () => {
+    const { posted, svoyak, fromParent } = frame();
+    const ready = svoyak.ready();
+    fromParent(INIT);
+    const game = (await ready) as {
+      controls: (controls: unknown) => void;
+      onControl: (listener: (...used: unknown[]) => void) => void;
+    };
+    const used: unknown[] = [];
+    game.onControl((...args) => used.push(args));
+
+    game.controls({ answering: 1, host: ['verdict'] });
+    fromParent({ t: 'control', from: { role: 'host', seat: null }, control: 'right' });
+
+    expect(posted.at(-1)).toEqual({ t: 'controls', controls: { answering: 1, host: ['verdict'] } });
+    expect(used).toEqual([[{ role: 'host', seat: null }, 'right', undefined]]);
+  });
+
   it('cannot have its `svoyak` swapped by the module', () => {
     const { window, svoyak } = frame();
 

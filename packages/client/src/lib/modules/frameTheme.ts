@@ -49,7 +49,10 @@ export function frameTheme(computed: (property: string) => string): string {
     })
     .filter(Boolean)
     .join(' ');
-  return `:root { ${declarations} }${KIT}`;
+  // The frame takes the page's own colour scheme: a frame that differs from its page gets an
+  // opaque backdrop from the browser — white, under a dark game.
+  const scheme = computed('color-scheme').trim() || 'normal';
+  return `:root { ${declarations} }\n:root { color-scheme: ${scheme}; }${KIT}`;
 }
 
 /** The theme as the page stands right now. */

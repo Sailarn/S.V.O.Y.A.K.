@@ -3,7 +3,8 @@
 // wrong answer locks that player out and the uncovering goes on.
 //
 // It leans on what Самий Умний doesn't: the game's fair buzzer, a timer the brain pauses and
-// resumes, the buzzer reopened for some seats only, and an asset of the module's own.
+// resumes, the buzzer reopened for some seats only, and an asset of the module's own. It paints
+// the picture only; the buzzer and the host's verdict are the game's controls.
 
 const screen = document.getElementById('screen');
 const TILES = 16;
@@ -12,12 +13,6 @@ function element(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function button(label, onClick, primary) {
-  const node = element('button', primary ? 'sv-button sv-primary' : 'sv-button', label);
-  node.addEventListener('click', onClick);
   return node;
 }
 
@@ -46,10 +41,17 @@ svoyak.ready().then((game) => {
     return { all: shared, host: { ...shared, answer: game.content?.answer } };
   }
 
+  /** Whoever won the buzzer answers; the host judges them. */
+  function controls() {
+    if (state.done || state.winner === null) return {};
+    return { answering: state.winner, host: ['verdict'] };
+  }
+
   function commit() {
     const shown = views();
     game.save(state);
     game.show(shown);
+    game.controls(controls());
     draw(shown.host);
   }
 
@@ -81,9 +83,10 @@ svoyak.ready().then((game) => {
       game.timer.start('stage', settings.stageSeconds * 1000);
       commit();
     });
-    game.onInput((from, data) => {
-      if (from.role !== 'host' || state.winner === null || state.done) return;
-      if (data.mark === 'right') return finish(state.winner);
+    game.onControl((_from, control) => {
+      if (state.winner === null || state.done) return;
+      if (control === 'right') return finish(state.winner);
+      if (control !== 'wrong') return;
       const locked = [...state.locked, state.winner];
       state = { ...state, winner: null, locked };
       const left = seats.filter((seat) => !locked.includes(seat));
@@ -129,22 +132,8 @@ svoyak.ready().then((game) => {
       );
       return;
     }
-    if (view.winner !== null) {
-      screen.append(element('div', 'sv-card', `Відповідає ${view.winnerName}`));
-      if (game.me.role === 'host') {
-        screen.append(element('div', 'note', view.answer ?? ''));
-        const marks = element('div', 'row');
-        marks.append(
-          button('✓', () => game.input({ mark: 'right' }), true),
-          button('✗', () => game.input({ mark: 'wrong' })),
-        );
-        screen.append(marks);
-      }
-      return;
-    }
-    const me = game.me.seat;
-    if (game.me.role === 'player' && me !== null && !view.locked.includes(me)) {
-      screen.append(button('Знаю!', () => game.race.press(), true));
+    if (view.winner !== null && game.me.role === 'host') {
+      screen.append(element('div', 'note', view.answer ?? ''));
     }
   }
 });

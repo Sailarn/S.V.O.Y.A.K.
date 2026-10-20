@@ -19,6 +19,28 @@ const TimerName = z.string().regex(/^[a-z][a-z0-9-]{0,31}$/);
 const AssetName = z.string().regex(/^[a-z][a-z0-9-]*$/);
 const Audience = z.union([z.literal('all'), z.literal('host'), z.number().int()]);
 
+/** The game's own controls a module may switch on for a player (D-155): the answer field,
+ *  «Пас», and choosing another player. The buzzer is the race's (`race.open`). */
+export const PlayerControl = z.enum(['answer', 'pass', 'choose']);
+export type PlayerControl = z.infer<typeof PlayerControl>;
+
+/** The game's own controls a module may switch on for the host: the verdict (✓ / ✗) and
+ *  «Далі». «Завершити модуль» is always there. */
+export const HostControl = z.enum(['verdict', 'next']);
+export type HostControl = z.infer<typeof HostControl>;
+
+/** Which of the game's controls are on, and who holds the floor (D-155): the module paints
+ *  the stage, the game draws everything anybody touches. */
+export const ModuleControls = z.object({
+  /** The seat answering now, marked on the seats strip as in any question. */
+  answering: z.number().int().nullable().default(null),
+  host: z.array(HostControl).default([]),
+  /** Every player's controls, unless their seat has its own in `seats`. */
+  all: z.array(PlayerControl).default([]),
+  seats: z.record(z.string().regex(/^\d+$/), z.array(PlayerControl)).default({}),
+});
+export type ModuleControls = z.infer<typeof ModuleControls>;
+
 /** What a module's frame may send the game. */
 export const FromModule = z.discriminatedUnion('t', [
   z.object({ t: z.literal('ready') }),
@@ -69,9 +91,10 @@ export const FromModule = z.discriminatedUnion('t', [
       .max(20),
     summary: z.string().max(200),
   }),
-  // Every copy that may send (a seated player, the host):
+  z.object({ t: z.literal('controls'), controls: ModuleControls }),
+  // Every copy that may send (a seated player, the host): a tap or a drag inside the stage the
+  // module painted — the only input a module draws itself (D-155).
   z.object({ t: z.literal('input'), data: Json }),
-  z.object({ t: z.literal('press') }),
 ]);
 export type FromModule = z.infer<typeof FromModule>;
 
@@ -82,6 +105,7 @@ export const BRAIN_ONLY_MESSAGES: ReadonlySet<FromModule['t']> = new Set([
   'timer',
   'race',
   'media',
+  'controls',
   'finish',
 ]);
 
@@ -127,6 +151,14 @@ export const ToModule = z.discriminatedUnion('t', [
     remainingMs: z.number(),
     running: z.boolean(),
   }),
+  /** One of the game's controls was used — to the brain. */
+  z.object({
+    t: z.literal('control'),
+    from: z.object({ role: z.enum(['host', 'player']), seat: z.number().int().nullable() }),
+    control: z.enum(['answer', 'pass', 'choose', 'right', 'wrong', 'next']),
+    /** The answer typed, or the seat chosen. */
+    value: z.union([z.string(), z.number()]).optional(),
+  }),
   z.object({ t: z.literal('timeUp'), name: TimerName }),
   z.object({ t: z.literal('race'), open: z.boolean(), winner: z.number().int().nullable() }),
   z.object({ t: z.literal('pause'), paused: z.boolean() }),
@@ -134,6 +166,7 @@ export const ToModule = z.discriminatedUnion('t', [
   z.object({ t: z.literal('clock'), now: z.number() }),
 ]);
 export type ToModule = z.infer<typeof ToModule>;
+export type ControlUse = Extract<ToModule, { t: 'control' }>;
 
 /** How much a JSON value weighs, as the bridge sends it. */
 export function jsonBytes(value: unknown): number {

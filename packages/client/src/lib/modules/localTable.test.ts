@@ -181,3 +181,46 @@ describe('a flood of messages', () => {
     local.close();
   });
 });
+
+describe("the game's controls", () => {
+  it('shows what the brain switches on, and carries a use to it only when it is on for them', () => {
+    const { local, inbox } = table();
+    local.use({ role: 'player', seat: 1 }, 'pass');
+
+    local.receive('host', {
+      t: 'controls',
+      controls: { answering: 1, host: ['verdict'], all: [], seats: { '1': ['answer', 'pass'] } },
+    });
+    local.use({ role: 'player', seat: 1 }, 'answer', 'Лісабон');
+    local.use({ role: 'host', seat: null }, 'next');
+    local.use({ role: 'host', seat: null }, 'right');
+
+    expect(local.currentScreen().controls).toMatchObject({ answering: 1, host: ['verdict'] });
+    expect(inbox.host?.filter((message) => message.t === 'control')).toEqual([
+      { t: 'control', from: { role: 'player', seat: 1 }, control: 'answer', value: 'Лісабон' },
+      { t: 'control', from: { role: 'host', seat: null }, control: 'right' },
+    ]);
+  });
+
+  it('refuses controls from anyone but the brain', () => {
+    const { local, events } = table();
+
+    local.receive('oksana', { t: 'controls', controls: { host: ['verdict'] } });
+
+    expect(local.currentScreen().controls.host).toEqual([]);
+    expect(events).toEqual([
+      { kind: 'refused', copy: 'oksana', reason: "«controls» is the brain's alone" },
+    ]);
+  });
+
+  it('gives the race to the first press of a seat it is open for, and closes the buzzer', () => {
+    const { local, inbox } = table();
+    local.receive('host', { t: 'race', action: 'open', seats: [1] });
+
+    local.press(2);
+    local.press(1);
+
+    expect(local.currentScreen().race).toBeNull();
+    expect(inbox.host?.at(-1)).toEqual({ t: 'race', open: false, winner: 1 });
+  });
+});

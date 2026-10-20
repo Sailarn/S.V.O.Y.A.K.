@@ -1,11 +1,13 @@
 // The script the game puts into every module's frame, before the module's own code
 // (docs/03-modules.md §6): it gives the module `svoyak.ready()` and, from it, the `game` the
 // spec describes, turning each call into one of the bridge's messages (`moduleBridge.ts`) to
-// the page that holds the frame, and each message back into the module's callbacks. Plain
+// the page that holds the frame, and each message back into the module's callbacks. The
+// buzzer, the answer field and the host's verdict are the game's, never the module's (D-155):
+// the brain switches them on with `game.controls` and hears them with `game.onControl`. Plain
 // JavaScript, as the frame runs it; nothing in it reaches beyond `parent.postMessage`.
 
 export const BRIDGE_SCRIPT = `(() => {
-  const listeners = { view: [], input: [], timeUp: [], race: [], pause: [], endRequested: [] };
+  const listeners = { view: [], input: [], control: [], timeUp: [], race: [], pause: [], endRequested: [] };
   const timers = {};
   let init = null;
   let lastView;
@@ -31,6 +33,8 @@ export const BRIDGE_SCRIPT = `(() => {
     save: (state) => send({ t: 'save', state }),
     show: (views) => send({ t: 'show', views }),
     onInput: (listener) => { listeners.input.push(listener); },
+    controls: (controls) => send({ t: 'controls', controls }),
+    onControl: (listener) => { listeners.control.push(listener); },
     onView: (listener) => {
       listeners.view.push(listener);
       if (lastView !== undefined) listener(lastView);
@@ -53,7 +57,6 @@ export const BRIDGE_SCRIPT = `(() => {
     race: {
       open: (options = {}) => send({ t: 'race', action: 'open', ...(options.seats ? { seats: options.seats } : {}) }),
       close: () => send({ t: 'race', action: 'close' }),
-      press: () => send({ t: 'press' }),
     },
     onRace: (listener) => { listeners.race.push(listener); },
     media: {
@@ -78,6 +81,7 @@ export const BRIDGE_SCRIPT = `(() => {
       tell('view', message.view);
     },
     input: (message) => tell('input', message.from, message.data),
+    control: (message) => tell('control', message.from, message.control, message.value),
     timer: (message) => {
       timers[message.name] = { remainingMs: message.remainingMs, running: message.running, at: Date.now() };
     },

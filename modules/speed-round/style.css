@@ -1,4 +1,9 @@
-/* Only the game's own tokens and kit: the module looks like the game on every screen. */
+/* Only the game's own tokens and kit: the module looks like the game on every screen. It
+   paints the stage alone — the game's controls are outside it. */
+html,
+body {
+  height: 100%;
+}
 body {
   margin: 0;
   font-family: var(--sv-font-ui, system-ui);
@@ -6,45 +11,48 @@ body {
   color: var(--sv-fg, #fff);
 }
 #screen {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 12px;
-  padding: 12px;
+  min-height: 100%;
+  padding: 16px;
   text-align: center;
 }
+.title {
+  font-family: var(--sv-font-display, var(--sv-font-ui, system-ui));
+  font-size: 16px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sv-fg-muted, #aaa);
+}
 .timer {
-  font-family: var(--sv-font-mono, monospace);
-  font-size: 28px;
-  font-weight: 700;
+  font-size: 40px;
 }
 .question {
-  font-size: 22px;
+  font-size: clamp(20px, 4vw, 34px);
   font-weight: 600;
-  max-width: 36ch;
+  max-width: 32ch;
 }
 .answer {
+  font-size: 18px;
   color: var(--sv-green-300, #7ae6ac);
 }
-.row {
-  display: flex;
-  gap: 8px;
-  justify-content: center;
-  flex-wrap: wrap;
+.note {
+  font-size: 14px;
+  color: var(--sv-fg-muted, #aaa);
 }
 .list {
   list-style: none;
   padding: 0;
   margin: 0;
   width: 100%;
-  max-width: 440px;
+  max-width: 480px;
   text-align: left;
 }
 .list li {
   padding: 6px 0;
   border-bottom: 1px solid var(--sv-line, #333);
-}
-button,
-input {
-  font: inherit;
 }

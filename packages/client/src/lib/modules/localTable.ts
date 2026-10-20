@@ -1,9 +1,13 @@
 import {
   BRAIN_ONLY_MESSAGES,
+  type ControlUse,
   type FromModule,
+  type HostControl,
   MODULE_API,
+  type ModuleControls,
   type ModuleManifest,
   type ModuleViewer,
+  type PlayerControl,
   readFromModule,
   resultProblem,
   type ToModule,
@@ -46,6 +50,26 @@ type Handler<Type extends FromModule['t']> = (
   message: Extract<FromModule, { t: Type }>,
 ) => void;
 
+/** What the game draws around the module's stage (D-155): its controls, and the buzzer
+ *  while a race is open — the seats it is open for. */
+export interface TableScreen {
+  controls: ModuleControls;
+  race: number[] | null;
+}
+
+const NO_CONTROLS: ModuleControls = { answering: null, host: [], all: [], seats: {} };
+
+/** Which host control each verdict-or-move belongs to. */
+const HOST_USES: Record<HostControl, ControlUse['control'][]> = {
+  verdict: ['right', 'wrong'],
+  next: ['next'],
+};
+
+/** A seat's own controls, or everyone's. */
+export function seatControls(controls: ModuleControls, seat: number): PlayerControl[] {
+  return controls.seats[String(seat)] ?? controls.all;
+}
+
 export type TableEvent =
   | { kind: 'result'; scores: { seat: number; delta: number; note?: string }[]; summary: string }
   | { kind: 'refused'; copy: string; reason: string };
@@ -55,7 +79,8 @@ export class LocalTable {
   private readonly timers = new Map<string, Timer>();
   private state: unknown;
   private views: { host?: unknown; all?: unknown; seats?: Record<string, unknown> } = {};
-  private race: { seats: number[] } | null = null;
+  private screen: TableScreen = { controls: NO_CONTROLS, race: null };
+  private readonly screenListeners = new Set<() => void>();
   private readonly ready = new Set<string>();
   private shown = false;
   private finished = false;
@@ -128,6 +153,40 @@ export class LocalTable {
     this.onEvent({ kind: 'refused', copy, reason });
   }
 
+  /** Hears every change to what the game draws around the stage; returns how to stop. */
+  readonly subscribe = (listener: () => void): (() => void) => {
+    this.screenListeners.add(listener);
+    return () => this.screenListeners.delete(listener);
+  };
+
+  /** What the game draws around the stage now — the same object until it changes. */
+  readonly currentScreen = (): TableScreen => this.screen;
+
+  private setScreen(change: Partial<TableScreen>): void {
+    this.screen = { ...this.screen, ...change };
+    for (const listener of this.screenListeners) listener();
+  }
+
+  /** A player's or the host's use of one of the game's controls, carried to the brain only
+   *  when the brain has that control switched on for them. */
+  use(from: ControlUse['from'], control: ControlUse['control'], value?: string | number): void {
+    const { controls } = this.screen;
+    const allowed =
+      from.role === 'host'
+        ? controls.host.some((on) => HOST_USES[on].includes(control))
+        : from.seat !== null && seatControls(controls, from.seat).some((on) => on === control);
+    if (!allowed || this.finished) return;
+    this.toBrain({ t: 'control', from, control, ...(value === undefined ? {} : { value }) });
+  }
+
+  /** A player's buzzer. In the test the first press wins: every copy is in this one browser,
+   *  at one clock. */
+  press(seat: number): void {
+    if (!this.screen.race?.includes(seat)) return;
+    this.setScreen({ race: null });
+    this.broadcast({ t: 'race', open: false, winner: seat });
+  }
+
   disconnect(id: string): void {
     this.copies.delete(id);
   }
@@ -176,11 +235,11 @@ export class LocalTable {
     },
     timer: (_id, _copy, message) => this.timer(message.action, message.name, message.ms ?? 0),
     race: (_id, _copy, message) => {
-      this.race = message.action === 'open' ? { seats: message.seats ?? this.seats() } : null;
+      this.setScreen({ race: message.action === 'open' ? (message.seats ?? this.seats()) : null });
     },
+    controls: (_id, _copy, message) => this.setScreen({ controls: message.controls }),
     // Media plays through the game's own player, which the test table doesn't have yet.
     media: () => {},
-    press: (_id, copy) => this.press(copy.viewer.seat),
     finish: (_id, _copy, message) => this.finish(message),
   };
 
@@ -265,13 +324,6 @@ export class LocalTable {
     this.broadcast({ t: 'timer', name, remainingMs, running });
   }
 
-  /** In the test the first press wins: every copy is in this one browser, at one clock. */
-  private press(seat: number | null): void {
-    if (!this.race || seat === null || !this.race.seats.includes(seat)) return;
-    this.race = null;
-    this.broadcast({ t: 'race', open: false, winner: seat });
-  }
-
   private finish(result: {
     scores: { seat: number; delta: number; note?: string | undefined }[];
     summary: string;
@@ -287,6 +339,7 @@ export class LocalTable {
     }
     this.stopTimers();
     this.finished = true;
+    this.setScreen({ controls: NO_CONTROLS, race: null });
     const scores = result.scores.map(({ seat, delta, note }) => ({
       seat,
       delta,

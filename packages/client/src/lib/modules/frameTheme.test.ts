@@ -9,6 +9,12 @@ describe('frameTheme', () => {
     expect(css).toContain('.sv-button');
   });
 
+  it("takes the page's colour scheme, so a dark game's frame isn't backed in white", () => {
+    const css = frameTheme((property) => (property === 'color-scheme' ? 'dark' : ''));
+
+    expect(css).toContain(':root { color-scheme: dark; }');
+  });
+
   it('leaves out a token the page does not have', () => {
     expect(frameTheme(() => '')).toContain(':root {  }');
   });

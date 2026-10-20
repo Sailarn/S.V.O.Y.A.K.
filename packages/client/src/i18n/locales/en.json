@@ -963,6 +963,10 @@
     "refused": "Refused from “{{copy}}”: {{reason}}",
     "drop": "Drag the module's folder or its .zip here",
     "pickFolder": "Choose a folder",
-    "pickZip": "Choose a .zip"
+    "pickZip": "Choose a .zip",
+    "lookAs": "Look as"
+  },
+  "module": {
+    "choose": "Who plays it?"
   }
 }

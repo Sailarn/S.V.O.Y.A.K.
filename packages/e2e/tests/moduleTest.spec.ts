@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import type { Page } from '@playwright/test';
 import { t } from '../support/i18n.ts';
 import { person } from '../support/table.ts';
 import { expect, test } from '../support/test.ts';
@@ -12,7 +13,11 @@ const CONTENT = JSON.stringify({
   ],
 });
 
-test('Самий Умний plays in the module test, every role in its own sandboxed frame, and proposes its score', async ({
+/** Looks through another copy's eyes: the test table's role switcher. */
+const lookAs = (page: Page, name: string) =>
+  page.getByRole('button', { name, exact: true }).click();
+
+test("Самий Умний plays in the module test as one game screen: the module paints the stage, the game's own controls run it", async ({
   browser,
 }) => {
   const { page } = await person(browser, 'Автор', 'desktop');
@@ -26,26 +31,35 @@ test('Самий Умний plays in the module test, every role in its own sand
   await page.getByRole('button', { name: t('moduleTest.run') }).click();
 
   const host = page.frameLocator(`iframe[title="${t('moduleTest.host')}"]`);
-  const oksana = page.frameLocator('iframe[title="Оксана"]');
   const tv = page.frameLocator(`iframe[title="${t('moduleTest.tv')}"]`);
-  await host.getByRole('button', { name: 'Почати' }).click();
+  await expect(host.getByText('Самий Умний')).toBeVisible();
+  await page.getByRole('button', { name: t('board.next') }).click();
 
-  // The answer is on the host's screen only; the question on everyone's.
+  // The answer is on the host's stage only; the question on everyone's.
   await expect(host.getByText('Лісабон')).toBeVisible();
+  await lookAs(page, t('moduleTest.tv'));
   await expect(tv.getByText('Столиця Португалії?')).toBeVisible();
   await expect(tv.getByText('Лісабон')).toHaveCount(0);
-  await host.getByRole('button', { name: '✓' }).click();
-  await oksana.getByRole('button', { name: 'Пас' }).click();
+  // The TV has no controls at all.
+  await expect(
+    page.getByRole('button', { name: t('board.judge.accept'), exact: true }),
+  ).toHaveCount(0);
+
+  await lookAs(page, t('moduleTest.host'));
+  await page.getByRole('button', { name: t('board.judge.accept'), exact: true }).click();
+  await lookAs(page, 'Оксана');
+  await page.getByRole('button', { name: t('board.buzz.pass'), exact: true }).click();
 
   await expect(
     page.getByText(t('moduleTest.result', { summary: 'Оксана: 1 / 2', scores: 'Оксана +100' })),
   ).toBeVisible();
+  await lookAs(page, t('moduleTest.tv'));
   await expect(tv.getByText('Оксана: 1 з 2 · +100')).toBeVisible();
 });
 
 const CLOSEST = fileURLToPath(new URL('../../../modules/closest-number', import.meta.url));
 
-test("the prompt's own example, closest number, plays: everyone guesses, the closest takes the price", async ({
+test("the prompt's own example, closest number, plays: everyone guesses in the game's answer field, the closest takes the price", async ({
   browser,
 }) => {
   const { page } = await person(browser, 'Автор', 'desktop');
@@ -60,9 +74,9 @@ test("the prompt's own example, closest number, plays: everyone guesses, the clo
     ['Оксана', '2000'],
     ['Петро', '1500'],
   ] as const) {
-    const frame = page.frameLocator(`iframe[title="${name}"]`);
-    await frame.locator('input').fill(guess);
-    await frame.getByRole('button', { name: 'Send' }).click();
+    await lookAs(page, name);
+    await page.getByLabel(t('board.write.label')).fill(guess);
+    await page.getByRole('button', { name: t('board.write.send') }).click();
   }
 
   await expect(
@@ -72,7 +86,7 @@ test("the prompt's own example, closest number, plays: everyone guesses, the clo
 
 const REVEAL = fileURLToPath(new URL('../../../modules/reveal', import.meta.url));
 
-test('a picture in stages: the buzzer, a wrong answer locking one player out, the buzzer reopened for the rest', async ({
+test("a picture in stages: the game's buzzer, a wrong answer locking one player out, the buzzer reopened for the rest", async ({
   browser,
 }) => {
   const { page } = await person(browser, 'Автор', 'desktop');
@@ -83,16 +97,18 @@ test('a picture in stages: the buzzer, a wrong answer locking one player out, th
     .getByLabel(t('moduleTest.settings'))
     .fill(JSON.stringify({ stages: 4, stageSeconds: 20 }));
   await page.getByRole('button', { name: t('moduleTest.run') }).click();
-  const host = page.frameLocator(`iframe[title="${t('moduleTest.host')}"]`);
-  const oksana = page.frameLocator('iframe[title="Оксана"]');
-  const petro = page.frameLocator('iframe[title="Петро"]');
+  const buzzer = page.getByRole('button', { name: t('board.buzz.armed') });
 
-  await oksana.getByRole('button', { name: 'Знаю!' }).click();
-  await expect(host.getByText('Відповідає Оксана')).toBeVisible();
-  await host.getByRole('button', { name: '✗' }).click();
-  await expect(oksana.getByRole('button', { name: 'Знаю!' })).toHaveCount(0);
-  await petro.getByRole('button', { name: 'Знаю!' }).click();
-  await host.getByRole('button', { name: '✓' }).click();
+  await lookAs(page, 'Оксана');
+  await buzzer.click();
+  await lookAs(page, t('moduleTest.host'));
+  await page.getByRole('button', { name: t('board.judge.reject'), exact: true }).click();
+  await lookAs(page, 'Оксана');
+  await expect(buzzer).toHaveCount(0);
+  await lookAs(page, 'Петро');
+  await buzzer.click();
+  await lookAs(page, t('moduleTest.host'));
+  await page.getByRole('button', { name: t('board.judge.accept'), exact: true }).click();
 
   await expect(
     page.getByText(t('moduleTest.result', { summary: 'Петро +100', scores: 'Петро +100' })),

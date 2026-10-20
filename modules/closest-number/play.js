@@ -3,11 +3,13 @@ const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls)
 svoyak.ready().then((game) => {
   let state = game.saved ?? { stage: 'asking', guesses: {} };
   const views = () => {
-    const shared = { stage: state.stage, question: game.content?.question, sent: Object.keys(state.guesses).map(Number) };
+    const shared = { stage: state.stage, question: game.content?.question, sent: Object.keys(state.guesses).length, total: game.players.length };
     if (state.stage === 'done') { shared.number = game.content.number; shared.guesses = state.guesses; }
     return { all: shared, host: { ...shared, guesses: state.guesses } };
   };
-  const commit = () => { game.save(state); game.show(views()); draw(views().host); };
+  // The game's answer field, for every seat that hasn't guessed yet.
+  const controls = () => state.stage !== 'asking' ? {} : { seats: Object.fromEntries(game.players.filter((p) => state.guesses[p.seat] === undefined).map((p) => [p.seat, ['answer']])) };
+  const commit = () => { const shown = views(); game.save(state); game.show(shown); game.controls(controls()); draw(shown.host); };
   const end = () => {
     state = { ...state, stage: 'done' };
     commit();
@@ -17,18 +19,14 @@ svoyak.ready().then((game) => {
   };
   function draw(view) {
     screen.replaceChildren(el('div', 'sv-card', view.question ?? ''));
-    if (view.stage === 'asking' && game.me.role === 'player' && !view.sent.includes(game.me.seat)) {
-      const field = el('input', 'sv-input'); field.type = 'number';
-      const send = el('button', 'sv-button sv-primary', 'Send');
-      send.onclick = () => game.input({ guess: Number(field.value) });
-      screen.append(field, send);
-    }
+    if (view.stage === 'asking') screen.append(el('div', '', `${view.sent} / ${view.total}`));
     if (view.stage === 'done') screen.append(el('div', 'sv-timer', String(view.number)));
   }
   if (game.me.brain) {
-    game.onInput((from, data) => {
-      if (state.stage !== 'asking' || from.role !== 'player' || typeof data.guess !== 'number') return;
-      state = { ...state, guesses: { ...state.guesses, [from.seat]: data.guess } };
+    game.onControl((from, control, value) => {
+      const guess = Number(value);
+      if (state.stage !== 'asking' || control !== 'answer' || from.role !== 'player' || Number.isNaN(guess)) return;
+      state = { ...state, guesses: { ...state.guesses, [from.seat]: guess } };
       if (Object.keys(state.guesses).length === game.players.length) end(); else commit();
     });
     game.onTimer(() => { if (state.stage === 'asking') end(); });
