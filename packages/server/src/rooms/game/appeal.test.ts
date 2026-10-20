@@ -102,6 +102,15 @@ describe('the vote', () => {
     expect(appealOutcome(open, 1)).toBe('rejected');
   });
 
+  it('stays open for the host when there is nobody to ask — one player at the table', () => {
+    const open = shown();
+    startAppeal(open, table([line(1, 'wrong')], [1]), { kind: 'mine', by: 1, now: 0 });
+
+    expect(open.appeal?.voters).toEqual([]);
+    expect(appealOutcome(open, 1)).toBeNull();
+    expect(appealOutcome(open, 31_000)).toBe('rejected');
+  });
+
   it('decides on what it has once the time is up', () => {
     const open = shown();
     startAppeal(open, table([line(1, 'wrong')]), { kind: 'mine', by: 1, now: 0 });
