@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { SAMPLE_PACK_XML } from '@svoyak/siq/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { PRIVATE_LINKS_ENV } from './fetchExternal.ts';
 import { importPack, MAX_PACK_BYTES, openStoredPack, PackTooLargeError } from './import.ts';
 
 const workspace = mkdtempSync(join(tmpdir(), 'svoyak-packs-'));
@@ -29,6 +30,8 @@ let stubInternet: Server;
 
 beforeAll(async () => {
   process.env.SVOYAK_DATA_DIR = workspace;
+  // The stub internet is on this machine, which links may reach only when the server says.
+  process.env[PRIVATE_LINKS_ENV] = 'allow';
   stubInternet = createServer((req, res) => {
     if ((req.url ?? '').startsWith('/picture')) {
       res.writeHead(200, { 'content-type': 'image/png' }).end(PIXEL);
@@ -45,6 +48,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  delete process.env[PRIVATE_LINKS_ENV];
   rmSync(workspace, { recursive: true, force: true });
   await new Promise<void>((resolve) => stubInternet.close(() => resolve()));
 });

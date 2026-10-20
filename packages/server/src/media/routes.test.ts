@@ -11,6 +11,7 @@ import {
   type MediaAbilities,
 } from '@svoyak/protocol';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { PRIVATE_LINKS_ENV } from '../packs/fetchExternal.ts';
 import { base, useLiveServer } from '../rooms/live/harness.ts';
 import { hasFfmpeg } from './ffmpeg.ts';
 
@@ -21,6 +22,8 @@ let internet: Server;
 let origin: string;
 
 beforeAll(async () => {
+  // The stand-in internet is on this machine, which links may reach only when the server says.
+  process.env[PRIVATE_LINKS_ENV] = 'allow';
   internet = createServer((req, res) => {
     if (req.url === '/boat.png') res.writeHead(200, { 'content-type': 'image/png' }).end(PICTURE);
     else res.writeHead(404).end();
@@ -29,7 +32,10 @@ beforeAll(async () => {
   origin = `http://127.0.0.1:${(internet.address() as AddressInfo).port}`;
 });
 
-afterAll(() => internet.close());
+afterAll(() => {
+  delete process.env[PRIVATE_LINKS_ENV];
+  internet.close();
+});
 
 function fetchLink(url: string) {
   return fetch(`${base}${MEDIA_FETCH_PATH}`, {
