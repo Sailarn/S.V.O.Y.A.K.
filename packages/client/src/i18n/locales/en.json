@@ -843,7 +843,7 @@
     "title": "Pause",
     "byHost": "The host has paused the game",
     "playerLeft": "{{name}} dropped out — waiting",
-    "hostTag": "Paused — players see the pause screen"
+    "hostTag": "players see the game but cannot move"
   },
   "autoNext": {
     "in": "Moves on in {{seconds}} s",
