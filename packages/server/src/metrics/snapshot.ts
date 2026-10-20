@@ -62,8 +62,14 @@ const serverStartedAt = Date.now();
 const NS_PER_MS = 1e6;
 /** How long the server keeps a message waiting while it is busy with something else — what
  *  it adds to everyone's round trip. Measured all the time, from the start. */
-const eventLoop = monitorEventLoopDelay({ resolution: 10 });
+const RESOLUTION_MS = 10;
+const eventLoop = monitorEventLoopDelay({ resolution: RESOLUTION_MS });
 eventLoop.enable();
+
+/** A measured delay without the measuring timer's own tick, in whole ms. */
+function waitedMs(nanoseconds: number): number {
+  return Math.max(0, Math.round(nanoseconds / NS_PER_MS - RESOLUTION_MS));
+}
 
 function megabytes(bytes: number): number {
   return Math.round(bytes / BYTES_PER_MB);
@@ -132,9 +138,9 @@ export function snapshot(now = Date.now()): Snapshot {
     },
     disk: diskOf(),
     waiting: {
-      p50Ms: Math.round(eventLoop.percentile(50) / NS_PER_MS),
-      p99Ms: Math.round(eventLoop.percentile(99) / NS_PER_MS),
-      maxMs: Math.round(eventLoop.max / NS_PER_MS),
+      p50Ms: waitedMs(eventLoop.percentile(50)),
+      p99Ms: waitedMs(eventLoop.percentile(99)),
+      maxMs: waitedMs(eventLoop.max),
     },
     load: loadavg().map((value) => Math.round(value * 100) / 100),
     monthBytesOut: monthBytesOut(now),
