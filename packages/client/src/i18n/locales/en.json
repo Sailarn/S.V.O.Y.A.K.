@@ -943,6 +943,9 @@
     "reject": "Turn it down"
   },
   "moduleTest": {
+    "create": "Make a module",
+    "createHint": "Copy the prompt, paste it into any AI chat and describe your idea. Bring the folder it makes here — and any problems back to the same chat.",
+    "copyPrompt": "Copy the prompt for the chat",
     "title": "Module test",
     "folder": "Module folder",
     "zip": "Module as .zip",

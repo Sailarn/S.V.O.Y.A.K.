@@ -42,3 +42,30 @@ test('Самий Умний plays in the module test, every role in its own sand
   ).toBeVisible();
   await expect(tv.getByText('Оксана: 1 з 2 · +100')).toBeVisible();
 });
+
+const CLOSEST = fileURLToPath(new URL('../../../modules/closest-number', import.meta.url));
+
+test("the prompt's own example, closest number, plays: everyone guesses, the closest takes the price", async ({
+  browser,
+}) => {
+  const { page } = await person(browser, 'Автор', 'desktop');
+  await page.goto('/editor/module-test');
+  await page.getByLabel(t('moduleTest.folder')).setInputFiles(CLOSEST);
+  await page
+    .getByLabel(t('moduleTest.content'))
+    .fill(JSON.stringify({ question: 'Висота Говерли, м?', number: 2061 }));
+  await page.getByRole('button', { name: t('moduleTest.run') }).click();
+
+  for (const [name, guess] of [
+    ['Оксана', '2000'],
+    ['Петро', '1500'],
+  ] as const) {
+    const frame = page.frameLocator(`iframe[title="${name}"]`);
+    await frame.locator('input').fill(guess);
+    await frame.getByRole('button', { name: 'Send' }).click();
+  }
+
+  await expect(
+    page.getByText(t('moduleTest.result', { summary: 'Closest: 61', scores: 'Оксана +100' })),
+  ).toBeVisible();
+});

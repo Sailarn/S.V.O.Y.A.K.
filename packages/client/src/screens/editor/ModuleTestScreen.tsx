@@ -9,6 +9,7 @@ import { bundleFiles, type ModuleBundle, readBundle } from '@/lib/modules/bundle
 import { frameDocument } from '@/lib/modules/frameDocument';
 import { currentFrameTheme } from '@/lib/modules/frameTheme';
 import { LocalTable, type TableEvent, type TablePlayer } from '@/lib/modules/localTable';
+import { MODULE_PROMPT } from '@/lib/modules/modulePrompt';
 import { useCopy } from '@/lib/useCopy';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
 
@@ -178,6 +179,17 @@ export function ModuleTestScreen({ onClose }: { onClose: () => void }) {
       </ScreenBar>
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+        <div className="flex flex-col gap-2 rounded-md border border-line-subtle bg-surface-2 p-3 text-sm">
+          <span className="font-semibold">{t('moduleTest.create')}</span>
+          <span className="text-fg-secondary">{t('moduleTest.createHint')}</span>
+          <Button
+            size="sm"
+            icon={copied === 'prompt' ? 'check' : 'copy'}
+            onClick={() => copy('prompt', MODULE_PROMPT)}
+          >
+            {t('moduleTest.copyPrompt')}
+          </Button>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <label className="cursor-pointer">
             <span className="sr-only">{t('moduleTest.folder')}</span>

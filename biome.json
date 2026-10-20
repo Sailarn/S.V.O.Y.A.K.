@@ -12,7 +12,8 @@
       "!**/node_modules",
       "!docs",
       "!impl",
-      "!packages/client/src/styles"
+      "!packages/client/src/styles",
+      "!modules/closest-number"
     ]
   },
   "formatter": {

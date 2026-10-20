@@ -1,0 +1,41 @@
+{
+  "id": "closest-number",
+  "version": "1.0.0",
+  "api": 1,
+  "name": {
+    "uk": "Найближче число",
+    "ru": "Ближайшее число",
+    "en": "Closest number"
+  },
+  "players": {
+    "min": 2
+  },
+  "content": {
+    "type": "object",
+    "required": [
+      "question",
+      "number"
+    ],
+    "properties": {
+      "question": {
+        "type": "string"
+      },
+      "number": {
+        "type": "number"
+      }
+    }
+  },
+  "settings": {
+    "type": "object",
+    "properties": {
+      "seconds": {
+        "type": "integer",
+        "default": 30
+      }
+    }
+  },
+  "limits": {
+    "maxScore": 1
+  },
+  "assets": []
+}
