@@ -205,7 +205,7 @@ export function isDirty(pack: EditorPack): boolean {
 export function packFiles(pack: EditorPack): PackFile[] {
   const saved = pack.file.entries
     .map((entry) => ({ path: pathOfEntry(entry.name), size: entry.size }))
-    .filter((file) => !pack.removed.has(file.path));
+    .filter((file) => !pack.removed.has(file.path) && !pack.added.has(file.path));
   const added = [...pack.added].map(([path, file]) => ({ path, size: file.file.size }));
   return [...saved, ...added];
 }
@@ -229,13 +229,19 @@ function withExtension(fileName: string, extension: '.siq' | '.svo'): string {
   return `${fileName.replace(/\.(siq|svo)$/i, '')}${extension}`;
 }
 
+/** Every file path the pack holds: saved in its archive or added since. */
+function packPaths(pack: EditorPack): string[] {
+  return [
+    ...new Set([
+      ...pack.file.entries.map((entry) => pathOfEntry(entry.name)),
+      ...pack.added.keys(),
+    ]),
+  ];
+}
+
 /** Every module the pack holds, by `<id>@<version>`: saved in its archive or added since. */
 export function packModules(pack: EditorPack): string[] {
-  const paths = [
-    ...pack.file.entries.map((entry) => pathOfEntry(entry.name)),
-    ...pack.added.keys(),
-  ];
-  const refs = paths.flatMap((path) => {
+  const refs = packPaths(pack).flatMap((path) => {
     const match = /^modules\/([^/]+)\//.exec(path);
     return match?.[1] && parseModuleRef(match[1]) ? [match[1]] : [];
   });
@@ -245,12 +251,7 @@ export function packModules(pack: EditorPack): string[] {
 /** One of the pack's modules, read and checked as «Тест модуля» reads one. */
 export async function packModule(pack: EditorPack, ref: string): Promise<BundleRead> {
   const folder = moduleFolder(ref);
-  const paths = [
-    ...new Set([
-      ...pack.file.entries.map((entry) => pathOfEntry(entry.name)),
-      ...pack.added.keys(),
-    ]),
-  ].filter((path) => path.startsWith(folder));
+  const paths = packPaths(pack).filter((path) => path.startsWith(folder));
   const files = await Promise.all(
     paths.map(async (path) => {
       const blob = await mediaFile(pack, path);
@@ -686,14 +687,22 @@ export function createEditorStore(services: EditorServices): UseBoundStore<Store
         const { manifest } = read.bundle;
         const ref = `${manifest.id}@${manifest.version}`;
         try {
-          const added = new Map(pack.added);
-          for (const [path, bytes] of moduleFiles(raw)) {
+          // The same version brought in again replaces the one in the pack, file for file:
+          // whatever the new one no longer has goes on the next save.
+          const folder = moduleFolder(ref);
+          const files = moduleFiles(raw);
+          const incoming = new Set([...files.keys()].map((path) => `${folder}${path}`));
+          const stale = packPaths(pack).filter(
+            (path) => path.startsWith(folder) && !incoming.has(path),
+          );
+          const added = new Map([...pack.added].filter(([path]) => !stale.includes(path)));
+          for (const [path, bytes] of files) {
             const file = new File([new Uint8Array(bytes)], path.split('/').pop() ?? path);
-            const inPack = `${moduleFolder(ref)}${path}`;
+            const inPack = `${folder}${path}`;
             await pack.copy.addFile(inPack, file);
             added.set(inPack, { file, hash: await sha256Hex(file) });
           }
-          update(id, () => ({ added }));
+          update(id, (current) => ({ added, removed: new Set([...current.removed, ...stale]) }));
           return { ok: true, ref };
         } catch (error) {
           set({ error: errorOf(error) });

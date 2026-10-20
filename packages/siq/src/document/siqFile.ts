@@ -70,8 +70,9 @@ export async function saveSiq(
 ): Promise<Blob> {
   const rewrite = file.upgraded || document !== file.document;
   const xml = `${file.byteOrderMark ? BYTE_ORDER_MARK : ''}${serializeXml(document)}`;
+  // An added file at a saved one's path replaces it: one entry each, or a reader takes the old.
   const kept = file.entries
-    .filter((entry) => !removed.has(pathOfEntry(entry.name)))
+    .filter((entry) => !removed.has(pathOfEntry(entry.name)) && !added.has(pathOfEntry(entry.name)))
     .map(
       (entry): ZipPart =>
         entry.name === CONTENT_ENTRY && rewrite
