@@ -53,6 +53,7 @@ describe('the media helper', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toBe('image/png');
+    expect(response.headers.get('content-security-policy')).toMatch(/^sandbox;/);
     expect(Buffer.from(await response.arrayBuffer())).toEqual(PICTURE);
   });
 
