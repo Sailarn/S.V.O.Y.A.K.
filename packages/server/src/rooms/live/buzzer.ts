@@ -60,10 +60,16 @@ function closeRace(room: RoomRecord, buzzes: Map<number, number>): void {
  *  window, so the race silently reset to unarmed before a real player ever got to press. */
 export function handleArmBuzzers(socket: WebSocket): void {
   const sender = senderOf(socket, 'host');
-  const game = sender?.room.game;
-  if (!sender || !game) return;
+  if (sender) armFor(sender.room);
+}
 
-  const { room } = sender;
+/** What the host's «Далі» does once the content is up — the race opened, everyone set
+ *  writing, or a given floor's clock started — by the host's hand or the automatic game's
+ *  (D-152). Says whether it did anything. */
+export function armFor(room: RoomRecord): boolean {
+  const game = room.game;
+  if (!game) return false;
+
   const clocks = game.open ? questionClocks(game.open, room.rules) : room.rules;
   // An everyone-answers question has no race: the same «Далі» starts everyone writing; a
   // floor already given — a cat, an auction, a no-risk question — its answer clock (D-95).
@@ -72,12 +78,13 @@ export function handleArmBuzzers(socket: WebSocket): void {
     startFloorClock(game, clocks.answerSeconds, clockNow(game))
   ) {
     commit(room);
-    return;
+    return true;
   }
-  if (!armBuzzers(game, clocks.thinkSeconds, clockNow(game))) return;
+  if (!armBuzzers(game, clocks.thinkSeconds, clockNow(game))) return false;
 
   pendingBuzzes.set(room.roomId, new Map());
   commit(room);
+  return true;
 }
 
 /** A seated player's press. Before the buzzers are armed it is a false start — locking

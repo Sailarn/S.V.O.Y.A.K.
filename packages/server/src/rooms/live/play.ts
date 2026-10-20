@@ -14,7 +14,15 @@ import {
 import { startRoundEnd, startShow } from '../game/show.ts';
 import { nextStep } from '../game/steps.ts';
 import { giveUpQuestion } from '../game/verdict.ts';
-import { beginPlay, note, restartGame, seatName, startGame, takenSeats } from '../room.ts';
+import {
+  beginPlay,
+  note,
+  type RoomRecord,
+  restartGame,
+  seatName,
+  startGame,
+  takenSeats,
+} from '../room.ts';
 import { closeRoundStats } from '../stats.ts';
 import { settleExpiredAppeal } from './appeal.ts';
 import { playNextFinalTheme, startFinalIfDue } from './final.ts';
@@ -86,16 +94,21 @@ export async function handlePick(
  *  so the end screen takes over (`phaseOf`) instead of the board. */
 export async function handleContinue(socket: WebSocket): Promise<void> {
   const sender = senderOf(socket, 'host');
-  const game = sender?.room.game;
-  if (sender) settleExpiredAppeal(sender.room);
-  if (!sender || !game || !closeQuestion(game, [...takenSeats(sender.room)])) return;
+  if (sender) await continueFrom(sender.room);
+}
 
-  const { room } = sender;
+/** The host's «Далі» from a decided question — by the host's hand or the automatic game's
+ *  (D-152). Says whether it moved on. */
+export async function continueFrom(room: RoomRecord): Promise<boolean> {
+  const game = room.game;
+  settleExpiredAppeal(room);
+  if (!game || !closeQuestion(game, [...takenSeats(room)])) return false;
+
   // A final that plays every theme goes on to the next before the round counts as over.
   if (game.final?.roundIndex === game.roundIndex && room.rules.finalAllThemes) {
     if (await playNextFinalTheme(room)) {
       commit(room);
-      return;
+      return true;
     }
   }
   if (roundFinished(game)) closeRoundStats(room, game.roundIndex);
@@ -105,6 +118,7 @@ export async function handleContinue(socket: WebSocket): Promise<void> {
   // qualifies to finish, once its show is over.
   else if (roundFinished(game)) startRoundEnd(game);
   commit(room);
+  return true;
 }
 
 /** The host ends the question outright — the clock ran out, everyone eligible has tried,
@@ -112,14 +126,17 @@ export async function handleContinue(socket: WebSocket): Promise<void> {
  *  way `handleJudge` does. */
 export async function handleGiveUp(socket: WebSocket): Promise<void> {
   const sender = senderOf(socket, 'host');
-  if (!sender?.room.game) return;
+  if (sender) await giveUpIn(sender.room);
+}
 
-  const { room } = sender;
+/** Ends the open question unanswered — by the host's hand, or the automatic game's once the
+ *  table's time ran out (D-152). Says whether it did. */
+export async function giveUpIn(room: RoomRecord): Promise<boolean> {
+  if (!room.game) return false;
   const pack = await packOf(room);
-  if (!pack || !room.game) return;
-
-  if (!giveUpQuestion(room.game, pack)) return;
+  if (!pack || !room.game || !giveUpQuestion(room.game, pack)) return false;
   commit(room);
+  return true;
 }
 
 /** The host moves the board to another round, straight to it with no show. Never once the

@@ -18,7 +18,7 @@ function standingsOf(room: RoomRecord): Standing[] {
 
 /** Moves the show on one card, and on to the round itself once it is over. A final round
  *  starts its striking here; a final nobody qualifies for is the end of the game. */
-function moveShowOn(room: RoomRecord): boolean {
+export function moveShowOn(room: RoomRecord): boolean {
   const game = room.game;
   if (!game || game.pausedSince !== null) return false;
 

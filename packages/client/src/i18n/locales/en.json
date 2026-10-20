@@ -350,7 +350,7 @@
     "appeals": "Appeals",
     "appealsHint": "As in SIGame: once the answer is shown, a player can dispute the verdict and the table votes. The host has one vote and can end the vote themselves.",
     "automatic": "Automatic flow",
-    "automaticHint": "The game moves by itself, with no Continue from the host.",
+    "automaticHint": "As in SIGame: the game runs itself — the cards, the buzzers after the question, the time running out, back to the board after the answer. The host still judges, and keeps «Next».",
     "on": "On",
     "off": "Off",
     "cancel": "Cancel",
