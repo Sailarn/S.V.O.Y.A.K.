@@ -492,6 +492,35 @@ describe('the game ending', () => {
     other.close();
   });
 
+  it('lets everyone back in to the standings once it has ended — places kept, newcomers watching', async () => {
+    const { host, picker, other } = await playingRoom();
+    for (const cell of FIRST_ROUND_CELLS) {
+      await playCellCorrectly({ host, picker, other }, 0, cell);
+    }
+    await nextRound({ host, picker });
+    await picker.next('room', (message) => message.room.game?.roundIndex === 1);
+    await playCellCorrectly({ host, picker, other }, 1, { themeIndex: 0, questionIndex: 0 });
+    const ended = await picker.current('room', (message) => message.room.phase === 'ended');
+    const { token } = await host.current('joined');
+    host.close();
+    const hostAgain = await connect();
+    const stranger = await connect();
+
+    hostAgain.join(ended.room.roomId, 'host', { token });
+    stranger.join(ended.room.roomId, 'player');
+
+    const back = await hostAgain.next('joined');
+    const watching = await stranger.next('joined');
+    expect(back.role).toBe('host');
+    expect(back.room.phase).toBe('ended');
+    expect(watching.role).toBe('watcher');
+    expect(watching.room.phase).toBe('ended');
+    hostAgain.close();
+    stranger.close();
+    picker.close();
+    other.close();
+  });
+
   it('still shows the final board rather than dropping the game', async () => {
     const { host, picker, other } = await playingRoom();
 

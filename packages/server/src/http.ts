@@ -223,7 +223,7 @@ function roomsRoute(req: IncomingMessage, res: ServerResponse, url: URL): boolea
   const byPin = /^\/api\/rooms\/by-pin\/(\d{6})$/.exec(url.pathname);
   if (req.method === 'GET' && byPin) {
     const room = roomByPin(byPin[1] ?? '');
-    if (!room || room.endedAt !== null) {
+    if (!room) {
       fail(res, 404, 'No game with that code.');
       return true;
     }

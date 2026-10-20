@@ -427,8 +427,7 @@
       "no_such_room": "That game is gone.",
       "wrong_password": "That password does not fit.",
       "role_taken": "Somebody already has that role.",
-      "room_full": "Every seat is taken. You can watch.",
-      "ended": "The game has ended."
+      "room_full": "Every seat is taken. You can watch."
     },
     "find": "Find the game",
     "seatFreesIn": "A seat frees up in {{time}} — try again then.",

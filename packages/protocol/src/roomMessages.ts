@@ -34,7 +34,7 @@ export const RoomChanged = z.object({
 
 export const JoinRefused = z.object({
   t: z.literal('join_refused'),
-  reason: z.enum(['no_such_room', 'wrong_password', 'role_taken', 'room_full', 'ended']),
+  reason: z.enum(['no_such_room', 'wrong_password', 'role_taken', 'room_full']),
   /** A full room with an away seat: when, on the server's clock, that seat is freed (D-107). */
   freesAt: z.number().optional(),
 });

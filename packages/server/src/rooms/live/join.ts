@@ -59,11 +59,6 @@ export function handleJoin(socket: WebSocket, request: JoinRoom): void {
     refuse(socket, request, 'no_such_room', undefined);
     return;
   }
-  if (room.endedAt !== null) {
-    refuse(socket, request, 'ended', room);
-    return;
-  }
-
   const previously = request.token
     ? room.members.find((member) => member.token === request.token)
     : undefined;
@@ -71,17 +66,20 @@ export function handleJoin(socket: WebSocket, request: JoinRoom): void {
   const returning = previously?.role === request.role;
   // The code is a player's way in, and knowing it is enough on its own (D-41).
   const knowsPin = request.pin === room.pin && request.role === 'player';
+  // A finished game is its final standings, for anyone with the way in: a place held in it
+  // comes back as it was — the host and the TV reloading after the end included — and
+  // anybody else watches, since there is no seat left to give.
+  const role = room.endedAt !== null && !returning ? 'watcher' : request.role;
 
   // A host who was away comes back to an empty chair, but not to one somebody else is
   // sitting in by now: two hosts at once is not a thing that can be true.
   const host = holderOf(room, 'host');
-  const hostTakenByAnother =
-    request.role === 'host' && host !== undefined && host.token !== request.token;
+  const hostTakenByAnother = role === 'host' && host !== undefined && host.token !== request.token;
 
   // Whether the role is free is asked first, so somebody told "wrong password" really did
   // get the password wrong.
-  if ((!returning || hostTakenByAnother) && !mayTakeRole(room, request.role)) {
-    refuse(socket, request, request.role === 'player' ? 'room_full' : 'role_taken', room);
+  if ((!returning || hostTakenByAnother) && !mayTakeRole(room, role)) {
+    refuse(socket, request, role === 'player' ? 'room_full' : 'role_taken', room);
     return;
   }
 
@@ -98,7 +96,7 @@ export function handleJoin(socket: WebSocket, request: JoinRoom): void {
     return;
   }
 
-  const admission = admit(room, request.role, {
+  const admission = admit(room, role, {
     name: request.name,
     pic: request.pic,
     // The old place is only reclaimed when the role is the same one.
