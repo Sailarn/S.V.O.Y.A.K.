@@ -6,6 +6,9 @@ import { handleHttp } from './http.ts';
 import { clientAddress } from './limits/address.ts';
 import { ConnectionCount } from './limits/connections.ts';
 import { RateLimit } from './limits/rateLimit.ts';
+import { count, notePeak, noteSentBytes } from './metrics/days.ts';
+import { machineSentBytes } from './metrics/network.ts';
+import { watchConnections } from './metrics/snapshot.ts';
 import { expirePacks } from './packs/registry.ts';
 import { handleMessage } from './rooms/live/dispatch.ts';
 import { handleDisconnect } from './rooms/live/membership.ts';
@@ -63,6 +66,7 @@ export function createSvoyakServer(): SvoyakServer {
   });
   diagnostics?.watch(sockets);
   const connections = new ConnectionCount();
+  watchConnections(() => connections.size);
 
   http.on('upgrade', (req, socket, head) => {
     if (req.url !== SOCKET_PATH) {
@@ -73,9 +77,11 @@ export function createSvoyakServer(): SvoyakServer {
     // the browser tries again as after any dropped connection.
     const address = clientAddress(req);
     if (!connections.admit(address)) {
+      count('refused');
       socket.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n');
       return;
     }
+    notePeak('peakConnections', connections.size);
     // Counted out when the connection underneath closes — a failed handshake included.
     socket.once('close', () => connections.release(address));
     sockets.handleUpgrade(req, socket, head, (ws) => sockets.emit('connection', ws, req));
@@ -105,6 +111,9 @@ export function createSvoyakServer(): SvoyakServer {
   // Rooms nobody has been in for a day go, then the packs no room points at any more
   // (D-162), then the sounds no room holds (D-103). Hourly, and once at startup.
   const tidy = () => {
+    // The traffic out is read hourly too, so each day's share lands on its own day (D-164).
+    const sent = machineSentBytes();
+    if (sent !== null) noteSentBytes(sent);
     expireVacantRooms();
     expirePacks(packsInUse());
     sweepSounds(roomIds());

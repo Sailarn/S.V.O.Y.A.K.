@@ -16,6 +16,11 @@ export class ConnectionCount {
     return true;
   }
 
+  /** How many are open right now. */
+  get size(): number {
+    return this.total;
+  }
+
   /** An admitted connection closed. */
   release(address: string): void {
     const fromAddress = this.byAddress.get(address) ?? 0;

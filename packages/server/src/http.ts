@@ -20,6 +20,8 @@ import { appRoute } from './app.ts';
 import { clientAddress } from './limits/address.ts';
 import { type Refusal, refusePackUpload, refuseRoom, refuseSoundUpload } from './limits/gates.ts';
 import { mediaRoute } from './media/routes.ts';
+import { count, notePeak } from './metrics/days.ts';
+import { statsRoute } from './metrics/route.ts';
 import { networkInfo } from './network.ts';
 import { importPack, PackTooLargeError } from './packs/import.ts';
 import { isPlayable, markUsed } from './packs/registry.ts';
@@ -81,6 +83,7 @@ async function uploadPack(req: IncomingMessage, res: ServerResponse): Promise<vo
   }
   try {
     const imported = await importPack(fileNameOf(req), req);
+    count('packsUploaded');
     const body: PackUploadResult = imported;
     sendJson(res, 201, body);
   } catch (error) {
@@ -227,6 +230,8 @@ async function createRoomRoute(req: IncomingMessage, res: ServerResponse): Promi
 
     const room = openRoom(parsed.data, summary.name);
     markUsed(parsed.data.packId);
+    count('roomsOpened');
+    notePeak('peakRooms', everyRoom().length);
     sendJson(res, 201, { roomId: room.roomId, pin: room.pin, hostKey: room.hostKey });
   } catch (error) {
     fail(res, 400, error instanceof Error ? error.message : 'The room could not be created.');
@@ -321,6 +326,7 @@ export function handleHttp(req: IncomingMessage, res: ServerResponse): void {
 
   const url = new URL(req.url ?? '/', 'http://localhost');
   if (roomsRoute(req, res, url)) return;
+  if (statsRoute(req, res, url)) return;
   if (mediaRoute(req, res, url)) return;
 
   const route = req.method === 'GET' ? packRoute(req.url ?? '') : null;

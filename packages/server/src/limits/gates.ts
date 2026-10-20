@@ -1,4 +1,5 @@
 import { statfsSync } from 'node:fs';
+import { count } from '../metrics/days.ts';
 import { dataDir } from '../storage/paths.ts';
 import { RateLimit } from './rateLimit.ts';
 import { limitOf } from './settings.ts';
@@ -23,6 +24,12 @@ const TOO_MANY: Refusal = {
 };
 const FULL: Refusal = { status: 503, message: 'The server is full for now. Try again later.' };
 
+/** A refusal, counted for the stats page (D-164). */
+function refused(refusal: Refusal): Refusal {
+  count('refused');
+  return refusal;
+}
+
 /** Free space on the disk the server keeps its data on; unknown counts as plenty. */
 function freeDiskMb(): number {
   try {
@@ -35,18 +42,18 @@ function freeDiskMb(): number {
 
 /** Whether a new room may be opened, with `rooms` already on the server. */
 export function refuseRoom(address: string, rooms: number): Refusal | null {
-  if (rooms >= limitOf('SVOYAK_MAX_ROOMS')) return FULL;
-  return roomsFrom.take(address) ? null : TOO_MANY;
+  if (rooms >= limitOf('SVOYAK_MAX_ROOMS')) return refused(FULL);
+  return roomsFrom.take(address) ? null : refused(TOO_MANY);
 }
 
 /** Whether a pack may be uploaded: the disk keeps its reserve, the address its allowance. */
 export function refusePackUpload(address: string): Refusal | null {
   // A reserve switched off reads as unlimited, which here means no reserve at all.
   const reserveMb = limitOf('SVOYAK_MIN_FREE_DISK_MB');
-  if (Number.isFinite(reserveMb) && freeDiskMb() < reserveMb) return FULL;
-  return packsFrom.take(address) ? null : TOO_MANY;
+  if (Number.isFinite(reserveMb) && freeDiskMb() < reserveMb) return refused(FULL);
+  return packsFrom.take(address) ? null : refused(TOO_MANY);
 }
 
 export function refuseSoundUpload(address: string): Refusal | null {
-  return soundsFrom.take(address) ? null : TOO_MANY;
+  return soundsFrom.take(address) ? null : refused(TOO_MANY);
 }
