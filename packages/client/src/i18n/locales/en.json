@@ -545,7 +545,7 @@
       "lost": "Too slow",
       "wrong": "Wrong answer",
       "penalty": "False start",
-      "early": "Wait for the signal",
+      "early": "Not the signal yet — pressing now is a false start",
       "pass": "Pass",
       "passed": "Passed"
     },

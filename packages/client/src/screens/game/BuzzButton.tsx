@@ -18,9 +18,10 @@ export type BuzzState =
 
 const TONE: Record<BuzzState, string> = {
   locked: 'bg-surface-3 text-fg-secondary cursor-not-allowed',
-  // Not open yet, but pressable: the room plays with false starts, and pressing now is one.
-  // It reads as waiting — the same grey — so nobody mistakes it for the signal.
-  early: 'bg-surface-3 text-fg-secondary cursor-pointer active:translate-y-1',
+  // Not open yet, but the room plays with false starts: SIGame's plain button, looking and
+  // reading exactly as when it is open — the signal is the stage's frame, not the button,
+  // and pressing before it is the false start (D-152).
+  early: 'bg-gold-400 text-ink-1000 cursor-pointer hover:bg-gold-300 active:translate-y-1',
   armed: 'bg-gold-400 text-ink-1000 cursor-pointer hover:bg-gold-300 active:translate-y-1',
   pressed: 'translate-y-1 cursor-default bg-(--gold-600) text-ink-1000',
   // Won the race, the host has not judged yet — a holding state, neither win nor loss.
@@ -39,7 +40,7 @@ const TONE: Record<BuzzState, string> = {
 
 const ICON: Record<BuzzState, IconName> = {
   locked: 'lock',
-  early: 'hourglass',
+  early: 'zap',
   armed: 'zap',
   pressed: 'zap',
   thinking: 'zap',
@@ -95,12 +96,15 @@ export function BuzzButton({
   lock?: { until: number; totalMs: number };
 }) {
   const { t } = useTranslation();
-  const label = t(`board.buzz.${state}`);
+  // Before the signal the button says what it says after it (see `early`); only a screen
+  // reader, which can't see the frame flash either, is told it is not the signal yet.
+  const label = t(`board.buzz.${state === 'early' ? 'armed' : state}`);
 
   return (
     <button
       type="button"
       disabled={state !== 'armed' && state !== 'early'}
+      {...(state === 'early' ? { 'aria-label': t('board.buzz.early') } : {})}
       // The finger touching is the press: the release a click waits for comes later, and is
       // a later moment to stamp the buzz with. The click that follows a touch is ignored;
       // a keyboard press has no touch before it (`detail` 0) and is the press itself.
