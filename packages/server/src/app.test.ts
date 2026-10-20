@@ -36,6 +36,7 @@ describe('the built client', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toContain('text/html');
     expect(response.headers.get('cache-control')).toBe('no-cache');
+    expect(response.headers.get('x-frame-options')).toBe('DENY');
     expect(await response.text()).toContain('S.V.O.Y.A.K');
   });
 
