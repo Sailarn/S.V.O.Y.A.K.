@@ -47,8 +47,14 @@ export function feedLine(entry: FeedEntry): LinePiece {
       };
     case 'score':
       return {
-        key: 'feed.scoreChanged',
-        params: { ...params, subject: detail.subject, from: detail.from, to: detail.to },
+        key: detail.reason ? 'feed.scoreChangedBecause' : 'feed.scoreChanged',
+        params: {
+          ...params,
+          subject: detail.subject,
+          from: detail.from,
+          to: detail.to,
+          ...(detail.reason ? { reason: detail.reason } : {}),
+        },
       };
     case 'seats': {
       const seats = { ...params, subject: detail.subject, from: detail.from, to: detail.to };

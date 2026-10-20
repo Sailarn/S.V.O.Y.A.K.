@@ -479,6 +479,7 @@
     "paused": "{{who}} поставив(-ла) гру на паузу",
     "resumed": "{{who}} продовжив(-ла) гру",
     "scoreChanged": "{{who}}: {{subject}} {{from}} → {{to}}",
+    "scoreChangedBecause": "{{who}}: {{subject}} {{from}} → {{to}} — {{reason}}",
     "seatsSwapped": "{{who}}: {{subject}} ⇄ {{other}} (місця {{from}} і {{to}})",
     "seatMoved": "{{who}}: {{subject}} → місце {{to}}",
     "verdict": "{{subject}} {{change}}",
@@ -775,7 +776,9 @@
     },
     "scores": {
       "editing": "Рахунки: введіть нове число в місці гравця — Enter зберігає, Esc скасовує",
-      "field": "Рахунок: {{name}}"
+      "field": "Рахунок: {{name}}",
+      "reason": "Причина",
+      "reasonHint": "Необов’язково. Показується в журналі гри разом зі зміною."
     },
     "seats": {
       "pickPerson": "Кого пересадити?",

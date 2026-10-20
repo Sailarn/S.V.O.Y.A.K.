@@ -479,6 +479,7 @@
     "paused": "{{who}} поставил(а) игру на паузу",
     "resumed": "{{who}} продолжил(а) игру",
     "scoreChanged": "{{who}}: {{subject}} {{from}} → {{to}}",
+    "scoreChangedBecause": "{{who}}: {{subject}} {{from}} → {{to}} — {{reason}}",
     "seatsSwapped": "{{who}}: {{subject}} ⇄ {{other}} (места {{from}} и {{to}})",
     "seatMoved": "{{who}}: {{subject}} → место {{to}}",
     "verdict": "{{subject}} {{change}}",
@@ -775,7 +776,9 @@
     },
     "scores": {
       "editing": "Счёт: введите новое число в месте игрока — Enter сохраняет, Esc отменяет",
-      "field": "Счёт: {{name}}"
+      "field": "Счёт: {{name}}",
+      "reason": "Причина",
+      "reasonHint": "Необязательно. Показывается в журнале игры вместе с изменением."
     },
     "seats": {
       "pickPerson": "Кого пересадить?",

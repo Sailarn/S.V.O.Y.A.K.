@@ -1,6 +1,8 @@
 import type { RoomView } from '@svoyak/protocol';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
+import { Input } from '@/components/forms/Input';
 import { pickTimer } from '@/screens/game/activeTimer';
 import { PlayersStrip } from '@/screens/game/PlayersStrip';
 import type { SeatHostActions } from '@/screens/game/SeatCard';
@@ -9,7 +11,8 @@ import { useHostEditing } from '@/state/hostEditing';
 import { useRoom } from '@/state/room';
 
 /** The seats under the stage, with what the host may do from them: send somebody out, and
- *  — while correcting scores (D-63) — type any seat's score over, under a bar that says so
+ *  — while correcting scores (D-63) — type any seat's score over, under a bar that says so,
+ *  takes an optional reason for the feed (handoff: score correction "only gains a reason"),
  *  and ends it. */
 export function TableSeats({ room }: { room: RoomView }) {
   const { t } = useTranslation();
@@ -21,22 +24,46 @@ export function TableSeats({ room }: { room: RoomView }) {
   const editingScores = useHostEditing((state) => state.editing === 'scores');
   const setEditing = useHostEditing((state) => state.setEditing);
   const preload = useRoom((state) => state.preload);
+  const [reason, setReason] = useState('');
 
   const isHost = role === 'host';
   const host: SeatHostActions | undefined = isHost
-    ? { onKick: kick, onAcceptName: acceptName, ...(editingScores ? { onScore: setScore } : {}) }
+    ? {
+        onKick: kick,
+        onAcceptName: acceptName,
+        ...(editingScores
+          ? { onScore: (seat: number, score: number) => setScore(seat, score, reason) }
+          : {}),
+      }
     : undefined;
 
   return (
     <>
       {isHost && editingScores ? (
-        <div className="flex shrink-0 items-center gap-2 rounded-md border border-dashed border-accent px-3 py-1.5">
-          <span className="min-w-0 flex-1 text-fg-secondary text-sm">
-            {t('tools.scores.editing')}
-          </span>
-          <Button variant="primary" size="sm" icon="check" onClick={() => setEditing(null)}>
-            {t('tools.board.done')}
-          </Button>
+        <div className="flex shrink-0 flex-col gap-2 rounded-md border border-dashed border-accent px-3 py-1.5">
+          <div className="flex items-center gap-2">
+            <span className="min-w-0 flex-1 text-fg-secondary text-sm">
+              {t('tools.scores.editing')}
+            </span>
+            <Button
+              variant="primary"
+              size="sm"
+              icon="check"
+              onClick={() => {
+                setReason('');
+                setEditing(null);
+              }}
+            >
+              {t('tools.board.done')}
+            </Button>
+          </div>
+          <Input
+            label={t('tools.scores.reason')}
+            hint={t('tools.scores.reasonHint')}
+            value={reason}
+            maxLength={120}
+            onChange={(event) => setReason(event.target.value)}
+          />
         </div>
       ) : null}
       <PlayersStrip

@@ -31,8 +31,8 @@ export interface HostCommands {
   jumpToRound: (roundIndex: number) => void;
   /** The host takes a cell off the board, or puts a played one back. */
   setCell: (themeIndex: number, questionIndex: number, played: boolean) => void;
-  /** The host types a seat's score over. */
-  setScore: (seat: number, score: number) => void;
+  /** The host types a seat's score over, saying why if they want the feed to show it. */
+  setScore: (seat: number, score: number, reason?: string) => void;
   /** The host moves whoever sits in one seat to another; whoever sat there moves back. */
   moveSeat: (from: number, to: number) => void;
   /** The host adds an empty seat at the end of the table. */
@@ -94,7 +94,8 @@ export function hostCommands(isHost: () => boolean): HostCommands {
     jumpToRound: (roundIndex) => send({ t: 'jump_to_round', roundIndex }),
     setCell: (themeIndex, questionIndex, played) =>
       send({ t: 'set_cell', themeIndex, questionIndex, played }),
-    setScore: (seat, score) => send({ t: 'set_score', seat, score }),
+    setScore: (seat, score, reason) =>
+      send({ t: 'set_score', seat, score, ...(reason?.trim() ? { reason: reason.trim() } : {}) }),
     moveSeat: (from, to) => send({ t: 'move_seat', from, to }),
     addSeat: () => send({ t: 'add_seat' }),
     removeSeat: (seat) => send({ t: 'remove_seat', seat }),

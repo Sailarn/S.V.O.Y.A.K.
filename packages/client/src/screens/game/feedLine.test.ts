@@ -24,6 +24,19 @@ describe('feedLine', () => {
     });
   });
 
+  it("adds the host's reason when the change has one", () => {
+    const entry: FeedEntry = {
+      ...base,
+      event: 'scoreChanged',
+      detail: { kind: 'score', subject: 'Оксана', from: 800, to: 1200, reason: 'апеляція' },
+    };
+
+    expect(feedLine(entry)).toEqual({
+      key: 'feed.scoreChangedBecause',
+      params: { who: 'Богдан', subject: 'Оксана', from: 800, to: 1200, reason: 'апеляція' },
+    });
+  });
+
   it('tells a swap of two people from a move into an empty seat', () => {
     const swap: FeedEntry = {
       ...base,

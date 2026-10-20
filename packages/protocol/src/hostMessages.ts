@@ -44,6 +44,9 @@ export const SetScore = z.object({
   t: z.literal('set_score'),
   seat: z.number().int(),
   score: z.number().int().min(-1_000_000_000).max(1_000_000_000),
+  /** Why, in the host's words — shown in the feed with the change (handoff: score correction
+   *  "only gains a reason, which is what the feed shows"). */
+  reason: z.string().trim().max(120).optional(),
 });
 
 /** The host moves whoever sits in seat `from` to seat `to`; whoever sat there, if

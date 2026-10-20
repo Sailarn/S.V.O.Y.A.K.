@@ -177,7 +177,7 @@ export type FeedDetail =
       theme: string;
       price: number;
     }
-  | { kind: 'score'; subject: string; from: number; to: number }
+  | { kind: 'score'; subject: string; from: number; to: number; reason?: string }
   /** A round, counted from 1, and its name in the pack. */
   | { kind: 'round'; number: number; name: string }
   /** A room switch the host flipped, and where it now stands. */

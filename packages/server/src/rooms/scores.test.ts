@@ -22,6 +22,20 @@ describe('addScore', () => {
 });
 
 describe('correctScore', () => {
+  it("keeps the host's reason with the change in the feed", () => {
+    const room = roomWith([member({ seat: 1, name: 'Оксана' })]);
+
+    correctScore(room, { seat: 1, score: 500, reason: 'апеляція' }, 'Богдан');
+
+    expect(room.feed.at(-1)?.detail).toEqual({
+      kind: 'score',
+      subject: 'Оксана',
+      from: 0,
+      to: 500,
+      reason: 'апеляція',
+    });
+  });
+
   it("sets a seat's score and says so in the feed, from and to", () => {
     const room = roomWith([member({ seat: 1, name: 'Оксана' })]);
     room.scores[1] = 800;

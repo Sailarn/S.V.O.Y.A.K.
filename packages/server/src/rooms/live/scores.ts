@@ -1,4 +1,4 @@
-import type { AwardQuestion, ChangeVerdict } from '@svoyak/protocol';
+import type { AwardQuestion, ChangeVerdict, SetScore } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
 import { changeVerdict, correctScore } from '../scores.ts';
 import { awardQuestion } from '../unscored.ts';
@@ -6,7 +6,7 @@ import { commit, nameOf, senderOf } from './session.ts';
 
 /** The host types a seat's score over, at any moment of a game that has started and not
  *  yet ended — the feed carries the change for the whole table to see. */
-export function handleSetScore(socket: WebSocket, change: { seat: number; score: number }): void {
+export function handleSetScore(socket: WebSocket, change: SetScore): void {
   const sender = senderOf(socket, 'host');
   if (!sender || sender.room.startedAt === null || sender.room.endedAt !== null) return;
 

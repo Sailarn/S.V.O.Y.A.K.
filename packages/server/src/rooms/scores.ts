@@ -14,7 +14,7 @@ export function addScore(room: RoomRecord, seat: number, delta: number): void {
  *  would not change. */
 export function correctScore(
   room: RoomRecord,
-  change: { seat: number; score: number },
+  change: { seat: number; score: number; reason?: string | undefined },
   hostName: string,
 ): boolean {
   const subject = seatName(room, change.seat);
@@ -26,7 +26,13 @@ export function correctScore(
     kind: 'event',
     who: hostName,
     event: 'scoreChanged',
-    detail: { kind: 'score', subject, from, to: change.score },
+    detail: {
+      kind: 'score',
+      subject,
+      from,
+      to: change.score,
+      ...(change.reason ? { reason: change.reason } : {}),
+    },
   });
   return true;
 }
