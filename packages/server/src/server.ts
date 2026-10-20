@@ -62,7 +62,9 @@ export function createSvoyakServer(): SvoyakServer {
   const http = createServer(diagnostics?.http(handleHttp) ?? handleHttp);
   const sockets = new WebSocketServer({
     noServer: true,
-    perMessageDeflate: { threshold: COMPRESS_FROM_BYTES },
+    // The fastest compression: a room update shrinks nearly as much, and every update is
+    // compressed once per screen in the room, so its cost is paid a dozen times a move.
+    perMessageDeflate: { threshold: COMPRESS_FROM_BYTES, zlibDeflateOptions: { level: 1 } },
     maxPayload: MAX_MESSAGE_BYTES,
   });
   diagnostics?.watch(sockets);

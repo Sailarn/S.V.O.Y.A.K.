@@ -50,6 +50,10 @@ function nowTable(stats: Snapshot): string {
         ? `${(disk.freeMb / 1024).toFixed(1)} GB free of ${(disk.totalMb / 1024).toFixed(1)} GB`
         : 'unknown',
     ),
+    row(
+      'Server kept messages waiting',
+      `typically ${stats.waiting.p50Ms} ms · 99% under ${stats.waiting.p99Ms} ms · worst ${stats.waiting.maxMs} ms`,
+    ),
     row('Load (1, 5, 15 min)', stats.load.join(' · ')),
     row('Server up', `${hours((stats.at - stats.serverStartedAt) / 1000)} h`),
     row('Machine up', `${hours(stats.machineUpSeconds)} h`),

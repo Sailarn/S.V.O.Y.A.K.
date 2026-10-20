@@ -1,5 +1,6 @@
 import { statfsSync } from 'node:fs';
 import { freemem, loadavg, totalmem, uptime } from 'node:os';
+import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { storedPacks } from '../packs/registry.ts';
 import { phaseOf, type RoomRecord } from '../rooms/room.ts';
 import { everyRoom } from '../rooms/store.ts';
@@ -27,6 +28,8 @@ export interface Snapshot {
   connections: number;
   memory: { serverMb: number; freeMb: number; totalMb: number };
   disk: { freeMb: number; totalMb: number } | null;
+  /** How long the server has kept messages waiting since it started, in ms. */
+  waiting: { p50Ms: number; p99Ms: number; maxMs: number };
   /** The machine's load over 1, 5 and 15 minutes; 1.0 is one CPU kept busy. */
   load: number[];
   /** Sent out this calendar month (UTC); null where the machine's count can't be read. */
@@ -56,6 +59,11 @@ export interface GameCost {
 }
 
 const serverStartedAt = Date.now();
+const NS_PER_MS = 1e6;
+/** How long the server keeps a message waiting while it is busy with something else — what
+ *  it adds to everyone's round trip. Measured all the time, from the start. */
+const eventLoop = monitorEventLoopDelay({ resolution: 10 });
+eventLoop.enable();
 
 function megabytes(bytes: number): number {
   return Math.round(bytes / BYTES_PER_MB);
@@ -123,6 +131,11 @@ export function snapshot(now = Date.now()): Snapshot {
       totalMb: megabytes(totalmem()),
     },
     disk: diskOf(),
+    waiting: {
+      p50Ms: Math.round(eventLoop.percentile(50) / NS_PER_MS),
+      p99Ms: Math.round(eventLoop.percentile(99) / NS_PER_MS),
+      maxMs: Math.round(eventLoop.max / NS_PER_MS),
+    },
     load: loadavg().map((value) => Math.round(value * 100) / 100),
     monthBytesOut: monthBytesOut(now),
     games: rooms.map(gameCost),

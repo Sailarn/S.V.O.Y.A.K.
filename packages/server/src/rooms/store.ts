@@ -42,7 +42,8 @@ function save(room: RoomRecord): void {
   mkdirSync(roomsDir(), { recursive: true });
   const file = fileOf(room.roomId);
   const written = `${file}.tmp`;
-  writeFileSync(written, JSON.stringify(room, null, 2));
+  // Without indentation: a game's state is written on every move, and nobody reads it by eye.
+  writeFileSync(written, JSON.stringify(room));
   renameSync(written, file);
 }
 
