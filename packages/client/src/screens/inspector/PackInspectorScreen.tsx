@@ -19,7 +19,7 @@ const keyOf = (round: number, theme: number, question?: number) =>
   `${round}.${theme}${question === undefined ? '' : `.${question}`}`;
 
 /** The pack, opened up: round → theme → question, with every picture, clip and answer
- *  the host is about to play. Read-only — the editor comes later and reuses this view. */
+ *  the host is about to play; a theme of one question (a final's) is one row. Read-only — the editor comes later and reuses this view. */
 export function PackInspectorScreen({ packId, onClose }: { packId: string; onClose: () => void }) {
   const { t } = useTranslation();
   const [loading, setLoading] = useState<Loading>({ state: 'loading' });
@@ -119,6 +119,20 @@ export function PackInspectorScreen({ packId, onClose }: { packId: string; onClo
             {currentRound.themes.map((theme, themeIndex) => {
               const themeKey = keyOf(round, themeIndex);
               const themeOpen = open.has(themeKey);
+              const [only] = theme.questions;
+              if (only && theme.questions.length === 1) {
+                const questionKey = keyOf(round, themeIndex, 0);
+                return (
+                  <QuestionRow
+                    key={questionKey}
+                    packId={packId}
+                    question={only}
+                    theme={{ name: theme.name, comment: theme.comment }}
+                    open={open.has(questionKey)}
+                    onToggle={() => toggle(questionKey)}
+                  />
+                );
+              }
               return (
                 <section key={themeKey} className="flex flex-col gap-2">
                   <button

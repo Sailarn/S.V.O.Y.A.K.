@@ -26,15 +26,18 @@ function mediaKinds(items: readonly ContentItem[]): string[] {
 }
 
 /** One question in the tree: what it costs, what it asks, what it carries. Answers are
- *  shown — this is the host's own screen. */
+ *  shown — this is the host's own screen. A theme of a single question (a final's) is shown
+ *  as that question alone, headed by the theme's name instead of a price. */
 export function QuestionRow({
   packId,
   question,
+  theme,
   open,
   onToggle,
 }: {
   packId: string;
   question: Question;
+  theme?: { name: string; comment?: string | undefined };
   open: boolean;
   onToggle: () => void;
 }) {
@@ -48,12 +51,19 @@ export function QuestionRow({
         onClick={onToggle}
         className="flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left hover:bg-white/4"
       >
-        <span className="min-w-12 font-display text-sm font-bold text-gold-400 tabular-nums">
-          {question.price}
-        </span>
+        {theme ? (
+          <span className="max-w-[45%] shrink-0 truncate font-display text-sm font-semibold">
+            {theme.name}
+          </span>
+        ) : (
+          <span className="min-w-12 font-display text-sm font-bold text-gold-400 tabular-nums">
+            {question.price}
+          </span>
+        )}
         <span
           className={cn(
             'min-w-0 flex-1 truncate text-sm',
+            theme && 'text-fg-muted',
             firstLine(question.prompt) === '' && 'text-fg-muted italic',
           )}
         >
@@ -74,6 +84,9 @@ export function QuestionRow({
 
       {open ? (
         <div className="grid gap-3 border-t border-line-subtle px-3 py-3 desk:grid-cols-2">
+          {theme?.comment ? (
+            <p className="text-sm text-fg-muted desk:col-span-2">{theme.comment}</p>
+          ) : null}
           <div className="flex min-w-0 flex-col gap-2">
             {question.prompt.map((item) => (
               <MediaView key={itemKey(item)} packId={packId} item={item} />
