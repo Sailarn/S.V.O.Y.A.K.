@@ -12,11 +12,15 @@ export interface ModuleBundle {
   code: Record<string, string>;
   /** Assets by their name in the manifest, as URLs the frame may load. */
   assets: Record<string, string>;
+  /** `screenshot.png` at its top, as a URL: how the module looks, for the editor's summary. */
+  screenshot?: string;
 }
 
 export type BundleRead = { ok: true; bundle: ModuleBundle } | { ok: false; problems: string[] };
 
 const CODE = /\.(js|css)$/i;
+/** A module's picture of itself, if it has one: the editor shows it with the cell. */
+const SCREENSHOT = 'screenshot.png';
 const MIME: Record<string, string> = {
   png: 'image/png',
   jpg: 'image/jpeg',
@@ -115,9 +119,18 @@ export function readBundle(raw: Map<string, Uint8Array>): BundleRead {
       );
   }
 
-  return problems.length > 0
-    ? { ok: false, problems }
-    : { ok: true, bundle: { manifest: manifest.manifest, html, code, assets } };
+  if (problems.length > 0) return { ok: false, problems };
+  const screenshot = files.get(SCREENSHOT);
+  return {
+    ok: true,
+    bundle: {
+      manifest: manifest.manifest,
+      html,
+      code,
+      assets,
+      ...(screenshot ? { screenshot: dataUrl(SCREENSHOT, screenshot) } : {}),
+    },
+  };
 }
 
 /** The files of a picked folder (`webkitRelativePath`) or a `.zip`, by path. */

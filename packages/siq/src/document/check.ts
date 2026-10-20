@@ -1,5 +1,6 @@
 import { normaliseName } from '../media.ts';
 import { SIZE_LIMITS } from '../report.ts';
+import { MODULE_ATTRIBUTE } from '../svoyak.ts';
 import { contentItemsAt, contentPlaces, itemView } from './content.ts';
 import { attributeValue, childElement, childElements, textOf } from './edit.ts';
 import { kindOfPath, mediaPath, usedMedia } from './manifest.ts';
@@ -58,15 +59,17 @@ function questionWarnings(
   }
 
   const type = attributeValue(question, 'type') ?? '';
+  // A module cell asks and answers in its module's own content (D-153).
+  const module = attributeValue(question, MODULE_ATTRIBUTE) !== undefined;
   const asks = contentItemsAt(question, ['question'])
     .map(itemView)
     .some((view) => view.kind !== 'text' || view.value.trim() !== '');
-  if (!asks && type !== 'secretNoQuestion') {
+  if (!module && !asks && type !== 'secretNoQuestion') {
     warnings.push({ kind: 'nothingToAsk', path, detail: '' });
   }
 
   const right = listOf(question, 'right', 'answer').some((answer) => textOf(answer).trim() !== '');
-  if (!right && contentItemsAt(question, ['answer']).length === 0) {
+  if (!module && !right && contentItemsAt(question, ['answer']).length === 0) {
     warnings.push({ kind: 'noRightAnswer', path, detail: '' });
   }
 

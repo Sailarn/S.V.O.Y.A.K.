@@ -5,6 +5,7 @@ import {
   DEFAULT_DEVIATION,
   type ItemPath,
   itemView,
+  moduleCellOf,
   optionLabels,
   QUESTION_TYPES,
   type QuestionSettings,
@@ -15,8 +16,10 @@ import {
 import { type ReactNode, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/core/Icon';
+import { detectLanguage } from '@/i18n';
 import { LinkedMedia, MediaPreview } from '@/screens/editor/media';
 import { samePath, useItem, usePack } from '@/screens/editor/packEditing';
+import { usePackModule } from '@/screens/editor/usePackModule';
 import { packFiles, useEditor } from '@/state/editor';
 
 /** Whether a question asks anything yet: an empty one has nothing to check. */
@@ -124,6 +127,41 @@ function RightAnswer({ question, settings }: { question: XmlElement; settings: Q
   return <Lines lines={settings.right} className="font-semibold text-green-400" />;
 }
 
+/** The module a cell is played by, at a glance: its name, what it is, how it looks. */
+function ModuleSummary({ moduleRef }: { moduleRef: string }) {
+  const { t, i18n } = useTranslation();
+  const { packId } = usePack();
+  const read = usePackModule(packId, moduleRef);
+  if (!read) return null;
+  if (!read.ok) {
+    return (
+      <p className="text-amber-300 text-sm">{t('editor.module.broken', { ref: moduleRef })}</p>
+    );
+  }
+  const { manifest, screenshot } = read.bundle;
+  const language = detectLanguage([i18n.language]);
+  return (
+    <Section title={t('editor.summary.module')}>
+      <p className="font-semibold text-fg">
+        {manifest.name[language]}
+        <span className="ml-2 font-mono text-fg-muted text-xs">{manifest.version}</span>
+      </p>
+      {manifest.description ? (
+        <p className="whitespace-pre-wrap text-fg-secondary text-sm">
+          {manifest.description[language]}
+        </p>
+      ) : null}
+      {screenshot ? (
+        <img
+          src={screenshot}
+          alt={t('editor.summary.screenshot')}
+          className="max-h-80 w-fit max-w-full rounded-md border border-line-subtle object-contain"
+        />
+      ) : null}
+    </Section>
+  );
+}
+
 /** This question's warnings from the pack check. A missing file is left out: its own
  *  place in the card already says so. */
 function useQuestionWarnings(path: ItemPath) {
@@ -152,6 +190,7 @@ export function QuestionSummary({ path }: { path: ItemPath }) {
   const answerShown = contentItemsAt(question, ['answer']).length > 0;
   const themeLine = onlyMedia(question) && theme ? themeQuestionOf(theme) : '';
   const inWords = settings.answerType !== 'select' && settings.answerType !== 'point';
+  const cell = moduleCellOf(question);
 
   return (
     <div className="flex flex-col gap-5">
@@ -173,6 +212,7 @@ export function QuestionSummary({ path }: { path: ItemPath }) {
           ))}
         </ul>
       ) : null}
+      {cell ? <ModuleSummary moduleRef={cell.ref} /> : null}
       {asksSomething(question) ? (
         <Section title={t('editor.question.questionContent')}>
           {themeLine ? (

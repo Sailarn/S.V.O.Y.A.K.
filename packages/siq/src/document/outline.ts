@@ -1,12 +1,14 @@
+import { MODULE_ATTRIBUTE } from '../svoyak.ts';
 import { attributeValue, childElement, childElements, textOf } from './edit.ts';
 import { isSequentialTheme } from './themeSettings.ts';
 import { rootOf, type XmlDocument, type XmlElement } from './xmlTree.ts';
 
 export interface QuestionOutline {
   price: number;
-  /** The first text of its question, for a row in the tree; '' when it has none. */
+  /** The first text of its question, for a row in the tree — a module cell's module; '' when
+   *  it has neither. */
   preview: string;
-  /** Whether it asks something: SIQuester's filled question. */
+  /** Whether it asks something: SIQuester's filled question, or a cell a module plays. */
   filled: boolean;
 }
 
@@ -61,10 +63,12 @@ function questionTexts(question: XmlElement): string[] {
 }
 
 function questionOutline(question: XmlElement): QuestionOutline {
+  const module = attributeValue(question, MODULE_ATTRIBUTE) ?? '';
+  const text = questionTexts(question).find((each) => each !== '') ?? module;
   return {
     price: Number(attributeValue(question, 'price') ?? 0) || 0,
-    preview: (questionTexts(question).find((text) => text !== '') ?? '').slice(0, PREVIEW_LENGTH),
-    filled: contentItems(question).some((item) => textOf(item).trim() !== ''),
+    preview: text.slice(0, PREVIEW_LENGTH),
+    filled: module !== '' || contentItems(question).some((item) => textOf(item).trim() !== ''),
   };
 }
 

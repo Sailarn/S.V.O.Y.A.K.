@@ -279,7 +279,8 @@
       "timer": "Time to answer: {{seconds}} s",
       "timerRules": "Time to answer — as the game’s rules say",
       "inert": "Buttons here are only for show",
-      "loading": "Loading…"
+      "loading": "Loading…",
+      "restart": "Start over"
     },
     "tabsMenu": {
       "label": "New pack or open one",
@@ -292,7 +293,9 @@
       "answer": "Answer",
       "wrong": "Do not accept",
       "spot": "Spot {{x}}, {{y}} · tolerance {{deviation}}",
-      "fromTheme": "from the theme"
+      "fromTheme": "from the theme",
+      "module": "Module",
+      "screenshot": "What the module looks like"
     },
     "module": {
       "playedBy": "Played by",

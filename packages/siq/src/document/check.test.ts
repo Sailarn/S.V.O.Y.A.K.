@@ -44,6 +44,18 @@ describe('checkPack', () => {
     ]);
   });
 
+  it('asks nothing of a module cell, whose module asks and answers', () => {
+    const document = parseXml(
+      pack(
+        '<question price="100" svoyak:module="speed-round@0.1.0"><svoyak:content>{}</svoyak:content></question>',
+        '',
+        ' xmlns:svoyak="https://github.com/Sailarn/S.V.O.Y.A.K."',
+      ),
+    );
+
+    expect(checkPack(document, [])).toEqual([]);
+  });
+
   it('takes an answer shown on screen as an answer', () => {
     const document = parseXml(
       pack(

@@ -35,6 +35,14 @@ describe('readBundle', () => {
     expect(read.bundle.assets.intro).toMatch(/^data:image\/png;base64,/);
   });
 
+  it('takes the screenshot at its top as how it looks, and goes without one', () => {
+    const shown = readBundle(files({ ...GOOD, 'speed-round/screenshot.png': 'png' }));
+    const plain = readBundle(files(GOOD));
+
+    expect(shown.ok && shown.bundle.screenshot).toMatch(/^data:image\/png;base64,/);
+    expect(plain.ok && plain.bundle).not.toHaveProperty('screenshot');
+  });
+
   it('says what is missing: the manifest, the page, a script, an asset', () => {
     const read = readBundle(
       files({ 'm/index.html': '<script src="game.js"></script>', 'm/x.txt': '' }),

@@ -7,6 +7,7 @@ import {
   isSequentialTheme,
   itemAt,
   itemCount,
+  moduleCellOf,
   moveItem,
   newQuestion,
   newRound,
@@ -46,6 +47,7 @@ import {
 } from '@/screens/editor/fields';
 import { useItem, usePack } from '@/screens/editor/packEditing';
 import { languageOptions } from '@/screens/editor/packLanguage';
+import { ModulePreviewDialog } from '@/screens/editor/preview/ModulePreviewDialog';
 import { PreviewDialog } from '@/screens/editor/preview/PreviewDialog';
 import { QuestionEditor } from '@/screens/editor/QuestionEditor';
 import { asksSomething, QuestionSummary } from '@/screens/editor/QuestionSummary';
@@ -154,8 +156,11 @@ export function QuestionProperties({ path }: { path: ItemPath }) {
   const question = useItem(path);
   const theme = useItem(path.slice(0, 2));
   const [previewing, setPreviewing] = useState(false);
-  // At a glance first, each time a question is chosen; an empty one has nothing to glance at.
-  const [full, setFull] = useState(() => question !== undefined && !asksSomething(question));
+  // At a glance first, each time a question is chosen; an empty one has nothing to glance at,
+  // though a module cell does.
+  const [full, setFull] = useState(
+    () => question !== undefined && !asksSomething(question) && !moduleCellOf(question),
+  );
   if (!question) return null;
   const price = attributeValue(question, 'price') ?? '0';
   const tab = (isFull: boolean, label: string) => (
@@ -183,7 +188,10 @@ export function QuestionProperties({ path }: { path: ItemPath }) {
           {t('editor.preview.open')}
         </Button>
       </div>
-      {previewing ? (
+      {previewing && moduleCellOf(question) ? (
+        <ModulePreviewDialog path={path} onClose={() => setPreviewing(false)} />
+      ) : null}
+      {previewing && !moduleCellOf(question) ? (
         <PreviewDialog
           path={path}
           theme={(theme && attributeValue(theme, 'name')) || t('editor.tree.untitled')}

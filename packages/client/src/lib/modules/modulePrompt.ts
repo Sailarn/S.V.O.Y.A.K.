@@ -13,6 +13,7 @@ A folder with:
 - index.html — one page; every screen (host, players, TV) loads it
 - play.js, and style.css if you need it — linked from index.html by their names
 - assets/ — images, audio, video the module ships with, listed in module.json
+- screenshot.png, if you can — how the stage looks mid-question; the pack editor shows it
 Nothing outside the folder can load: no CDNs, no web fonts, no fetch. Keep it all under 10 MB.
 
 ## module.json
@@ -21,6 +22,7 @@ Nothing outside the folder can load: no CDNs, no web fonts, no fetch. Keep it al
   "version": "1.0.0",
   "api": ${MODULE_API},
   "name": { "uk": "…", "ru": "…", "en": "…" },
+  "description": { "uk": "…", "ru": "…", "en": "…" },   // a sentence or two on what it is
   "players": { "min": 2 },           // add "max" if needed
   "content": { "type": "object", "properties": { … } },   // JSON Schema of what the pack author types in
   "settings": { "type": "object", "properties": { … } },  // JSON Schema, with "default" on each

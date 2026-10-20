@@ -1,31 +1,13 @@
 import { type ItemPath, moduleCellOf, withModuleCell } from '@svoyak/siq/document';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
-import type { BundleRead } from '@/lib/modules/bundle';
 import { SelectField } from '@/screens/editor/fields';
 import { useItem, usePack } from '@/screens/editor/packEditing';
 import { emptyOf, type FormSchema, SchemaField } from '@/screens/editor/SchemaForm';
+import { usePackModule } from '@/screens/editor/usePackModule';
 import { ModuleDrop } from '@/screens/modules/ModuleDrop';
 import { packModule, packModules, useEditor } from '@/state/editor';
-
-/** The pack's module `ref`, read and checked — null while it is being read. */
-function useModule(packId: string, ref: string | null): BundleRead | null {
-  const pack = useEditor((state) => state.packs.find((each) => each.id === packId));
-  const [read, setRead] = useState<BundleRead | null>(null);
-  useEffect(() => {
-    setRead(null);
-    if (!pack || !ref) return;
-    let current = true;
-    void packModule(pack, ref).then((loaded) => {
-      if (current) setRead(loaded);
-    });
-    return () => {
-      current = false;
-    };
-  }, [pack, ref]);
-  return read;
-}
 
 /** Which module plays the question, if any (D-153): «Звичайне питання» or one of the pack's
  *  modules — and a way to add one to the pack. A module cell is edited in its module's own
@@ -37,7 +19,7 @@ export function ModuleCellFields({ path }: { path: ItemPath }) {
   const addModule = useEditor((state) => state.addModule);
   const question = useItem(path);
   const cell = question ? moduleCellOf(question) : null;
-  const read = useModule(packId, cell?.ref ?? null);
+  const read = usePackModule(packId, cell?.ref ?? null);
   const [adding, setAdding] = useState(false);
   const [problems, setProblems] = useState<string[]>([]);
   if (!pack) return null;
