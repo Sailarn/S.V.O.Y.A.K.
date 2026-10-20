@@ -1,4 +1,6 @@
-// A module that hangs (D-154): a page stuck in a loop. Chrome runs a sandboxed frame in a
+// A module that hangs (D-154): a page stuck in a loop — or one that only starves it, busy
+// all the time without ever stopping (mining, say), where the frame shares the page's
+// thread (Safari, most phones): the game's own clock falls behind, tick after tick. Chrome runs a sandboxed frame in a
 // process of its own, so the game outlives it, sees it stop answering, and switches it off.
 // Safari hangs with it; what is left there is the reload — and a mark, kept for this tab,
 // that the module was running when the page went, so it isn't started straight back into
@@ -47,6 +49,23 @@ export function markRunning(storage: Pick<Storage, 'setItem' | 'removeItem'>, ce
   } catch {
     // Without storage a reload starts the module again, as it would anyway.
   }
+}
+
+/** How late a tick of the game's own clock may run before it counts against the module. */
+export const LATE_MS = 1_000;
+/** How many late ticks in a row mean the module is starving the page. */
+const LATE_TICKS = 3;
+
+/** The late ticks in a row, after one that came at `now` when it was due at `due`. A page
+ *  out of sight is slowed by the browser itself, so it counts for nothing. */
+export function lateTicks(count: number, tick: { due: number; now: number; hidden: boolean }) {
+  if (tick.hidden) return 0;
+  return tick.now - tick.due > LATE_MS ? count + 1 : 0;
+}
+
+/** Whether a module has kept the page's own clock behind long enough to be switched off. */
+export function isStarving(lateCount: number): boolean {
+  return lateCount >= LATE_TICKS;
 }
 
 /** Whether a frame last heard from at `heardAt` has hung by `now`. */

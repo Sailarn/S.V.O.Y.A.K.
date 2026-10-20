@@ -1,9 +1,8 @@
 import { createServer, type Server } from 'node:http';
-import { parseClientMessage, SOCKET_PATH } from '@svoyak/protocol';
+import { messageBudget, parseClientMessage, SOCKET_BUDGET, SOCKET_PATH } from '@svoyak/protocol';
 import { type WebSocket, WebSocketServer } from 'ws';
 import { startDiagnostics } from './diagnostics/index.ts';
 import { handleHttp } from './http.ts';
-import { messageBudget } from './messageBudget.ts';
 import { expireMedia } from './packs/registry.ts';
 import { handleMessage } from './rooms/live/dispatch.ts';
 import { handleDisconnect } from './rooms/live/membership.ts';
@@ -68,7 +67,7 @@ export function createSvoyakServer(): SvoyakServer {
 
   sockets.on('connection', (socket) => {
     send(socket, { t: 'welcome', serverTime: Date.now() });
-    const withinBudget = messageBudget();
+    const withinBudget = messageBudget(SOCKET_BUDGET);
 
     socket.on('message', (raw) => {
       // A flood is dropped unread; everything else is checked before anything acts on it.

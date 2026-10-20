@@ -1,8 +1,10 @@
 import {
   BRAIN_ONLY_MESSAGES,
+  FRAME_BUDGET,
   MODULE_API,
   type ModuleMedia,
   type ModuleViewer,
+  messageBudget,
   type OpenModule,
   type OpenQuestion,
   type Role,
@@ -22,6 +24,8 @@ import { currentFrameTheme } from '@/lib/modules/frameTheme';
 import {
   cellMark,
   hasHung,
+  isStarving,
+  lateTicks,
   markRunning,
   PING_MS,
   tabStorage,
@@ -118,7 +122,8 @@ export function ModuleStage({
   ]);
   // Running when this tab's page last went: maybe the module hung it (D-154). Asked first.
   const [held, setHeld] = useState(() => wasRunning(tabStorage(), mark));
-  const [hung, setHung] = useState(false);
+  // Switched off on this screen: it stopped answering, or it kept the page's own clock behind.
+  const [off, setOff] = useState<'hung' | 'heavy' | null>(null);
   const [starts, setStarts] = useState(0);
   const heardAt = useRef(0);
   // The frame's messages are answered from the room as it stands when they arrive.
@@ -175,9 +180,12 @@ export function ModuleStage({
         ...(!brain && cell.view !== undefined ? { view: cell.view } : {}),
       };
     };
+    const withinBudget = messageBudget(FRAME_BUDGET);
     const onMessage = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow) return;
       heardAt.current = Date.now();
+      // A flood is dropped unread, before it costs this page or the server anything.
+      if (!withinBudget()) return;
       const message = readFromModule(event.data);
       if (!message) return;
       if (message.t === 'ready') post(initFor());
@@ -221,14 +229,21 @@ export function ModuleStage({
   }, [timersKey]);
 
   // While the frame runs, this tab says so, and asks it every two seconds whether its page
-  // still does; one silent too long is switched off.
-  const running = page !== '' && !held && !hung;
+  // still does; one silent too long is switched off — and so is one that keeps this page's
+  // own clock behind, tick after tick.
+  const running = page !== '' && !held && off === null;
   useEffect(() => {
     if (!running) return;
     markRunning(tabStorage(), mark);
     heardAt.current = Date.now();
+    let due = Date.now() + PING_MS;
+    let late = 0;
     const asking = window.setInterval(() => {
-      if (hasHung(heardAt.current, Date.now())) setHung(true);
+      const now = Date.now();
+      late = lateTicks(late, { due, now, hidden: document.hidden });
+      due = now + PING_MS;
+      if (hasHung(heardAt.current, now)) setOff('hung');
+      else if (isStarving(late)) setOff('heavy');
       else postTo(frame.current, { t: 'ping' });
     }, PING_MS);
     return () => {
@@ -238,7 +253,7 @@ export function ModuleStage({
   }, [running, mark]);
   const startAgain = () => {
     setHeld(false);
-    setHung(false);
+    setOff(null);
     setStarts((earlier) => earlier + 1);
   };
 
@@ -263,10 +278,10 @@ export function ModuleStage({
         {read && !read.ok ? (
           <p className="text-amber-300 text-sm">{t('module.broken', { ref: module.ref })}</p>
         ) : null}
-        {held || hung ? (
+        {held || off ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 p-4 text-center">
             <p className="max-w-md text-amber-300 text-sm">
-              {t(hung ? 'module.hung' : 'module.held')}
+              {t(off === 'hung' ? 'module.hung' : off === 'heavy' ? 'module.heavy' : 'module.held')}
             </p>
             <Button size="sm" icon="refresh-cw" onClick={startAgain}>
               {t('module.startAgain')}

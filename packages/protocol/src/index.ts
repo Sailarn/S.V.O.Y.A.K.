@@ -81,6 +81,7 @@ export * from './feed.ts';
 export * from './game.ts';
 export * from './hostMessages.ts';
 export * from './media.ts';
+export * from './messageBudget.ts';
 export * from './moduleBridge.ts';
 export * from './moduleCell.ts';
 export * from './moduleManifest.ts';
