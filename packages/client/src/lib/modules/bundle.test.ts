@@ -1,6 +1,6 @@
 import { strToU8 } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { readBundle } from '@/lib/modules/bundle';
+import { droppedFiles, readBundle } from '@/lib/modules/bundle';
 
 const MANIFEST = {
   id: 'speed-round',
@@ -60,5 +60,47 @@ describe('readBundle', () => {
     );
 
     expect(!read.ok && read.problems[0]).toContain('from outside the module');
+  });
+});
+
+/** A dragged file or folder as the browser hands it over, from paths and their text. */
+function entry(path: string, children: FileSystemEntry[] | string): FileSystemEntry {
+  const name = path.split('/').pop() ?? path;
+  if (typeof children === 'string') {
+    const file = new File([children], name);
+    return {
+      isFile: true,
+      isDirectory: false,
+      name,
+      fullPath: `/${path}`,
+      file: (resolve: (file: File) => void) => resolve(file),
+    } as unknown as FileSystemEntry;
+  }
+  // A folder reads out in batches, then an empty one.
+  const batches = [children, []];
+  return {
+    isFile: false,
+    isDirectory: true,
+    name,
+    fullPath: `/${path}`,
+    createReader: () => ({
+      readEntries: (resolve: (entries: FileSystemEntry[]) => void) =>
+        resolve(batches.shift() ?? []),
+    }),
+  } as unknown as FileSystemEntry;
+}
+
+describe('droppedFiles', () => {
+  it('reads a dragged folder through, nested folders included, by path', async () => {
+    const folder = entry('speed-round', [
+      entry('speed-round/module.json', JSON.stringify(MANIFEST)),
+      entry('speed-round/index.html', '<script src="play.js"></script>'),
+      entry('speed-round/play.js', 'svoyak.ready()'),
+      entry('speed-round/assets', [entry('speed-round/assets/intro.png', 'png')]),
+    ]);
+
+    const read = readBundle(await droppedFiles([folder]));
+
+    expect(read.ok).toBe(true);
   });
 });

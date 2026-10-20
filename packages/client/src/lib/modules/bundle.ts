@@ -106,7 +106,7 @@ export function readBundle(raw: Map<string, Uint8Array>): BundleRead {
     : { ok: true, bundle: { manifest: manifest.manifest, html, code, assets } };
 }
 
-/** The files of a dropped folder (`webkitRelativePath`) or a `.zip`, by path. */
+/** The files of a picked folder (`webkitRelativePath`) or a `.zip`, by path. */
 export async function bundleFiles(dropped: File[]): Promise<Map<string, Uint8Array>> {
   const [only] = dropped;
   if (dropped.length === 1 && only?.name.toLowerCase().endsWith('.zip')) {
@@ -120,4 +120,40 @@ export async function bundleFiles(dropped: File[]): Promise<Map<string, Uint8Arr
     ),
   );
   return new Map(files);
+}
+
+const isFileEntry = (entry: FileSystemEntry): entry is FileSystemFileEntry => entry.isFile;
+const isDirectoryEntry = (entry: FileSystemEntry): entry is FileSystemDirectoryEntry =>
+  entry.isDirectory;
+
+const fileOf = (entry: FileSystemFileEntry) =>
+  new Promise<File>((resolve, reject) => entry.file(resolve, reject));
+
+/** One batch of a folder's entries; an empty batch means the folder has been read through. */
+const nextEntries = (reader: FileSystemDirectoryReader) =>
+  new Promise<FileSystemEntry[]>((resolve, reject) => reader.readEntries(resolve, reject));
+
+/** Every file under a dropped entry, by its path from the drop. */
+async function entryFiles(entry: FileSystemEntry): Promise<[string, Uint8Array][]> {
+  if (isFileEntry(entry)) {
+    const file = await fileOf(entry);
+    return [[entry.fullPath.replace(/^\//, ''), new Uint8Array(await file.arrayBuffer())]];
+  }
+  if (!isDirectoryEntry(entry)) return [];
+  const reader = entry.createReader();
+  const children: FileSystemEntry[] = [];
+  for (let batch = await nextEntries(reader); batch.length > 0; batch = await nextEntries(reader)) {
+    children.push(...batch);
+  }
+  return (await Promise.all(children.map(entryFiles))).flat();
+}
+
+/** The files of what was dragged onto the page — a module's folder, or a `.zip` of one — by
+ *  path. The entries are taken from the drop while it lasts (`webkitGetAsEntry`). */
+export async function droppedFiles(entries: FileSystemEntry[]): Promise<Map<string, Uint8Array>> {
+  const [only] = entries;
+  if (entries.length === 1 && only && isFileEntry(only) && /\.zip$/i.test(only.name)) {
+    return bundleFiles([await fileOf(only)]);
+  }
+  return new Map((await Promise.all(entries.map(entryFiles))).flat());
 }

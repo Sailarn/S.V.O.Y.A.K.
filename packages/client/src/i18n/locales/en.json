@@ -960,6 +960,9 @@
     "tv": "TV",
     "reload": "Reload",
     "result": "Result: {{summary}} — {{scores}}",
-    "refused": "Refused from “{{copy}}”: {{reason}}"
+    "refused": "Refused from “{{copy}}”: {{reason}}",
+    "drop": "Drag the module's folder or its .zip here",
+    "pickFolder": "Choose a folder",
+    "pickZip": "Choose a .zip"
   }
 }

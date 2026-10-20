@@ -2,10 +2,11 @@ import type { ModuleViewer } from '@svoyak/protocol';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
+import { Icon } from '@/components/core/Icon';
 import { IconButton } from '@/components/core/IconButton';
 import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
 import { BRIDGE_SCRIPT } from '@/lib/modules/bridgeScript';
-import { bundleFiles, type ModuleBundle, readBundle } from '@/lib/modules/bundle';
+import { bundleFiles, droppedFiles, type ModuleBundle, readBundle } from '@/lib/modules/bundle';
 import { frameDocument } from '@/lib/modules/frameDocument';
 import { currentFrameTheme } from '@/lib/modules/frameTheme';
 import { LocalTable, type TableEvent, type TablePlayer } from '@/lib/modules/localTable';
@@ -112,6 +113,74 @@ function ModuleFrame({
   );
 }
 
+/** Where the author brings the module the chat made: dragged onto it, a folder or a `.zip`,
+ *  or picked with one of its two buttons. */
+function ModuleDrop({ onFiles }: { onFiles: (files: Promise<Map<string, Uint8Array>>) => void }) {
+  const { t } = useTranslation();
+  const [dragging, setDragging] = useState(false);
+  const folderInput = useRef<HTMLInputElement>(null);
+  const zipInput = useRef<HTMLInputElement>(null);
+  // React passes no `webkitdirectory` of its own: the folder picker is switched on here.
+  useEffect(() => {
+    if (folderInput.current) folderInput.current.webkitdirectory = true;
+  }, []);
+  const picked = (input: HTMLInputElement) => {
+    onFiles(bundleFiles([...(input.files ?? [])]));
+    input.value = '';
+  };
+
+  return (
+    <section
+      aria-label={t('moduleTest.drop')}
+      onDragOver={(event) => {
+        event.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={(event) => {
+        event.preventDefault();
+        setDragging(false);
+        // The entries last only as long as the drop event: taken now, read after.
+        const entries = [...event.dataTransfer.items].flatMap((item) => {
+          const entry = item.webkitGetAsEntry();
+          return entry ? [entry] : [];
+        });
+        onFiles(droppedFiles(entries));
+      }}
+      className={`flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed p-6 text-center transition-colors duration-(--dur-fast) ease-out ${
+        dragging ? 'border-accent bg-[#FFC53D0F]' : 'border-line bg-surface-1/40'
+      }`}
+    >
+      <Icon name="folder-open" size={30} />
+      <span className="text-fg-muted text-sm">{t('moduleTest.drop')}</span>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button icon="folder-open" onClick={() => folderInput.current?.click()}>
+          {t('moduleTest.pickFolder')}
+        </Button>
+        <Button variant="secondary" onClick={() => zipInput.current?.click()}>
+          {t('moduleTest.pickZip')}
+        </Button>
+      </div>
+      <input
+        ref={folderInput}
+        type="file"
+        multiple
+        hidden
+        aria-label={t('moduleTest.folder')}
+        onChange={(event) => picked(event.target)}
+      />
+      <input
+        ref={zipInput}
+        type="file"
+        accept=".zip"
+        hidden
+        aria-label={t('moduleTest.zip')}
+        onChange={(event) => picked(event.target)}
+      />
+    </section>
+  );
+}
+
 /** «Тест модуля» (D-153, docs/03-modules.md §9): the author drops the module the chat made,
  *  sees what is wrong with it — in words to paste back into the chat — and plays it as every
  *  role at once, each frame reloadable, to see it survive. */
@@ -126,8 +195,8 @@ export function ModuleTestScreen({ onClose }: { onClose: () => void }) {
   const [run, setRun] = useState<{ id: number; content: unknown; settings: unknown } | null>(null);
   const [events, setEvents] = useState<{ id: number; event: TableEvent }[]>([]);
 
-  const load = async (files: File[]) => {
-    const read = readBundle(await bundleFiles(files));
+  const load = async (files: Promise<Map<string, Uint8Array>>) => {
+    const read = readBundle(await files);
     setRun(null);
     setEvents([]);
     if (!read.ok) {
@@ -202,26 +271,7 @@ export function ModuleTestScreen({ onClose }: { onClose: () => void }) {
             {t('moduleTest.copyPrompt')}
           </Button>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="cursor-pointer">
-            <span className="sr-only">{t('moduleTest.folder')}</span>
-            <input
-              type="file"
-              multiple
-              {...{ webkitdirectory: '' }}
-              aria-label={t('moduleTest.folder')}
-              onChange={(event) => void load([...(event.target.files ?? [])])}
-            />
-          </label>
-          <label className="cursor-pointer">
-            <input
-              type="file"
-              accept=".zip"
-              aria-label={t('moduleTest.zip')}
-              onChange={(event) => void load([...(event.target.files ?? [])])}
-            />
-          </label>
-        </div>
+        <ModuleDrop onFiles={(files) => void load(files)} />
 
         {problems.length > 0 ? (
           <div className="flex flex-col gap-2 rounded-md border border-[#F2445C59] bg-[#F2445C14] p-3 text-sm">
