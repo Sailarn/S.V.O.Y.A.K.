@@ -47,9 +47,17 @@ function dataUrl(path: string, bytes: Uint8Array): string {
   return `data:${type};base64,${btoa(binary)}`;
 }
 
+/** Hidden files and folders are never the module's: a module's folder is often its own git
+ *  repository (`.git`, `.github`), and a Mac leaves `.DS_Store` everywhere. */
+function withoutHidden(files: Map<string, Uint8Array>): Map<string, Uint8Array> {
+  return new Map(
+    [...files].filter(([path]) => !path.split('/').some((part) => part.startsWith('.'))),
+  );
+}
+
 /** Reads a module from its files, by path, and checks it (§9). */
 export function readBundle(raw: Map<string, Uint8Array>): BundleRead {
-  const files = relative(raw);
+  const files = relative(withoutHidden(raw));
   const size = [...files.values()].reduce((total, bytes) => total + bytes.length, 0);
   const problems: string[] = [];
   if (size > MODULE_MAX_BYTES) {

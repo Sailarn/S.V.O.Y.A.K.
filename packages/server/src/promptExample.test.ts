@@ -3,7 +3,10 @@ import { checkManifest } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
 
 const file = (name: string) =>
-  readFileSync(new URL(`../../../modules/closest-number/${name}`, import.meta.url), 'utf8').trim();
+  readFileSync(
+    new URL(`../../e2e/fixtures/example-module/${name}`, import.meta.url),
+    'utf8',
+  ).trim();
 const prompt = readFileSync(
   new URL('../../client/src/lib/modules/modulePrompt.ts', import.meta.url),
   'utf8',
@@ -12,7 +15,7 @@ const prompt = readFileSync(
   .replaceAll('\\${', '${');
 
 describe("the module prompt's example", () => {
-  it('is the closest-number module word for word, so what the chat learns is what e2e plays', () => {
+  it('is the example fixture word for word, so what the chat learns is what e2e plays', () => {
     expect(prompt).toContain(file('play.js'));
     expect(prompt).toContain(file('index.html'));
   });

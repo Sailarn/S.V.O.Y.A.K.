@@ -13,7 +13,7 @@
       "!docs",
       "!impl",
       "!packages/client/src/styles",
-      "!modules/closest-number"
+      "!packages/e2e/fixtures/example-module"
     ]
   },
   "formatter": {

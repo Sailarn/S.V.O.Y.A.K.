@@ -51,6 +51,18 @@ describe('readBundle', () => {
     expect(!partial.ok && partial.problems[0]).toContain('"game.js", which is not in the module');
   });
 
+  it("leaves out hidden files: a module's folder that is its own git repository reads the same", () => {
+    const read = readBundle(
+      files({
+        ...GOOD,
+        'speed-round/.git/objects/pack/huge': 'x'.repeat(11 * 1024 * 1024),
+        'speed-round/.DS_Store': '',
+      }),
+    );
+
+    expect(read.ok).toBe(true);
+  });
+
   it('turns away a page that loads anything from outside the module', () => {
     const read = readBundle(
       files({
