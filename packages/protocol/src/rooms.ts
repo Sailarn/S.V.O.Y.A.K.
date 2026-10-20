@@ -64,9 +64,24 @@ export type LiveRules = z.infer<typeof LiveRules>;
 export const MIN_SEATS = 2;
 export const MAX_SEATS = 10;
 
+export const PASSWORD_MAX = 60;
+
+/** A link to the table's own voice chat (Discord, Meet, Telegram…), shown to everyone on the
+ *  opening and round-end screens (D-152). Only `https:` — it is opened from every screen. */
+export const VoiceLink = z
+  .string()
+  .trim()
+  .max(300)
+  .url()
+  .refine((link) => link.startsWith('https://'));
+
 export const CreateRoom = z.object({
   name: z.string().trim().min(1).max(60),
-  password: z.string().max(60).optional(),
+  password: z.string().max(PASSWORD_MAX).optional(),
+  /** Whether the game is in the join screen's list. Off — the default — it is private:
+   *  reachable by link or PIN only (D-152). */
+  listed: z.boolean().optional(),
+  voiceLink: VoiceLink.optional(),
   /** The code read out loud. Knowing it is a player's way in, and it never asks for the
    *  password (D-41). */
   pin: z.string().length(PIN_LENGTH).optional(),
@@ -146,6 +161,9 @@ export type FeedEvent =
   | 'autoPicked'
   | 'autoPaused'
   | 'autoPauseChanged'
+  | 'passwordChanged'
+  | 'listedChanged'
+  | 'voiceLinkChanged'
   | 'pickerChanged'
   | 'verdictChanged'
   | 'unscored'
@@ -268,4 +286,9 @@ export interface RoomView {
   stats: GameStats;
   /** The host has put the game's QR code, PIN and link on every screen (D-99). */
   shareShown: boolean;
+  /** In the join screen's list, or private: by link or PIN only (D-152). */
+  listed: boolean;
+  voiceLink: string | null;
+  /** The room's password — in the host's own view only, for the tools to show and change. */
+  password?: string;
 }

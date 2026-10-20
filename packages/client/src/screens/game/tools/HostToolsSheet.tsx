@@ -6,7 +6,6 @@ import { Dialog } from '@/components/feedback/Dialog';
 import { Sheet } from '@/components/feedback/Sheet';
 import { sendSoundSet } from '@/lib/sound/roomSounds';
 import type { HostActions } from '@/screens/game/HostControls';
-import { FalseStartSettings } from '@/screens/game/tools/FalseStartSettings';
 import {
   CONFIRMED_TOOLS,
   HOST_TOOLS,
@@ -15,6 +14,7 @@ import {
   type ToolId,
   type ToolView,
 } from '@/screens/game/tools/hostTools';
+import { LiveRoomSettings } from '@/screens/game/tools/LiveRoomSettings';
 import { PickerChooser } from '@/screens/game/tools/PickerChooser';
 import { RoundPicker } from '@/screens/game/tools/RoundPicker';
 import { SeatMover } from '@/screens/game/tools/SeatMover';
@@ -38,6 +38,7 @@ type SheetActions = Pick<
   | 'onAddSeat'
   | 'onRemoveSeat'
   | 'onLiveRules'
+  | 'onSetAccess'
   | 'onShowShare'
 >;
 
@@ -114,14 +115,14 @@ export function HostToolsSheet({
   const [confirming, setConfirming] = useState<ToolId | null>(null);
   const open = (id: ToolId) => (opensView(id) ? setView(id) : setConfirming(id));
 
-  if (view === 'falseStart') {
+  if (view === 'rules') {
     return (
-      <Sheet
-        title={t('tools.items.falseStart.title')}
-        onClose={onClose}
-        onBack={() => setView(null)}
-      >
-        <FalseStartSettings rules={room.rules} onChange={actions.onLiveRules} />
+      <Sheet title={t('tools.items.rules.title')} onClose={onClose} onBack={() => setView(null)}>
+        <LiveRoomSettings
+          room={room}
+          onLiveRules={actions.onLiveRules}
+          onSetAccess={actions.onSetAccess}
+        />
       </Sheet>
     );
   }

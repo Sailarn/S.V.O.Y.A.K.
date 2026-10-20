@@ -331,6 +331,11 @@
     "namePlaceholder": "Thursday game",
     "password": "Password",
     "passwordHint": "Optional. Asked of anyone joining by link.",
+    "listed": "In the game list",
+    "listedHint": "Off — the game is not in the list; people get in by link or code only.",
+    "voiceLink": "Voice chat",
+    "voiceLinkHint": "Optional. A Discord, Meet, Telegram… link — shown at the start of the game and between rounds.",
+    "voiceLinkInvalid": "Needs a link starting with https://",
     "players": "Players",
     "thinkTime": "Time to buzz in",
     "thinkTimeHint": "How long the table has to buzz in before the question closes for lack of one.",
@@ -344,7 +349,6 @@
     "automaticHint": "The game moves by itself, with no Continue from the host.",
     "on": "On",
     "off": "Off",
-    "moreRulesLater": "The rest of the rules arrive with the game engine.",
     "cancel": "Cancel",
     "create": "Create",
     "creating": "Creating…",
@@ -515,6 +519,12 @@
     "autoPaused": "{{who}} dropped out — the game is paused",
     "autoPauseOn": "{{who}}: auto-pause when a player drops — on",
     "autoPauseOff": "{{who}}: auto-pause when a player drops — off",
+    "passwordOn": "{{who}}: the game has a new password",
+    "passwordOff": "{{who}}: password removed",
+    "listedOn": "{{who}}: the game is now in the game list",
+    "listedOff": "{{who}}: the game is off the list — by link or code only",
+    "voiceLinkOn": "{{who}}: a voice chat link",
+    "voiceLinkOff": "{{who}}: voice chat link removed",
     "pickerChanged": "{{who}}: {{subject}} picks the question",
     "nameAccepted": "{{who}}: {{from}} is now {{to}}",
     "verdictChanged": "{{who}} changed a verdict: {{subject}} {{change}}",
@@ -737,9 +747,9 @@
         "title": "Seats",
         "hint": "Move someone, swap two people, add or remove a seat"
       },
-      "falseStart": {
-        "title": "False start",
-        "hint": "How long an early press locks the button"
+      "rules": {
+        "title": "Game settings",
+        "hint": "Password, game list, voice chat, false start and everything else that can change mid-game"
       },
       "autoPause": {
         "title": "Auto-pause when a player drops",

@@ -50,12 +50,19 @@ export async function person(
 
 /** The host makes a game of the test pack (or `pack`), and lands in its room. Hands back
  *  the room's link, for everyone else. */
-export async function createGame(host: Person, name: string, pack = TEST_PACK): Promise<string> {
+export async function createGame(
+  host: Person,
+  name: string,
+  pack = TEST_PACK,
+  { listed = false }: { listed?: boolean } = {},
+): Promise<string> {
   const { page } = host;
   await page.goto('/');
   await page.getByRole('button', { name: t('menu.newGame') }).click();
   await page.locator('input[type="file"]').setInputFiles(pack);
   await page.getByLabel(t('newGame.name')).fill(name);
+  // A new game is private — by link or code only — unless it is put in the list.
+  if (listed) await page.getByRole('switch', { name: t('newGame.listed') }).check();
   await page.getByRole('button', { name: t('newGame.create') }).click();
   await page.waitForURL(/\/room\//);
   return page.url();

@@ -1,6 +1,8 @@
 import { DEFAULT_SOUND_MAP, type GameRules, type PackUploadResult } from '@svoyak/protocol';
 import { create } from 'zustand';
 import { uploadPack } from '@/net/uploadPack';
+import type { RoomSettingsChange } from '@/screens/parts/settings/roomSettings';
+import { voiceLinkProblem } from '@/screens/parts/settings/roomSettings';
 
 export const DEFAULT_RULES: GameRules = {
   thinkSeconds: 25,
@@ -18,9 +20,6 @@ export const DEFAULT_RULES: GameRules = {
 
 export const PLAYER_LIMITS = { min: 2, max: 10, default: 4 } as const;
 
-/** How long an early press locks a button (D-69), in seconds. */
-export const FALSE_START_SECONDS = { min: 1, max: 10, step: 1 } as const;
-
 /** `uploading` and `reading` are the two halves of choosing a pack: the file going up,
  *  then the server making sense of it. */
 export type PackStatus = 'none' | 'uploading' | 'reading' | 'ready' | 'failed';
@@ -30,6 +29,10 @@ export type CreationStatus = 'idle' | 'creating' | 'unavailable';
 interface NewGameState {
   name: string;
   password: string;
+  /** In the join screen's list; private — by link or PIN only — by default (D-152). */
+  listed: boolean;
+  /** As typed; empty for none. */
+  voiceLink: string;
   players: number;
   rules: GameRules;
 
@@ -42,9 +45,9 @@ interface NewGameState {
   status: CreationStatus;
 
   setName: (name: string) => void;
-  setPassword: (password: string) => void;
   setPlayers: (players: number) => void;
-  setRule: <K extends keyof GameRules>(rule: K, value: GameRules[K]) => void;
+  /** One of the room's settings, as the settings fields hand it over. */
+  applySettings: (change: RoomSettingsChange) => void;
   choosePack: (file: File) => Promise<void>;
   clearPack: () => void;
   setStatus: (status: CreationStatus) => void;
@@ -54,6 +57,8 @@ interface NewGameState {
 const EMPTY = {
   name: '',
   password: '',
+  listed: false,
+  voiceLink: '',
   players: PLAYER_LIMITS.default,
   rules: DEFAULT_RULES,
   packStatus: 'none',
@@ -66,9 +71,9 @@ const EMPTY = {
 export const useNewGame = create<NewGameState>((set) => ({
   ...EMPTY,
   setName: (name) => set({ name }),
-  setPassword: (password) => set({ password }),
   setPlayers: (players) => set({ players }),
-  setRule: (rule, value) => set((state) => ({ rules: { ...state.rules, [rule]: value } })),
+  applySettings: ({ rules, ...access }) =>
+    set((state) => ({ ...access, rules: { ...state.rules, ...rules } })),
 
   choosePack: async (file) => {
     set({ packStatus: 'uploading', packProgress: 0, pack: null, packError: '', status: 'idle' });
@@ -94,7 +99,10 @@ export const useNewGame = create<NewGameState>((set) => ({
   reset: () => set(EMPTY),
 }));
 
-/** Everything the server will need to open the room, once it can. */
-export function isReadyToCreate(state: Pick<NewGameState, 'name' | 'pack'>): boolean {
-  return state.pack !== null && state.name.trim() !== '';
+/** Everything the server will need to open the room, once it can: a pack, a name, and a
+ *  voice link it would accept, if there is one. */
+export function isReadyToCreate(state: Pick<NewGameState, 'name' | 'pack' | 'voiceLink'>): boolean {
+  return (
+    state.pack !== null && state.name.trim() !== '' && voiceLinkProblem(state.voiceLink) === null
+  );
 }

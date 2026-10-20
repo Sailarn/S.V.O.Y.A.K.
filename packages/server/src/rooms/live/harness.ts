@@ -43,6 +43,8 @@ export async function createRoom(overrides: Partial<CreateRoom> = {}): Promise<C
     name: 'Гра у четвер',
     packId,
     players: 2,
+    // In the game list, so tests can read a room back from it; private is asked for.
+    listed: true,
     rules: {
       thinkSeconds: 25,
       answerSeconds: 25,

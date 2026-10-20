@@ -1,4 +1,4 @@
-import type { FeedEntry } from '@svoyak/protocol';
+import type { FeedEntry, FeedEvent } from '@svoyak/protocol';
 
 type LineParams = Record<string, string | number>;
 
@@ -32,6 +32,15 @@ export function unscoredExtras(detail: {
   }
   return extras;
 }
+
+/** Which pair of lines (`…On` / `…Off`) a room switch's event reads as. */
+const SWITCH_LINES: Partial<Record<FeedEvent, string>> = {
+  mediaSoundChanged: 'mediaSound',
+  autoPauseChanged: 'autoPause',
+  passwordChanged: 'password',
+  listedChanged: 'listed',
+  voiceLinkChanged: 'voiceLink',
+};
 
 /** Which translation a room event reads as, and what goes into it. The entry carries names
  *  and numbers only; the sentence is each reader's own language (D-37). */
@@ -78,11 +87,10 @@ export function feedLine(entry: FeedEntry): LinePiece {
         key: `feed.${entry.event ?? 'roundStarted'}`,
         params: { ...params, number: detail.number, name: detail.name },
       };
-    case 'switch':
-      if (entry.event === 'autoPauseChanged') {
-        return { key: detail.on ? 'feed.autoPauseOn' : 'feed.autoPauseOff', params };
-      }
-      return { key: detail.on ? 'feed.mediaSoundOn' : 'feed.mediaSoundOff', params };
+    case 'switch': {
+      const line = (entry.event && SWITCH_LINES[entry.event]) ?? 'mediaSound';
+      return { key: `feed.${line}${detail.on ? 'On' : 'Off'}`, params };
+    }
     case 'strike':
       return {
         key: 'feed.themeStruck',

@@ -132,12 +132,13 @@ export function roomByPin(pin: string): RoomRecord | undefined {
   return undefined;
 }
 
-/** The searchable game list (D-41). Ended games are not offered. */
+/** The searchable game list (D-41). Ended games and private ones (D-152) are not offered;
+ *  a room saved before rooms could be private was listed, and still is. */
 export function listRooms(query = ''): RoomListing[] {
   load();
   const needle = query.trim().toLowerCase();
   return [...rooms.values()]
-    .filter((room) => room.endedAt === null)
+    .filter((room) => room.endedAt === null && (room.listed ?? true))
     .filter((room) => needle === '' || room.name.toLowerCase().includes(needle))
     .sort((left, right) => right.createdAt - left.createdAt)
     .map(listingOf);

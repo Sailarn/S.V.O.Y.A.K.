@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { PLAYBACK_ACTIONS, PLAYBACK_PARTS } from './game.ts';
-import { LiveRules } from './rooms.ts';
+import { LiveRules, PASSWORD_MAX, VoiceLink } from './rooms.ts';
 
 // What the host's tools send (D-60…D-64), and what the server answers a moved person with.
 // Every one of them is refused for anyone who does not hold the host role.
@@ -9,6 +9,15 @@ import { LiveRules } from './rooms.ts';
 export const SetLiveRules = z.object({
   t: z.literal('set_live_rules'),
   rules: LiveRules.partial(),
+});
+
+/** The host changes the way into the room mid-game (D-152): the password (empty removes
+ *  it), whether the game is listed, the voice chat link (null removes it). Host only. */
+export const SetAccess = z.object({
+  t: z.literal('set_access'),
+  password: z.string().max(PASSWORD_MAX).optional(),
+  listed: z.boolean().optional(),
+  voiceLink: VoiceLink.nullable().optional(),
 });
 
 /** The host pauses the game, or lets it run again. A pause freezes the players only:
@@ -128,6 +137,7 @@ export const ChooseFirst = z.object({
 });
 
 export type SetLiveRules = z.infer<typeof SetLiveRules>;
+export type SetAccess = z.infer<typeof SetAccess>;
 export type PauseGame = z.infer<typeof PauseGame>;
 export type RestartGame = z.infer<typeof RestartGame>;
 export type JumpToRound = z.infer<typeof JumpToRound>;

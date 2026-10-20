@@ -45,7 +45,9 @@ export function NewGameScreen({ onClose }: { onClose: () => void }) {
         packId: state.pack.packId,
         players: state.players,
         rules: state.rules,
+        listed: state.listed,
         ...(state.password === '' ? {} : { password: state.password }),
+        ...(state.voiceLink.trim() === '' ? {} : { voiceLink: state.voiceLink.trim() }),
       });
       // Creating a room does not smuggle anyone past its own password: the host enters
       // it like everybody else.

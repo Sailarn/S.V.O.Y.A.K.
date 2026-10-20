@@ -4,6 +4,7 @@ import type {
   LiveRules,
   PlaybackAction,
   PlaybackPart,
+  SetAccess,
   VerdictOutcome,
 } from '@svoyak/protocol';
 import { connection } from '@/net/connection';
@@ -25,6 +26,8 @@ export interface HostCommands {
   acceptName: (seat: number) => void;
   /** The host changes a rule that may change mid-game (D-57). */
   setLiveRules: (rules: Partial<LiveRules>) => void;
+  /** The host changes the way in mid-game: password, listing, voice link (D-152). */
+  setAccess: (access: Omit<SetAccess, 't'>) => void;
   /** The host pauses the game for the players, or lets it run again. */
   setPaused: (paused: boolean) => void;
   /** The host moves the board to another round, back or forth. */
@@ -90,6 +93,7 @@ export function hostCommands(isHost: () => boolean): HostCommands {
     kick: (seat) => send({ t: 'kick', seat }),
     acceptName: (seat) => send({ t: 'accept_name', seat }),
     setLiveRules: (rules) => send({ t: 'set_live_rules', rules }),
+    setAccess: (access) => send({ t: 'set_access', ...access }),
     setPaused: (paused) => send({ t: 'pause', paused }),
     jumpToRound: (roundIndex) => send({ t: 'jump_to_round', roundIndex }),
     setCell: (themeIndex, questionIndex, played) =>

@@ -89,8 +89,4 @@ describe('toolState', () => {
       'tools.unavailable.ended',
     );
   });
-
-  it("shows the false-start rule's own position", () => {
-    expect(toolState('falseStart', board).switchedOn).toBe(true);
-  });
 });

@@ -1,5 +1,6 @@
 import type { ClientMessage } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
+import { handleSetAccess } from './access.ts';
 import { handleSubmitAnswer } from './answers.ts';
 import { handleSetCell } from './board.ts';
 import { handleArmBuzzers, handleBuzz, handlePassQuestion } from './buzzer.ts';
@@ -107,6 +108,7 @@ const HANDLERS: { [Type in ClientMessage['t']]: Handler<Type> } = {
   continue: (socket) => void handleContinue(socket),
   give_up: (socket) => void handleGiveUp(socket),
   set_live_rules: (socket, message) => handleSetLiveRules(socket, message.rules),
+  set_access: (socket, message) => handleSetAccess(socket, message),
   pause: (socket, message) => handlePause(socket, message.paused),
   jump_to_round: (socket, message) => handleJumpToRound(socket, message.roundIndex),
   set_score: (socket, message) => handleSetScore(socket, message),

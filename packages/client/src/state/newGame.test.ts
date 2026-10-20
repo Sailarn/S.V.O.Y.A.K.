@@ -31,9 +31,24 @@ describe('new game setup', () => {
   });
 
   it('changes one rule without touching the others', () => {
-    useNewGame.getState().setRule('falseStart', false);
+    useNewGame.getState().applySettings({ rules: { falseStart: false } });
 
     expect(useNewGame.getState().rules).toEqual({ ...DEFAULT_RULES, falseStart: false });
+  });
+
+  it('starts private, and takes the way in from the settings fields', () => {
+    expect(useNewGame.getState().listed).toBe(false);
+
+    useNewGame.getState().applySettings({ listed: true, voiceLink: 'https://meet.example' });
+
+    expect(useNewGame.getState().listed).toBe(true);
+    expect(useNewGame.getState().voiceLink).toBe('https://meet.example');
+  });
+
+  it('is not ready to create with a voice link the server would refuse', () => {
+    expect(isReadyToCreate({ name: 'Гра', pack, voiceLink: 'http://plain.example' })).toBe(false);
+    expect(isReadyToCreate({ name: 'Гра', pack, voiceLink: 'https://ok.example' })).toBe(true);
+    expect(isReadyToCreate({ name: 'Гра', pack, voiceLink: '' })).toBe(true);
   });
 
   it('forgets the pack and its progress when it is cleared', () => {
@@ -49,8 +64,8 @@ describe('new game setup', () => {
 
 describe('isReadyToCreate', () => {
   it('needs both a pack and a name', () => {
-    expect(isReadyToCreate({ pack, name: 'Гра у четвер' })).toBe(true);
-    expect(isReadyToCreate({ pack, name: '   ' })).toBe(false);
-    expect(isReadyToCreate({ pack: null, name: 'Гра у четвер' })).toBe(false);
+    expect(isReadyToCreate({ pack, name: 'Гра у четвер', voiceLink: '' })).toBe(true);
+    expect(isReadyToCreate({ pack, name: '   ', voiceLink: '' })).toBe(false);
+    expect(isReadyToCreate({ pack: null, name: 'Гра у четвер', voiceLink: '' })).toBe(false);
   });
 });

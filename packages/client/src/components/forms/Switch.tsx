@@ -5,11 +5,21 @@ export interface SwitchProps {
   onChange: (checked: boolean) => void;
   /** Says what the current position means, so the state is readable without colour. */
   label: string;
+  /** What it switches, for a screen reader, when the row's own label names it out of
+   *  the switch's reach (a form row). */
+  name?: string;
   disabled?: boolean;
   className?: string;
 }
 
-export function Switch({ checked, onChange, label, disabled = false, className }: SwitchProps) {
+export function Switch({
+  checked,
+  onChange,
+  label,
+  name,
+  disabled = false,
+  className,
+}: SwitchProps) {
   return (
     <label
       className={cn(
@@ -24,6 +34,7 @@ export function Switch({ checked, onChange, label, disabled = false, className }
         type="checkbox"
         role="switch"
         aria-checked={checked}
+        {...(name ? { 'aria-label': name } : {})}
         checked={checked}
         disabled={disabled}
         onChange={(event) => onChange(event.target.checked)}

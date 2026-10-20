@@ -68,6 +68,7 @@ export function GameScreen({
   const changeVerdict = useRoom((state) => state.changeVerdict);
   const awardQuestion = useRoom((state) => state.awardQuestion);
   const setLiveRules = useRoom((state) => state.setLiveRules);
+  const setAccess = useRoom((state) => state.setAccess);
   const setPaused = useRoom((state) => state.setPaused);
   const jumpToRound = useRoom((state) => state.jumpToRound);
   const restart = useRoom((state) => state.restart);
@@ -245,6 +246,7 @@ export function GameScreen({
                   onAddSeat: addSeat,
                   onRemoveSeat: removeSeat,
                   onLiveRules: setLiveRules,
+                  onSetAccess: setAccess,
                 }}
               >
                 <ChatPanel

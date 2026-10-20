@@ -38,6 +38,9 @@ export interface RoomRecord {
   name: string;
   /** Kept as given: this guards a friendly game, not a bank (D-43). */
   password: string;
+  /** In the join screen's list; private otherwise — by link or PIN only (D-152). */
+  listed: boolean;
+  voiceLink: string | null;
   packId: string;
   packName: string;
   seats: number;
@@ -75,6 +78,8 @@ export function createRoom(request: CreateRoom, packName: string): RoomRecord {
     pin: newPin(),
     name: request.name.trim(),
     password: request.password ?? '',
+    listed: request.listed ?? false,
+    voiceLink: request.voiceLink ?? null,
     packId: request.packId,
     packName,
     seats: request.players,
@@ -172,6 +177,9 @@ export function viewOf(room: RoomRecord): RoomView {
     game: room.game ? gameViewOf(room.game) : null,
     stats: room.stats ?? {},
     shareShown: room.shareShown ?? false,
+    // A room saved before rooms could be private was in the list, and stays there.
+    listed: room.listed ?? true,
+    voiceLink: room.voiceLink ?? null,
   };
 }
 
@@ -179,7 +187,9 @@ export function viewOf(room: RoomRecord): RoomView {
  *  holds privately in the open question, which only the host, that seat, and — once judged —
  *  the table get to see. */
 export function viewFor(room: RoomRecord, viewer: Viewer): RoomView {
-  const view = viewOf(room);
+  const shared = viewOf(room);
+  // The password is the host's to see and change, nobody else's (D-152).
+  const view = viewer.host ? { ...shared, password: room.password } : shared;
   const open = view.game?.open;
   if (!view.game || !open) return view;
   return { ...view, game: { ...view.game, open: privateTo(open, viewer) } };

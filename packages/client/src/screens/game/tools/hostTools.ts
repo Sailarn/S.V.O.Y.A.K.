@@ -7,7 +7,7 @@ export type ToolId =
   | 'board'
   | 'scores'
   | 'seats'
-  | 'falseStart'
+  | 'rules'
   | 'mediaSound'
   | 'autoPause'
   | 'sounds'
@@ -28,7 +28,7 @@ export interface ToolSection {
  *  change as the game grows. A section with nothing in it is not shown. */
 export const HOST_TOOLS: ToolSection[] = [
   { id: 'game', tools: ['round', 'picker', 'board', 'scores', 'seats'] },
-  { id: 'settings', tools: ['falseStart', 'mediaSound', 'autoPause', 'sounds'] },
+  { id: 'settings', tools: ['rules', 'mediaSound', 'autoPause', 'sounds'] },
   { id: 'room', tools: ['share', 'pack'] },
   { id: 'danger', tools: ['restart', 'delete'] },
 ];
@@ -39,7 +39,7 @@ export const TOOL_ICONS: Record<ToolId, IconName> = {
   board: 'pencil',
   scores: 'coins',
   seats: 'users',
-  falseStart: 'hourglass',
+  rules: 'settings',
   mediaSound: 'volume-2',
   autoPause: 'wifi-off',
   sounds: 'volume-2',
@@ -54,15 +54,12 @@ export const TOOL_ICONS: Record<ToolId, IconName> = {
 export const CONFIRMED_TOOLS: ReadonlySet<ToolId> = new Set(['restart', 'delete']);
 
 /** Tools that open a view of their own inside the sheet rather than acting at once. */
-export type ToolView = Extract<
-  ToolId,
-  'round' | 'picker' | 'seats' | 'falseStart' | 'sounds' | 'share'
->;
+export type ToolView = Extract<ToolId, 'round' | 'picker' | 'seats' | 'rules' | 'sounds' | 'share'>;
 const VIEW_TOOLS: ReadonlySet<ToolId> = new Set<ToolView>([
   'round',
   'picker',
   'seats',
-  'falseStart',
+  'rules',
   'sounds',
   'share',
 ]);

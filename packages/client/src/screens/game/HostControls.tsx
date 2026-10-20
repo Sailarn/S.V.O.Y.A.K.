@@ -1,4 +1,10 @@
-import type { LiveRules, OpenQuestion, RoomView, VerdictOutcome } from '@svoyak/protocol';
+import type {
+  LiveRules,
+  OpenQuestion,
+  RoomView,
+  SetAccess,
+  VerdictOutcome,
+} from '@svoyak/protocol';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
@@ -46,6 +52,8 @@ export interface HostActions {
   onRemoveSeat: (seat: number) => void;
   /** Changes the rules that may change mid-game (D-57, D-69). */
   onLiveRules: (rules: Partial<LiveRules>) => void;
+  /** Changes the way into the room mid-game: password, listing, voice link (D-152). */
+  onSetAccess: (access: Omit<SetAccess, 't'>) => void;
   /** Puts the game's QR code, PIN and link on every screen, or takes it down (D-99). */
   onShowShare: (shown: boolean) => void;
 }
