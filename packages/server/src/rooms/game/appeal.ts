@@ -2,6 +2,7 @@ import {
   APPEAL_SECONDS,
   type Appealable,
   type AppealKind,
+  appealTally,
   type FeedEntry,
   type OpenQuestion,
   type VerdictOutcome,
@@ -60,20 +61,20 @@ export function appealOptions(open: OpenQuestion, table: AppealTable): Appealabl
   const none = { mine: [], against: [] };
   if (!table.on || !open.reveal || open.appeal) return none;
 
-  const may = (seat: number) =>
+  const mayAppeal = (seat: number) =>
     table.present.includes(seat) &&
     !table.barred.includes(seat) &&
     !(open.appealed ?? []).includes(seat);
   const mine = [
     ...new Set(table.lines.filter((line) => line.outcome === 'wrong').map((line) => line.seat)),
-  ].filter(may);
+  ].filter(mayAppeal);
   const right = table.lines.filter((line) => line.outcome === 'right');
   const againstOpen =
     !EVERYONE_ANSWERS.has(open.kind) &&
     right.length === 1 &&
     table.present.length >= AGAINST_NEEDS_PLAYERS;
   const against = againstOpen
-    ? table.present.filter((seat) => seat !== right[0]?.seat && may(seat))
+    ? table.present.filter((seat) => seat !== right[0]?.seat && mayAppeal(seat))
     : [];
   return { mine, against };
 }
@@ -122,15 +123,14 @@ export function appealOutcome(open: OpenQuestion, now: number): 'accepted' | 're
   const appeal = open.appeal;
   if (!appeal) return null;
 
-  const cast = Object.values(appeal.votes);
-  const right = appeal.fixed.right + cast.filter(Boolean).length;
-  const wrong = appeal.fixed.wrong + cast.filter((vote) => !vote).length;
+  const { right, wrong } = appealTally(appeal);
   const total = appeal.fixed.right + appeal.fixed.wrong + appeal.voters.length;
   // `mine` wins when the answer is held right; `against` when it is held wrong.
   const [forIt, againstIt] = appeal.kind === 'mine' ? [right, wrong] : [wrong, right];
   if (forIt * 2 > total) return 'accepted';
   if (againstIt * 2 > total) return 'rejected';
-  const finished = cast.length === appeal.voters.length || now >= appeal.deadline;
+  const finished =
+    Object.keys(appeal.votes).length === appeal.voters.length || now >= appeal.deadline;
   if (!finished) return null;
   return forIt > againstIt ? 'accepted' : 'rejected';
 }

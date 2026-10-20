@@ -24,7 +24,7 @@ import {
   takenSeats,
 } from '../room.ts';
 import { closeRoundStats } from '../stats.ts';
-import { settleExpiredAppeal } from './appeal.ts';
+import { settleDecidedAppeal } from './appeal.ts';
 import { playNextFinalTheme, startFinalIfDue } from './final.ts';
 import { commit, isPickerOrHost, nameOf, packOf, senderOf } from './session.ts';
 import { scheduleShow } from './show.ts';
@@ -101,7 +101,7 @@ export async function handleContinue(socket: WebSocket): Promise<void> {
  *  (D-152). Says whether it moved on. */
 export async function continueFrom(room: RoomRecord): Promise<boolean> {
   const game = room.game;
-  settleExpiredAppeal(room);
+  settleDecidedAppeal(room);
   if (!game || !closeQuestion(game, [...takenSeats(room)])) return false;
 
   // A final that plays every theme goes on to the next before the round counts as over.

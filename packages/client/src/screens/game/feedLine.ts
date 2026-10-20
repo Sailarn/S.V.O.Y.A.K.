@@ -42,6 +42,12 @@ const SWITCH_LINES: Partial<Record<FeedEvent, string>> = {
   voiceLinkChanged: 'voiceLink',
 };
 
+/** An appeal's line: who appealed and which way, or how the vote ended. */
+function appealLine(event: FeedEvent | undefined, mine: boolean): string {
+  if (event === 'appealStarted') return mine ? 'feed.appealMine' : 'feed.appealAgainst';
+  return event === 'appealAccepted' ? 'feed.appealAccepted' : 'feed.appealRejected';
+}
+
 /** Which translation a room event reads as, and what goes into it. The entry carries names
  *  and numbers only; the sentence is each reader's own language (D-37). */
 export function feedLine(entry: FeedEntry): LinePiece {
@@ -89,14 +95,7 @@ export function feedLine(entry: FeedEntry): LinePiece {
       };
     case 'appeal':
       return {
-        key:
-          entry.event === 'appealStarted'
-            ? detail.mine
-              ? 'feed.appealMine'
-              : 'feed.appealAgainst'
-            : entry.event === 'appealAccepted'
-              ? 'feed.appealAccepted'
-              : 'feed.appealRejected',
+        key: appealLine(entry.event, detail.mine),
         params: { ...params, subject: detail.subject },
       };
     case 'appealRight':

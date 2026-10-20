@@ -46,7 +46,7 @@ export function closeQuestion(game: GameRecord, seatedSeats: number[] = []): boo
 export function nextInTurn(seatedSeats: number[], seat: number | null): number | null {
   const order = [...seatedSeats].sort((left, right) => left - right);
   if (order.length === 0) return seat;
-  const after = order.find((each) => seat !== null && each > seat);
+  const after = order.find((candidate) => seat !== null && candidate > seat);
   return after ?? order[0] ?? null;
 }
 

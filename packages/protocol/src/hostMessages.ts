@@ -48,6 +48,9 @@ export const SetCell = z.object({
   played: z.boolean(),
 });
 
+/** The longest reason a score change may give. */
+export const SCORE_REASON_MAX = 120;
+
 /** The host types a seat's score over, at any moment of the game. Host only. */
 export const SetScore = z.object({
   t: z.literal('set_score'),
@@ -55,7 +58,7 @@ export const SetScore = z.object({
   score: z.number().int().min(-1_000_000_000).max(1_000_000_000),
   /** Why, in the host's words — shown in the feed with the change (handoff: score correction
    *  "only gains a reason, which is what the feed shows"). */
-  reason: z.string().trim().max(120).optional(),
+  reason: z.string().trim().max(SCORE_REASON_MAX).optional(),
 });
 
 /** The host moves whoever sits in seat `from` to seat `to`; whoever sat there, if

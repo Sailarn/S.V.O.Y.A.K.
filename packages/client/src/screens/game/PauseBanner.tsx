@@ -6,10 +6,8 @@ import { StatusBanner } from '@/screens/game/StatusBanner';
  *  own says what it means for the players instead. */
 export function PauseBanner({ pausedFor, isHost }: { pausedFor: string | null; isHost: boolean }) {
   const { t } = useTranslation();
-  const detail = isHost
-    ? t('pauseScreen.hostTag')
-    : pausedFor === null
-      ? t('pauseScreen.byHost')
-      : t('pauseScreen.playerLeft', { name: pausedFor });
+  const reason =
+    pausedFor === null ? t('pauseScreen.byHost') : t('pauseScreen.playerLeft', { name: pausedFor });
+  const detail = isHost ? t('pauseScreen.hostTag') : reason;
   return <StatusBanner tone="pause" icon="pause" title={t('pauseScreen.title')} detail={detail} />;
 }

@@ -1,8 +1,7 @@
 import { DEFAULT_SOUND_MAP, type GameRules, type PackUploadResult } from '@svoyak/protocol';
 import { create } from 'zustand';
 import { uploadPack } from '@/net/uploadPack';
-import type { RoomSettingsChange } from '@/screens/parts/settings/roomSettings';
-import { voiceLinkProblem } from '@/screens/parts/settings/roomSettings';
+import { type RoomSettingsChange, voiceLinkProblem } from '@/screens/parts/settings/roomSettings';
 
 export const DEFAULT_RULES: GameRules = {
   thinkSeconds: 25,

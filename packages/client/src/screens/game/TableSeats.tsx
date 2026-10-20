@@ -1,4 +1,4 @@
-import type { RoomView } from '@svoyak/protocol';
+import { type RoomView, SCORE_REASON_MAX } from '@svoyak/protocol';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
@@ -61,7 +61,7 @@ export function TableSeats({ room }: { room: RoomView }) {
             label={t('tools.scores.reason')}
             hint={t('tools.scores.reasonHint')}
             value={reason}
-            maxLength={120}
+            maxLength={SCORE_REASON_MAX}
             onChange={(event) => setReason(event.target.value)}
           />
         </div>

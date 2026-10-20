@@ -42,10 +42,10 @@ function stepSeconds(step: ContentItem[]): number | null {
  *  time); background audio in it starts afresh, on a playback of its own. */
 function enterBackground(
   open: OpenQuestion,
-  steps: ContentItem[][],
-  step: number,
+  at: { steps: ContentItem[][]; step: number },
   now: number,
 ): void {
+  const { steps, step } = at;
   const offset = steps.slice(0, step).reduce((count, group) => count + group.length, 0);
   const items = steps[step] ?? [];
   const position = items.findIndex(runsOn);
@@ -71,7 +71,7 @@ function enterStep(open: OpenQuestion, step: number, now: number): void {
   // leaves the clip on screen where it is.
   if (content) {
     open.playback = freshPlayback(now);
-    enterBackground(open, steps, step, now);
+    enterBackground(open, { steps, step }, now);
   }
   open.stepUntil = last || seconds === null ? null : now + seconds * 1000;
 }

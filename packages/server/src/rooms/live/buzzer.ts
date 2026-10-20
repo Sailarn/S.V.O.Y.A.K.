@@ -1,4 +1,4 @@
-import { questionClocks } from '@svoyak/protocol';
+import { type GameRules, questionClocks } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
 import { startFloorClock } from '../game/handover.ts';
 import { clockNow } from '../game/pause.ts';
@@ -11,19 +11,33 @@ import {
   passQuestion,
   resolveRace,
 } from '../game/race.ts';
+import type { GameRecord } from '../game/record.ts';
 import { giveUpQuestion } from '../game/verdict.ts';
 import { openWriting } from '../game/writing.ts';
 import { type RoomRecord, takenSeats } from '../room.ts';
 import { commit, packOf, seatOf, senderOf } from './session.ts';
 
-/** ~200–300 ms is D-07's starting guess for the fairness window (Q-06, still open —
- *  whether it should adapt to observed latency spread is untested). The middle of that
- *  range, until real phones on cellular say otherwise. */
-const BUZZ_COLLECTION_WINDOW_MS = 250;
+/** How each buzzer mode settles a race: how long after the first press it collects, and
+ *  which of the collected buzzes go on to `resolveRace`. */
+const RACE_MODES: Record<
+  NonNullable<GameRules['buzzerMode']>,
+  {
+    windowMs: number;
+    settle: (game: GameRecord, buzzes: Map<number, number>) => Map<number, number>;
+  }
+> = {
+  // ~200–300 ms is D-07's starting guess for the fairness window (Q-06, still open — whether
+  // it should adapt to observed latency spread is untested). The middle of that range, until
+  // real phones on cellular say otherwise. The earliest press then wins.
+  first: { windowMs: 250, settle: (_game, buzzes) => buzzes },
+  // SIGame's own window for a random race (`ButtonsAcceptInterval`, 300 ms): who pressed
+  // within it of the first press is in the draw (D-152).
+  random: { windowMs: 300, settle: drawOneBuzz },
+};
 
-/** SIGame's own window for a random race (`ButtonsAcceptInterval`, 300 ms): who pressed
- *  within it of the first press is in the draw (D-152). */
-const RANDOM_DRAW_WINDOW_MS = 300;
+function raceModeOf(room: RoomRecord) {
+  return RACE_MODES[room.rules.buzzerMode ?? 'first'];
+}
 
 /** Buzzes collected during the open window, by room, while the race is live. Never
  *  persisted: a race armed before a restart simply starts collecting again on its first
@@ -48,7 +62,7 @@ function closeRace(room: RoomRecord, buzzes: Map<number, number>): void {
 
   const open = room.game?.open;
   if (!room.game || !open) return;
-  const settled = room.rules.buzzerMode === 'random' ? drawOneBuzz(room.game, buzzes) : buzzes;
+  const settled = raceModeOf(room).settle(room.game, buzzes);
   resolveRace(room.game, settled, questionClocks(open, room.rules).winnerSeconds);
   commit(room);
 }
@@ -118,9 +132,7 @@ export function handleBuzz(socket: WebSocket, at: number): void {
   if (buzzes.has(seat)) return;
 
   buzzes.set(seat, clampBuzz(open.race.openedAt, at, now));
-  const windowMs =
-    room.rules.buzzerMode === 'random' ? RANDOM_DRAW_WINDOW_MS : BUZZ_COLLECTION_WINDOW_MS;
-  if (buzzes.size === 1) setTimeout(() => closeRace(room, buzzes), windowMs);
+  if (buzzes.size === 1) setTimeout(() => closeRace(room, buzzes), raceModeOf(room).windowMs);
 }
 
 /** A seated player passes on the open question (D-82). Once that leaves nobody to try it,
