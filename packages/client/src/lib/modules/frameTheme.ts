@@ -55,8 +55,12 @@ export function frameTheme(computed: (property: string) => string): string {
   return `:root { ${declarations} }\n:root { color-scheme: ${scheme}; }${KIT}`;
 }
 
-/** The theme as the page stands right now. */
+/** The theme as the page stands right now. The page's colour scheme comes from its
+ *  `<meta name="color-scheme">`, which its computed style doesn't show. */
 export function currentFrameTheme(): string {
   const style = getComputedStyle(document.documentElement);
-  return frameTheme((property) => style.getPropertyValue(property));
+  const scheme = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]')?.content;
+  return frameTheme((property) =>
+    property === 'color-scheme' && scheme ? scheme : style.getPropertyValue(property),
+  );
 }

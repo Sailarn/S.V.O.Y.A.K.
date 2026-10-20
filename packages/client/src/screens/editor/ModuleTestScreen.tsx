@@ -1,4 +1,4 @@
-import type { ModuleViewer, SeatView } from '@svoyak/protocol';
+import type { ControlUse, ModuleViewer, SeatView } from '@svoyak/protocol';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
@@ -14,7 +14,7 @@ import { LocalTable, type TableEvent, type TablePlayer } from '@/lib/modules/loc
 import { MODULE_PROMPT } from '@/lib/modules/modulePrompt';
 import { useCopy } from '@/lib/useCopy';
 import { PlayersStrip } from '@/screens/game/PlayersStrip';
-import { ModuleControls } from '@/screens/modules/ModuleControls';
+import { HostModulePanel, PlayerModuleControls } from '@/screens/modules/ModuleControls';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
 
 /** The test table: the host's copy is the brain, two players, the TV (§9). */
@@ -107,7 +107,7 @@ function ModuleFrame({
   );
 }
 
-/** The seats as the game's strip draws them, with the points the module's results gave. */
+/** The seats as the game's strip draws them, with the points the host accepted. */
 function seatViews(scores: Record<number, number>): SeatView[] {
   return PLAYERS.map((player) => ({
     ...player,
@@ -118,35 +118,33 @@ function seatViews(scores: Record<number, number>): SeatView[] {
   }));
 }
 
-/** The module as the table would see it (D-155): one game screen — the module's stage, the
- *  seats with whoever answers marked, the game's own controls — as whichever copy the author
- *  picks: the host, either player, or the TV. */
-function TestTable({
-  table,
-  page,
-  events,
-}: {
-  table: LocalTable;
-  page: string;
-  events: TableEvent[];
-}) {
+/** The module as the table would see it (D-155), laid out as the game is: the stage — the
+ *  module's frame, a player's controls at its foot — the seats under it, and on the host's
+ *  screen the side panel with the host's controls. Looked at as the host, either player or the
+ *  TV, every copy running all the while. */
+function TestTable({ table, page }: { table: LocalTable; page: string }) {
   const { t } = useTranslation();
   const [lookingAs, setLookingAs] = useState('host');
   const [loads, setLoads] = useState<Record<string, number>>({});
   const screen = useSyncExternalStore(table.subscribe, table.currentScreen);
+  const [settled, setSettled] = useState<'accepted' | 'declined' | null>(null);
   const scores = useMemo(() => {
     const totals: Record<number, number> = {};
-    for (const event of events) {
-      if (event.kind !== 'result') continue;
-      for (const { seat, delta } of event.scores) totals[seat] = (totals[seat] ?? 0) + delta;
-    }
+    if (settled !== 'accepted' || !screen.proposal) return totals;
+    for (const { seat, delta } of screen.proposal.scores) totals[seat] = delta;
     return totals;
-  }, [events]);
+  }, [settled, screen.proposal]);
   const current = COPIES.find((copy) => copy.id === lookingAs) ?? COPIES[0];
   const titleOf = (label: string) => (label.startsWith('moduleTest.') ? t(label) : label);
   if (!current) return null;
   const { viewer } = current;
   const phone = viewer.role === 'player';
+  const use = (control: ControlUse['control'], value?: string | number) =>
+    table.use(
+      { role: viewer.role === 'host' ? 'host' : 'player', seat: viewer.seat },
+      control,
+      value,
+    );
 
   return (
     <div className="flex flex-col gap-3">
@@ -178,44 +176,55 @@ function TestTable({
 
       <div
         className={cn(
-          'mx-auto flex w-full flex-col gap-3 rounded-lg border border-line-subtle bg-room p-3',
-          phone ? 'max-w-[420px]' : 'max-w-5xl',
+          'mx-auto flex w-full gap-2 overflow-hidden rounded-lg border border-line-subtle bg-room p-2',
+          phone ? 'h-[min(80vh,760px)] max-w-[420px] flex-col' : 'h-[min(78vh,720px)] flex-row',
         )}
       >
-        <div className="relative h-[min(56vh,520px)] overflow-hidden rounded-md border border-line bg-surface-1">
-          {COPIES.map((copy) => (
-            <ModuleFrame
-              key={copy.id}
-              id={copy.id}
-              title={titleOf(copy.label)}
-              viewer={copy.viewer}
-              page={page}
-              table={table}
-              shown={copy.id === lookingAs}
-              loads={loads[copy.id] ?? 0}
-            />
-          ))}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden">
+          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden rounded-md border border-line-subtle bg-(image:--surface-table) p-3">
+            <div className="relative min-h-0 flex-1">
+              {COPIES.map((copy) => (
+                <ModuleFrame
+                  key={copy.id}
+                  id={copy.id}
+                  title={titleOf(copy.label)}
+                  viewer={copy.viewer}
+                  page={page}
+                  table={table}
+                  shown={copy.id === lookingAs}
+                  loads={loads[copy.id] ?? 0}
+                />
+              ))}
+            </div>
+            {viewer.role === 'player' && viewer.seat !== null ? (
+              <PlayerModuleControls
+                seat={viewer.seat}
+                screen={screen}
+                players={PLAYERS}
+                onUse={use}
+                onPress={() => viewer.seat !== null && table.press(viewer.seat)}
+              />
+            ) : null}
+          </div>
+          <PlayersStrip
+            seats={seatViews(scores)}
+            seatCount={PLAYERS.length}
+            mySeat={viewer.seat}
+            answeringSeat={screen.controls.answering}
+          />
         </div>
-        <PlayersStrip
-          seats={seatViews(scores)}
-          seatCount={PLAYERS.length}
-          mySeat={viewer.seat}
-          answeringSeat={screen.controls.answering}
-        />
-        <ModuleControls
-          viewer={viewer}
-          screen={screen}
-          players={PLAYERS}
-          onUse={(control, value) =>
-            table.use(
-              { role: viewer.role === 'host' ? 'host' : 'player', seat: viewer.seat },
-              control,
-              value,
-            )
-          }
-          onPress={() => viewer.seat !== null && table.press(viewer.seat)}
-          onEnd={() => table.requestEnd()}
-        />
+        {viewer.role === 'host' ? (
+          <aside className="flex min-h-0 w-85 shrink-0 flex-col gap-2 overflow-y-auto">
+            <HostModulePanel
+              screen={screen}
+              players={PLAYERS}
+              settled={settled}
+              onUse={use}
+              onEnd={() => table.requestEnd()}
+              onSettle={(accepted) => setSettled(accepted ? 'accepted' : 'declined')}
+            />
+          </aside>
+        ) : null}
       </div>
     </div>
   );
@@ -315,6 +324,7 @@ export function ModuleTestScreen({ onClose }: { onClose: () => void }) {
     setBundle(read.bundle);
     setProblems([]);
     setSettings(JSON.stringify(defaultsOf(read.bundle.manifest.settings), null, 2));
+    setContent(JSON.stringify(read.bundle.manifest.example ?? {}, null, 2));
   };
 
   const cellContent = parsed(content);
@@ -446,14 +456,7 @@ export function ModuleTestScreen({ onClose }: { onClose: () => void }) {
           </>
         ) : null}
 
-        {table ? (
-          <TestTable
-            key={run?.id}
-            table={table}
-            page={page}
-            events={events.map(({ event }) => event)}
-          />
-        ) : null}
+        {table ? <TestTable key={run?.id} table={table} page={page} /> : null}
 
         {events.length > 0 ? (
           <ul className="flex flex-col gap-1 text-sm">

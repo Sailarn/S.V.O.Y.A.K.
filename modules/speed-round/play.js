@@ -2,9 +2,10 @@
 // answers as many of the set's questions as they can before one timer runs out. The host reads
 // each one and marks it; a pass costs nothing. Right answers × the cell's price.
 //
-// The module paints the stage only: the question, the set's timer, the list at the end. The
-// answer field, «Пас», the host's ✓ / ✗ and «Далі» are the game's own controls, switched on
-// here with game.controls and heard with game.onControl.
+// The module paints the stage only: the question, the set's timer, the list at the end — the
+// same on every screen. The answer field, «Пас», the host's ✓ / ✗ and «Далі», and the answer
+// for the host to go by, are the game's own, switched on here with game.controls and heard
+// with game.onControl.
 //
 // The host's copy is the brain: it alone has the questions, keeps the state, and shows each
 // screen what it may see. Everyone else draws the view the brain showed them.
@@ -42,7 +43,6 @@ svoyak.ready().then((game) => {
     player: handsOver ? null : game.picker,
     index: 0,
     marks: [],
-    typed: null,
   };
 
   const nameOf = (seat) => game.players.find((player) => player.seat === seat)?.name ?? '';
@@ -68,11 +68,7 @@ svoyak.ready().then((game) => {
       shared.right = rightCount();
       shared.points = shared.right * game.price;
     }
-    const playing = state.stage === 'playing';
-    return {
-      all: shared,
-      host: { ...shared, answer: playing ? current?.answer : undefined, typed: state.typed },
-    };
+    return { all: shared, host: shared };
   }
 
   /** The game's controls for this moment of the set. */
@@ -81,7 +77,12 @@ svoyak.ready().then((game) => {
     if (state.stage === 'choosing') return { seats: { [game.picker]: ['choose'] } };
     if (state.stage === 'intro') return { answering: state.player, host: ['next'] };
     if (state.stage === 'playing') {
-      return { answering: state.player, host: ['verdict'], seats: { [seat]: ['answer', 'pass'] } };
+      return {
+        answering: state.player,
+        hostAnswer: questions[state.index]?.answer ?? null,
+        host: ['verdict'],
+        seats: { [seat]: ['answer', 'pass'] },
+      };
     }
     return {};
   }
@@ -95,7 +96,7 @@ svoyak.ready().then((game) => {
   }
 
   function next(mark) {
-    state = { ...state, marks: [...state.marks, mark], index: state.index + 1, typed: null };
+    state = { ...state, marks: [...state.marks, mark], index: state.index + 1 };
     if (state.index >= questions.length) end();
     else commit();
   }
@@ -134,11 +135,8 @@ svoyak.ready().then((game) => {
     right: () => state.stage === 'playing' && next('right'),
     wrong: () => state.stage === 'playing' && next('wrong'),
     pass: (from) => state.stage === 'playing' && from.seat === state.player && next('pass'),
-    answer: (from, value) => {
-      if (state.stage !== 'playing' || from.seat !== state.player) return;
-      state = { ...state, typed: String(value).slice(0, 200) };
-      commit();
-    },
+    // What the player typed shows in the host's panel by the game itself; the host judges it.
+    answer: () => {},
   };
 
   function drawChoosing(view) {
@@ -163,8 +161,6 @@ svoyak.ready().then((game) => {
       timerLine(game),
       element('div', { className: 'note', text: `${view.index + 1} / ${view.total}` }),
       element('div', { className: 'question', text: view.text ?? '' }),
-      view.answer ? element('div', { className: 'answer', text: view.answer }) : null,
-      view.typed ? element('div', { className: 'note', text: `«${view.typed}»` }) : null,
     ];
   }
 

@@ -2,8 +2,15 @@
   "id": "speed-round",
   "version": "0.1.0",
   "api": 1,
-  "name": { "uk": "Самий Умний", "ru": "Самый Умный", "en": "The Smartest" },
-  "players": { "min": 1, "max": 1 },
+  "name": {
+    "uk": "Самий Умний",
+    "ru": "Самый Умный",
+    "en": "The Smartest"
+  },
+  "players": {
+    "min": 1,
+    "max": 1
+  },
   "content": {
     "type": "object",
     "required": ["questions"],
@@ -15,8 +22,14 @@
           "type": "object",
           "required": ["text", "answer"],
           "properties": {
-            "text": { "type": "string", "title": "Питання" },
-            "answer": { "type": "string", "title": "Відповідь" }
+            "text": {
+              "type": "string",
+              "title": "Питання"
+            },
+            "answer": {
+              "type": "string",
+              "title": "Відповідь"
+            }
           }
         }
       }
@@ -40,6 +53,52 @@
       }
     }
   },
-  "limits": { "maxScore": 60 },
-  "assets": []
+  "limits": {
+    "maxScore": 60
+  },
+  "assets": [],
+  "example": {
+    "questions": [
+      {
+        "text": "Столиця Португалії?",
+        "answer": "Лісабон"
+      },
+      {
+        "text": "Скільки буде 7 × 8?",
+        "answer": "56"
+      },
+      {
+        "text": "Найвища гора України?",
+        "answer": "Говерла"
+      },
+      {
+        "text": "Хто написав «Кобзар»?",
+        "answer": "Тарас Шевченко"
+      },
+      {
+        "text": "Хімічний символ золота?",
+        "answer": "Au"
+      },
+      {
+        "text": "Скільки планет у Сонячній системі?",
+        "answer": "8"
+      },
+      {
+        "text": "Найдовша річка України?",
+        "answer": "Дніпро"
+      },
+      {
+        "text": "У якому році Україна проголосила незалежність?",
+        "answer": "1991"
+      },
+      {
+        "text": "Скільки сторін у шестикутника?",
+        "answer": "6"
+      },
+      {
+        "text": "Як називається найбільший океан?",
+        "answer": "Тихий"
+      }
+    ]
+  }
 }

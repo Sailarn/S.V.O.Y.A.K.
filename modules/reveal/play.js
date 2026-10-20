@@ -38,13 +38,13 @@ svoyak.ready().then((game) => {
       locked: state.locked,
       result: state.result,
     };
-    return { all: shared, host: { ...shared, answer: game.content?.answer } };
+    return { all: shared, host: shared };
   }
 
   /** Whoever won the buzzer answers; the host judges them. */
   function controls() {
     if (state.done || state.winner === null) return {};
-    return { answering: state.winner, host: ['verdict'] };
+    return { answering: state.winner, hostAnswer: game.content?.answer ?? null, host: ['verdict'] };
   }
 
   function commit() {
@@ -131,9 +131,6 @@ svoyak.ready().then((game) => {
         ),
       );
       return;
-    }
-    if (view.winner !== null && game.me.role === 'host') {
-      screen.append(element('div', 'note', view.answer ?? ''));
     }
   }
 });

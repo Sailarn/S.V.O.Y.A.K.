@@ -34,6 +34,9 @@ export type HostControl = z.infer<typeof HostControl>;
 export const ModuleControls = z.object({
   /** The seat answering now, marked on the seats strip as in any question. */
   answering: z.number().int().nullable().default(null),
+  /** The answer, for the host to go by — shown in the host's panel, as any question's is, and
+   *  never to anybody else. */
+  hostAnswer: z.string().max(500).nullable().default(null),
   host: z.array(HostControl).default([]),
   /** Every player's controls, unless their seat has its own in `seats`. */
   all: z.array(PlayerControl).default([]),

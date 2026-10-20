@@ -55,9 +55,24 @@ type Handler<Type extends FromModule['t']> = (
 export interface TableScreen {
   controls: ModuleControls;
   race: number[] | null;
+  /** What each seat last typed in the game's answer field — for the host's verdict. */
+  answers: Record<number, string>;
+  /** The module's proposed result, once it has finished, for the host to accept or decline. */
+  proposal: ModuleResult | null;
 }
 
-const NO_CONTROLS: ModuleControls = { answering: null, host: [], all: [], seats: {} };
+export interface ModuleResult {
+  scores: { seat: number; delta: number; note?: string }[];
+  summary: string;
+}
+
+const NO_CONTROLS: ModuleControls = {
+  answering: null,
+  hostAnswer: null,
+  host: [],
+  all: [],
+  seats: {},
+};
 
 /** Which host control each verdict-or-move belongs to. */
 const HOST_USES: Record<HostControl, ControlUse['control'][]> = {
@@ -71,7 +86,7 @@ export function seatControls(controls: ModuleControls, seat: number): PlayerCont
 }
 
 export type TableEvent =
-  | { kind: 'result'; scores: { seat: number; delta: number; note?: string }[]; summary: string }
+  | ({ kind: 'result' } & ModuleResult)
   | { kind: 'refused'; copy: string; reason: string };
 
 export class LocalTable {
@@ -79,7 +94,7 @@ export class LocalTable {
   private readonly timers = new Map<string, Timer>();
   private state: unknown;
   private views: { host?: unknown; all?: unknown; seats?: Record<string, unknown> } = {};
-  private screen: TableScreen = { controls: NO_CONTROLS, race: null };
+  private screen: TableScreen = { controls: NO_CONTROLS, race: null, answers: {}, proposal: null };
   private readonly screenListeners = new Set<() => void>();
   private readonly ready = new Set<string>();
   private shown = false;
@@ -176,6 +191,13 @@ export class LocalTable {
         ? controls.host.some((on) => HOST_USES[on].includes(control))
         : from.seat !== null && seatControls(controls, from.seat).some((on) => on === control);
     if (!allowed || this.finished) return;
+    if (control === 'answer' && from.seat !== null && typeof value === 'string') {
+      this.setScreen({ answers: { ...this.screen.answers, [from.seat]: value } });
+    }
+    // A judged or passed answer is done with: the next question starts with nothing typed.
+    if (control === 'right' || control === 'wrong' || control === 'pass') {
+      this.setScreen({ answers: {} });
+    }
     this.toBrain({ t: 'control', from, control, ...(value === undefined ? {} : { value }) });
   }
 
@@ -255,9 +277,14 @@ export class LocalTable {
 
   /** The host's «Завершити»: the brain is asked to finish now, and has 3 seconds (§6.7). */
   requestEnd(): void {
+    if (this.finished) return;
     this.toBrain({ t: 'endRequested' });
     this.watch(END_MS, () => {
       if (this.finished) return;
+      // A brain that doesn't answer ends with nothing proposed: the host scores by hand (§2).
+      this.close();
+      this.finished = true;
+      this.setScreen({ controls: NO_CONTROLS, race: null, proposal: { scores: [], summary: '' } });
       this.problem(
         'brain',
         `the module did not call game.finish(…) within ${END_MS / 1000} seconds of the host's «end». Listen with game.onEndRequested(…) and finish at once with what the players have so far.`,
@@ -339,12 +366,16 @@ export class LocalTable {
     }
     this.stopTimers();
     this.finished = true;
-    this.setScreen({ controls: NO_CONTROLS, race: null });
     const scores = result.scores.map(({ seat, delta, note }) => ({
       seat,
       delta,
       ...(note === undefined ? {} : { note }),
     }));
+    this.setScreen({
+      controls: NO_CONTROLS,
+      race: null,
+      proposal: { scores, summary: result.summary },
+    });
     this.onEvent({ kind: 'result', scores, summary: result.summary });
   }
 }

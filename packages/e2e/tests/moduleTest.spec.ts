@@ -35,8 +35,9 @@ test("Самий Умний plays in the module test as one game screen: the mod
   await expect(host.getByText('Самий Умний')).toBeVisible();
   await page.getByRole('button', { name: t('board.next') }).click();
 
-  // The answer is on the host's stage only; the question on everyone's.
-  await expect(host.getByText('Лісабон')).toBeVisible();
+  // The answer is in the host's panel only, as any question's is; the question on everyone's.
+  await expect(host.getByText('Столиця Португалії?')).toBeVisible();
+  await expect(page.locator('aside').getByText('Лісабон')).toBeVisible();
   await lookAs(page, t('moduleTest.tv'));
   await expect(tv.getByText('Столиця Португалії?')).toBeVisible();
   await expect(tv.getByText('Лісабон')).toHaveCount(0);
@@ -53,6 +54,9 @@ test("Самий Умний plays in the module test as one game screen: the mod
   await expect(
     page.getByText(t('moduleTest.result', { summary: 'Оксана: 1 / 2', scores: 'Оксана +100' })),
   ).toBeVisible();
+  await lookAs(page, t('moduleTest.host'));
+  await page.getByRole('button', { name: t('module.accept') }).click();
+  await expect(page.getByText(t('module.accepted'))).toBeVisible();
   await lookAs(page, t('moduleTest.tv'));
   await expect(tv.getByText('Оксана: 1 з 2 · +100')).toBeVisible();
 });

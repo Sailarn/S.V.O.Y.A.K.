@@ -967,6 +967,12 @@
     "lookAs": "Look as"
   },
   "module": {
-    "choose": "Who plays it?"
+    "choose": "Who plays it?",
+    "proposal": "The module proposes",
+    "nothingProposed": "Nothing — the host changes the score by hand",
+    "accept": "Accept",
+    "decline": "Decline",
+    "accepted": "Result accepted",
+    "declined": "Result declined — the score didn't change"
   }
 }

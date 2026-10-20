@@ -42,6 +42,9 @@ export const ModuleManifest = z.object({
     maxScore: z.number().positive().max(100),
   }),
   assets: z.array(ModuleAsset).default([]),
+  /** A sample of the cell's content, for «Тест модуля» to start from — a full one, so the test
+   *  plays the module through to its end. */
+  example: z.unknown().optional(),
 });
 export type ModuleManifest = z.infer<typeof ModuleManifest>;
 export type ModuleAsset = z.infer<typeof ModuleAsset>;
@@ -57,6 +60,7 @@ const EXPECTED: Record<string, string> = {
   content: 'a JSON Schema object: { "type": "object", "properties": { … } }',
   settings: 'a JSON Schema object: { "type": "object", "properties": { … } }',
   limits: 'an object like { "maxScore": 20 } — at most 100',
+  example: 'a sample of the cell\'s content, in the shape "content" describes',
   assets:
     'a list of { "name": "intro", "file": "assets/intro.mp4", "type": "video" } (type: image, audio or video)',
 };
