@@ -1,4 +1,6 @@
 import {
+  BRAIN_ONLY_MESSAGES,
+  type FromModule,
   MODULE_API,
   type ModuleManifest,
   type ModuleViewer,
@@ -37,6 +39,12 @@ interface Timer {
   runningSince: number | null;
   handle: ReturnType<typeof setTimeout> | null;
 }
+
+type Handler<Type extends FromModule['t']> = (
+  id: string,
+  copy: Copy,
+  message: Extract<FromModule, { t: Type }>,
+) => void;
 
 export type TableEvent =
   | { kind: 'result'; scores: { seat: number; delta: number; note?: string }[]; summary: string }
@@ -78,7 +86,7 @@ export class LocalTable {
       if (!this.copies.has(id) || this.ready.has(id)) return;
       this.problem(
         id,
-        'the module never called svoyak.ready() within 5 seconds. Call it as the first thing in play.js, and do everything else in its .then.',
+        `the module never called svoyak.ready() within ${READY_MS / 1000} seconds. Call it as the first thing in play.js, and do everything else in its .then.`,
       );
     });
   }
@@ -86,7 +94,12 @@ export class LocalTable {
   /** Stops the table's own checks: the test is over. */
   close(): void {
     for (const watch of this.watches) clearTimeout(watch);
+    this.stopTimers();
+  }
+
+  private stopTimers(): void {
     for (const timer of this.timers.values()) if (timer.handle) clearTimeout(timer.handle);
+    this.timers.clear();
   }
 
   /** Whether this copy is over its messages for the second — told once, the rest dropped. */
@@ -126,46 +139,59 @@ export class LocalTable {
     if (!copy || this.flooding(id)) return;
     const message = readFromModule(raw);
     if (!message) {
-      this.onEvent({ kind: 'refused', copy: id, reason: 'a message the game does not take' });
+      this.problem(id, 'a message the game does not take');
       return;
     }
-    const brain = copy.viewer.brain;
-    const brainOnly = ['save', 'show', 'timer', 'race', 'media', 'finish'];
-    if (!brain && brainOnly.includes(message.t)) {
-      this.onEvent({ kind: 'refused', copy: id, reason: `«${message.t}» is the brain's alone` });
+    if (!copy.viewer.brain && BRAIN_ONLY_MESSAGES.has(message.t)) {
+      this.problem(id, `«${message.t}» is the brain's alone`);
       return;
     }
+    // The map pairs each type with its own message; TypeScript can't follow that pairing
+    // through an indexed call, so the lookup widens it once here.
+    const handler = this.handlers[message.t] as Handler<FromModule['t']>;
+    handler(id, copy, message);
+  }
 
-    if (message.t === 'ready') {
+  /** What the table does with each message a copy may send. */
+  private readonly handlers: { [Type in FromModule['t']]: Handler<Type> } = {
+    ready: (id, copy) => {
       this.ready.add(id);
       copy.post(this.initFor(copy.viewer));
-      if (brain) {
-        this.watch(READY_MS, () => {
-          if (this.shown || this.finished) return;
-          this.problem(
-            id,
-            "the brain (the host's copy) never called game.show(…) within 5 seconds of starting. Show every screen its first view as soon as the module starts.",
-          );
-        });
-      }
-    }
-    if (message.t === 'save') this.state = message.state;
-    if (message.t === 'show') {
+      if (copy.viewer.brain) this.watchFirstView(id);
+    },
+    save: (_id, _copy, message) => {
+      this.state = message.state;
+    },
+    show: (_id, _copy, message) => {
       this.shown = true;
       this.views = message.views;
-      for (const each of this.copies.values()) {
-        if (!each.viewer.brain) each.post({ t: 'view', view: this.viewOf(each.viewer) });
+      for (const other of this.copies.values()) {
+        if (!other.viewer.brain) other.post({ t: 'view', view: this.viewOf(other.viewer) });
       }
-    }
-    if (message.t === 'input' && copy.viewer.role !== 'watcher') {
-      const from = { role: copy.viewer.role as 'host' | 'player', seat: copy.viewer.seat };
-      this.toBrain({ t: 'input', from, data: message.data });
-    }
-    if (message.t === 'timer') this.timer(message.action, message.name, message.ms ?? 0);
-    if (message.t === 'race')
+    },
+    input: (_id, copy, message) => {
+      const { role, seat } = copy.viewer;
+      if (role === 'watcher') return;
+      this.toBrain({ t: 'input', from: { role, seat }, data: message.data });
+    },
+    timer: (_id, _copy, message) => this.timer(message.action, message.name, message.ms ?? 0),
+    race: (_id, _copy, message) => {
       this.race = message.action === 'open' ? { seats: message.seats ?? this.seats() } : null;
-    if (message.t === 'press') this.press(copy.viewer.seat);
-    if (message.t === 'finish') this.finish(message);
+    },
+    // Media plays through the game's own player, which the test table doesn't have yet.
+    media: () => {},
+    press: (_id, copy) => this.press(copy.viewer.seat),
+    finish: (_id, _copy, message) => this.finish(message),
+  };
+
+  private watchFirstView(id: string): void {
+    this.watch(READY_MS, () => {
+      if (this.shown || this.finished) return;
+      this.problem(
+        id,
+        `the brain (the host's copy) never called game.show(…) within ${READY_MS / 1000} seconds of starting. Show every screen its first view as soon as the module starts.`,
+      );
+    });
   }
 
   /** The host's «Завершити»: the brain is asked to finish now, and has 3 seconds (§6.7). */
@@ -175,7 +201,7 @@ export class LocalTable {
       if (this.finished) return;
       this.problem(
         'brain',
-        "the module did not call game.finish(…) within 3 seconds of the host's «end». Listen with game.onEndRequested(…) and finish at once with what the players have so far.",
+        `the module did not call game.finish(…) within ${END_MS / 1000} seconds of the host's «end». Listen with game.onEndRequested(…) and finish at once with what the players have so far.`,
       );
     });
   }
@@ -256,11 +282,10 @@ export class LocalTable {
       maxScore: this.cell.manifest.limits.maxScore,
     });
     if (problem) {
-      this.onEvent({ kind: 'refused', copy: 'brain', reason: problem });
+      this.problem('brain', problem);
       return;
     }
-    for (const timer of this.timers.values()) if (timer.handle) clearTimeout(timer.handle);
-    this.timers.clear();
+    this.stopTimers();
     this.finished = true;
     const scores = result.scores.map(({ seat, delta, note }) => ({
       seat,

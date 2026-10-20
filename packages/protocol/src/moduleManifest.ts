@@ -98,7 +98,9 @@ export function checkManifest(text: string): ManifestCheck {
     );
   }
   const names = manifest.assets.map((asset) => asset.name);
-  for (const name of new Set(names.filter((each, index) => names.indexOf(each) !== index))) {
+  for (const name of new Set(
+    names.filter((candidate, index) => names.indexOf(candidate) !== index),
+  )) {
     problems.push(`module.json: two assets are named "${name}". Give each asset its own name.`);
   }
   if (manifest.icon !== undefined && !names.includes(manifest.icon)) {

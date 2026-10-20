@@ -75,6 +75,16 @@ export const FromModule = z.discriminatedUnion('t', [
 ]);
 export type FromModule = z.infer<typeof FromModule>;
 
+/** The messages only the brain may send: the others draw and ask, never decide. */
+export const BRAIN_ONLY_MESSAGES: ReadonlySet<FromModule['t']> = new Set([
+  'save',
+  'show',
+  'timer',
+  'race',
+  'media',
+  'finish',
+]);
+
 /** Who a copy is, as the game tells it on `init`. */
 export const ModuleViewer = z.object({
   role: z.enum(['host', 'player', 'watcher']),

@@ -24,7 +24,8 @@ const COPIES: { id: string; label: string; viewer: ModuleViewer }[] = [
   { id: 'seat-2', label: 'Петро', viewer: { role: 'player', seat: 2, brain: false } },
   { id: 'tv', label: 'moduleTest.tv', viewer: { role: 'watcher', seat: null, brain: false } },
 ];
-const PRICE = 100;
+/** The cell's price at the test table. */
+const TEST_PRICE = 100;
 
 /** The settings form's defaults, from the module's own schema (§8). */
 function defaultsOf(schema: Record<string, unknown>): Record<string, unknown> {
@@ -34,6 +35,16 @@ function defaultsOf(schema: Record<string, unknown>): Record<string, unknown> {
       field.default === undefined ? [] : [[name, field.default]],
     ),
   );
+}
+
+/** A result's points, seat by seat: «Оксана +100, Петро -50». */
+function scoresLine(result: Extract<TableEvent, { kind: 'result' }>): string {
+  return result.scores
+    .map((score) => {
+      const name = PLAYERS.find((player) => player.seat === score.seat)?.name ?? score.seat;
+      return `${name} ${score.delta > 0 ? '+' : ''}${score.delta}`;
+    })
+    .join(', ');
 }
 
 function parsed(text: string): { value: unknown } | null {
@@ -140,7 +151,7 @@ export function ModuleTestScreen({ onClose }: { onClose: () => void }) {
         settings: run.settings,
         players: PLAYERS,
         picker: 1,
-        price: PRICE,
+        price: TEST_PRICE,
         language: 'uk',
         assets: bundle.assets,
       },
@@ -284,8 +295,8 @@ export function ModuleTestScreen({ onClose }: { onClose: () => void }) {
 
         {table ? (
           <div key={run?.id} className="grid gap-2 desk:grid-cols-2">
-            {COPIES.map((each) => (
-              <ModuleFrame key={each.id} {...each} page={page} table={table} />
+            {COPIES.map((copy) => (
+              <ModuleFrame key={copy.id} {...copy} page={page} table={table} />
             ))}
           </div>
         ) : null}
@@ -295,15 +306,7 @@ export function ModuleTestScreen({ onClose }: { onClose: () => void }) {
             {events.map(({ id, event }) => (
               <li key={id} className={event.kind === 'result' ? 'text-green-300' : 'text-red-300'}>
                 {event.kind === 'result'
-                  ? t('moduleTest.result', {
-                      summary: event.summary,
-                      scores: event.scores
-                        .map(
-                          (score) =>
-                            `${PLAYERS.find((player) => player.seat === score.seat)?.name ?? score.seat} ${score.delta > 0 ? '+' : ''}${score.delta}`,
-                        )
-                        .join(', '),
-                    })
+                  ? t('moduleTest.result', { summary: event.summary, scores: scoresLine(event) })
                   : t('moduleTest.refused', { copy: event.copy, reason: event.reason })}
               </li>
             ))}

@@ -47,9 +47,10 @@ svoyak.ready().then((game) => {
   }
 
   function commit() {
+    const shown = views();
     game.save(state);
-    game.show(views());
-    draw(views().host);
+    game.show(shown);
+    draw(shown.host);
   }
 
   function finish(seat) {

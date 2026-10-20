@@ -1,6 +1,6 @@
 // A module's page as its frame gets it (docs/03-modules.md §7, §10): the game's own pieces
-// first — the content policy, WebRTC and beacons switched off, the theme, the bridge — then the module's
-// HTML, its own scripts and styles inlined. Nothing the module writes comes before the
+// first — the content policy, WebRTC and beacons switched off, the theme, the bridge — then
+// the module's HTML, its own scripts and styles inlined. Nothing the module writes comes before the
 // game's, so nothing it writes can undo them.
 
 /** No request leaves the frame (§10): only what the game hands in as `blob:` or `data:`. */

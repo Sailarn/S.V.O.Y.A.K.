@@ -41,6 +41,7 @@ svoyak.ready().then((game) => {
   };
 
   const nameOf = (seat) => game.players.find((player) => player.seat === seat)?.name ?? '';
+  const rightCount = () => state.marks.filter((mark) => mark === 'right').length;
 
   /** What each screen may see right now — the answer only on the host's. */
   function views() {
@@ -54,7 +55,7 @@ svoyak.ready().then((game) => {
       text: state.stage === 'playing' ? current?.text : undefined,
     };
     if (state.stage === 'done') {
-      const right = state.marks.filter((mark) => mark === 'right').length;
+      const right = rightCount();
       shared.list = questions.map((question, index) => ({
         text: question.text,
         answer: question.answer,
@@ -77,9 +78,10 @@ svoyak.ready().then((game) => {
   }
 
   function commit() {
+    const shown = views();
     game.save(state);
-    game.show(views());
-    if (game.me.brain) draw(views().host);
+    game.show(shown);
+    draw(shown.host);
   }
 
   function next(mark) {
@@ -92,7 +94,7 @@ svoyak.ready().then((game) => {
     game.timer.stop('set');
     state = { ...state, stage: 'done' };
     commit();
-    const right = state.marks.filter((mark) => mark === 'right').length;
+    const right = rightCount();
     game.finish({
       scores:
         state.player === null
@@ -106,6 +108,92 @@ svoyak.ready().then((game) => {
             ],
       summary: `${nameOf(state.player)}: ${right} / ${questions.length}`,
     });
+  }
+
+  const isHost = game.me.role === 'host';
+
+  function drawChoosing() {
+    if (game.me.seat !== game.picker) {
+      return [element('div', { text: `${nameOf(game.picker)} вибирає, хто гратиме` })];
+    }
+    const choices = game.players.map((player) =>
+      button(player.name, () => game.input({ choose: player.seat })),
+    );
+    return [
+      element('div', { className: 'question', text: 'Кому віддати Самого Умного?' }),
+      element('div', { className: 'row' }, ...choices),
+    ];
+  }
+
+  function drawIntro(view) {
+    return [
+      element('div', { className: 'question', text: `Самий Умний: ${view.playerName}` }),
+      element('div', { text: `${view.total} питань · ${settings.seconds} с на все` }),
+      isHost ? button('Почати', () => game.input({ start: true })) : null,
+    ];
+  }
+
+  function hostMarks(view) {
+    return [
+      element('div', { className: 'answer', text: view.answer ?? '' }),
+      view.typed ? element('div', { text: `Написав(-ла): ${view.typed}` }) : null,
+      element(
+        'div',
+        { className: 'row' },
+        button('✓', () => game.input({ mark: 'right' })),
+        button('✗', () => game.input({ mark: 'wrong' })),
+      ),
+    ];
+  }
+
+  function answerField() {
+    const field = element('input', { className: 'sv-input' });
+    field.placeholder = 'Відповідь або вголос';
+    field.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') game.input({ answer: field.value });
+    });
+    return [
+      field,
+      element(
+        'div',
+        { className: 'row' },
+        button('Пас', () => game.input({ pass: true })),
+      ),
+    ];
+  }
+
+  function drawPlaying(view) {
+    return [
+      timerLine(game),
+      element('div', { text: `${view.index + 1} / ${view.total}` }),
+      element('div', { className: 'question', text: view.text ?? '' }),
+      ...(isHost ? hostMarks(view) : []),
+      ...(view.mine ? answerField() : []),
+    ];
+  }
+
+  const GLYPHS = { right: '✓', wrong: '✗', pass: '—', left: '·' };
+
+  function drawDone(view) {
+    const items = (view.list ?? []).map((item) =>
+      element('li', { text: `${GLYPHS[item.mark]} ${item.text} — ${item.answer}` }),
+    );
+    return [
+      element('div', {
+        className: 'question',
+        text: `${view.playerName}: ${view.right} з ${view.total} · +${view.points}`,
+      }),
+      element('ul', { className: 'list' }, ...items),
+    ];
+  }
+
+  const STAGES = { choosing: drawChoosing, intro: drawIntro, playing: drawPlaying, done: drawDone };
+
+  /** One screen, drawn from its view. The host's buttons send input to the brain, which is
+   *  this very copy — the same path as everybody's. */
+  function draw(view) {
+    if (!view) return;
+    screen.replaceChildren(...STAGES[view.stage](view).filter(Boolean));
   }
 
   if (game.me.brain) {
@@ -137,92 +225,6 @@ svoyak.ready().then((game) => {
     commit();
   } else {
     game.onView(draw);
-  }
-
-  /** One screen, drawn from its view. The host's buttons send input to the brain, which is
-   *  this very copy — the same path as everybody's. */
-  function draw(view) {
-    if (!view) return;
-    screen.replaceChildren();
-    const isHost = game.me.role === 'host';
-
-    if (view.stage === 'choosing') {
-      if (game.me.seat === game.picker) {
-        screen.append(
-          element('div', { className: 'question', text: 'Кому віддати Самого Умного?' }),
-        );
-        screen.append(
-          element(
-            'div',
-            { className: 'row' },
-            ...game.players.map((player) =>
-              button(player.name, () => game.input({ choose: player.seat })),
-            ),
-          ),
-        );
-      } else {
-        screen.append(element('div', { text: `${nameOf(game.picker)} вибирає, хто гратиме` }));
-      }
-      return;
-    }
-
-    if (view.stage === 'intro') {
-      screen.append(
-        element('div', { className: 'question', text: `Самий Умний: ${view.playerName}` }),
-      );
-      screen.append(
-        element('div', { text: `${view.total} питань · ${settings.seconds} с на все` }),
-      );
-      if (isHost) screen.append(button('Почати', () => game.input({ start: true })));
-      return;
-    }
-
-    if (view.stage === 'playing') {
-      screen.append(timerLine(game));
-      screen.append(element('div', { text: `${view.index + 1} / ${view.total}` }));
-      screen.append(element('div', { className: 'question', text: view.text ?? '' }));
-      if (isHost) {
-        screen.append(element('div', { className: 'answer', text: view.answer ?? '' }));
-        if (view.typed) screen.append(element('div', { text: `Написав(-ла): ${view.typed}` }));
-        screen.append(
-          element(
-            'div',
-            { className: 'row' },
-            button('✓', () => game.input({ mark: 'right' })),
-            button('✗', () => game.input({ mark: 'wrong' })),
-          ),
-        );
-      }
-      if (view.mine) {
-        const field = element('input', { className: 'sv-input' });
-        field.placeholder = 'Відповідь або вголос';
-        field.addEventListener('keydown', (event) => {
-          if (event.key === 'Enter') game.input({ answer: field.value });
-        });
-        screen.append(
-          field,
-          element(
-            'div',
-            { className: 'row' },
-            button('Пас', () => game.input({ pass: true })),
-          ),
-        );
-      }
-      return;
-    }
-
-    screen.append(
-      element('div', {
-        className: 'question',
-        text: `${view.playerName}: ${view.right} з ${view.total} · +${view.points}`,
-      }),
-    );
-    const list = element('ul', { className: 'list' });
-    const glyph = { right: '✓', wrong: '✗', pass: '—', left: '·' };
-    for (const item of view.list ?? []) {
-      list.append(element('li', { text: `${glyph[item.mark]} ${item.text} — ${item.answer}` }));
-    }
-    screen.append(list);
   }
 
   // Redraws the timer between views, from the game's clock.

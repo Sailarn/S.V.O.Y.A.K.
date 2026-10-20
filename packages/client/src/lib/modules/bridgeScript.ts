@@ -66,32 +66,33 @@ export const BRIDGE_SCRIPT = `(() => {
     finish: (result) => send({ t: 'finish', scores: result.scores ?? [], summary: result.summary ?? '' }),
   };
 
-  window.addEventListener('message', (event) => {
-    if (event.source !== parent) return;
-    const message = event.data;
-    if (!message || typeof message.t !== 'string') return;
-    if (message.t === 'init') {
+  // What each message from the game does, by its \`t\`.
+  const handlers = {
+    init: (message) => {
       init = message;
       if (message.view !== undefined) lastView = message.view;
       resolveReady(game);
-    } else if (message.t === 'view') {
+    },
+    view: (message) => {
       lastView = message.view;
       tell('view', message.view);
-    } else if (message.t === 'input') {
-      tell('input', message.from, message.data);
-    } else if (message.t === 'timer') {
+    },
+    input: (message) => tell('input', message.from, message.data),
+    timer: (message) => {
       timers[message.name] = { remainingMs: message.remainingMs, running: message.running, at: Date.now() };
-    } else if (message.t === 'timeUp') {
-      tell('timeUp', message.name);
-    } else if (message.t === 'race') {
-      if (message.winner !== null) tell('race', message.winner);
-    } else if (message.t === 'pause') {
-      tell('pause', message.paused);
-    } else if (message.t === 'endRequested') {
-      tell('endRequested');
-    } else if (message.t === 'clock') {
-      offsetMs = message.now - Date.now();
-    }
+    },
+    timeUp: (message) => tell('timeUp', message.name),
+    race: (message) => { if (message.winner !== null) tell('race', message.winner); },
+    pause: (message) => tell('pause', message.paused),
+    endRequested: () => tell('endRequested'),
+    clock: (message) => { offsetMs = message.now - Date.now(); },
+  };
+
+  window.addEventListener('message', (event) => {
+    if (event.source !== parent) return;
+    const message = event.data;
+    if (!message || typeof message.t !== 'string' || !Object.hasOwn(handlers, message.t)) return;
+    handlers[message.t](message);
   });
 
   Object.defineProperty(window, 'svoyak', {
