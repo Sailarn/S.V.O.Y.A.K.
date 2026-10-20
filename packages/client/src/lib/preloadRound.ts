@@ -133,6 +133,8 @@ function packFor(packId: string): Promise<Pack> {
  *  is served `immutable`, so the question's own `<img>`/`<video>` finds it there later. */
 async function warm(url: string, signal: AbortSignal): Promise<void> {
   const response = await fetch(url, { signal });
+  // A refusal or a missing file is a file not loaded, as much as a dropped connection is.
+  if (!response.ok) throw new Error(String(response.status));
   await response.body?.pipeTo(new WritableStream(), { signal });
 }
 

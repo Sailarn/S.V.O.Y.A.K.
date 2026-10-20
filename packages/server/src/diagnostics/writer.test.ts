@@ -1,8 +1,8 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createRoomLogs } from './writer.ts';
+import { createRoomLogs, roomLogDir, sweepRoomLogs } from './writer.ts';
 
 const before = process.env.SVOYAK_DATA_DIR;
 
@@ -30,5 +30,18 @@ describe('createRoomLogs', () => {
 
     expect(() => logs.note('room', circular)).not.toThrow();
     await logs.stop();
+  });
+});
+
+describe('sweepRoomLogs', () => {
+  it('deletes the logs of rooms that are gone and keeps the rest', () => {
+    process.env.SVOYAK_DATA_DIR = mkdtempSync(join(tmpdir(), 'svoyak-diag-'));
+    mkdirSync(roomLogDir(), { recursive: true });
+    writeFileSync(join(roomLogDir(), 'kept.jsonl'), '');
+    writeFileSync(join(roomLogDir(), 'gone.jsonl'), '');
+
+    sweepRoomLogs(new Set(['kept']));
+
+    expect(readdirSync(roomLogDir())).toEqual(['kept.jsonl']);
   });
 });

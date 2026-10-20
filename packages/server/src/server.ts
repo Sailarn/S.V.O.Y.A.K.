@@ -2,6 +2,7 @@ import { createServer, type Server } from 'node:http';
 import { parseClientMessage, SOCKET_PATH } from '@svoyak/protocol';
 import { type WebSocket, WebSocketServer } from 'ws';
 import { startDiagnostics } from './diagnostics/index.ts';
+import { sweepRoomLogs } from './diagnostics/writer.ts';
 import { handleHttp } from './http.ts';
 import { clientAddress } from './limits/address.ts';
 import { ConnectionCount } from './limits/connections.ts';
@@ -109,7 +110,8 @@ export function createSvoyakServer(): SvoyakServer {
   const release = setInterval(() => releaseAwayEverywhere(Date.now()), RELEASE_CHECK_MS);
   release.unref();
   // Rooms nobody has been in for a day go, then the packs no room points at any more
-  // (D-162), then the sounds no room holds (D-103). Hourly, and once at startup.
+  // (D-162), then the sounds (D-103) and diagnostics logs no room holds. Hourly, and once at
+  // startup.
   const tidy = () => {
     // The traffic out is read hourly too, so each day's share lands on its own day (D-164).
     const sent = machineSentBytes();
@@ -117,6 +119,7 @@ export function createSvoyakServer(): SvoyakServer {
     expireVacantRooms();
     expirePacks(packsInUse());
     sweepSounds(roomIds());
+    sweepRoomLogs(roomIds());
   };
   tidy();
   const sweep = setInterval(tidy, SWEEP_MS);

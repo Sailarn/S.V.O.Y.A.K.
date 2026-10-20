@@ -1,5 +1,5 @@
 // One whole game against a running server, played by bots, to see how the server holds it:
-//   pnpm --filter @svoyak/server exec tsx src/testing/loadGame.ts <server url> <pack.siq> [players] [watchers]
+//   pnpm --filter @svoyak/server exec tsx src/testing/loadGame.ts <server url> <pack.siq> [players] [watchers] [games]
 // The host reacts to every state the way a person would — picks, moves on, opens the
 // buzzers, judges — the players buzz, stake and answer, and every screen downloads each
 // round's media as the app does (D-133). It reports round trips, how long buzzes take to be
@@ -24,9 +24,13 @@ import { WebSocket } from 'ws';
 /** A room as a broadcast carries it: the feed travels on its own. */
 type RoomView = Omit<FullRoomView, 'feed'>;
 
-const [base = '', packFile = '', playerArg = '8', watcherArg = '3'] = process.argv.slice(2);
+const [base = '', packFile = '', playerArg = '8', watcherArg = '3', gameArg = '1'] =
+  process.argv.slice(2);
 const PLAYERS = Number(playerArg);
 const WATCHERS = Number(watcherArg);
+/** Games played at once, each its own room and table. */
+const GAMES = Number(gameArg);
+const REPORT_EVERY_MS = 60_000;
 /** How long the host waits on a state that does not move before giving the question up. */
 const STUCK_MS = 6_000;
 /** A person's reaction to a buzzer opening: somewhere in this range. */
@@ -252,7 +256,26 @@ function hostReacts(host: Screen, room: RoomView): void {
 
 // A player's part
 
-function playerReacts(player: Screen, room: RoomView, buzzed: Set<string>): void {
+/** A finalist whose turn it is strikes the first theme still standing (D-73). */
+function playerStrikes(player: Screen, room: RoomView): void {
+  const game = room.game;
+  const final = game?.final;
+  if (!game || !final || game.open || player.seat === null) return;
+  if (!final.strikers.includes(player.seat)) return;
+  // A struck theme's question counts as played.
+  const themes = game.rounds[game.roundIndex]?.themes ?? [];
+  const standing = themes.findIndex((theme) =>
+    theme.questions.some((question) => !question.played),
+  );
+  if (standing >= 0) player.send({ t: 'strike_theme', themeIndex: standing });
+}
+
+function playerReacts(
+  player: Screen,
+  room: RoomView,
+  table: { buzzed: Set<string>; settling: Array<(room: RoomView) => boolean> },
+): void {
+  playerStrikes(player, room);
   const open = room.game?.open;
   const seat = player.seat;
   if (!open || seat === null || open.reveal) return;
@@ -264,8 +287,13 @@ function playerReacts(player: Screen, room: RoomView, buzzed: Set<string>): void
   }
   const race = open.race;
   const raceKey = `${key}-${race?.openedAt}`;
-  if (race && race.winnerSeat == null && !buzzed.has(raceKey) && !open.lockedOut.includes(seat)) {
-    buzzed.add(raceKey);
+  if (
+    race &&
+    race.winnerSeat == null &&
+    !table.buzzed.has(raceKey) &&
+    !open.lockedOut.includes(seat)
+  ) {
+    table.buzzed.add(raceKey);
     const armedSeen = Date.now();
     setTimeout(() => {
       player.send({ t: 'buzz', at: race.openedAt + (Date.now() - armedSeen) });
@@ -275,22 +303,31 @@ function playerReacts(player: Screen, room: RoomView, buzzed: Set<string>): void
         if (winner != null && buzzSettled.length < 10_000) buzzSettled.push(Date.now() - sentAt);
         return winner != null;
       };
-      settleWatchers.push(waiting);
+      table.settling.push(waiting);
     }, between(BUZZ_DELAY_MS));
   }
 }
 
-const settleWatchers: Array<(room: RoomView) => boolean> = [];
-
 // The game
 
-async function main(): Promise<void> {
-  if (!base || !packFile)
-    throw new Error('usage: loadGame.ts <server url> <pack.siq> [players] [watchers]');
-  say(`uploading ${basename(packFile)}`);
-  const uploaded = await uploadPack();
-  const { packId } = uploaded;
-  const pack = (await (await fetch(`${base}${PACKS_PATH}/${packId}`)).json()) as Pack;
+function report(startedAt: number, everyone: Screen[]): void {
+  const roundTrips = everyone.flatMap((one) => one.roundTrips);
+  say(
+    `after ${Math.round((Date.now() - startedAt) / 1000)} s: ${questionsPlayed} questions picked`,
+  );
+  say(
+    `  round trips: p50 ${percentile(roundTrips, 0.5)} ms, p95 ${percentile(roundTrips, 0.95)} ms, max ${percentile(roundTrips, 1)} ms (${roundTrips.length})`,
+  );
+  say(
+    `  buzz settled: p50 ${percentile(buzzSettled, 0.5)} ms, p95 ${percentile(buzzSettled, 0.95)} ms (${buzzSettled.length})`,
+  );
+  say(
+    `  media: ${media.files} files, ${(media.bytes / 1024 / 1024).toFixed(1)} MB, ${media.failed} failed, p95 ${percentile(media.ms, 0.95)} ms`,
+  );
+}
+
+/** One room and its table, played to its end. Hands back its screens, for the report. */
+async function playGame(packId: string, pack: Pack, everyone: Screen[]): Promise<void> {
   const room = await openRoom(packId);
   say(`room ${room.pin}: ${PLAYERS} players, ${WATCHERS} watchers`);
 
@@ -303,25 +340,27 @@ async function main(): Promise<void> {
   for (let index = 1; index <= WATCHERS; index += 1) {
     watchers.push(await screen(room.roomId, 'watcher', `Екран ${index}`));
   }
-  const everyone = [host, ...players, ...watchers];
+  const table = [host, ...players, ...watchers];
+  everyone.push(...table);
 
-  const buzzed = new Set<string>();
+  const reactions = {
+    buzzed: new Set<string>(),
+    settling: [] as Array<(room: RoomView) => boolean>,
+  };
   const preloaded = new Set<number>();
   let lastChange = Date.now();
   let lastState = '';
-  for (const player of players) player.onRoom((view) => playerReacts(player, view, buzzed));
+  for (const player of players) player.onRoom((view) => playerReacts(player, view, reactions));
   players[0]?.onRoom((view) => {
-    for (const [index, waiting] of settleWatchers.entries()) {
-      if (waiting(view)) settleWatchers.splice(index, 1);
-    }
+    reactions.settling = reactions.settling.filter((waiting) => !waiting(view));
   });
   host.onRoom((view) => {
     const roundIndex = view.game?.roundIndex;
     if (roundIndex !== undefined && !preloaded.has(roundIndex)) {
       preloaded.add(roundIndex);
       const entries = roundEntries(pack, roundIndex);
-      say(`round ${roundIndex + 1}: every screen loads ${entries.length} files`);
-      for (let screenIndex = 0; screenIndex < everyone.length; screenIndex += 1) {
+      say(`${room.pin} round ${roundIndex + 1}: every screen loads ${entries.length} files`);
+      for (let screenIndex = 0; screenIndex < table.length; screenIndex += 1) {
         void preload(packId, entries);
       }
     }
@@ -332,6 +371,7 @@ async function main(): Promise<void> {
       view.game?.open?.announcing,
       view.game?.open?.step,
       view.game?.open?.allAnswer,
+      view.game?.open?.stakeAll,
       view.game?.final,
       view.game?.open?.themeIndex,
       view.game?.open?.questionIndex,
@@ -361,24 +401,30 @@ async function main(): Promise<void> {
         lastChange = Date.now();
       } else if (Date.now() - lastChange > STUCK_MS && view) {
         hostReacts(host, view);
+        for (const player of players) playerStrikes(player, view);
         lastChange = Date.now();
       }
     }, 1_000);
   });
+  say(
+    `${room.pin} over: ${host.room?.phase} after ${Math.round((Date.now() - startedAt) / 1000)} s`,
+  );
+}
 
-  const roundTrips = everyone.flatMap((one) => one.roundTrips);
-  say(
-    `played ${questionsPlayed} questions in ${Math.round((Date.now() - startedAt) / 1000)} s, phase ${host.room?.phase}`,
-  );
-  say(
-    `round trips: p50 ${percentile(roundTrips, 0.5)} ms, p95 ${percentile(roundTrips, 0.95)} ms, max ${percentile(roundTrips, 1)} ms (${roundTrips.length})`,
-  );
-  say(
-    `buzz settled: p50 ${percentile(buzzSettled, 0.5)} ms, p95 ${percentile(buzzSettled, 0.95)} ms (${buzzSettled.length})`,
-  );
-  say(
-    `media: ${media.files} files, ${(media.bytes / 1024 / 1024).toFixed(1)} MB, ${media.failed} failed, p95 ${percentile(media.ms, 0.95)} ms`,
-  );
+async function main(): Promise<void> {
+  if (!base || !packFile) {
+    throw new Error('usage: loadGame.ts <server url> <pack.siq> [players] [watchers] [games]');
+  }
+  say(`uploading ${basename(packFile)}`);
+  const { packId } = await uploadPack();
+  const pack = (await (await fetch(`${base}${PACKS_PATH}/${packId}`)).json()) as Pack;
+
+  const everyone: Screen[] = [];
+  const startedAt = Date.now();
+  const reporting = setInterval(() => report(startedAt, everyone), REPORT_EVERY_MS);
+  await Promise.all(Array.from({ length: GAMES }, () => playGame(packId, pack, everyone)));
+  clearInterval(reporting);
+  report(startedAt, everyone);
   for (const one of everyone) one.socket.close();
 }
 
