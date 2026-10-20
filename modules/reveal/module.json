@@ -1,0 +1,29 @@
+{
+  "id": "reveal",
+  "version": "0.1.0",
+  "api": 1,
+  "name": { "uk": "Картинка частинами", "ru": "Картинка по частям", "en": "Picture in stages" },
+  "players": { "min": 2 },
+  "content": {
+    "type": "object",
+    "required": ["answer"],
+    "properties": {
+      "answer": { "type": "string", "title": "Відповідь" }
+    }
+  },
+  "settings": {
+    "type": "object",
+    "properties": {
+      "stages": { "type": "integer", "title": "Кроків", "default": 4, "minimum": 2, "maximum": 8 },
+      "stageSeconds": {
+        "type": "integer",
+        "title": "Секунд на крок",
+        "default": 4,
+        "minimum": 1,
+        "maximum": 20
+      }
+    }
+  },
+  "limits": { "maxScore": 1 },
+  "assets": [{ "name": "picture", "file": "assets/sample.png", "type": "image" }]
+}

@@ -69,3 +69,32 @@ test("the prompt's own example, closest number, plays: everyone guesses, the clo
     page.getByText(t('moduleTest.result', { summary: 'Closest: 61', scores: 'Оксана +100' })),
   ).toBeVisible();
 });
+
+const REVEAL = fileURLToPath(new URL('../../../modules/reveal', import.meta.url));
+
+test('a picture in stages: the buzzer, a wrong answer locking one player out, the buzzer reopened for the rest', async ({
+  browser,
+}) => {
+  const { page } = await person(browser, 'Автор', 'desktop');
+  await page.goto('/editor/module-test');
+  await page.getByLabel(t('moduleTest.folder')).setInputFiles(REVEAL);
+  await page.getByLabel(t('moduleTest.content')).fill(JSON.stringify({ answer: 'Говерла' }));
+  await page
+    .getByLabel(t('moduleTest.settings'))
+    .fill(JSON.stringify({ stages: 4, stageSeconds: 20 }));
+  await page.getByRole('button', { name: t('moduleTest.run') }).click();
+  const host = page.frameLocator(`iframe[title="${t('moduleTest.host')}"]`);
+  const oksana = page.frameLocator('iframe[title="Оксана"]');
+  const petro = page.frameLocator('iframe[title="Петро"]');
+
+  await oksana.getByRole('button', { name: 'Знаю!' }).click();
+  await expect(host.getByText('Відповідає Оксана')).toBeVisible();
+  await host.getByRole('button', { name: '✗' }).click();
+  await expect(oksana.getByRole('button', { name: 'Знаю!' })).toHaveCount(0);
+  await petro.getByRole('button', { name: 'Знаю!' }).click();
+  await host.getByRole('button', { name: '✓' }).click();
+
+  await expect(
+    page.getByText(t('moduleTest.result', { summary: 'Петро +100', scores: 'Петро +100' })),
+  ).toBeVisible();
+});
