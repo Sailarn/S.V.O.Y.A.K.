@@ -1,11 +1,11 @@
-import type { AppealKind, OpenQuestion, RoomView } from '@svoyak/protocol';
+import { type AppealKind, appealTally, type OpenQuestion, type RoomView } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { useSecondsLeft } from '@/lib/useSecondsLeft';
 import { StatusBanner } from '@/screens/game/StatusBanner';
 
 const nameOf = (room: RoomView, seat: number) =>
-  room.seats.find((each) => each.seat === seat)?.name ?? '';
+  room.seats.find((entry) => entry.seat === seat)?.name ?? '';
 
 /** This player's way to appeal, once the answer is shown (D-151): «Апеляція» for their own
  *  answer judged wrong, «Невірно» against the answer taken as right — each only when the
@@ -79,9 +79,7 @@ export function AppealVote({
   const voted = seat !== null && appeal.votes[seat] !== undefined;
   if (!isHost && !asked) return null;
   const about = nameOf(room, appeal.about);
-  const cast = Object.values(appeal.votes);
-  const right = appeal.fixed.right + cast.filter(Boolean).length;
-  const wrong = appeal.fixed.wrong + cast.filter((vote) => !vote).length;
+  const { right, wrong } = appealTally(appeal);
 
   return (
     <div className="absolute inset-x-2 top-12 z-20 flex justify-center">

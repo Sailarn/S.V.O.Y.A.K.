@@ -50,20 +50,22 @@ export type RoomSetting =
       write: (value: string) => RoomSettingsChange;
     });
 
-const SECONDS = { min: 5, max: 60, step: 5 } as const;
+/** The table's think and answer times (D-30), in seconds. */
+const ANSWER_SECONDS_RANGE = { min: 5, max: 60, step: 5 } as const;
 
 /** How long an early press locks a button (D-69), in seconds. */
-const FALSE_START_SECONDS = { min: 1, max: 10, step: 1 } as const;
+const FALSE_START_SECONDS_RANGE = { min: 1, max: 10, step: 1 } as const;
 
+/** The rules that are a plain on/off. */
+type SwitchRule = {
+  [Rule in keyof GameRules]-?: NonNullable<GameRules[Rule]> extends boolean ? Rule : never;
+}[keyof GameRules];
+
+/** A rule drawn as a switch under its own `newGame.<rule>` words; `absent` is what a rule the
+ *  pack's defaults leave out means. */
 function ruleSwitch(
-  rule:
-    | 'falseStart'
-    | 'penalty'
-    | 'automatic'
-    | 'finalForEveryone'
-    | 'autoPause'
-    | 'watchersOnlySound',
-  live: boolean,
+  rule: SwitchRule,
+  { live, absent = false }: { live: boolean; absent?: boolean },
 ): RoomSetting {
   return {
     id: rule,
@@ -71,7 +73,7 @@ function ruleSwitch(
     hint: `newGame.${rule}Hint`,
     live,
     control: 'switch',
-    read: (settings) => settings.rules[rule],
+    read: (settings) => settings.rules[rule] ?? absent,
     write: (value) => ({ rules: { [rule]: value } }),
   };
 }
@@ -132,7 +134,7 @@ export const ROOM_SETTINGS: readonly RoomSetting[] = [
     hint: 'newGame.thinkTimeHint',
     live: false,
     control: 'slider',
-    ...SECONDS,
+    ...ANSWER_SECONDS_RANGE,
     read: (settings) => settings.rules.thinkSeconds,
     write: (thinkSeconds) => ({ rules: { thinkSeconds } }),
   },
@@ -141,17 +143,17 @@ export const ROOM_SETTINGS: readonly RoomSetting[] = [
     label: 'newGame.answerTime',
     live: false,
     control: 'slider',
-    ...SECONDS,
+    ...ANSWER_SECONDS_RANGE,
     read: (settings) => settings.rules.answerSeconds,
     write: (answerSeconds) => ({ rules: { answerSeconds } }),
   },
-  ruleSwitch('falseStart', true),
+  ruleSwitch('falseStart', { live: true }),
   {
     id: 'falseStartSeconds',
     label: 'newGame.falseStartSeconds',
     live: true,
     control: 'slider',
-    ...FALSE_START_SECONDS,
+    ...FALSE_START_SECONDS_RANGE,
     shownWhen: (settings) => settings.rules.falseStart,
     read: (settings) => settings.rules.falseStartSeconds,
     write: (falseStartSeconds) => ({ rules: { falseStartSeconds } }),
@@ -165,27 +167,11 @@ export const ROOM_SETTINGS: readonly RoomSetting[] = [
     read: (settings) => settings.rules.buzzerMode === 'random',
     write: (random) => ({ rules: { buzzerMode: random ? 'random' : 'first' } }),
   },
-  ruleSwitch('penalty', false),
-  {
-    id: 'appeals',
-    label: 'newGame.appeals',
-    hint: 'newGame.appealsHint',
-    live: false,
-    control: 'switch',
-    read: (settings) => settings.rules.appeals ?? true,
-    write: (appeals) => ({ rules: { appeals } }),
-  },
-  ruleSwitch('automatic', false),
-  ruleSwitch('finalForEveryone', false),
-  {
-    id: 'finalAllThemes',
-    label: 'newGame.finalAllThemes',
-    hint: 'newGame.finalAllThemesHint',
-    live: false,
-    control: 'switch',
-    read: (settings) => settings.rules.finalAllThemes === true,
-    write: (finalAllThemes) => ({ rules: { finalAllThemes } }),
-  },
-  ruleSwitch('autoPause', true),
-  ruleSwitch('watchersOnlySound', true),
+  ruleSwitch('penalty', { live: false }),
+  ruleSwitch('appeals', { live: false, absent: true }),
+  ruleSwitch('automatic', { live: false }),
+  ruleSwitch('finalForEveryone', { live: false }),
+  ruleSwitch('finalAllThemes', { live: false }),
+  ruleSwitch('autoPause', { live: true }),
+  ruleSwitch('watchersOnlySound', { live: true }),
 ];

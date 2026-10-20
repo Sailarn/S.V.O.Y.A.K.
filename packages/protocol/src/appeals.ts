@@ -50,6 +50,15 @@ export interface AppealState {
   deadline: number;
 }
 
+/** The vote as it stands: the fixed votes and every voter's word, for the answer and against. */
+export function appealTally(appeal: AppealState): { right: number; wrong: number } {
+  const cast = Object.values(appeal.votes);
+  return {
+    right: appeal.fixed.right + cast.filter(Boolean).length,
+    wrong: appeal.fixed.wrong + cast.filter((vote) => !vote).length,
+  };
+}
+
 /** Who may appeal right now, worked out by the server for every screen alike. */
 export interface Appealable {
   mine: number[];

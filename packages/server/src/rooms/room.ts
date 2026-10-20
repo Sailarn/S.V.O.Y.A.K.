@@ -180,9 +180,8 @@ export function viewOf(room: RoomRecord): RoomView {
     game: room.game ? gameViewOf(room.game) : null,
     stats: room.stats ?? {},
     shareShown: room.shareShown ?? false,
-    // A room saved before rooms could be private was in the list, and stays there.
-    listed: room.listed ?? true,
-    voiceLink: room.voiceLink ?? null,
+    listed: room.listed,
+    voiceLink: room.voiceLink,
     appealBarred: room.appealBarred ?? [],
   };
 }

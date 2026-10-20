@@ -25,17 +25,14 @@ function useDraft<Value>(value: Value) {
   return [draft, setDraft] as const;
 }
 
-function SliderField({
-  setting,
-  settings,
-  mode,
-  onChange,
-}: {
-  setting: Extract<RoomSetting, { control: 'slider' }>;
+interface FieldProps<Control extends RoomSetting['control']> {
+  setting: Extract<RoomSetting, { control: Control }>;
   settings: RoomSettings;
   mode: Mode;
   onChange: (change: RoomSettingsChange) => void;
-}) {
+}
+
+function SliderField({ setting, settings, mode, onChange }: FieldProps<'slider'>) {
   const { t } = useTranslation();
   const value = setting.read(settings);
   const [draft, setDraft] = useDraft(value);
@@ -65,17 +62,7 @@ function SliderField({
   );
 }
 
-function TextField({
-  setting,
-  settings,
-  mode,
-  onChange,
-}: {
-  setting: Extract<RoomSetting, { control: 'text' }>;
-  settings: RoomSettings;
-  mode: Mode;
-  onChange: (change: RoomSettingsChange) => void;
-}) {
+function TextField({ setting, settings, mode, onChange }: FieldProps<'text'>) {
   const { t } = useTranslation();
   const value = setting.read(settings);
   const [draft, setDraft] = useDraft(value);
@@ -104,15 +91,7 @@ function TextField({
   );
 }
 
-function SwitchField({
-  setting,
-  settings,
-  onChange,
-}: {
-  setting: Extract<RoomSetting, { control: 'switch' }>;
-  settings: RoomSettings;
-  onChange: (change: RoomSettingsChange) => void;
-}) {
+function SwitchField({ setting, settings, onChange }: Omit<FieldProps<'switch'>, 'mode'>) {
   const { t } = useTranslation();
   const on = setting.read(settings);
 

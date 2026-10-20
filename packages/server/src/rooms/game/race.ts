@@ -42,8 +42,8 @@ export function armBuzzers(game: GameRecord, thinkSeconds: number, now = Date.no
  *  it locks that seat's button for `seconds` (D-69) — held for a moment, never shut out of
  *  the question — after which it may press again. A press while its lock is still running
  *  does not stretch it, and one during a question that never races (`NO_RACE_KINDS`) has
- *  no buzzer to jump the gun on, so it locks nothing. Returns whether it changed anything, so the caller only broadcasts
- *  when it did. */
+ *  no buzzer to jump the gun on, so it locks nothing. Returns whether it changed anything,
+ *  so the caller only broadcasts when it did. */
 export function lockFalseStart(
   game: GameRecord,
   press: { seat: number; seconds: number; now: number },

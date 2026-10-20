@@ -12,24 +12,21 @@ export function handleSetAccess(socket: WebSocket, change: SetAccess): void {
 
   const { room } = sender;
   const who = nameOf(room, sender.presence);
+  const noteSwitch = (
+    event: 'passwordChanged' | 'listedChanged' | 'voiceLinkChanged',
+    on: boolean,
+  ) => note(room, { kind: 'event', who, event, detail: { kind: 'switch', on } });
   if (change.password !== undefined && change.password !== room.password) {
     room.password = change.password;
-    const detail = { kind: 'switch' as const, on: room.password !== '' };
-    note(room, { kind: 'event', who, event: 'passwordChanged', detail });
+    noteSwitch('passwordChanged', room.password !== '');
   }
   if (change.listed !== undefined && change.listed !== room.listed) {
     room.listed = change.listed;
-    note(room, {
-      kind: 'event',
-      who,
-      event: 'listedChanged',
-      detail: { kind: 'switch', on: change.listed },
-    });
+    noteSwitch('listedChanged', room.listed);
   }
   if (change.voiceLink !== undefined && change.voiceLink !== room.voiceLink) {
     room.voiceLink = change.voiceLink;
-    const detail = { kind: 'switch' as const, on: room.voiceLink !== null };
-    note(room, { kind: 'event', who, event: 'voiceLinkChanged', detail });
+    noteSwitch('voiceLinkChanged', room.voiceLink !== null);
   }
   commit(room);
 }

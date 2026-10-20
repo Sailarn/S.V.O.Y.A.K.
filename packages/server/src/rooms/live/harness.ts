@@ -104,47 +104,48 @@ export async function connect() {
    *  can't match the first one's message, still sitting earlier in the inbox. */
   const readUpTo = new Map<Seen['t'], number>();
 
+  /** Asks `look` every 10 ms until it finds something, for up to a second. */
+  const poll = async <Found>(look: () => Found | undefined, failure: string): Promise<Found> => {
+    for (let attempt = 0; attempt < 100; attempt += 1) {
+      const found = look();
+      if (found) return found;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    throw new Error(failure);
+  };
+
   /** Waits for a message of this kind, optionally for one that says something in
    *  particular — a room's state is broadcast more than once. Only messages after the last
    *  one this returned of the same kind count. */
-  const next = async <T extends Seen['t']>(
+  const next = <T extends Seen['t']>(
     type: T,
     matches: (message: Extract<Seen, { t: T }>) => boolean = () => true,
-  ) => {
-    for (let attempt = 0; attempt < 100; attempt += 1) {
+  ) =>
+    poll(() => {
       const from = readUpTo.get(type) ?? 0;
       const index = inbox.findIndex(
         (message, position) =>
           position >= from && message.t === type && matches(message as Extract<Seen, { t: T }>),
       );
       const found = inbox[index] as Extract<Seen, { t: T }> | undefined;
-      if (found) {
-        readUpTo.set(type, index + 1);
-        return found;
-      }
-      await new Promise((resolve) => setTimeout(resolve, 10));
-    }
-    throw new Error(`no ${type} arrived`);
-  };
+      if (found) readUpTo.set(type, index + 1);
+      return found;
+    }, `no ${type} arrived`);
 
   /** Waits until the newest message of this kind matches — what the state is *now*, which
    *  an earlier `next` (often a helper's) may already have handed back: the last cell's close
    *  and the round's end arrive in one broadcast. `next` after it reads on from there. */
-  const current = async <T extends Seen['t']>(
+  const current = <T extends Seen['t']>(
     type: T,
     matches: (message: Extract<Seen, { t: T }>) => boolean = () => true,
-  ) => {
-    for (let attempt = 0; attempt < 100; attempt += 1) {
+  ) =>
+    poll(() => {
       const index = inbox.findLastIndex((message) => message.t === type);
       const newest = inbox[index] as Extract<Seen, { t: T }> | undefined;
-      if (newest && matches(newest)) {
-        readUpTo.set(type, Math.max(readUpTo.get(type) ?? 0, index + 1));
-        return newest;
-      }
-      await new Promise((resolve) => setTimeout(resolve, 10));
-    }
-    throw new Error(`the newest ${type} never matched`);
-  };
+      if (!newest || !matches(newest)) return undefined;
+      readUpTo.set(type, Math.max(readUpTo.get(type) ?? 0, index + 1));
+      return newest;
+    }, `the newest ${type} never matched`);
 
   const join = (roomId: string, role: Role, extra: Record<string, unknown> = {}) =>
     socket.send(JSON.stringify({ t: 'join', roomId, role, name: 'Оксана', pic: null, ...extra }));

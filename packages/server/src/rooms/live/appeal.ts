@@ -37,8 +37,9 @@ function settle(room: RoomRecord, accepted: boolean): void {
   delete open.appeal;
 }
 
-/** Settles the vote once it has decided itself — a majority, everyone voted, or the time up. */
-function settleIfDecided(room: RoomRecord): boolean {
+/** Settles the vote once it has decided itself — a majority, everyone voted, or the time up:
+ *  before the host moves on, too, in case its time ran out while nothing else happened. */
+export function settleDecidedAppeal(room: RoomRecord): boolean {
   const open = room.game?.open ?? null;
   const outcome = open ? appealOutcome(open, Date.now()) : null;
   if (outcome === null) return false;
@@ -46,14 +47,21 @@ function settleIfDecided(room: RoomRecord): boolean {
   return true;
 }
 
+/** The seated player who sent this, with their room and its open question; null for anyone
+ *  else, or with no question open. */
+function seatedSender(socket: WebSocket) {
+  const sender = senderOf(socket, 'player');
+  const seat = sender ? seatOf(sender.room, sender.presence) : null;
+  const open = sender?.room.game?.open ?? null;
+  return sender && seat !== null && open ? { room: sender.room, seat, open } : null;
+}
+
 /** A seated player appeals a verdict on the question just shown (D-151). */
 export function handleAppeal(socket: WebSocket, kind: AppealKind): void {
-  const sender = senderOf(socket, 'player');
-  const room = sender?.room;
-  const seat = sender ? seatOf(sender.room, sender.presence) : null;
-  const open = room?.game?.open ?? null;
-  const table = room ? appealTable(room) : null;
-  if (!room || seat === null || !open || !table) return;
+  const sender = seatedSender(socket);
+  const table = sender ? appealTable(sender.room) : null;
+  if (!sender || !table) return;
+  const { room, seat, open } = sender;
   if (!startAppeal(open, table, { kind, by: seat, now: Date.now() })) return;
 
   const appeal = open.appeal;
@@ -65,10 +73,10 @@ export function handleAppeal(socket: WebSocket, kind: AppealKind): void {
     detail: { kind: 'appeal', subject: seatName(room, appeal.about) ?? '', mine: kind === 'mine' },
   });
   // Nobody left to ask — two players, say: the fixed votes decide it at once.
-  if (!settleIfDecided(room)) {
+  if (!settleDecidedAppeal(room)) {
     const timer = setTimeout(() => {
       deadlines.delete(room.roomId);
-      if (settleIfDecided(room)) commit(room);
+      if (settleDecidedAppeal(room)) commit(room);
     }, appeal.deadline - Date.now());
     timer.unref?.();
     deadlines.set(room.roomId, timer);
@@ -78,15 +86,11 @@ export function handleAppeal(socket: WebSocket, kind: AppealKind): void {
 
 /** A seated player asked to vote says whether the disputed answer was right. */
 export function handleVoteAppeal(socket: WebSocket, right: boolean): void {
-  const sender = senderOf(socket, 'player');
-  const room = sender?.room;
-  const seat = sender ? seatOf(sender.room, sender.presence) : null;
-  const open = room?.game?.open ?? null;
-  if (!room || seat === null || !open) return;
-  if (!voteAppeal(open, { seat, right })) return;
+  const sender = seatedSender(socket);
+  if (!sender || !voteAppeal(sender.open, { seat: sender.seat, right })) return;
 
-  settleIfDecided(room);
-  commit(room);
+  settleDecidedAppeal(sender.room);
+  commit(sender.room);
 }
 
 /** The host ends the vote early, either way, when the table has already agreed. */
@@ -121,10 +125,4 @@ export function handleSetAppealRight(
     detail: { kind: 'appealRight', subject, allowed: right.allowed },
   });
   commit(room);
-}
-
-/** An appeal whose time ran out while nothing else happened is settled before the host
- *  moves on. */
-export function settleExpiredAppeal(room: RoomRecord): void {
-  settleIfDecided(room);
 }

@@ -19,7 +19,8 @@ const keyOf = (round: number, theme: number, question?: number) =>
   `${round}.${theme}${question === undefined ? '' : `.${question}`}`;
 
 /** The pack, opened up: round → theme → question, with every picture, clip and answer
- *  the host is about to play; a theme of one question (a final's) is one row. Read-only — the editor comes later and reuses this view. */
+ *  the host is about to play; a theme of one question (a final's) is one row. Read-only —
+ *  the editor comes later and reuses this view. */
 export function PackInspectorScreen({ packId, onClose }: { packId: string; onClose: () => void }) {
   const { t } = useTranslation();
   const [loading, setLoading] = useState<Loading>({ state: 'loading' });
