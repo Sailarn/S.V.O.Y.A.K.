@@ -117,8 +117,10 @@ export function voteAppeal(open: OpenQuestion, vote: { seat: number; right: bool
 }
 
 /** Where the vote stands: `accepted` or `rejected` once it is decided — a strict majority of
- *  everyone with a say, or, once everyone has voted or the time is up, whichever side has
- *  more, a tie keeping the verdict (SIGame's) — and null while it is still open. */
+ *  everyone with a say, or, once everyone asked has voted or the time is up, whichever side
+ *  has more, a tie keeping the verdict (SIGame's) — and null while it is still open. With
+ *  nobody to ask — one player at the table — the vote stays open for the host to settle, or
+ *  for its time to run out: settled at once, it would vanish before anyone saw it. */
 export function appealOutcome(open: OpenQuestion, now: number): 'accepted' | 'rejected' | null {
   const appeal = open.appeal;
   if (!appeal) return null;
@@ -129,8 +131,9 @@ export function appealOutcome(open: OpenQuestion, now: number): 'accepted' | 're
   const [forIt, againstIt] = appeal.kind === 'mine' ? [right, wrong] : [wrong, right];
   if (forIt * 2 > total) return 'accepted';
   if (againstIt * 2 > total) return 'rejected';
-  const finished =
-    Object.keys(appeal.votes).length === appeal.voters.length || now >= appeal.deadline;
+  const everyoneVoted =
+    appeal.voters.length > 0 && Object.keys(appeal.votes).length === appeal.voters.length;
+  const finished = everyoneVoted || now >= appeal.deadline;
   if (!finished) return null;
   return forIt > againstIt ? 'accepted' : 'rejected';
 }

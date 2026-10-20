@@ -72,7 +72,7 @@ export function handleAppeal(socket: WebSocket, kind: AppealKind): void {
     event: 'appealStarted',
     detail: { kind: 'appeal', subject: seatName(room, appeal.about) ?? '', mine: kind === 'mine' },
   });
-  // Nobody left to ask — two players, say: the fixed votes decide it at once.
+  // The fixed votes may already be a majority: then it is decided at once.
   if (!settleDecidedAppeal(room)) {
     const timer = setTimeout(() => {
       deadlines.delete(room.roomId);
