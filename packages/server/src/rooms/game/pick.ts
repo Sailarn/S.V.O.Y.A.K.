@@ -15,6 +15,7 @@ import {
   type QuestionKind,
   SECRET_KINDS,
 } from '@svoyak/siq';
+import { openModule } from './module.ts';
 import { boardCellOf, type Cell, type GameRecord, packQuestionOf } from './record.ts';
 
 /** The picker first, then the rest of the seated seats in ascending order, wrapping — a
@@ -181,6 +182,7 @@ export function pickQuestion(
 
   game.open = {
     ...cell,
+    ...(question.module ? { module: openModule(question.module) } : {}),
     kind,
     ...(turn ? { turn: true as const } : {}),
     prompt: question.prompt,

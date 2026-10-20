@@ -23,6 +23,15 @@ import {
   SetScore,
   ShowQuestion,
 } from './hostMessages.ts';
+import {
+  ModuleEnd,
+  ModuleIn,
+  ModuleInput,
+  ModuleOut,
+  ModulePress,
+  ModuleSettle,
+  ModuleUse,
+} from './moduleCell.ts';
 import { PreloadProgress, SeatPreload } from './preload.ts';
 import {
   ArmBuzzers,
@@ -73,6 +82,7 @@ export * from './game.ts';
 export * from './hostMessages.ts';
 export * from './media.ts';
 export * from './moduleBridge.ts';
+export * from './moduleCell.ts';
 export * from './moduleManifest.ts';
 export * from './points.ts';
 export * from './preload.ts';
@@ -134,6 +144,7 @@ export const ServerMessage = z.discriminatedUnion('t', [
   Kicked,
   SeatChanged,
   SeatPreload,
+  ModuleIn,
 ]);
 export type ServerMessage = z.infer<typeof ServerMessage>;
 
@@ -197,6 +208,12 @@ export const ClientMessage = z.discriminatedUnion('t', [
   SettleAppeal,
   SetAppealRight,
   DiagnosticReport,
+  ModuleOut,
+  ModuleUse,
+  ModulePress,
+  ModuleInput,
+  ModuleEnd,
+  ModuleSettle,
 ]);
 export type ClientMessage = z.infer<typeof ClientMessage>;
 

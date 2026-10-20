@@ -191,3 +191,25 @@ export function readFromModule(raw: unknown): FromModule | null {
   }
   return message;
 }
+
+/** Which host control each use belongs to. */
+const HOST_USES: Record<HostControl, ControlUse['control'][]> = {
+  verdict: ['right', 'wrong'],
+  next: ['next'],
+};
+
+/** A seat's own controls, or everyone's. */
+export function seatControls(controls: ModuleControls, seat: number): PlayerControl[] {
+  return controls.seats[String(seat)] ?? controls.all;
+}
+
+/** Whether a use reaches the brain: only when the brain has that control on for whoever
+ *  used it (D-155). */
+export function controlAllowed(
+  controls: ModuleControls,
+  from: ControlUse['from'],
+  control: ControlUse['control'],
+): boolean {
+  if (from.role === 'host') return controls.host.some((on) => HOST_USES[on].includes(control));
+  return from.seat !== null && seatControls(controls, from.seat).some((on) => on === control);
+}

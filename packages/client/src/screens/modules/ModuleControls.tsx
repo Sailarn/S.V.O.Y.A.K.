@@ -1,9 +1,9 @@
-import type { ControlUse } from '@svoyak/protocol';
+import { type ControlUse, seatControls } from '@svoyak/protocol';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { Input } from '@/components/forms/Input';
-import { seatControls, type TablePlayer, type TableScreen } from '@/lib/modules/localTable';
+import type { TablePlayer, TableScreen } from '@/lib/modules/localTable';
 import { BuzzButton } from '@/screens/game/BuzzButton';
 import { PanelTier } from '@/screens/game/PanelTier';
 

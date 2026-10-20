@@ -1,13 +1,13 @@
 import {
   BRAIN_ONLY_MESSAGES,
   type ControlUse,
+  controlAllowed,
   type FromModule,
-  type HostControl,
   MODULE_API,
   type ModuleControls,
   type ModuleManifest,
   type ModuleViewer,
-  type PlayerControl,
+  NO_MODULE_CONTROLS,
   readFromModule,
   resultProblem,
   type ToModule,
@@ -66,25 +66,6 @@ export interface ModuleResult {
   summary: string;
 }
 
-const NO_CONTROLS: ModuleControls = {
-  answering: null,
-  hostAnswer: null,
-  host: [],
-  all: [],
-  seats: {},
-};
-
-/** Which host control each verdict-or-move belongs to. */
-const HOST_USES: Record<HostControl, ControlUse['control'][]> = {
-  verdict: ['right', 'wrong'],
-  next: ['next'],
-};
-
-/** A seat's own controls, or everyone's. */
-export function seatControls(controls: ModuleControls, seat: number): PlayerControl[] {
-  return controls.seats[String(seat)] ?? controls.all;
-}
-
 export type TableEvent =
   | ({ kind: 'result' } & ModuleResult)
   | { kind: 'refused'; copy: string; reason: string };
@@ -94,7 +75,12 @@ export class LocalTable {
   private readonly timers = new Map<string, Timer>();
   private state: unknown;
   private views: { host?: unknown; all?: unknown; seats?: Record<string, unknown> } = {};
-  private screen: TableScreen = { controls: NO_CONTROLS, race: null, answers: {}, proposal: null };
+  private screen: TableScreen = {
+    controls: NO_MODULE_CONTROLS,
+    race: null,
+    answers: {},
+    proposal: null,
+  };
   private readonly screenListeners = new Set<() => void>();
   private readonly ready = new Set<string>();
   private shown = false;
@@ -185,12 +171,7 @@ export class LocalTable {
   /** A player's or the host's use of one of the game's controls, carried to the brain only
    *  when the brain has that control switched on for them. */
   use(from: ControlUse['from'], control: ControlUse['control'], value?: string | number): void {
-    const { controls } = this.screen;
-    const allowed =
-      from.role === 'host'
-        ? controls.host.some((on) => HOST_USES[on].includes(control))
-        : from.seat !== null && seatControls(controls, from.seat).some((on) => on === control);
-    if (!allowed || this.finished) return;
+    if (!controlAllowed(this.screen.controls, from, control) || this.finished) return;
     if (control === 'answer' && from.seat !== null && typeof value === 'string') {
       this.setScreen({ answers: { ...this.screen.answers, [from.seat]: value } });
     }
@@ -284,7 +265,11 @@ export class LocalTable {
       // A brain that doesn't answer ends with nothing proposed: the host scores by hand (§2).
       this.close();
       this.finished = true;
-      this.setScreen({ controls: NO_CONTROLS, race: null, proposal: { scores: [], summary: '' } });
+      this.setScreen({
+        controls: NO_MODULE_CONTROLS,
+        race: null,
+        proposal: { scores: [], summary: '' },
+      });
       this.problem(
         'brain',
         `the module did not call game.finish(…) within ${END_MS / 1000} seconds of the host's «end». Listen with game.onEndRequested(…) and finish at once with what the players have so far.`,
@@ -372,7 +357,7 @@ export class LocalTable {
       ...(note === undefined ? {} : { note }),
     }));
     this.setScreen({
-      controls: NO_CONTROLS,
+      controls: NO_MODULE_CONTROLS,
       race: null,
       proposal: { scores, summary: result.summary },
     });

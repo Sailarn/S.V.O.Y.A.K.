@@ -1,5 +1,6 @@
 import type { AnswerOption, ContentItem, QuestionKind } from '@svoyak/siq';
 import type { Appealable, AppealState } from './appeals.ts';
+import type { OpenModule } from './moduleCell.ts';
 import type { PointQuestion, PointSpot } from './points.ts';
 
 /** The answer as the host reads it (D-97): lines to accept, and the pack's lines not to. */
@@ -150,6 +151,8 @@ export interface StakeAllState {
  *  step, `docs/12-question-engine.md`). Never the answer up front: that is `reveal`,
  *  null until the host's verdict closes the question one way or the other. */
 export interface OpenQuestion {
+  /** A module cell's own (D-153): what the module decides, as far as this screen may see it. */
+  module?: OpenModule;
   themeIndex: number;
   questionIndex: number;
   /** The pack's own type for this cell — most are `simple`, but the client needs to tell
