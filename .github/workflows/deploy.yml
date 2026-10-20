@@ -1,0 +1,64 @@
+name: Deploy
+
+# Every push to main that passes CI goes live on the hosted server (docs/hosting/), and by
+# hand (Actions → Deploy → Run workflow) to put main back up as it is.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time, and a newer one waits rather than cutting an older one off midway.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  PUBLIC_URL: https://svoyak.swedencentral.cloudapp.azure.com
+
+jobs:
+  deploy:
+    name: Deploy
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # What CI passed, not whatever main has moved on to since.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the client
+        run: pnpm --filter @svoyak/client build
+
+      - name: Ship and release
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          SSH="ssh -i $HOME/.ssh/deploy -o IdentitiesOnly=yes"
+          RELEASE="$(date -u +%Y%m%d-%H%M%S)-$(git rev-parse --short HEAD)"
+          # The server installs its own dependencies: it is Arm, the runner is not.
+          rsync -az --delete --exclude node_modules --exclude .git -e "$SSH" \
+            ./ "deploy@$DEPLOY_HOST:/opt/svoyak/releases/$RELEASE/"
+          $SSH "deploy@$DEPLOY_HOST" "bash /opt/svoyak/releases/$RELEASE/deploy/release.sh $RELEASE"
+
+      - name: Answers from outside
+        run: curl -fsS --retry 5 --retry-delay 3 "$PUBLIC_URL/api/health"
