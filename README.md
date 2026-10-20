@@ -101,6 +101,7 @@ All optional, as environment variables for the server:
 | `SVOYAK_CLIENT_DIR` | — | A built web app for the server to serve (`pnpm play` sets it) |
 | `SVOYAK_AWAY_GRACE_SECONDS` | `60` | How long a dropped player has before the game pauses for them |
 | `SVOYAK_SEAT_HOLD_SECONDS` | `180` | How long a dropped player's seat is held before it is freed |
+| `SVOYAK_LINKS_PRIVATE` | — | `allow` lets a pack's links reach this machine and its local network; off, they reach only the open internet |
 
 ### Packs
 
