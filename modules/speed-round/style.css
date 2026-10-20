@@ -1,0 +1,50 @@
+/* Only the game's own tokens and kit: the module looks like the game on every screen. */
+body {
+  margin: 0;
+  font-family: var(--sv-font-ui, system-ui);
+  background: transparent;
+  color: var(--sv-fg, #fff);
+}
+#screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  text-align: center;
+}
+.timer {
+  font-family: var(--sv-font-mono, monospace);
+  font-size: 28px;
+  font-weight: 700;
+}
+.question {
+  font-size: 22px;
+  font-weight: 600;
+  max-width: 36ch;
+}
+.answer {
+  color: var(--sv-green-300, #7ae6ac);
+}
+.row {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  max-width: 440px;
+  text-align: left;
+}
+.list li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--sv-line, #333);
+}
+button,
+input {
+  font: inherit;
+}

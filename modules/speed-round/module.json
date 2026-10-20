@@ -1,0 +1,45 @@
+{
+  "id": "speed-round",
+  "version": "0.1.0",
+  "api": 1,
+  "name": { "uk": "Самий Умний", "ru": "Самый Умный", "en": "The Smartest" },
+  "players": { "min": 1, "max": 1 },
+  "content": {
+    "type": "object",
+    "required": ["questions"],
+    "properties": {
+      "questions": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "required": ["text", "answer"],
+          "properties": {
+            "text": { "type": "string", "title": "Питання" },
+            "answer": { "type": "string", "title": "Відповідь" }
+          }
+        }
+      }
+    }
+  },
+  "settings": {
+    "type": "object",
+    "properties": {
+      "seconds": {
+        "type": "integer",
+        "title": "Час на весь набір, с",
+        "default": 60,
+        "minimum": 10,
+        "maximum": 300
+      },
+      "who": {
+        "type": "string",
+        "title": "Хто грає",
+        "enum": ["picker", "picker-hands"],
+        "default": "picker"
+      }
+    }
+  },
+  "limits": { "maxScore": 60 },
+  "assets": []
+}
