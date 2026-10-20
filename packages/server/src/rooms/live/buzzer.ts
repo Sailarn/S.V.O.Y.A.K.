@@ -5,6 +5,7 @@ import { clockNow } from '../game/pause.ts';
 import {
   armBuzzers,
   clampBuzz,
+  drawOneBuzz,
   isFalseStartLocked,
   lockFalseStart,
   passQuestion,
@@ -19,6 +20,10 @@ import { commit, packOf, seatOf, senderOf } from './session.ts';
  *  whether it should adapt to observed latency spread is untested). The middle of that
  *  range, until real phones on cellular say otherwise. */
 const BUZZ_COLLECTION_WINDOW_MS = 250;
+
+/** SIGame's own window for a random race (`ButtonsAcceptInterval`, 300 ms): who pressed
+ *  within it of the first press is in the draw (D-152). */
+const RANDOM_DRAW_WINDOW_MS = 300;
 
 /** Buzzes collected during the open window, by room, while the race is live. Never
  *  persisted: a race armed before a restart simply starts collecting again on its first
@@ -43,7 +48,8 @@ function closeRace(room: RoomRecord, buzzes: Map<number, number>): void {
 
   const open = room.game?.open;
   if (!room.game || !open) return;
-  resolveRace(room.game, buzzes, questionClocks(open, room.rules).winnerSeconds);
+  const settled = room.rules.buzzerMode === 'random' ? drawOneBuzz(room.game, buzzes) : buzzes;
+  resolveRace(room.game, settled, questionClocks(open, room.rules).winnerSeconds);
   commit(room);
 }
 
@@ -105,7 +111,9 @@ export function handleBuzz(socket: WebSocket, at: number): void {
   if (buzzes.has(seat)) return;
 
   buzzes.set(seat, clampBuzz(open.race.openedAt, at, now));
-  if (buzzes.size === 1) setTimeout(() => closeRace(room, buzzes), BUZZ_COLLECTION_WINDOW_MS);
+  const windowMs =
+    room.rules.buzzerMode === 'random' ? RANDOM_DRAW_WINDOW_MS : BUZZ_COLLECTION_WINDOW_MS;
+  if (buzzes.size === 1) setTimeout(() => closeRace(room, buzzes), windowMs);
 }
 
 /** A seated player passes on the open question (D-82). Once that leaves nobody to try it,

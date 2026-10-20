@@ -385,6 +385,8 @@
     "watchersOnlySound": "Sounds and media on watchers' screens only",
     "watchersOnlySoundHint": "for a game around a TV: game sounds and media play on watchers' screens, on the host's when there is no watcher; everyone else turns their own on; can be changed during the game",
     "falseStartSeconds": "Button lock",
+    "randomBuzzer": "Buzzer: random among the quick",
+    "randomBuzzerHint": "As in SIGame: everyone who pressed within 0.3 s of the first has an equal chance. Off — the first to press answers.",
     "finalForEveryone": "Final for everyone",
     "finalForEveryoneHint": "otherwise only players above zero play the final",
     "finalAllThemes": "Final: every theme",

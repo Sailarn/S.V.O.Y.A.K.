@@ -3,6 +3,7 @@ import { ANSWER_SECONDS, pack, pickShown, stakeGame, THINK_SECONDS } from './fix
 import {
   armBuzzers,
   clampBuzz,
+  drawOneBuzz,
   isFalseStartLocked,
   lockFalseStart,
   passQuestion,
@@ -159,6 +160,41 @@ describe('clampBuzz', () => {
 
   it('never lets a buzz claim to arrive from the future', () => {
     expect(clampBuzz(1_000, 5_000, 1_200)).toBe(1_200);
+  });
+});
+
+describe('drawOneBuzz', () => {
+  function armed() {
+    const game = startGameRecord(pack, [1, 2, 3]);
+    pickShown(game, pack, { themeIndex: 0, questionIndex: 0 }, [1, 2, 3]);
+    armBuzzers(game, THINK_SECONDS);
+    return game;
+  }
+  const buzzes = new Map([
+    [1, 1_050],
+    [2, 1_020],
+    [3, 1_200],
+  ]);
+
+  it('gives every press in the window the same chance, the earliest no more than the latest', () => {
+    const game = armed();
+
+    expect([...drawOneBuzz(game, buzzes, () => 0).keys()]).toEqual([1]);
+    expect([...drawOneBuzz(game, buzzes, () => 0.5).keys()]).toEqual([2]);
+    expect([...drawOneBuzz(game, buzzes, () => 0.99).keys()]).toEqual([3]);
+  });
+
+  it('never draws a seat already wrong on this question', () => {
+    const game = armed();
+    game.open?.lockedOut.push(1, 2);
+
+    expect([...drawOneBuzz(game, buzzes, () => 0).keys()]).toEqual([3]);
+  });
+
+  it('draws nobody when nobody eligible pressed', () => {
+    const game = armed();
+
+    expect(drawOneBuzz(game, new Map()).size).toBe(0);
   });
 });
 

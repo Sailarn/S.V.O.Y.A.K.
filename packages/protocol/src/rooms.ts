@@ -41,6 +41,11 @@ export const GameRules = z.object({
    *  striking starts over among the themes left (D-145). Off, absent included. Set before the
    *  start. */
   finalAllThemes: z.boolean().optional(),
+  /** How a buzzer race is settled (D-152): `first` — the earliest press, by each phone's own
+   *  time (D-07), the default, absent included; `random` — SIGame's `RandomWithinInterval`,
+   *  anyone who pressed within a short window of the first press, drawn at random. Set
+   *  before the start. */
+  buzzerMode: z.enum(['first', 'random']).optional(),
   /** A seated player dropping off or leaving mid-game pauses it for everyone (D-76). The
    *  host may switch it while the game runs. */
   autoPause: z.boolean(),

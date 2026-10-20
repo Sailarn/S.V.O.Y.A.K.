@@ -89,6 +89,28 @@ export function clampBuzz(openedAt: number, claimedAt: number, receivedAt: numbe
   return Math.min(Math.max(claimedAt, openedAt), receivedAt);
 }
 
+/** The buzzes that may still win: nobody wrong already, nobody who passed. */
+function eligible(open: OpenQuestion, buzzes: Map<number, number>): [number, number][] {
+  return [...buzzes].filter(
+    ([seat]) => !open.lockedOut.includes(seat) && !open.passed.includes(seat),
+  );
+}
+
+/** SIGame's other way to settle a race (`RandomWithinInterval`, D-152): everyone eligible
+ *  who pressed inside the window has the same chance. Hands back the collected buzzes
+ *  narrowed to the one drawn, for `resolveRace` to settle as usual — none, when nobody
+ *  eligible pressed. */
+export function drawOneBuzz(
+  game: GameRecord,
+  buzzes: Map<number, number>,
+  random: () => number = Math.random,
+): Map<number, number> {
+  const open = liveQuestion(game);
+  const candidates = open ? eligible(open, buzzes) : [];
+  const drawn = candidates[Math.floor(random() * candidates.length)];
+  return new Map(drawn ? [drawn] : []);
+}
+
 /** Picks the earliest of the collected buzzes once the collection window has closed,
  *  ignoring anyone locked out in the meantime. Either way, the table's own `thinkDeadline`
  *  pauses right here (D-54) — nobody is left waiting for a *new* buzz, whether because
@@ -109,8 +131,7 @@ export function resolveRace(
 
   let winner: number | null = null;
   let earliest = Number.POSITIVE_INFINITY;
-  for (const [seat, at] of buzzes) {
-    if (open.lockedOut.includes(seat) || open.passed.includes(seat)) continue;
+  for (const [seat, at] of eligible(open, buzzes)) {
     if (at < earliest) {
       earliest = at;
       winner = seat;
