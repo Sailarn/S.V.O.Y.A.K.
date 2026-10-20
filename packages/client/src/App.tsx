@@ -6,6 +6,7 @@ import { checkWhenPageReturns, connection } from '@/net/connection';
 import { packRoute, ROUTES, roomRoute } from '@/routes';
 import { EntryScreen } from '@/screens/EntryScreen';
 import { EditorScreen } from '@/screens/editor/EditorScreen';
+import { ModuleTestScreen } from '@/screens/editor/ModuleTestScreen';
 import { GameScreen } from '@/screens/game/GameScreen';
 import { PackInspectorScreen } from '@/screens/inspector/PackInspectorScreen';
 import { JoinScreen } from '@/screens/JoinScreen';
@@ -36,6 +37,11 @@ function NewGameRoute() {
 function EditorRoute() {
   const navigate = useNavigate();
   return <EditorScreen onClose={() => void navigate(ROUTES.entry)} />;
+}
+
+function ModuleTestRoute() {
+  const navigate = useNavigate();
+  return <ModuleTestScreen onClose={() => void navigate(ROUTES.editor)} />;
 }
 
 /** The inspector opens from New game and from a room, so it goes back to whichever one
@@ -151,6 +157,7 @@ export function App() {
       <Route path={ROUTES.newGame} element={<NewGameRoute />} />
       <Route path={ROUTES.pack} element={<PackRoute />} />
       <Route path={ROUTES.editor} element={<EditorRoute />} />
+      <Route path={ROUTES.moduleTest} element={<ModuleTestRoute />} />
       <Route path={ROUTES.join} element={<JoinRoute />} />
       <Route path={ROUTES.room} element={<RoomRoute />} />
       <Route path={ROUTES.settings} element={<SettingsRoute />} />

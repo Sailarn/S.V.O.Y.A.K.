@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { frameDocument, linkBundle, MODULE_POLICY } from '@/lib/modules/frameDocument';
+import { frameDocument, inlineBundle, MODULE_POLICY } from '@/lib/modules/frameDocument';
 
-describe('linkBundle', () => {
-  it("points the module's own scripts and styles at the URLs the game made of them", () => {
+describe('inlineBundle', () => {
+  it("puts the module's own scripts and styles inline, from its files", () => {
     const html = '<link rel="stylesheet" href="style.css"><script src="./play.js"></script>';
 
-    expect(linkBundle(html, { 'style.css': 'blob:a', 'play.js': 'blob:b' })).toBe(
-      '<link rel="stylesheet" href="blob:a"><script src="blob:b"></script>',
+    expect(inlineBundle(html, { 'style.css': 'b{}', 'play.js': 'go()' })).toBe(
+      '<style>b{}</style><script>go()</script>',
     );
   });
 
@@ -14,14 +14,22 @@ describe('linkBundle', () => {
     const html =
       '<script src="https://evil.example/x.js"></script><link rel="stylesheet" href="//cdn/x.css">';
 
-    expect(linkBundle(html, {})).toBe('');
+    expect(inlineBundle(html, {})).toBe('');
+  });
+
+  it("doesn't let a script's own text close its element and slip markup past", () => {
+    const page = inlineBundle('<script src="a.js"></script>', {
+      'a.js': 'x = "</script><img src=https://evil.example>"',
+    });
+
+    expect(page).not.toContain('</script><img');
   });
 });
 
 describe('frameDocument', () => {
   const page = frameDocument({
     html: '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src *"></head><body>hi</body></html>',
-    urls: {},
+    code: {},
     theme: ':root{--sv-surface-2:#111}',
     bridge: 'window.svoyak={}',
   });

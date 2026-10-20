@@ -1,0 +1,44 @@
+import { fileURLToPath } from 'node:url';
+import { t } from '../support/i18n.ts';
+import { person } from '../support/table.ts';
+import { expect, test } from '../support/test.ts';
+
+const SPEED_ROUND = fileURLToPath(new URL('../../../modules/speed-round', import.meta.url));
+
+const CONTENT = JSON.stringify({
+  questions: [
+    { text: 'Столиця Португалії?', answer: 'Лісабон' },
+    { text: 'Скільки буде 2 + 2?', answer: '4' },
+  ],
+});
+
+test('Самий Умний plays in the module test, every role in its own sandboxed frame, and proposes its score', async ({
+  browser,
+}) => {
+  const { page } = await person(browser, 'Автор', 'desktop');
+  await page.goto('/editor/module-test');
+
+  await page.getByLabel(t('moduleTest.folder')).setInputFiles(SPEED_ROUND);
+  await expect(
+    page.getByText(t('moduleTest.ready', { name: 'Самий Умний', version: '0.1.0' })),
+  ).toBeVisible();
+  await page.getByLabel(t('moduleTest.content')).fill(CONTENT);
+  await page.getByRole('button', { name: t('moduleTest.run') }).click();
+
+  const host = page.frameLocator(`iframe[title="${t('moduleTest.host')}"]`);
+  const oksana = page.frameLocator('iframe[title="Оксана"]');
+  const tv = page.frameLocator(`iframe[title="${t('moduleTest.tv')}"]`);
+  await host.getByRole('button', { name: 'Почати' }).click();
+
+  // The answer is on the host's screen only; the question on everyone's.
+  await expect(host.getByText('Лісабон')).toBeVisible();
+  await expect(tv.getByText('Столиця Португалії?')).toBeVisible();
+  await expect(tv.getByText('Лісабон')).toHaveCount(0);
+  await host.getByRole('button', { name: '✓' }).click();
+  await oksana.getByRole('button', { name: 'Пас' }).click();
+
+  await expect(
+    page.getByText(t('moduleTest.result', { summary: 'Оксана: 1 / 2', scores: 'Оксана +100' })),
+  ).toBeVisible();
+  await expect(tv.getByText('Оксана: 1 з 2 · +100')).toBeVisible();
+});

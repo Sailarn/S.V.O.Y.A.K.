@@ -1,12 +1,14 @@
 import { normalizationNeeds, offerReasons } from '@svoyak/siq/document';
 import { type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
 import { Button } from '@/components/core/Button';
 import { Icon } from '@/components/core/Icon';
 import { IconButton } from '@/components/core/IconButton';
 import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
 import { canEditFiles } from '@/lib/editor/fileAccess';
 import { useIndexable } from '@/lib/useIndexable';
+import { ROUTES } from '@/routes';
 import { CheckStrip } from '@/screens/editor/CheckStrip';
 import { RestoreDialog, UnsavedDialog } from '@/screens/editor/EditorDialogs';
 import { NormalizeDialog } from '@/screens/editor/NormalizeDialog';
@@ -25,6 +27,7 @@ import { isDirty, packFiles, useEditor } from '@/state/editor';
 
 function Bar({ onClose, children }: { onClose: () => void; children?: ReactNode }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   return (
     <ScreenBar>
       <IconButton
@@ -38,6 +41,14 @@ function Bar({ onClose, children }: { onClose: () => void; children?: ReactNode 
       <span className="font-semibold text-fg-secondary text-sm">{t('editor.title')}</span>
       {children}
       <BarSpacer />
+      <Button
+        size="sm"
+        variant="ghost"
+        icon="play"
+        onClick={() => void navigate(ROUTES.moduleTest)}
+      >
+        {t('moduleTest.title')}
+      </Button>
       <ScreenTools />
     </ScreenBar>
   );

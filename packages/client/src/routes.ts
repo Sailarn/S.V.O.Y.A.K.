@@ -9,6 +9,8 @@ export const ROUTES = {
   pack: '/pack/:packId',
   /** The pack editor (D-109). */
   editor: '/editor',
+  /** «Тест модуля» (D-153): a module played as every role at once. */
+  moduleTest: '/editor/module-test',
   join: '/join',
   /** A room, by its id. The link a host shares. */
   room: '/room/:roomId',

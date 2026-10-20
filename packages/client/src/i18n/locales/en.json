@@ -941,5 +941,22 @@
     "voted": "Your vote is in",
     "accept": "Accept the appeal",
     "reject": "Turn it down"
+  },
+  "moduleTest": {
+    "title": "Module test",
+    "folder": "Module folder",
+    "zip": "Module as .zip",
+    "problems": "What is wrong — paste this into the chat that made the module:",
+    "copyForChat": "Copy for the chat",
+    "ready": "{{name}} {{version}}: checks passed",
+    "content": "The cell's content (JSON)",
+    "settings": "The cell's settings (JSON)",
+    "run": "Run",
+    "end": "End the module",
+    "host": "Host (the module's brain)",
+    "tv": "TV",
+    "reload": "Reload",
+    "result": "Result: {{summary}} — {{scores}}",
+    "refused": "Refused from “{{copy}}”: {{reason}}"
   }
 }
