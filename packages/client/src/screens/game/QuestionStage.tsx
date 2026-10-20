@@ -1,4 +1,5 @@
 import {
+  type AppealKind,
   type OpenQuestion,
   optionsShown,
   type PlaybackAction,
@@ -15,6 +16,7 @@ import { packEntryOf } from '@/net/packs';
 import { AnswerInput } from '@/screens/game/AnswerInput';
 import { AnswerOptions } from '@/screens/game/AnswerOptions';
 import { AnswerScreen } from '@/screens/game/AnswerScreen';
+import { AppealButtons } from '@/screens/game/Appeal';
 import { racesForAnAnswerer } from '@/screens/game/buzzState';
 import type { MediaBarMode } from '@/screens/game/MediaBar';
 import { MyBuzzer } from '@/screens/game/MyBuzzer';
@@ -54,6 +56,7 @@ export function QuestionStage({
   mySeat,
   onBuzz,
   onPass,
+  onAppeal,
   onSelectAnswer,
   onSubmitAnswer,
   onPointAnswer,
@@ -77,6 +80,8 @@ export function QuestionStage({
   /** Null for the host and for watchers — neither ever sees a buzzer of their own. */
   mySeat: number | null;
   onBuzz: () => void;
+  /** This player appeals a verdict on the shown answer (D-151). */
+  onAppeal: (kind: AppealKind) => void;
   /** This seat passes on the question (D-82). */
   onPass: () => void;
   /** The seat currently holding the floor taps one of `options` directly, in place of
@@ -278,6 +283,9 @@ export function QuestionStage({
       ) : null}
       {/* Once the answer is shown the buzzer has nothing left to offer, and its row would only
           push the stage down: the answer says whether this seat got it right. */}
+      {mySeat !== null && reveal ? (
+        <AppealButtons open={open} seat={mySeat} onAppeal={onAppeal} />
+      ) : null}
       {mySeat !== null && !reveal && (racesForAnAnswerer(kind) || race?.winnerSeat === mySeat) ? (
         <MyBuzzer
           open={open}

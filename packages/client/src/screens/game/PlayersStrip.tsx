@@ -16,6 +16,7 @@ export function PlayersStrip({
   finalists = null,
   passed = [],
   answeringSeat = null,
+  appealingSeat = null,
   loading = {},
 }: {
   seats: SeatView[];
@@ -36,6 +37,8 @@ export function PlayersStrip({
   passed?: number[];
   /** Who holds the floor on the open question, if anybody. */
   answeringSeat?: number | null;
+  /** Who is appealing a verdict on it, if anybody (D-151). */
+  appealingSeat?: number | null;
   /** How far each seat has loaded the round's media, in percent (D-134). */
   loading?: Record<number, number>;
 }) {
@@ -62,6 +65,7 @@ export function PlayersStrip({
                 sittingOut={finalists !== null && !finalists.includes(seat.seat)}
                 passed={passed.includes(seat.seat)}
                 answering={seat.seat === answeringSeat}
+                appealing={seat.seat === appealingSeat}
                 {...(loading[seat.seat] === undefined ? {} : { loading: loading[seat.seat] })}
               />
             ) : (

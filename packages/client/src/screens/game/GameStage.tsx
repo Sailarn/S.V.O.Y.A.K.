@@ -31,6 +31,7 @@ export function GameStage({ room }: { room: RoomView }) {
   const pick = useRoom((state) => state.pick);
   const buzz = useRoom((state) => state.buzz);
   const passQuestion = useRoom((state) => state.passQuestion);
+  const appeal = useRoom((state) => state.appeal);
   const selectAnswer = useRoom((state) => state.selectAnswer);
   const pointAnswer = useRoom((state) => state.pointAnswer);
   const submitAnswer = useRoom((state) => state.submitAnswer);
@@ -212,6 +213,7 @@ export function GameStage({ room }: { room: RoomView }) {
       mySeat={mySeat}
       onBuzz={buzz}
       onPass={passQuestion}
+      onAppeal={appeal}
       pausedSince={game.pausedSince ?? null}
       {...(isHost ? { onControlMedia: controlMedia } : {})}
       onSelectAnswer={selectAnswer}

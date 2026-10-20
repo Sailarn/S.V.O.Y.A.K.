@@ -166,6 +166,15 @@ export const ROOM_SETTINGS: readonly RoomSetting[] = [
     write: (random) => ({ rules: { buzzerMode: random ? 'random' : 'first' } }),
   },
   ruleSwitch('penalty', false),
+  {
+    id: 'appeals',
+    label: 'newGame.appeals',
+    hint: 'newGame.appealsHint',
+    live: false,
+    control: 'switch',
+    read: (settings) => settings.rules.appeals ?? true,
+    write: (appeals) => ({ rules: { appeals } }),
+  },
   ruleSwitch('automatic', false),
   ruleSwitch('finalForEveryone', false),
   {

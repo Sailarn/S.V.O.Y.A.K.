@@ -21,6 +21,17 @@ export function AnsweringRing() {
   );
 }
 
+/** A seat whose player is appealing a verdict (D-151): the appeal's violet round it, the
+ *  handoff's "answered, awaiting judgement" — a verdict is being looked at again. */
+export function AppealRing() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 rounded-md border-2 border-[#9C4FC4]"
+    />
+  );
+}
+
 export function PickRing({ clock }: { clock: StageClock }) {
   const ringRef = useRef<HTMLDivElement>(null);
   useTimerRing(ringRef, clock, PICK_URGENT_MS);

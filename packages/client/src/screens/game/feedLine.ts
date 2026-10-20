@@ -87,6 +87,23 @@ export function feedLine(entry: FeedEntry): LinePiece {
         key: `feed.${entry.event ?? 'roundStarted'}`,
         params: { ...params, number: detail.number, name: detail.name },
       };
+    case 'appeal':
+      return {
+        key:
+          entry.event === 'appealStarted'
+            ? detail.mine
+              ? 'feed.appealMine'
+              : 'feed.appealAgainst'
+            : entry.event === 'appealAccepted'
+              ? 'feed.appealAccepted'
+              : 'feed.appealRejected',
+        params: { ...params, subject: detail.subject },
+      };
+    case 'appealRight':
+      return {
+        key: detail.allowed ? 'feed.appealRightOn' : 'feed.appealRightOff',
+        params: { ...params, subject: detail.subject },
+      };
     case 'switch': {
       const line = (entry.event && SWITCH_LINES[entry.event]) ?? 'mediaSound';
       return { key: `feed.${line}${detail.on ? 'On' : 'Off'}`, params };

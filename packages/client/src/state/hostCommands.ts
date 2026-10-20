@@ -28,6 +28,10 @@ export interface HostCommands {
   setLiveRules: (rules: Partial<LiveRules>) => void;
   /** The host changes the way in mid-game: password, listing, voice link (D-152). */
   setAccess: (access: Omit<SetAccess, 't'>) => void;
+  /** The host ends an appeal's vote early, accepting it or turning it down (D-151). */
+  settleAppeal: (accept: boolean) => void;
+  /** The host lets a seat appeal, or takes the right away. */
+  setAppealRight: (seat: number, allowed: boolean) => void;
   /** The host pauses the game for the players, or lets it run again. */
   setPaused: (paused: boolean) => void;
   /** The host moves the board to another round, back or forth. */
@@ -94,6 +98,8 @@ export function hostCommands(isHost: () => boolean): HostCommands {
     acceptName: (seat) => send({ t: 'accept_name', seat }),
     setLiveRules: (rules) => send({ t: 'set_live_rules', rules }),
     setAccess: (access) => send({ t: 'set_access', ...access }),
+    settleAppeal: (accept) => send({ t: 'settle_appeal', accept }),
+    setAppealRight: (seat, allowed) => send({ t: 'set_appeal_right', seat, allowed }),
     setPaused: (paused) => send({ t: 'pause', paused }),
     jumpToRound: (roundIndex) => send({ t: 'jump_to_round', roundIndex }),
     setCell: (themeIndex, questionIndex, played) =>

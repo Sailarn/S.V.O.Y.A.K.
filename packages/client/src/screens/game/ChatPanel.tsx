@@ -25,6 +25,10 @@ const FEED_ICONS: Partial<Record<FeedEvent, IconName>> = {
   falseStartChanged: 'hourglass',
   themeStruck: 'x',
   unscored: 'circle-slash',
+  appealStarted: 'gavel',
+  appealAccepted: 'gavel',
+  appealRejected: 'gavel',
+  appealRightChanged: 'gavel',
 };
 
 /** A verdict wears its outcome; everything else its kind's glyph. */

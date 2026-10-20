@@ -1,4 +1,5 @@
 import {
+  type AppealKind,
   type JoinRefusedReason,
   mergeFeed,
   type PointSpot,
@@ -89,6 +90,10 @@ interface RoomState extends HostCommands {
   selectAnswer: (label: string) => void;
   /** This seat's spot on a picture-point question (D-106). */
   pointAnswer: (spot: PointSpot) => void;
+  /** This player appeals a verdict on the question just shown (D-151). */
+  appeal: (kind: AppealKind) => void;
+  /** This player's vote on an appeal: was the disputed answer right? */
+  voteAppeal: (right: boolean) => void;
 }
 
 /** The room a person is in right now. The server owns the truth; this is the projection
@@ -215,6 +220,14 @@ export const useRoom = create<RoomState>((set, get) => ({
 
   passQuestion: () => {
     if (get().role === 'player') connection.send({ t: 'pass_question' });
+  },
+
+  appeal: (kind) => {
+    if (get().role === 'player') connection.send({ t: 'appeal', kind });
+  },
+
+  voteAppeal: (right) => {
+    if (get().role === 'player') connection.send({ t: 'vote_appeal', right });
   },
 
   strikeTheme: (themeIndex) => {

@@ -7,7 +7,7 @@ import { IconButton } from '@/components/core/IconButton';
 import { cn } from '@/lib/cn';
 import { AnswerChip } from '@/screens/game/AnswerChip';
 import type { StageClock } from '@/screens/game/activeTimer';
-import { AnsweringRing, PickRing } from '@/screens/game/PickRing';
+import { AnsweringRing, AppealRing, PickRing } from '@/screens/game/PickRing';
 import { ScoreInput } from '@/screens/game/ScoreInput';
 import { type SeatMark, SeatMarks } from '@/screens/game/SeatMarks';
 import type { SeatAnswer } from '@/screens/game/seatAnswers';
@@ -81,6 +81,7 @@ export function SeatCard({
   sittingOut = false,
   passed = false,
   answering = false,
+  appealing = false,
   loading,
 }: {
   seat: SeatView;
@@ -98,6 +99,8 @@ export function SeatCard({
   passed?: boolean;
   /** Holds the floor on the open question: ringed for everyone to see. */
   answering?: boolean;
+  /** Is appealing a verdict on it (D-151): ringed in the appeal's violet. */
+  appealing?: boolean;
   /** How far this seat has loaded the round's media, in percent (D-134); shown until done. */
   loading?: number;
 }) {
@@ -112,6 +115,7 @@ export function SeatCard({
     <Tile faded={seat.away || passed}>
       {pickClock?.deadline != null ? <PickRing clock={pickClock} /> : null}
       {answering ? <AnsweringRing /> : null}
+      {appealing ? <AppealRing /> : null}
       <span className={cn('w-13 shrink-0', sittingOut && 'opacity-50')}>
         <Avatar src={seat.pic} alt={seat.name} size="fluid" {...(mine ? { tone: 'you' } : {})} />
       </span>

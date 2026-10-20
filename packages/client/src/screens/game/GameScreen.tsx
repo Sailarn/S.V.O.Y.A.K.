@@ -13,6 +13,7 @@ import { useGameSounds } from '@/lib/sound/useGameSounds';
 import { useIndexable } from '@/lib/useIndexable';
 import { useLayout } from '@/lib/useLayout';
 import { useTimerRing } from '@/lib/useTimerRing';
+import { AppealBanner, AppealVote } from '@/screens/game/Appeal';
 import { activeTimer, pickTimer } from '@/screens/game/activeTimer';
 import { barState } from '@/screens/game/barState';
 import { ChatPanel } from '@/screens/game/ChatPanel';
@@ -49,6 +50,8 @@ export function GameScreen({
   const layout = useLayout();
   const role = useRoom((state) => state.role);
   const mySeat = useRoom((state) => state.seat);
+  const voteAppeal = useRoom((state) => state.voteAppeal);
+  const settleAppeal = useRoom((state) => state.settleAppeal);
   const start = useRoom((state) => state.start);
   const removeRoom = useRoom((state) => state.removeRoom);
   const setReady = useRoom((state) => state.setReady);
@@ -69,6 +72,7 @@ export function GameScreen({
   const awardQuestion = useRoom((state) => state.awardQuestion);
   const setLiveRules = useRoom((state) => state.setLiveRules);
   const setAccess = useRoom((state) => state.setAccess);
+  const setAppealRight = useRoom((state) => state.setAppealRight);
   const setPaused = useRoom((state) => state.setPaused);
   const jumpToRound = useRoom((state) => state.jumpToRound);
   const restart = useRoom((state) => state.restart);
@@ -184,6 +188,14 @@ export function GameScreen({
             {room.game?.pausedSince != null && room.phase !== 'ended' ? (
               <PauseBanner pausedFor={room.game.pausedFor} isHost={role === 'host'} />
             ) : null}
+            <AppealBanner room={room} />
+            <AppealVote
+              room={room}
+              isHost={role === 'host'}
+              seat={mySeat}
+              onVote={voteAppeal}
+              onSettle={settleAppeal}
+            />
           </div>
 
           {phone ? null : <TableSeats room={room} />}
@@ -243,6 +255,7 @@ export function GameScreen({
                   onRemoveSeat: removeSeat,
                   onLiveRules: setLiveRules,
                   onSetAccess: setAccess,
+                  onSetAppealRight: setAppealRight,
                 }}
               >
                 <ChatPanel

@@ -16,6 +16,7 @@ export const DEFAULT_RULES: GameRules = {
   finalAllThemes: false,
   buzzerMode: 'first',
   gameMode: 'classic',
+  appeals: true,
   autoPause: true,
   soundMap: DEFAULT_SOUND_MAP,
 };

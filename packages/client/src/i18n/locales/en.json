@@ -347,6 +347,8 @@
     "falseStartHint": "Buzz before the signal and the button locks for a few seconds, then opens again.",
     "penalty": "Penalty for a wrong answer",
     "penaltyHint": "A wrong answer subtracts the question's value.",
+    "appeals": "Appeals",
+    "appealsHint": "As in SIGame: once the answer is shown, a player can dispute the verdict and the table votes. The host has one vote and can end the vote themselves.",
     "automatic": "Automatic flow",
     "automaticHint": "The game moves by itself, with no Continue from the host.",
     "on": "On",
@@ -536,7 +538,13 @@
     "seatRemoved": "{{who}}: seat {{seat}} removed",
     "seatRemovedWith": "{{who}}: seat {{seat}} removed — {{subject}} leaves the game",
     "preloaded": "{{who}}: round {{number}} media loaded",
-    "preloadedFailed": "{{who}}: round {{number}} media — {{failed}} files would not load"
+    "preloadedFailed": "{{who}}: round {{number}} media — {{failed}} files would not load",
+    "appealMine": "{{who}}: appeal — “my answer was right”",
+    "appealAgainst": "{{who}}: appeal — “{{subject}}'s answer was wrong”",
+    "appealAccepted": "{{who}}'s appeal accepted",
+    "appealRejected": "{{who}}'s appeal turned down",
+    "appealRightOn": "{{who}}: {{subject}} may appeal again",
+    "appealRightOff": "{{who}}: {{subject}} may no longer appeal"
   },
   "board": {
     "next": "Next",
@@ -766,6 +774,10 @@
       "sounds": {
         "title": "Game sounds",
         "hint": "Which sound each moment of the game plays, for everyone in the room"
+      },
+      "appeals": {
+        "title": "Appeals",
+        "hint": "Who may appeal — everyone, unless taken off"
       }
     },
     "back": "Back",
@@ -911,5 +923,23 @@
     "show": "Show the QR code to everyone",
     "hide": "Hide the QR code",
     "voiceChat": "Voice chat"
+  },
+  "appeal": {
+    "title": "Appeal",
+    "mine": "Appeal",
+    "against": "Wrong",
+    "claimMine": "{{by}}: “my answer was right”",
+    "claimAgainst": "{{by}}: “{{about}}'s answer was wrong”",
+    "question": "Was {{about}}'s answer right?",
+    "answerTyped": "Answer: “{{answer}}”",
+    "answerSpoken": "{{about}} answered out loud",
+    "packAnswer": "The pack's answer: {{right}}",
+    "tally": "Votes: right — {{right}}, wrong — {{wrong}}",
+    "seconds": "{{seconds}} s",
+    "voteRight": "Right",
+    "voteWrong": "Wrong",
+    "voted": "Your vote is in",
+    "accept": "Accept the appeal",
+    "reject": "Turn it down"
   }
 }

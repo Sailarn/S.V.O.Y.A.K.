@@ -6,6 +6,7 @@ import { Dialog } from '@/components/feedback/Dialog';
 import { Sheet } from '@/components/feedback/Sheet';
 import { sendSoundSet } from '@/lib/sound/roomSounds';
 import type { HostActions } from '@/screens/game/HostControls';
+import { AppealRights } from '@/screens/game/tools/AppealRights';
 import {
   CONFIRMED_TOOLS,
   HOST_TOOLS,
@@ -39,6 +40,7 @@ type SheetActions = Pick<
   | 'onRemoveSeat'
   | 'onLiveRules'
   | 'onSetAccess'
+  | 'onSetAppealRight'
   | 'onShowShare'
 >;
 
@@ -115,6 +117,13 @@ export function HostToolsSheet({
   const [confirming, setConfirming] = useState<ToolId | null>(null);
   const open = (id: ToolId) => (opensView(id) ? setView(id) : setConfirming(id));
 
+  if (view === 'appeals') {
+    return (
+      <Sheet title={t('tools.items.appeals.title')} onClose={onClose} onBack={() => setView(null)}>
+        <AppealRights room={room} onChange={actions.onSetAppealRight} />
+      </Sheet>
+    );
+  }
   if (view === 'rules') {
     return (
       <Sheet title={t('tools.items.rules.title')} onClose={onClose} onBack={() => setView(null)}>

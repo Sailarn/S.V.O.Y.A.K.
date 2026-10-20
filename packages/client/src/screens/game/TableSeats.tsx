@@ -76,6 +76,7 @@ export function TableSeats({ room }: { room: RoomView }) {
         finalists={room.game?.final?.seats ?? null}
         passed={room.game?.open?.passed ?? []}
         answeringSeat={answeringSeat(room.game?.open)}
+        appealingSeat={room.game?.open?.appeal?.by ?? null}
         loading={preload && preload.roundIndex === room.game?.roundIndex ? preload.bySeat : {}}
         {...(host ? { host } : {})}
       />

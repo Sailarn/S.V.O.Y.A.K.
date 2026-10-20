@@ -37,6 +37,19 @@ describe('feedLine', () => {
     });
   });
 
+  it("tells an appeal of one's own answer from one against somebody else's, and how it ended", () => {
+    const appeal = (event: FeedEntry['event'], mine: boolean): FeedEntry => ({
+      ...base,
+      event,
+      detail: { kind: 'appeal', subject: 'Оксана', mine },
+    });
+
+    expect(feedLine(appeal('appealStarted', true)).key).toBe('feed.appealMine');
+    expect(feedLine(appeal('appealStarted', false)).key).toBe('feed.appealAgainst');
+    expect(feedLine(appeal('appealAccepted', true)).key).toBe('feed.appealAccepted');
+    expect(feedLine(appeal('appealRejected', false)).key).toBe('feed.appealRejected');
+  });
+
   it('tells a swap of two people from a move into an empty seat', () => {
     const swap: FeedEntry = {
       ...base,

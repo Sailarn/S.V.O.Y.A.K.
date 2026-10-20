@@ -54,6 +54,8 @@ export interface HostActions {
   onLiveRules: (rules: Partial<LiveRules>) => void;
   /** Changes the way into the room mid-game: password, listing, voice link (D-152). */
   onSetAccess: (access: Omit<SetAccess, 't'>) => void;
+  /** Lets a seat appeal, or takes the right away (D-151). */
+  onSetAppealRight: (seat: number, allowed: boolean) => void;
   /** Puts the game's QR code, PIN and link on every screen, or takes it down (D-99). */
   onShowShare: (shown: boolean) => void;
 }
