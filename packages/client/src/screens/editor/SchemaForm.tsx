@@ -22,6 +22,10 @@ export interface FormSchema {
   properties?: Record<string, FormSchema>;
   items?: FormSchema;
   enum?: unknown[];
+  /** Readable names for `enum`'s values, in the same order. */
+  enumNames?: string[];
+  /** What the field means, shown under it. */
+  description?: string;
   default?: unknown;
 }
 
@@ -147,8 +151,24 @@ function JsonField({
   );
 }
 
-/** One value, with the field its schema calls for. */
-export function SchemaField({
+/** One value, with the field its schema calls for, and what it means under it. */
+export function SchemaField(props: {
+  label: string;
+  schema: FormSchema;
+  value: unknown;
+  onChange: (value: unknown) => void;
+}) {
+  const { description } = props.schema;
+  if (!description) return <BareField {...props} />;
+  return (
+    <div className="flex flex-col gap-1">
+      <BareField {...props} />
+      <p className="text-fg-muted text-xs">{description}</p>
+    </div>
+  );
+}
+
+function BareField({
   label,
   schema,
   value,
@@ -166,7 +186,10 @@ export function SchemaField({
     return <ListFields label={label} schema={schema} value={value} onChange={onChange} />;
   }
   if (schema.enum) {
-    const options = schema.enum.map((option) => ({ value: String(option), label: String(option) }));
+    const options = schema.enum.map((option, index) => ({
+      value: String(option),
+      label: schema.enumNames?.[index] ?? String(option),
+    }));
     return (
       <SelectField
         label={label}

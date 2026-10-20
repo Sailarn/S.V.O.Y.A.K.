@@ -121,6 +121,30 @@ describe('soundMomentsBetween', () => {
     ]);
   });
 
+  it("applauds a module cell's accepted result, and says nobody got one that moved nothing", () => {
+    const module = {
+      ref: 'speed-round@0.1.0',
+      settings: {},
+      controls: { answering: null, hostAnswer: null, host: [], all: [], seats: {} },
+      race: null,
+      timers: {},
+      proposal: { scores: [{ seat: 1, delta: 700 }], summary: '7 / 10' },
+    };
+    const playing = { ...question, module };
+    const done = { ...playing, reveal: revealed };
+    const scored: FeedEntry = {
+      id: 's',
+      at: 0,
+      kind: 'event',
+      who: 'Ведучий',
+      event: 'scoreChanged',
+      detail: { kind: 'score', subject: 'Оксана', from: 0, to: 700 },
+    };
+
+    expect(soundMomentsBetween(withOpen(playing), withOpen(done, [scored]))).toEqual(['right']);
+    expect(soundMomentsBetween(withOpen(playing), withOpen(done))).toEqual(['nobody']);
+  });
+
   it('says nobody got it when the answer shows with no right verdict — and not otherwise', () => {
     const shown = { ...question, reveal: revealed };
     const won = {

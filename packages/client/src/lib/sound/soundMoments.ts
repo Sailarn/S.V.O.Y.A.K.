@@ -100,7 +100,17 @@ export function soundMomentsBetween(before: SoundView, after: SoundView): SoundM
 
   if (open?.reveal && !(earlier && sameQuestion(earlier, open) && earlier.reveal)) {
     const anyRight = Object.values(open.verdicts).some((verdict) => verdict.outcome === 'right');
-    if (!anyRight && !rightNow) moments.push('nobody');
+    // A module cell has no verdicts: its result, accepted, is the scores it moved (D-153).
+    const gained = open.module
+      ? fresh.flatMap((entry) =>
+          entry.event === 'scoreChanged' && entry.detail?.kind === 'score'
+            ? [entry.detail.to - entry.detail.from]
+            : [],
+        )
+      : [];
+    const best = Math.max(0, ...gained);
+    if (best > 0) moments.push(best >= BIG_APPLAUSE_POINTS ? 'rightBig' : 'right');
+    else if (!anyRight && !rightNow) moments.push('nobody');
   }
 
   if (after.phase === 'ended' && before.phase !== 'ended') moments.push('winner');

@@ -32,6 +32,8 @@ export const ModuleManifest = z.object({
   version: z.string().regex(VERSION),
   api: z.number().int(),
   name: Localised,
+  /** What the module is, in a sentence or two: for the editor's summary of a cell. */
+  description: Localised.optional(),
   /** An asset's name, shown on the cell's card and in the editor. */
   icon: z.string().regex(ASSET_NAME).optional(),
   players: z.object({ min: z.number().int().min(1), max: z.number().int().min(1).optional() }),
@@ -55,6 +57,7 @@ const EXPECTED: Record<string, string> = {
   version: 'three whole numbers with dots, like "1.0.0"',
   api: `the number ${MODULE_API}`,
   name: 'an object with "uk", "ru" and "en", each a non-empty string',
+  description: 'an object with "uk", "ru" and "en", each a sentence or two on what the module is',
   icon: 'the name of one of the assets listed in "assets"',
   players: 'an object like { "min": 1, "max": 1 } — "max" may be left out',
   content: 'a JSON Schema object: { "type": "object", "properties": { … } }',
