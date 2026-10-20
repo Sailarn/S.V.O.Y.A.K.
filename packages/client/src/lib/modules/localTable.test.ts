@@ -165,3 +165,19 @@ describe("LocalTable's own checks", () => {
     vi.useRealTimers();
   });
 });
+
+describe('a flood of messages', () => {
+  it('drops what a copy sends beyond its budget for the second, and says so once', () => {
+    const { local, events, inbox } = table();
+    const before = inbox.host?.length ?? 0;
+
+    for (let message = 0; message < 200; message += 1) {
+      local.receive('oksana', { t: 'input', data: { message } });
+    }
+
+    const carried = (inbox.host?.length ?? 0) - before;
+    expect(carried).toBeLessThanOrEqual(60);
+    expect(events.filter((event) => event.kind === 'refused')).toHaveLength(1);
+    local.close();
+  });
+});

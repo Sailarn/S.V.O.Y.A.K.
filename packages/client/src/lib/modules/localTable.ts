@@ -17,6 +17,8 @@ import {
 const READY_MS = 5_000;
 /** How long the brain has to finish once the host ends it (§6.7). */
 const END_MS = 3_000;
+/** The most messages a copy may send in a second (§10's floods); more are dropped. */
+const MESSAGES_PER_SECOND = 60;
 
 export interface TablePlayer {
   seat: number;
@@ -50,6 +52,8 @@ export class LocalTable {
   private shown = false;
   private finished = false;
   private readonly watches: ReturnType<typeof setTimeout>[] = [];
+  /** Each copy's messages in the current second, and whether it was told it went over. */
+  private readonly sent = new Map<string, { second: number; count: number; told: boolean }>();
 
   constructor(
     private readonly cell: {
@@ -85,6 +89,24 @@ export class LocalTable {
     for (const timer of this.timers.values()) if (timer.handle) clearTimeout(timer.handle);
   }
 
+  /** Whether this copy is over its messages for the second — told once, the rest dropped. */
+  private flooding(id: string): boolean {
+    const second = Math.floor(this.now() / 1000);
+    const last = this.sent.get(id);
+    const sent = last?.second === second ? last : { second, count: 0, told: false };
+    sent.count += 1;
+    this.sent.set(id, sent);
+    if (sent.count <= MESSAGES_PER_SECOND) return false;
+    if (!sent.told) {
+      sent.told = true;
+      this.problem(
+        id,
+        `the module sent more than ${MESSAGES_PER_SECOND} messages in a second; the rest were dropped. Send a view or an input when something changes, not in a loop.`,
+      );
+    }
+    return true;
+  }
+
   private watch(ms: number, check: () => void): void {
     this.watches.push(setTimeout(check, ms));
   }
@@ -101,8 +123,8 @@ export class LocalTable {
    *  that copy may send it. */
   receive(id: string, raw: unknown): void {
     const copy = this.copies.get(id);
+    if (!copy || this.flooding(id)) return;
     const message = readFromModule(raw);
-    if (!copy) return;
     if (!message) {
       this.onEvent({ kind: 'refused', copy: id, reason: 'a message the game does not take' });
       return;
