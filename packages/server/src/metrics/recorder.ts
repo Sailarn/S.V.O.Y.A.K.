@@ -8,7 +8,9 @@ import { MINUTE_MS, megabytes, startWaitMonitor, waitedMs } from './measures.ts'
 import { machineSentBytes } from './network.ts';
 import { connectedByRole, peopleNow } from './people.ts';
 import { takeSpend } from './perRoom.ts';
+import { noteGamePlaces } from './placeHistory.ts';
 import { recordSample } from './samples.ts';
+import { placesIn } from './visitors.ts';
 
 const MICROSECONDS_PER_MS = 1000;
 const NOTHING_SPENT = { updates: 0, updateBytes: 0, mediaBytes: 0 };
@@ -40,6 +42,7 @@ function recordGames(now: number): void {
       },
       spent.get(room.roomId) ?? NOTHING_SPENT,
     );
+    noteGamePlaces(room.roomId, placesIn(room.roomId));
   }
 }
 

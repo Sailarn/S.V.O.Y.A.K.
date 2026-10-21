@@ -1,0 +1,11 @@
+[Unit]
+Description=S.V.O.Y.A.K. place table refresh (DB-IP city lite)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=svoyak
+Group=svoyak
+ExecStart=/opt/svoyak/current/deploy/geo-update.sh
+Nice=10

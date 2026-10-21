@@ -8,12 +8,12 @@ import { phaseOf, type RoomRecord } from '../rooms/room.ts';
 import { everyRoom } from '../rooms/store.ts';
 import { dataDir } from '../storage/paths.ts';
 import { monthBytesSent, recentDays } from './days.ts';
-import { devicesNow } from './devices.ts';
 import { recentErrors } from './errors.ts';
 import { gameRow } from './gameHistory.ts';
 import { megabytes, startWaitMonitor, tenthsOfMegabytes, waitedMs } from './measures.ts';
 import { peopleNow } from './people.ts';
 import { pendingSpend } from './perRoom.ts';
+import { devicesNow, liveConnections, placesNow } from './visitors.ts';
 
 let connectionsNow: () => number = () => 0;
 
@@ -76,6 +76,8 @@ export function snapshot(now = Date.now()): Snapshot {
     connections,
     people: peopleNow(rooms, connections),
     devices: devicesNow(),
+    places: placesNow(),
+    live: liveConnections(),
     release,
     service: serviceState(),
     budget: budgetOf(monthBytesOut, now),

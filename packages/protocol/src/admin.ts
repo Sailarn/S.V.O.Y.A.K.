@@ -1,7 +1,16 @@
 /** What the owner's admin reads from the server (D-165): the live picture, the history,
  *  and one game's diagnostics. The server answers in these shapes; the admin app reads them. */
 
-import type { Budget, Devices, LimitSetting, People, RoomGone } from './adminInsights.ts';
+import type {
+  Budget,
+  Devices,
+  LimitSetting,
+  LiveConnection,
+  People,
+  Place,
+  Places,
+  RoomGone,
+} from './adminInsights.ts';
 import type { ServiceState } from './service.ts';
 
 export * from './adminInsights.ts';
@@ -102,6 +111,9 @@ export interface Snapshot {
   connections: number;
   people: People;
   devices: Devices;
+  places: Places;
+  /** Every connection open now, newest first. */
+  live: LiveConnection[];
   /** The release running, as the deploy named it; null when run from a checkout. */
   release: string | null;
   service: ServiceState;
@@ -150,5 +162,7 @@ export interface AdminGames {
 export interface AdminGameDetail {
   game: GameRow | null;
   live: boolean;
+  /** Every place its screens came from. */
+  places: Place[];
   log: GameSummary | null;
 }

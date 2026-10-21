@@ -1,6 +1,7 @@
 import type { PackTally, PeriodSummary } from '@svoyak/protocol';
-import { devicesSince } from './devices.ts';
+import { devicesSince } from './deviceHistory.ts';
 import { historyDb } from './history.ts';
+import { placesSince } from './placeHistory.ts';
 
 const MINUTE_MS = 60_000;
 /** How many of the most played packs the summary names. */
@@ -57,5 +58,6 @@ export function periodSummary(from: number): PeriodSummary {
     averagePlayers: rounded(counts.averagePlayers),
     packs: packsSince(from),
     devices: devicesSince(from),
+    places: placesSince(from),
   };
 }

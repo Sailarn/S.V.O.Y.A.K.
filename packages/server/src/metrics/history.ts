@@ -23,6 +23,14 @@ const SCHEMA = `
     peak_screens integer default 0, updates integer default 0, update_bytes integer default 0,
     media_bytes integer default 0, last_seen_at integer, gone_at integer, gone_how text
   );
+  create table if not exists places (
+    hour integer, country text, region text, city text, connections integer default 0,
+    primary key (hour, country, region, city)
+  );
+  create table if not exists game_places (
+    room_id text, country text, region text, city text,
+    primary key (room_id, country, region, city)
+  );
   create table if not exists devices (
     hour integer, system text, browser text, connections integer default 0,
     primary key (hour, system, browser)
@@ -70,6 +78,7 @@ export function pruneHistory(now = Date.now()): void {
   const db = historyDb();
   db.prepare('delete from samples where at < ?').run(now - KEPT_MS);
   db.prepare('delete from devices where hour < ?').run(now - KEPT_MS);
+  db.prepare('delete from places where hour < ?').run(now - KEPT_MS);
 }
 
 /** Only for tests and shutdown: close the file. */

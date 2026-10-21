@@ -1,6 +1,7 @@
 import type { AdminGameDetail } from '@svoyak/protocol';
 import { useEffect, useState } from 'react';
 import { admin } from '@/api';
+import { placeLabel } from '@/place';
 
 function ms(value: number): string {
   return `${value} ms`;
@@ -23,7 +24,7 @@ export function GameDetail({ roomId, onShut }: { roomId: string; onShut: () => v
     admin
       .game(roomId)
       .then(setDetail)
-      .catch(() => setDetail({ game: null, live: false, log: null }));
+      .catch(() => setDetail({ game: null, live: false, log: null, places: [] }));
   }, [roomId]);
 
   return (
@@ -49,6 +50,11 @@ export function GameDetail({ roomId, onShut }: { roomId: string; onShut: () => v
             ×
           </button>
         </header>
+        {detail && detail.places.length > 0 ? (
+          <p className="font-mono text-xs text-muted">
+            From: {detail.places.map((place) => placeLabel(place)).join(' · ')}
+          </p>
+        ) : null}
         {detail && detail.log === null ? (
           <p className="text-sm text-muted">
             No diagnostics log for this game — it went with its room.

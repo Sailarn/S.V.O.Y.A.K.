@@ -1,5 +1,6 @@
 import type { Devices, HistoryRange, PeriodSummary, Tally } from '@svoyak/protocol';
 import { Panel } from '@/Panel';
+import { namedCountries } from '@/place';
 import { TallyBars } from '@/TallyBars';
 
 const NONE = '—';
@@ -58,7 +59,7 @@ export function Insights({
   return (
     <Panel title={`The last ${range}`} delay={270}>
       {summary ? (
-        <div className="grid gap-6 lg:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
           <section>
             <Heading>Games</Heading>
             <GameFigures summary={summary} />
@@ -86,6 +87,16 @@ export function Insights({
             {devicesNow ? (
               <p className="font-mono text-xs text-muted">Now: {nowLine(devicesNow.systems)}</p>
             ) : null}
+          </section>
+          <section className="flex flex-col gap-4">
+            <div>
+              <Heading>Countries · connections</Heading>
+              <TallyBars rows={namedCountries(summary.places.countries)} tone="bg-good" />
+            </div>
+            <div>
+              <Heading>Cities · connections</Heading>
+              <TallyBars rows={summary.places.cities} tone="bg-warn" />
+            </div>
           </section>
         </div>
       ) : (

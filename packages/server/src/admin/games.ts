@@ -4,6 +4,7 @@ import { type AdminGameDetail, RoomGone } from '@svoyak/protocol';
 import { summarize } from '../diagnostics/summary.ts';
 import { roomLogDir } from '../diagnostics/writer.ts';
 import { gameRow } from '../metrics/gameHistory.ts';
+import { gamePlaces } from '../metrics/placeHistory.ts';
 import { closeRoom } from '../rooms/live/membership.ts';
 import { everyRoom, roomById } from '../rooms/store.ts';
 
@@ -20,6 +21,7 @@ export function gameDetail(roomId: string): AdminGameDetail {
     game: gameRow(roomId),
     live: roomById(roomId) !== undefined,
     log: log ? summarize(log) : null,
+    places: gamePlaces(roomId),
   };
 }
 

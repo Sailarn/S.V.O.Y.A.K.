@@ -1,3 +1,5 @@
+import type { Role } from './rooms.ts';
+
 /** The admin's addresses, and what it reads besides the live picture (D-165): who is on and
  *  from what, and how a span of time went — games played, finished, the packs people chose. */
 
@@ -67,6 +69,7 @@ export interface PeriodSummary {
   packs: PackTally[];
   /** Connections made over the span — a reconnect counts again. */
   devices: Devices;
+  places: Places;
 }
 
 /** What the hosting allows and costs (D-169): the month's traffic against the free part, at
@@ -91,4 +94,32 @@ export interface Budget {
 export interface LimitSetting {
   name: string;
   value: number | null;
+}
+
+/** Where a connection comes from, as the place table has it (D-170). Region and city may be
+ *  empty where the table knows only the country. */
+export interface Place {
+  /** ISO 3166 code, "UA". */
+  country: string;
+  region: string;
+  city: string;
+}
+
+/** Connections by country and by city ("Kyiv, UA"). */
+export interface Places {
+  countries: Tally[];
+  cities: Tally[];
+}
+
+/** One connection open now, as the admin lists it (D-170): where from, on what, and in
+ *  which game as whom. The address is shown live and never kept. */
+export interface LiveConnection {
+  address: string;
+  place: Place | null;
+  system: string;
+  browser: string;
+  since: number;
+  roomId: string | null;
+  role: Role | null;
+  name: string | null;
 }

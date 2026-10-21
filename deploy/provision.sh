@@ -91,9 +91,12 @@ chmod 640 /etc/svoyak/env
 
 say "service and https"
 install -m 644 "$HERE/svoyak.service" /etc/systemd/system/svoyak.service
+install -m 644 "$HERE/svoyak-geo.service" /etc/systemd/system/svoyak-geo.service
+install -m 644 "$HERE/svoyak-geo.timer" /etc/systemd/system/svoyak-geo.timer
 sed "s/{\$DOMAIN}/$DOMAIN/" "$HERE/Caddyfile" > /etc/caddy/Caddyfile
 systemctl daemon-reload
 systemctl enable svoyak
+systemctl enable svoyak-geo.timer
 systemctl reload-or-restart caddy
 
 say "done — deploy a release, then: systemctl status svoyak caddy"

@@ -7,6 +7,7 @@ import { Control } from '@/Control';
 import { span } from '@/format';
 import { GameDetail } from '@/GameDetail';
 import { Insights } from '@/Insights';
+import { LiveConnections } from '@/LiveConnections';
 import { LiveGames } from '@/LiveGames';
 import { Panel } from '@/Panel';
 import { PlayedGames } from '@/PlayedGames';
@@ -91,7 +92,23 @@ export function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
         </>
       ) : null}
 
+      {stats ? (
+        <LiveConnections
+          connections={stats.live}
+          gameNames={new Map(stats.games.map((game) => [game.roomId, game.name]))}
+          onOpen={setOpened}
+        />
+      ) : null}
+
       {stats ? <Budget budget={stats.budget} limits={stats.limits} /> : null}
+
+      <footer className="pb-2 text-center font-mono text-[10px] text-muted">
+        IP geolocation by{' '}
+        <a href="https://db-ip.com" className="underline">
+          DB-IP
+        </a>{' '}
+        (CC BY 4.0)
+      </footer>
 
       {stats && stats.errors.latest.length > 0 ? (
         <Panel title={`Errors · ${stats.errors.total}`} delay={420}>

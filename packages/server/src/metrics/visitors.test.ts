@@ -5,8 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WebSocket, WebSocketServer } from 'ws';
-import { devicesNow, devicesSince, watchDevices } from './devices.ts';
+import { devicesSince } from './deviceHistory.ts';
 import { closeHistory } from './history.ts';
+import { devicesNow, liveConnections, watchVisitors } from './visitors.ts';
 
 const IPHONE_SAFARI =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
@@ -18,7 +19,7 @@ beforeEach(async () => {
   process.env.SVOYAK_DATA_DIR = mkdtempSync(join(tmpdir(), 'svoyak-devices-'));
   http = createServer();
   sockets = new WebSocketServer({ server: http });
-  watchDevices(sockets);
+  watchVisitors(sockets);
   await new Promise<void>((resolve) => http.listen(0, '127.0.0.1', resolve));
 });
 
@@ -36,7 +37,7 @@ async function connect(agent: string): Promise<WebSocket> {
   return socket;
 }
 
-describe('watchDevices', () => {
+describe('watchVisitors', () => {
   it('counts open connections by system and browser, and every one in the history', async () => {
     const before = Date.now();
     const socket = await connect(IPHONE_SAFARI);
@@ -44,6 +45,7 @@ describe('watchDevices', () => {
 
     expect(devicesNow().systems).toEqual([{ name: 'iPhone', count: 2 }]);
     expect(devicesSince(before).browsers).toEqual([{ name: 'Safari', count: 2 }]);
+    expect(liveConnections()[0]).toMatchObject({ address: '127.0.0.1', system: 'iPhone' });
 
     socket.close();
 
