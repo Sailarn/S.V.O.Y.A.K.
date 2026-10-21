@@ -1,10 +1,9 @@
 import { once } from 'node:events';
 import { createWriteStream } from 'node:fs';
+import { CONTENT_ENTRY } from '@svoyak/siq';
 import yauzl from 'yauzl-promise';
 import { ZipFile } from 'yazl';
 import type { FetchedFile } from './fetchExternal.ts';
-
-const CONTENT_XML = 'content.xml';
 
 /** Writes the second pack (D-46): every entry of the original, plus the files we
  *  downloaded, with a `content.xml` whose links now point at them. The result is a real
@@ -24,11 +23,11 @@ export async function rewriteArchive(
   try {
     for await (const entry of source) {
       if (entry.filename.endsWith('/')) continue;
-      if (entry.filename.toLowerCase() === CONTENT_XML) continue;
+      if (entry.filename.toLowerCase() === CONTENT_ENTRY) continue;
       zip.addReadStream(await entry.openReadStream(), entry.filename);
     }
 
-    zip.addBuffer(Buffer.from(contentXml, 'utf8'), CONTENT_XML);
+    zip.addBuffer(Buffer.from(contentXml, 'utf8'), CONTENT_ENTRY);
     for (const file of fetched) zip.addBuffer(file.bytes, file.entry);
 
     zip.end();

@@ -1,5 +1,5 @@
 import type { ServerResponse } from 'node:http';
-import { type Pack, parsePackage } from '@svoyak/siq';
+import { CONTENT_ENTRY, type Pack, parsePackage } from '@svoyak/siq';
 import yauzl, { type Entry } from 'yauzl-promise';
 import { packPath } from '../storage/paths.ts';
 
@@ -66,7 +66,7 @@ export async function readPack(packId: string): Promise<Pack> {
   });
   try {
     for await (const entry of zip) {
-      if (entry.filename.toLowerCase() !== 'content.xml') continue;
+      if (entry.filename.toLowerCase() !== CONTENT_ENTRY) continue;
       const chunks: Buffer[] = [];
       for await (const chunk of await entry.openReadStream()) chunks.push(chunk as Buffer);
       return parsePackage(Buffer.concat(chunks).toString('utf8'));
