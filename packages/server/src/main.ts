@@ -1,7 +1,10 @@
 import { noteError } from './metrics/errors.ts';
+import { startErrorReports } from './monitoring/errorReports.ts';
 import { createSvoyakServer } from './server.ts';
 
 const DEFAULT_PORT = 7777;
+
+startErrorReports();
 
 const port = Number(process.env.PORT ?? DEFAULT_PORT);
 const host = process.env.HOST ?? '0.0.0.0';

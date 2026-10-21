@@ -40,8 +40,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Errors from players' screens and the admin go to Sentry (D-168). A DSN only says where
+      # to send them, so it lives here rather than among the secrets.
       - name: Build the client and the admin
-        run: pnpm --filter @svoyak/client --filter @svoyak/admin build
+        env:
+          VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+        run: |
+          export VITE_RELEASE="$(date -u +%Y%m%d)-$(git rev-parse --short HEAD)"
+          pnpm --filter @svoyak/client --filter @svoyak/admin build
 
       - name: Ship and release
         env:

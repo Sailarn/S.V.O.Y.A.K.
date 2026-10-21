@@ -5,6 +5,7 @@ import { App } from '@/App';
 import { StatusBarScrim } from '@/components/StatusBarScrim';
 import { initI18n } from '@/i18n';
 import { installMediaUnlock } from '@/lib/media/browserDeck';
+import { startErrorReports } from '@/lib/monitoring/errorReports';
 import { useAccount } from '@/state/account';
 // The game's own fonts ship with it (OFL): a table with no internet looks the same, and
 // nothing is fetched from anyone else.
@@ -18,6 +19,7 @@ document.documentElement.lang = language;
 
 await initI18n(language);
 installMediaUnlock();
+startErrorReports('client');
 
 const mount = document.getElementById('root');
 if (!mount) throw new Error('#root is missing from index.html');
