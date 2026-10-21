@@ -1,9 +1,12 @@
 import { createHash } from 'node:crypto';
-import { type LookupAddress, lookup } from 'node:dns';
-import { request as httpRequest, type IncomingMessage, type RequestOptions } from 'node:http';
+import { request as httpRequest, type IncomingMessage } from 'node:http';
 import { request as httpsRequest } from 'node:https';
-import { BlockList, isIP } from 'node:net';
+import { isIP } from 'node:net';
 import { externalMedia, folderFor, type MediaKind, type Pack } from '@svoyak/siq';
+import { extensionFor } from './linkExtensions.ts';
+import { guardedLookup, isPrivateAddress, privateAllowed } from './linkGuard.ts';
+
+export { isPrivateAddress, PRIVATE_LINKS_ENV } from './linkGuard.ts';
 
 /** A link is given this long to answer before the import moves on without it. A host
  *  waiting on a dead server is worse than a pack with one warning. */
@@ -12,66 +15,6 @@ export const FETCH_TIMEOUT_MS = 30_000;
 export const MAX_FETCH_BYTES = 50 * 1024 * 1024;
 /** How many redirects a link may take before it counts as broken. */
 const MAX_REDIRECTS = 5;
-/** Lets links reach this machine and its network — for a server whose packs link to its own
- *  LAN, and for the tests' stand-in internet. Off, a link only reaches the open internet. */
-export const PRIVATE_LINKS_ENV = 'SVOYAK_LINKS_PRIVATE';
-
-/** Addresses a link from a stranger's pack must never reach: this machine, the private
- *  networks around it, the cloud's metadata service, and everything not routable. */
-const PRIVATE_V4 = new BlockList();
-const PRIVATE_V6 = new BlockList();
-for (const [network, prefix] of [
-  ['0.0.0.0', 8],
-  ['10.0.0.0', 8],
-  ['100.64.0.0', 10],
-  ['127.0.0.0', 8],
-  ['169.254.0.0', 16],
-  ['172.16.0.0', 12],
-  ['192.0.0.0', 24],
-  ['192.168.0.0', 16],
-  ['198.18.0.0', 15],
-  ['224.0.0.0', 3],
-] as const) {
-  PRIVATE_V4.addSubnet(network, prefix, 'ipv4');
-}
-for (const [network, prefix] of [
-  ['::', 127],
-  ['::ffff:0:0', 96],
-  ['64:ff9b::', 96],
-  ['fc00::', 7],
-  ['fe80::', 10],
-  ['ff00::', 8],
-] as const) {
-  PRIVATE_V6.addSubnet(network, prefix, 'ipv6');
-}
-
-const privateAllowed = () => process.env[PRIVATE_LINKS_ENV] === 'allow';
-
-/** Whether an address is one a link may not reach. An IPv4 address written as IPv6 is
- *  judged as the IPv4 one it is; two lists, since one would judge every IPv4 address by the
- *  IPv6 rules too. */
-export function isPrivateAddress(address: string): boolean {
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address)?.[1];
-  if (mapped) return PRIVATE_V4.check(mapped, 'ipv4');
-  const family = isIP(address);
-  if (family === 0) return true;
-  return family === 4 ? PRIVATE_V4.check(address, 'ipv4') : PRIVATE_V6.check(address, 'ipv6');
-}
-
-/** The name lookup a link's connection makes, refusing an answer that points inside — at
- *  connect time, so a name can't pass the check and then resolve somewhere else. */
-const guardedLookup: RequestOptions['lookup'] = (hostname, options, callback) => {
-  lookup(hostname, { ...options, all: true }, (error, addresses: LookupAddress[]) => {
-    if (error) return callback(error, '', 0);
-    if (!privateAllowed() && addresses.some(({ address }) => isPrivateAddress(address))) {
-      return callback(new Error('it points inside a private network'), '', 0);
-    }
-    const [first] = addresses;
-    if (options.all) return callback(null, addresses);
-    return callback(null, first?.address ?? '', first?.family ?? 4);
-  });
-};
-
 export interface FetchedFile {
   url: string;
   kind: MediaKind;
@@ -89,35 +32,6 @@ export interface FailedFetch {
 export interface FetchOutcome {
   fetched: FetchedFile[];
   failed: FailedFetch[];
-}
-
-const EXTENSIONS: Record<string, string> = {
-  'image/jpeg': '.jpg',
-  'image/png': '.png',
-  'image/gif': '.gif',
-  'image/webp': '.webp',
-  'image/svg+xml': '.svg',
-  'audio/mpeg': '.mp3',
-  'audio/ogg': '.ogg',
-  'audio/wav': '.wav',
-  'video/mp4': '.mp4',
-  'video/webm': '.webm',
-  'text/html': '.html',
-};
-
-const FALLBACK_EXTENSION: Record<MediaKind, string> = {
-  image: '.jpg',
-  audio: '.mp3',
-  video: '.mp4',
-  html: '.html',
-};
-
-function extensionFor(kind: MediaKind, url: string, contentType: string | null): string {
-  const declared = EXTENSIONS[(contentType ?? '').split(';')[0]?.trim().toLowerCase() ?? ''];
-  if (declared) return declared;
-
-  const fromUrl = new URL(url).pathname.match(/\.[a-z0-9]{1,5}$/i)?.[0];
-  return fromUrl ?? FALLBACK_EXTENSION[kind];
 }
 
 /** One request, answered or refused: http and https only, and an address written straight
