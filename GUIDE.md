@@ -1,0 +1,102 @@
+# S.V.O.Y.A.K. — the players' guide
+
+**[Українською](GUIDE.uk.md)**
+
+S.V.O.Y.A.K. is a team quiz you play together in the browser — around one TV, or each from
+home. A host reads the questions, players race to press the buzzer on their phones, and
+points move over several rounds to a final. It plays SIGame's own question packs (`.siq`),
+so the thousands of packs made for SIGame work here as they are.
+
+Nothing to install, no accounts. Open the site, give yourself a name and a picture, and play.
+On a phone it can be added to the home screen and opens like an app.
+
+## A game in five steps
+
+1. **The host opens «New game»**, chooses a pack (a `.siq` file) and the rules, and creates
+   the game.
+2. **Everyone joins** by scanning the QR code, opening the link, or typing the six-digit
+   PIN. Each person picks a role: **player**, **watcher** (a TV, or someone just watching)
+   or **host**.
+3. **The host starts.** Each round opens with its themes; then the player whose turn it is
+   picks a question from the board.
+4. **The question plays** — text, a picture, sound or video — and, when the host opens the
+   buzzers, the first to press answers. The host judges: right adds the points, wrong takes
+   them away and lets the others try.
+5. **Rounds, then the final.** Between rounds a results screen shows the standings and how
+   each player did. The final is played with stakes, every finalist writing their answer.
+
+## What you can play
+
+- **Every SIGame question type:** plain questions; the cat in the bag (the question goes to
+  someone else, sometimes at a price they choose); auctions; no-risk questions; questions
+  for everyone and for everyone's stake; lettered choices, shown one at a time; picture
+  questions answered by tapping a spot; and the final, themes struck off in turn.
+- **Pictures, sound and video** play on every screen at once. The round's media loads
+  before it starts, so nothing waits mid-question; the host controls playback, and every
+  device keeps its own volume.
+- **Older packs** (from earlier SIGame versions) open too.
+
+## For the table
+
+- **Up to ten players**, one host, and any number of watchers. A TV or laptop is a watcher
+  that shows the board big.
+- **Fair buzzing:** every phone's press is timed against the server's clock, so a slower
+  network doesn't lose you the race. Pressing too early can lock your button for a moment —
+  the host's choice. A «random» mode picks among everyone who pressed almost together, as
+  in SIGame.
+- **Pass** when you don't know: the question ends once everyone has passed.
+- **Typed answers:** on questions for everyone each player writes their own; the host
+  marks them, and they are revealed together.
+- **Appeals:** a player who thinks the host judged wrongly can appeal; the table votes,
+  and a won appeal redoes the scores. The host can switch appeals off.
+- **Turn-taking:** instead of the right answer taking the turn, the turn passes around the
+  table — SIGame's own mode.
+- **Dropped connection?** Come back to the same link: you get your seat, name and score
+  back. If a player drops mid-game, the game can pause until they return.
+- **A voice chat link** (Discord, Meet, Telegram…) can be shown to everyone.
+- **Private by default:** a game is reached by its link or PIN only; the host can list it
+  among the open games, and give it a password.
+
+## For the host
+
+- **You're in charge of every step:** nothing moves on by itself unless you choose the
+  automatic game. Pause at any time, or start over.
+- **Fix anything:** change a verdict after the fact from the chat, give a question nobody
+  answered to someone after all, correct any score, choose who picks next, move players
+  between seats, add or remove seats mid-game, jump to another round.
+- **Who's ready:** before each round you see how far every screen has loaded its media.
+- **Sounds of your own:** no sounds come with the game — add your own for each moment
+  (a correct answer, the timer, the round's start), kept on your device and shared as one
+  file with other hosts.
+- **Show the QR code, PIN and link on every screen** when someone else wants to join.
+
+## Making packs
+
+On a computer, in Chrome, the **pack editor** is laid out like SIGame's SIQuester: open
+`.siq` files, edit every question type, move rounds, themes and questions between packs,
+check the pack, convert its media into formats every device plays, preview a question as
+the players will see it, and save a file SIGame still opens.
+
+## Good to know
+
+- **Your games:** the home screen remembers the games you were in, so you can get back to
+  one in a tap.
+- **Languages:** Ukrainian, Russian and English, switched in the settings.
+- **Privacy:** no accounts, no ads. A finished game and its pack are deleted a day after
+  everyone has left.
+- **Where it comes from:** the format and its rules are SIGame's, by Vladimir Khil; this is
+  an independent game built to play its packs in the browser.
+
+## Questions
+
+**Do players need the pack?** No. Only the host uploads it; everyone else sees it on their
+screen.
+
+**Can we play from different cities?** Yes — share the link, and use any voice chat. The
+host can show the voice chat link on everyone's screen.
+
+**The sound doesn't play on my phone.** Browsers start muted until you touch the page: tap
+the «sound is off» button once.
+
+**A pack won't open.** It must be a SIGame `.siq` file. Very large packs take longer to
+upload and to load on every phone; a pack with lighter media plays more smoothly.
