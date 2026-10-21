@@ -1,88 +1,22 @@
-import { createContext, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { IconButton } from '@/components/core/IconButton';
 import { Switch } from '@/components/forms/Switch';
+import { CommitField, decimalNumber, SelectField, wholeNumber } from '@/screens/editor/fields';
 import {
-  CommitArea,
-  CommitField,
-  decimalNumber,
-  SelectField,
-  wholeNumber,
-} from '@/screens/editor/fields';
+  emptyOf,
+  type FormSchema,
+  isRecord,
+  type JsonObject,
+  PACK_AUDIO_FORMAT,
+  SCHEMA_TYPES,
+} from '@/screens/editor/formSchema';
+import { JsonField, PackAudioField } from '@/screens/editor/SchemaLeafFields';
 
 // The form a module's cell is edited with (docs/03-modules.md §8): drawn by the editor from the
 // JSON Schema the module gives for its content and settings, with the editor's own fields. The
 // module's code never runs while editing. What the schema says beyond this small part of JSON
 // Schema is edited as JSON.
-
-/** The part of JSON Schema the editor draws as fields. */
-export interface FormSchema {
-  type?: string;
-  title?: string;
-  properties?: Record<string, FormSchema>;
-  items?: FormSchema;
-  enum?: unknown[];
-  /** Readable names for `enum`'s values, in the same order. */
-  enumNames?: string[];
-  /** What the field means, shown under it. */
-  description?: string;
-  default?: unknown;
-  /** `pack-audio`: a string naming one of the pack's audio files, chosen from them (D-158). */
-  format?: string;
-}
-
-/** The pack's audio files by name, for a `pack-audio` field to choose from. */
-export const PackAudioFiles = createContext<readonly string[]>([]);
-
-/** A `pack-audio` field: one of the pack's audio files, or none. */
-function PackAudioField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: unknown;
-  onChange: (value: unknown) => void;
-}) {
-  const { t } = useTranslation();
-  const files = useContext(PackAudioFiles);
-  const chosen = typeof value === 'string' ? value : '';
-  // A file no longer in the pack still shows, so the author sees what the cell names.
-  const names = chosen && !files.includes(chosen) ? [chosen, ...files] : files;
-  return (
-    <SelectField
-      label={label}
-      value={chosen}
-      options={[
-        { value: '', label: t('editor.module.noAudio') },
-        ...names.map((name) => ({ value: name, label: name })),
-      ]}
-      onChange={onChange}
-    />
-  );
-}
-
-type JsonObject = Record<string, unknown>;
-
-const isRecord = (value: unknown): value is JsonObject =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-/** A fresh value for a schema: its default, or an empty one of its type. */
-export function emptyOf(schema: FormSchema): unknown {
-  if (schema.default !== undefined) return schema.default;
-  if (schema.type === 'object') {
-    return Object.fromEntries(
-      Object.entries(schema.properties ?? {}).map(([name, field]) => [name, emptyOf(field)]),
-    );
-  }
-  if (schema.type === 'array') return [];
-  if (schema.type === 'integer' || schema.type === 'number') return 0;
-  if (schema.type === 'boolean') return false;
-  if (schema.enum?.[0] !== undefined) return schema.enum[0];
-  return '';
-}
-
 function ObjectFields({
   schema,
   value,
@@ -158,33 +92,6 @@ function ListFields({
   );
 }
 
-/** What the schema doesn't describe in fields, as JSON: committed only when it reads. */
-function JsonField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: unknown;
-  onChange: (value: unknown) => void;
-}) {
-  const text = JSON.stringify(value ?? null, null, 2);
-  return (
-    <CommitArea
-      key={text}
-      label={label}
-      value={text}
-      onCommit={(draft) => {
-        try {
-          onChange(JSON.parse(draft));
-        } catch {
-          // Not JSON: nothing changes; the field shows the old value again.
-        }
-      }}
-    />
-  );
-}
-
 /** One value, with the field its schema calls for, and what it means under it. */
 export function SchemaField(props: {
   label: string;
@@ -214,9 +121,9 @@ function BareField({
   onChange: (value: unknown) => void;
 }) {
   const { t } = useTranslation();
-  if (schema.type === 'object')
+  if (schema.type === SCHEMA_TYPES.object)
     return <ObjectFields schema={schema} value={value} onChange={onChange} />;
-  if (schema.type === 'array') {
+  if (schema.type === SCHEMA_TYPES.array) {
     return <ListFields label={label} schema={schema} value={value} onChange={onChange} />;
   }
   if (schema.enum) {
@@ -233,14 +140,14 @@ function BareField({
       />
     );
   }
-  if (schema.type === 'string' && schema.format === 'pack-audio') {
+  if (schema.type === SCHEMA_TYPES.string && schema.format === PACK_AUDIO_FORMAT) {
     return <PackAudioField label={label} value={value} onChange={onChange} />;
   }
-  if (schema.type === 'string') {
+  if (schema.type === SCHEMA_TYPES.string) {
     const text = typeof value === 'string' ? value : '';
     return <CommitField key={text} label={label} value={text} onCommit={onChange} />;
   }
-  if (schema.type === 'integer' || schema.type === 'number') {
+  if (schema.type === SCHEMA_TYPES.integer || schema.type === SCHEMA_TYPES.number) {
     const text = typeof value === 'number' ? String(value) : '';
     return (
       <CommitField
@@ -249,12 +156,12 @@ function BareField({
         value={text}
         inputMode="numeric"
         className="w-48"
-        accept={schema.type === 'integer' ? wholeNumber : decimalNumber}
+        accept={schema.type === SCHEMA_TYPES.integer ? wholeNumber : decimalNumber}
         onCommit={(accepted) => onChange(Number(accepted))}
       />
     );
   }
-  if (schema.type === 'boolean') {
+  if (schema.type === SCHEMA_TYPES.boolean) {
     const on = value === true;
     return (
       <div className="flex items-center justify-between gap-3">
