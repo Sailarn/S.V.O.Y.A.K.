@@ -16,7 +16,8 @@ import {
   type SoundUploadResult,
 } from '@svoyak/protocol';
 import { PackParseError } from '@svoyak/siq';
-import { appRoute } from './app.ts';
+import { adminRoute } from './admin/routes.ts';
+import { adminAppRoute, appRoute } from './app.ts';
 import { clientAddress } from './limits/address.ts';
 import { type Refusal, refusePackUpload, refuseRoom, refuseSoundUpload } from './limits/gates.ts';
 import { mediaRoute } from './media/routes.ts';
@@ -27,9 +28,10 @@ import { importPack, PackTooLargeError } from './packs/import.ts';
 import { isPlayable, markUsed } from './packs/registry.ts';
 import { PackNotFound, readPack, serveMedia } from './packs/serve.ts';
 import { packSummary } from './packs/summary.ts';
+import { closeRoom } from './rooms/live/membership.ts';
 import { commit } from './rooms/live/session.ts';
 import { listingOf, type RoomRecord } from './rooms/room.ts';
-import { everyRoom, listRooms, openRoom, removeRoom, roomById, roomByPin } from './rooms/store.ts';
+import { everyRoom, listRooms, openRoom, roomById, roomByPin } from './rooms/store.ts';
 import {
   NotAudioError,
   SoundTooLargeError,
@@ -297,7 +299,7 @@ function roomsRoute(req: IncomingMessage, res: ServerResponse, url: URL): boolea
         fail(res, 403, 'Only the host can remove this game.');
         return true;
       }
-      removeRoom(room.roomId, 'host');
+      closeRoom(room.roomId, 'host');
       res.writeHead(204).end();
       return true;
     }
@@ -327,6 +329,8 @@ export function handleHttp(req: IncomingMessage, res: ServerResponse): void {
   const url = new URL(req.url ?? '/', 'http://localhost');
   if (roomsRoute(req, res, url)) return;
   if (statsRoute(req, res, url)) return;
+  if (adminRoute(req, res, url)) return;
+  if (adminAppRoute(req, res, url)) return;
   if (mediaRoute(req, res, url)) return;
 
   const route = req.method === 'GET' ? packRoute(req.url ?? '') : null;

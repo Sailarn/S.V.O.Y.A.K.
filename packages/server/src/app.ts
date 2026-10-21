@@ -46,16 +46,16 @@ function send(res: ServerResponse, path: string, cache: string): void {
   createReadStream(path).pipe(res);
 }
 
-/** Serves the built client: a file it has, or — for an address with no file, one of the app's
- *  own routes such as a room's link — its page. Never anything outside its folder. False when
- *  there is no built client, the request is not a GET, or it names a file that isn't there. */
-export function appRoute(req: IncomingMessage, res: ServerResponse, url: URL): boolean {
-  const dir = clientDir();
-  if (!dir || (req.method !== 'GET' && req.method !== 'HEAD')) return false;
+/** Serves a built app from `dir`, `path` being the address inside it: a file it has, or —
+ *  for an address with no file, one of the app's own routes such as a room's link — its
+ *  page. Never anything outside its folder. False when the request is not a GET, or it names
+ *  a file that isn't there. */
+function serveBuilt(dir: string, path: string, req: IncomingMessage, res: ServerResponse): boolean {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return false;
 
   let wanted: string;
   try {
-    wanted = resolve(join(dir, decodeURIComponent(url.pathname)));
+    wanted = resolve(join(dir, decodeURIComponent(path)));
   } catch {
     return false;
   }
@@ -65,9 +65,27 @@ export function appRoute(req: IncomingMessage, res: ServerResponse, url: URL): b
     return true;
   }
   // A missing file is a 404; an address without one is the app's to route.
-  if (!inside || extname(url.pathname) !== '') return false;
+  if (!inside || extname(path) !== '') return false;
   const page = join(dir, 'index.html');
   if (!isFile(page)) return false;
   send(res, page, 'no-cache');
   return true;
+}
+
+/** The built client, for every address the API and the admin don't claim. */
+export function appRoute(req: IncomingMessage, res: ServerResponse, url: URL): boolean {
+  const dir = clientDir();
+  return dir !== null && serveBuilt(dir, url.pathname, req, res);
+}
+
+const ADMIN_PREFIX = '/admin';
+
+/** The owner's admin app (D-165), a build of its own at `/admin`, so no player downloads it:
+ *  `SVOYAK_ADMIN_DIR` points at it. Its data needs a session; the app itself is only a login
+ *  form until then. */
+export function adminAppRoute(req: IncomingMessage, res: ServerResponse, url: URL): boolean {
+  const dir = process.env.SVOYAK_ADMIN_DIR;
+  const path = url.pathname;
+  if (!dir || (path !== ADMIN_PREFIX && !path.startsWith(`${ADMIN_PREFIX}/`))) return false;
+  return serveBuilt(resolve(dir), path.slice(ADMIN_PREFIX.length) || '/', req, res);
 }
