@@ -23,6 +23,10 @@ modules respectively.
 `docs/` holds the product design and the decision log. They are kept privately (gitignored),
 so they exist only on the author's machine; code comments cite them as `D-xx`.
 
+The committed docs are for everyone else: `README.md` for developers, `GUIDE.md` /
+`GUIDE.uk.md` for players, `handbook/` for how the system works and runs. They say what is
+true now, in plain words, without `D-xx`.
+
 - **`docs/08-decisions.md` is authoritative.** Numbered `D-xx` entries with rationale and
   rejected alternatives. Never re-open one without being asked.
 - `docs/07-open-questions.md` — `Q-xx`, what is not settled.
@@ -58,6 +62,10 @@ pnpm build           # production build
    over new or modified files.
 6. If the change touches something settled in `docs/`, update that doc in the same unit of
    work. Verify claims against the code before writing them.
+7. Keep the committed docs true in the same unit of work: `README.md` (developers,
+   settings), `GUIDE.md` and `GUIDE.uk.md` (players, features), `handbook/architecture.md`
+   (how it works) and `handbook/operations.md` (hosting, admin, capacity). A feature a
+   player sees goes into both guides; a new setting into the README's table.
 
 ## Client conventions
 
