@@ -1,7 +1,8 @@
 import type { WebSocket } from 'ws';
 import { roundDetail } from '../game/rounds.ts';
 import { advanceShow, chooseFirst, type Standing } from '../game/show.ts';
-import { clearReady, note, type RoomRecord } from '../room.ts';
+import { clearReady } from '../lifecycle.ts';
+import { note, type RoomRecord } from '../room.ts';
 import { startFinalIfDue } from './final.ts';
 import { commit, senderOf } from './session.ts';
 

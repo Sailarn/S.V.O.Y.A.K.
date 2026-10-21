@@ -3,17 +3,10 @@ import { parsePackage } from '@svoyak/siq';
 import { SAMPLE_PACK_XML } from '@svoyak/siq/testing';
 import { describe, expect, it } from 'vitest';
 import { boardFrom } from './game/record.ts';
-import {
-  beginPlay,
-  createRoom,
-  firstFreeSeat,
-  freeRoles,
-  listingOf,
-  note,
-  startGame,
-  viewOf,
-} from './room.ts';
+import { beginPlay, startGame } from './lifecycle.ts';
+import { createRoom, firstFreeSeat, freeRoles, listingOf, note } from './room.ts';
 import { member, REQUEST, roomWith } from './roomFixture.ts';
+import { viewOf } from './roomView.ts';
 
 const pack = parsePackage(SAMPLE_PACK_XML);
 

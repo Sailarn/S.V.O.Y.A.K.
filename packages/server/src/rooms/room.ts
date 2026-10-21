@@ -8,13 +8,12 @@ import type {
   Role,
   RoomListing,
   RoomView,
-  SeatView,
 } from '@svoyak/protocol';
 import { FEED_KEPT, PIN_LENGTH } from '@svoyak/protocol';
-import type { Pack } from '@svoyak/siq';
 import { appealableIn } from './appeals.ts';
 import { privateTo, type Viewer } from './game/privacy.ts';
-import { type GameRecord, gameViewOf, startGameRecord } from './game/record.ts';
+import type { GameRecord } from './game/record.ts';
+import { viewOf } from './roomView.ts';
 
 /** One person's claim on a place in the room. The token is how they come back to the
  *  same seat from the same browser (D-28). */
@@ -139,54 +138,10 @@ export function phaseOf(room: RoomRecord): RoomView['phase'] {
   return room.startedAt === null ? 'lobby' : 'playing';
 }
 
-function seatViews(room: RoomRecord): SeatView[] {
-  return room.members
-    .filter((member): member is Member & { seat: number } => member.seat !== null)
-    .sort((left, right) => left.seat - right.seat)
-    .map((member) => {
-      const bound = room.bound[member.seat] ?? null;
-      return {
-        seat: member.seat,
-        name: member.name,
-        pic: member.pic,
-        score: room.scores[member.seat] ?? 0,
-        away: !member.connected,
-        // Both names are shown when they differ, and the host decides what to do (D-28).
-        boundName: bound !== null && bound !== member.name ? bound : null,
-        ready: member.ready,
-      };
-    });
-}
-
 /** Somebody in this role who is actually connected. An away host is a host on record, not
  *  a host in the room: the chair is empty and anybody may sit in it (D-43). */
 export function holderOf(room: RoomRecord, role: Role): Member | undefined {
   return room.members.find((member) => member.role === role && member.connected);
-}
-
-export function viewOf(room: RoomRecord): RoomView {
-  const host = holderOf(room, 'host');
-  return {
-    roomId: room.roomId,
-    name: room.name,
-    pin: room.pin,
-    packId: room.packId,
-    packName: room.packName,
-    rules: room.rules,
-    seatCount: room.seats,
-    seats: seatViews(room),
-    host: host ? { name: host.name, pic: host.pic } : null,
-    watchers: room.members.filter((member) => member.role === 'watcher' && member.connected).length,
-    phase: phaseOf(room),
-    startedAt: room.startedAt,
-    feed: room.feed ?? [],
-    game: room.game ? gameViewOf(room.game) : null,
-    stats: room.stats ?? {},
-    shareShown: room.shareShown ?? false,
-    listed: room.listed,
-    voiceLink: room.voiceLink,
-    appealBarred: room.appealBarred ?? [],
-  };
 }
 
 /** The room as one viewer may see it (D-71): the same for everybody, except what each seat
@@ -245,47 +200,6 @@ export function listingOf(room: RoomRecord): RoomListing {
     startedAt: room.startedAt,
     endedAt: room.endedAt,
   };
-}
-
-/** Binds every seated player's nickname to their seat, once, when play begins (D-28). */
-/** «Готовий» means ready for what comes next — the start, or the next round (D-92) — so it
- *  is cleared once that has come. */
-export function clearReady(room: RoomRecord): void {
-  for (const member of room.members) member.ready = false;
-}
-
-export function startGame(room: RoomRecord): void {
-  if (room.startedAt !== null) return;
-  clearReady(room);
-  for (const member of room.members) {
-    if (member.seat === null) continue;
-    room.bound[member.seat] ??= member.name;
-    room.scores[member.seat] ??= 0;
-  }
-  room.startedAt = Date.now();
-}
-
-/** Undoes `startGame` and `beginPlay` (D-91): the room is back in its lobby, with the pack,
- *  the rules — mid-game changes included — and everyone in their seat as they are now.
- *  The seats' bound names, the scores and the board are gone. */
-export function restartGame(room: RoomRecord): void {
-  room.startedAt = null;
-  room.endedAt = null;
-  room.bound = {};
-  room.scores = {};
-  room.game = null;
-  room.stats = {};
-  delete room.unscoredNoted;
-}
-
-/** Builds the board from the pack the moment play begins. Separate from `startGame`
- *  because reading a pack off disk is asynchronous and binding seats is not — the caller
- *  awaits the pack, then calls both. Idempotent, like `startGame`. */
-export function beginPlay(room: RoomRecord, pack: Pack): void {
-  if (room.game !== null) return;
-  room.game = startGameRecord(pack, [...takenSeats(room)], {
-    turnTaking: room.rules.gameMode === 'turns',
-  });
 }
 
 /** Who a seat is, by name: whoever sits in it now, or else the nickname bound to it when
