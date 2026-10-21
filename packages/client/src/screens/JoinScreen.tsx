@@ -185,7 +185,9 @@ export function JoinScreen({ roomId, onClose }: { roomId?: string; onClose: () =
                 <span className="block truncate text-sm font-semibold">{room.name}</span>
                 <span className="block truncate text-xs text-fg-muted">{room.packName}</span>
               </span>
-              {room.locked ? <Icon name="keyboard" size={16} className="text-fg-muted" /> : null}
+              {room.locked ? (
+                <Icon name="lock" size={16} title={t('join.password')} className="text-fg-muted" />
+              ) : null}
               {room.startedAt !== null ? <Badge tone="warn">{t('join.playing')}</Badge> : null}
               <span className="text-sm text-fg-muted tabular-nums">
                 {room.players}/{room.seats}
