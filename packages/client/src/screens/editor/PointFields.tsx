@@ -12,6 +12,7 @@ import { CommitField, decimalNumber } from '@/screens/editor/fields';
 import { MediaPreview } from '@/screens/editor/media';
 import { useItem } from '@/screens/editor/packEditing';
 import type { QuestionChange } from '@/screens/editor/questionChange';
+import { rightSpot } from '@/screens/editor/rightSpot';
 
 /** The question's own picture, which a point question is answered on. */
 function questionPicture(question: XmlElement): string | null {
@@ -35,7 +36,7 @@ export function PointFields({
   const { t } = useTranslation();
   const question = useItem(path);
   const picture = question ? questionPicture(question) : null;
-  const [x = '0.5', y = '0.5'] = (settings.right[0] ?? '').split(',').map((part) => part.trim());
+  const { x, y } = rightSpot(settings);
   const deviation = settings.deviation ?? DEFAULT_DEVIATION;
   const write = (next: { x?: string; y?: string; deviation?: string }) =>
     change((question) =>
