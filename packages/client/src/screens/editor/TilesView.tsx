@@ -4,16 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/core/Icon';
 import { IconButton } from '@/components/core/IconButton';
 import { cn } from '@/lib/cn';
-import {
-  ItemActions,
-  PackFields,
-  QuestionProperties,
-  RoundProperties,
-  SequentialMark,
-  ThemeProperties,
-  useAddItems,
-} from '@/screens/editor/PackTree';
+import { RoundProperties, SequentialMark, ThemeProperties } from '@/screens/editor/GroupProperties';
+import { ItemActions, useAddItems } from '@/screens/editor/itemParts';
+import { PackFields } from '@/screens/editor/PackFields';
 import { samePath, usePack } from '@/screens/editor/packEditing';
+import { QuestionProperties } from '@/screens/editor/QuestionProperties';
 import { useDragPiece, useDropTarget } from '@/screens/editor/useDragPiece';
 import { useEditor } from '@/state/editor';
 

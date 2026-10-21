@@ -2,6 +2,7 @@ import { SIQ_NAMESPACE } from '../legacy/upgradeXml.ts';
 import { SUPPORTED_FORMAT } from '../parse.ts';
 import { withChild } from './children.ts';
 import { childElement, withAttribute } from './edit.ts';
+import { FINAL_ROUND_TYPE } from './outline.ts';
 import { encodeAttribute, encodeText } from './text.ts';
 import { parseXml, rootOf, type XmlDocument, type XmlElement } from './xmlTree.ts';
 
@@ -48,7 +49,9 @@ export function newTheme(name: string, prices: readonly number[]): XmlElement {
 }
 
 export function newRound(name: string, final: boolean): XmlElement {
-  return elementOf(`<round name="${encodeAttribute(name)}"${final ? ' type="final"' : ''} />`);
+  return elementOf(
+    `<round name="${encodeAttribute(name)}"${final ? ` type="${FINAL_ROUND_TYPE}"` : ''} />`,
+  );
 }
 
 /** The price SIQuester gives a question added to a theme: one step past the last, double
@@ -96,7 +99,10 @@ function roundLines(
   themes: readonly (readonly number[])[],
 ): string[] {
   return [
-    ...lines(2, `<round name="${encodeAttribute(name)}"${final ? ' type="final"' : ''}>`),
+    ...lines(
+      2,
+      `<round name="${encodeAttribute(name)}"${final ? ` type="${FINAL_ROUND_TYPE}"` : ''}>`,
+    ),
     ...lines(3, '<themes>'),
     ...themes.flatMap((prices) => themeLines(4, prices)),
     ...lines(3, '</themes>'),

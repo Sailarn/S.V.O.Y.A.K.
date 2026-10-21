@@ -4,6 +4,7 @@ import { MODULE_ATTRIBUTE } from '../svoyak.ts';
 import { contentItemsAt, contentPlaces, itemView } from './content.ts';
 import { attributeValue, childElement, childElements, textOf } from './edit.ts';
 import { kindOfPath, mediaPath, usedMedia } from './manifest.ts';
+import { isFinalRound } from './outline.ts';
 import type { ItemPath } from './structure.ts';
 import { rootOf, type XmlDocument, type XmlElement } from './xmlTree.ts';
 
@@ -87,7 +88,7 @@ export function checkPack(document: XmlDocument, files: readonly PackFile[]): Pa
   const warnings: PackWarning[] = [];
 
   for (const [round, roundElement] of listOf(root, 'rounds', 'round').entries()) {
-    const final = attributeValue(roundElement, 'type') === 'final';
+    const final = isFinalRound(roundElement);
     for (const [theme, themeElement] of listOf(roundElement, 'themes', 'theme').entries()) {
       for (const [question, questionElement] of listOf(
         themeElement,

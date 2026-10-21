@@ -1,5 +1,5 @@
 import { folderFor } from '@svoyak/siq';
-import { attributeValue, type ItemPath, moduleCellOf, type XmlElement } from '@svoyak/siq/document';
+import { type ItemPath, moduleCellOf, priceOf, type XmlElement } from '@svoyak/siq/document';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
@@ -14,7 +14,7 @@ function runOf(question: XmlElement | undefined, id: number) {
   return {
     id,
     cell: question ? moduleCellOf(question) : null,
-    price: Number((question && attributeValue(question, 'price')) ?? 0) || 0,
+    price: question ? priceOf(question) : 0,
   };
 }
 
