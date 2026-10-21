@@ -9,7 +9,6 @@ import { Menu, MenuButton } from '@/components/menu/MenuButton';
 import { BarSpacer, Screen, ScreenBar } from '@/components/Screen';
 import { appVersion } from '@/lib/appVersion';
 import { useLayout } from '@/lib/useLayout';
-import { useServiceState } from '@/lib/useServiceState';
 import { connection } from '@/net/connection';
 import { ROUTES } from '@/routes';
 import { ConnectionBadge } from '@/screens/parts/ConnectionBadge';
@@ -19,6 +18,7 @@ import { ScreenTools } from '@/screens/parts/ScreenTools';
 import { ServiceNotice } from '@/screens/parts/ServiceNotice';
 import { useAccount } from '@/state/account';
 import { useConnection } from '@/state/connection';
+import { useServiceState } from '@/state/service';
 
 /** The front door: a new game, joining one, and — on a computer — the pack editor (D-117).
  *  No solo play and no sign-up, so the menu does not pretend otherwise. */

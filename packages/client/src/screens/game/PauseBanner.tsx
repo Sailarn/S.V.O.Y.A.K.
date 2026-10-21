@@ -1,7 +1,7 @@
 import { ServiceMode } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
-import { useServiceState } from '@/lib/useServiceState';
 import { StatusBanner } from '@/screens/game/StatusBanner';
+import { useServiceState } from '@/state/service';
 
 /** The pause, for everyone at the table (D-76, D-96, D-152): a yellow banner over the top of
  *  the stage — the word, and why: the host paused it, or whose dropping off did. The host's

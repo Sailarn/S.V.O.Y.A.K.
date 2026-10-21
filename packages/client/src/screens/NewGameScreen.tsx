@@ -1,3 +1,4 @@
+import { ServiceMode } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { Button } from '@/components/core/Button';
@@ -16,6 +17,7 @@ import { ScreenTools } from '@/screens/parts/ScreenTools';
 import { isReadyToCreate, useNewGame } from '@/state/newGame';
 import { useRoom } from '@/state/room';
 import { rememberCreatedRoom } from '@/state/roomMemory';
+import { useServiceState } from '@/state/service';
 import { useSoundSet } from '@/state/soundSet';
 
 /** Screen 2 — New game. Choose a pack, set the rules, create. Whoever creates the game is
@@ -28,6 +30,8 @@ import { useSoundSet } from '@/state/soundSet';
  *  missing arrives with the importer. */
 export function NewGameScreen({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
+  const service = useServiceState();
+  const closed = service.mode !== ServiceMode.open;
   const phone = useLayout() === 'p';
   useIndexable(false);
 
@@ -98,6 +102,10 @@ export function NewGameScreen({ onClose }: { onClose: () => void }) {
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line-subtle bg-[color-mix(in_oklab,var(--bg-sunken)_40%,transparent)] px-4 py-3">
+        {/* A stopped server (D-169) says so here too, the moment it stops. */}
+        {closed ? (
+          <span className="text-sm text-amber-300">{t(`service.${service.mode}`)}</span>
+        ) : null}
         {state.status === 'failed' || state.status === 'busy' ? (
           <span className="text-sm text-amber-300">
             {t(state.status === 'busy' ? 'newGame.busy' : 'newGame.createFailed')}
@@ -114,7 +122,7 @@ export function NewGameScreen({ onClose }: { onClose: () => void }) {
           size="lg"
           icon="check"
           block={phone}
-          disabled={!ready || state.status === 'creating'}
+          disabled={!ready || closed || state.status === 'creating'}
           onClick={() => void create()}
         >
           {state.status === 'creating' ? t('newGame.creating') : t('newGame.create')}

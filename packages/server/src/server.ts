@@ -1,6 +1,7 @@
 import { createServer, type Server } from 'node:http';
 import { parseClientMessage, SOCKET_PATH } from '@svoyak/protocol';
 import { type WebSocket, WebSocketServer } from 'ws';
+import { announceService } from './control/announce.ts';
 import { startDiagnostics } from './diagnostics/index.ts';
 import { sweepRoomLogs } from './diagnostics/writer.ts';
 import { handleHttp } from './http.ts';
@@ -113,6 +114,7 @@ export function createSvoyakServer(): SvoyakServer {
 
     socket.on('close', () => handleDisconnect(socket));
   });
+  const stopAnnouncing = announceService(sockets);
 
   const heartbeat = startHeartbeat(sockets);
   // Places held for people who dropped are freed once their time is up (D-107).
@@ -147,6 +149,7 @@ export function createSvoyakServer(): SvoyakServer {
         pauseRunningGames();
         stopRecorder();
         stopHold();
+        stopAnnouncing();
         const logged = diagnostics?.stop();
         clearInterval(heartbeat);
         clearInterval(release);

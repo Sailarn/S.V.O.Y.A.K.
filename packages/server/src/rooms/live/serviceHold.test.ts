@@ -24,6 +24,20 @@ describe('a server taking no new games', () => {
     newcomer.close();
   });
 
+  it('tells every open screen at once, and a screen that connects later', async () => {
+    const early = await connect();
+
+    setServiceMode(ServiceMode.noNewGames, ServiceStopper.owner);
+    const told = await early.next('service');
+    const late = await connect();
+    const toldLate = await late.next('service');
+
+    expect(told.state.mode).toBe('noNewGames');
+    expect(toldLate.state.mode).toBe('noNewGames');
+    early.close();
+    late.close();
+  });
+
   it('lets the games already on play on', async () => {
     const { host, picker, other } = await playingRoom();
 

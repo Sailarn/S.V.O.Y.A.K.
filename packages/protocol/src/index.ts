@@ -63,6 +63,7 @@ import {
   UpdateProfile,
   WatchRooms,
 } from './roomMessages.ts';
+import { ServiceChanged } from './service.ts';
 import { ShowShare } from './share.ts';
 
 export * from './admin.ts';
@@ -134,6 +135,7 @@ export const ServerMessage = z.discriminatedUnion('t', [
   Kicked,
   SeatChanged,
   SeatPreload,
+  ServiceChanged,
 ]);
 export type ServerMessage = z.infer<typeof ServerMessage>;
 
