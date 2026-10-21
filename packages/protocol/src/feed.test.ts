@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mergeFeed } from './feed.ts';
-import { FEED_KEPT, type FeedEntry } from './rooms.ts';
+import { FEED_KEPT, type FeedEntry, mergeFeed } from './feed.ts';
 
 function line(id: string, text = id): FeedEntry {
   return { id, at: 0, kind: 'chat', who: 'Оксана', text };

@@ -1,6 +1,7 @@
 import { RoomGone } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
-import { forget, markAway, removeRoom, roomById, say, setReady } from '../store.ts';
+import { forget, markAway, say, setReady } from '../members.ts';
+import { removeRoom, roomById } from '../store.ts';
 import { pauseForMissing, pauseIfStillAway } from './pause.ts';
 import { broadcast, commit, present, senderOf } from './session.ts';
 

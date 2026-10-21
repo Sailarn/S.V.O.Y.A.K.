@@ -1,9 +1,10 @@
 import type { JoinRefusedReason, JoinRoom, Role } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
 import { logRefusedJoin } from '../../logs/joinLog.ts';
+import { admit, forget } from '../members.ts';
 import { freeRoles, holderOf, type RoomRecord, viewFor } from '../room.ts';
 import { seatFreesAt } from '../seatHold.ts';
-import { admit, forget, roomById } from '../store.ts';
+import { roomById } from '../store.ts';
 import { broadcast, present, send, viewerOf } from './session.ts';
 
 function mayTakeRole(room: RoomRecord, role: Role): boolean {

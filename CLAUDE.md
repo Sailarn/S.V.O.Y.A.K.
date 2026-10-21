@@ -95,6 +95,11 @@ pnpm build           # production build
 - **No inline styles for static values.** Inline `style` is only for values computed in JS.
 - **Single import per source.** `import { type Account, useAccount } from '@/state/account'`,
   never a separate `import type` line from the same module.
+- **No file past ~200 lines.** Split it by what each part does. Tests, fixtures and a
+  file that says in its header why it must stay whole are the exceptions.
+- **No string repeated as a type, a path or a key.** An address, an endpoint, a set of names
+  used in more than one place is defined once — an `as const` object or array, its type
+  derived from it — and imported everywhere else.
 - **No versioning work before the v1 release** (D-38): no changelog, no migrations, no
   backward compatibility for the protocol, the event log or saved games.
 

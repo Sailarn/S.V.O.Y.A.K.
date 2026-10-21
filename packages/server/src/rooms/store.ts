@@ -1,58 +1,15 @@
-import { randomUUID } from 'node:crypto';
-import {
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
-import { join } from 'node:path';
-import {
-  type CreateRoom,
-  type FeedEvent,
-  type Role,
-  RoomGone,
-  type RoomListing,
-} from '@svoyak/protocol';
+import { type CreateRoom, RoomGone, type RoomListing } from '@svoyak/protocol';
 import { noteGameGone } from '../metrics/gameHistory.ts';
 import { forgetRoomSounds } from '../sounds/store.ts';
-import { dataDir } from '../storage/paths.ts';
 import { roomTtlMs } from '../storage/retention.ts';
 import { pauseGame } from './game/pause.ts';
-import {
-  createRoom,
-  firstFreeSeat,
-  listingOf,
-  type Member,
-  note,
-  type RoomRecord,
-} from './room.ts';
+import { createRoom, listingOf, type RoomRecord } from './room.ts';
+import { deleteRoomFile, readSavedRooms, roomsDir, saveRoom } from './roomFiles.ts';
 
 /** Rooms live in memory — one room is one actor and all its state is right here — and are
  *  written out after every change so a server restart does not lose a game (D-40). */
 const rooms = new Map<string, RoomRecord>();
 let loadedFrom: string | null = null;
-
-function roomsDir(): string {
-  return join(dataDir(), 'rooms');
-}
-
-function fileOf(roomId: string): string {
-  return join(roomsDir(), `${roomId}.json`);
-}
-
-/** Written beside the room's file and moved over it: a crash mid-write leaves the last
- *  save whole, never half of one (D-130). */
-function save(room: RoomRecord): void {
-  mkdirSync(roomsDir(), { recursive: true });
-  const file = fileOf(room.roomId);
-  const written = `${file}.tmp`;
-  // Without indentation: a game's state is written on every move, and nobody reads it by eye.
-  writeFileSync(written, JSON.stringify(room));
-  renameSync(written, file);
-}
 
 /** Starts the room's expiry clock when the last person goes, stops it when anyone is back. */
 function trackVacancy(room: RoomRecord, now = Date.now()): void {
@@ -74,33 +31,19 @@ function load(): void {
 
   rooms.clear();
   loadedFrom = directory;
-  let names: string[];
-  try {
-    names = readdirSync(directory);
-  } catch {
-    return;
-  }
-
-  for (const name of names) {
-    if (!name.endsWith('.json')) continue;
-    try {
-      const file = join(directory, name);
-      const room = JSON.parse(readFileSync(file, 'utf8')) as RoomRecord;
-      // A game the server went down in the middle of — a crash, so nothing paused it — is
-      // paused as of its last save: the time the server was down is not play (D-130).
-      pausedIfRunning(room, Math.floor(statSync(file).mtimeMs));
-      // Nobody is connected to a room the server has only just read back — and everyone's
-      // hold on their place starts afresh from now (D-107).
-      const now = Date.now();
-      for (const member of room.members) {
-        member.connected = false;
-        member.awaySince = now;
-      }
-      trackVacancy(room, now);
-      rooms.set(room.roomId, room);
-    } catch {
-      // A half-written room from a crash is skipped rather than stopping the server.
+  const now = Date.now();
+  for (const { room, savedAt } of readSavedRooms()) {
+    // A game the server went down in the middle of — a crash, so nothing paused it — is
+    // paused as of its last save: the time the server was down is not play (D-130).
+    pausedIfRunning(room, savedAt);
+    // Nobody is connected to a room the server has only just read back — and everyone's
+    // hold on their place starts afresh from now (D-107).
+    for (const member of room.members) {
+      member.connected = false;
+      member.awaySince = now;
     }
+    trackVacancy(room, now);
+    rooms.set(room.roomId, room);
   }
 }
 
@@ -109,7 +52,7 @@ function load(): void {
 export function pauseRunningGames(now = Date.now()): void {
   load();
   for (const room of rooms.values()) {
-    if (pausedIfRunning(room, now)) save(room);
+    if (pausedIfRunning(room, now)) saveRoom(room);
   }
 }
 
@@ -131,7 +74,7 @@ export function openRoom(request: CreateRoom, packName: string): RoomRecord {
   const room = createRoom(request, packName);
   trackVacancy(room);
   rooms.set(room.roomId, room);
-  save(room);
+  saveRoom(room);
   roomsChanged();
   return room;
 }
@@ -181,105 +124,8 @@ export function remember(room: RoomRecord): void {
   load();
   trackVacancy(room);
   rooms.set(room.roomId, room);
-  save(room);
+  saveRoom(room);
   roomsChanged();
-}
-
-export interface Admission {
-  member: Member;
-  room: RoomRecord;
-}
-
-/** Puts a person in a room: back in their own seat if they have been here before,
- *  otherwise into the first free one. */
-export function admit(
-  room: RoomRecord,
-  role: Role,
-  person: { name: string; pic: string | null; token?: string },
-): Admission | null {
-  const returning = person.token
-    ? room.members.find((member) => member.token === person.token)
-    : undefined;
-
-  if (returning) {
-    const wasAway = !returning.connected;
-    returning.name = person.name;
-    returning.pic = person.pic;
-    returning.connected = true;
-    delete returning.awaySince;
-    if (wasAway) note(room, { kind: 'event', who: returning.name, event: 'back' });
-    remember(room);
-    return { member: returning, room };
-  }
-
-  const seat = role === 'player' ? firstFreeSeat(room) : null;
-  if (role === 'player' && seat === null) return null;
-
-  const member: Member = {
-    token: randomUUID(),
-    role,
-    seat,
-    name: person.name,
-    pic: person.pic,
-    connected: true,
-    ready: false,
-  };
-  room.members.push(member);
-  // A seat taken once the game is on is bound to its taker's name, as at the start (D-28) —
-  // a rename later shows beside it; a seat somebody held before keeps their name.
-  if (seat !== null && room.startedAt !== null) room.bound[seat] ??= member.name;
-  note(room, { kind: 'event', who: member.name, event: 'joined' });
-  remember(room);
-  return { member, room };
-}
-
-/** A person who drops keeps what they held, in every role: a phone that locked or a laptop
- *  that slept comes back to its own seat without being asked anything (D-28). What being
- *  away does not do is hold a role shut — the room counts who is connected, so the host
- *  slot is free while nobody is sitting in it (D-43). */
-export function markAway(room: RoomRecord, token: string): void {
-  const member = room.members.find((entry) => entry.token === token);
-  if (!member) return;
-
-  member.connected = false;
-  member.awaySince = Date.now();
-  // Ready is a claim about right now. Somebody whose phone is in their pocket is not
-  // ready, and the host counting them would be counting a ghost.
-  member.ready = false;
-  note(room, { kind: 'event', who: member.name, event: 'away' });
-  remember(room);
-}
-
-/** Gives up a place entirely. A dropped player keeps their seat, but a socket that asks
- *  to join again has left the place it held. */
-export function forget(
-  room: RoomRecord,
-  token: string,
-  /** What the room should say about it. `null` for a departure nobody needs told about,
-   *  such as changing role, which is one person leaving and arriving in one breath. */
-  event: FeedEvent | null = 'left',
-): void {
-  const leaving = room.members.find((member) => member.token === token);
-  room.members = room.members.filter((member) => member.token !== token);
-  if (leaving && event) note(room, { kind: 'event', who: leaving.name, event });
-  remember(room);
-}
-
-/** A player's own signal that they are ready. Nobody else's to set. */
-export function setReady(room: RoomRecord, token: string, ready: boolean): void {
-  const member = room.members.find((entry) => entry.token === token);
-  if (member?.role !== 'player') return;
-
-  member.ready = ready;
-  remember(room);
-}
-
-export function say(room: RoomRecord, token: string, text: string): void {
-  const member = room.members.find((entry) => entry.token === token);
-  if (!member) return;
-
-  note(room, { kind: 'chat', who: member.name, text });
-  remember(room);
 }
 
 /** Removing a game is the host's call, or the server owner's (D-41), or its day running out
@@ -294,11 +140,7 @@ export function removeRoom(roomId: string, how: RoomGone): void {
   rooms.delete(roomId);
   roomsChanged();
   forgetRoomSounds(roomId);
-  try {
-    rmSync(fileOf(roomId), { force: true });
-  } catch {
-    // The room is gone from memory either way.
-  }
+  deleteRoomFile(roomId);
 }
 
 /** Deletes every room nobody has been in for a day (D-162) — its game, scores and

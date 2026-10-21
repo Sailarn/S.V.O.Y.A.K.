@@ -1,5 +1,5 @@
+import { forget } from './members.ts';
 import type { RoomRecord } from './room.ts';
-import { forget } from './store.ts';
 
 /** How long a place is held for someone who dropped (D-107): long enough to restart a phone
  *  or switch networks, short enough that a seat lost for good comes back to the table.

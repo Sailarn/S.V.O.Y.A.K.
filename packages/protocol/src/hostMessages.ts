@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { PLAYBACK_ACTIONS, PLAYBACK_PARTS } from './game.ts';
-import { LiveRules, PASSWORD_MAX, VoiceLink } from './rooms.ts';
+import { PASSWORD_MAX, VoiceLink } from './rooms.ts';
+import { LiveRules } from './rules.ts';
 
 // What the host's tools send (D-60…D-64), and what the server answers a moved person with.
 // Every one of them is refused for anyone who does not hold the host role.
