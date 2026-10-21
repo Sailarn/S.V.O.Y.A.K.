@@ -1,11 +1,14 @@
 import type { HistoryRange } from '@svoyak/protocol';
 import { useCallback, useState } from 'react';
 import { admin } from '@/api';
-import { Charts, RangePicker } from '@/Charts';
+import { Charts } from '@/Charts';
 import { span } from '@/format';
 import { GameDetail } from '@/GameDetail';
-import { LiveGames, PlayedGames } from '@/Games';
+import { Insights } from '@/Insights';
+import { LiveGames } from '@/LiveGames';
 import { Panel } from '@/Panel';
+import { PlayedGames } from '@/PlayedGames';
+import { RangePicker } from '@/RangePicker';
 import { Tiles } from '@/Tiles';
 import { usePoll } from '@/usePoll';
 
@@ -23,6 +26,8 @@ export function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
   const games = usePoll(admin.games, GAMES_MS, onSignedOut);
   const loadHistory = useCallback(() => admin.history(range), [range]);
   const history = usePoll(loadHistory, HISTORY_MS, onSignedOut);
+  const loadSummary = useCallback(() => admin.summary(range), [range]);
+  const summary = usePoll(loadSummary, HISTORY_MS, onSignedOut);
 
   const close = (roomId: string) => void admin.close(roomId).then(games.reload);
   const closeEmpty = () => void admin.closeEmpty().then(games.reload);
@@ -40,6 +45,7 @@ export function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
         </div>
         <div className="flex items-center gap-4 font-mono text-xs text-muted">
           {overview.failed ? <span className="text-warn">server not answering</span> : null}
+          {stats?.release ? <span>{stats.release}</span> : null}
           {stats ? <span>up {span(stats.at - stats.serverStartedAt)}</span> : null}
           <button
             type="button"
@@ -60,6 +66,7 @@ export function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
         <RangePicker range={range} onPick={setRange} />
       </div>
       <Charts samples={history.value?.samples ?? []} range={range} />
+      <Insights range={range} summary={summary.value} devicesNow={stats?.devices ?? null} />
 
       {games.value ? (
         <>

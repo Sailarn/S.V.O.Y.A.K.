@@ -8,6 +8,7 @@ import { clientAddress } from './limits/address.ts';
 import { ConnectionCount } from './limits/connections.ts';
 import { RateLimit } from './limits/rateLimit.ts';
 import { count, notePeak, noteSentBytes } from './metrics/days.ts';
+import { watchDevices } from './metrics/devices.ts';
 import { pruneHistory } from './metrics/history.ts';
 import { machineSentBytes } from './metrics/network.ts';
 import { startRecorder } from './metrics/recorder.ts';
@@ -70,6 +71,7 @@ export function createSvoyakServer(): SvoyakServer {
     maxPayload: MAX_MESSAGE_BYTES,
   });
   diagnostics?.watch(sockets);
+  watchDevices(sockets);
   const connections = new ConnectionCount();
   watchConnections(() => connections.size);
   const stopRecorder = startRecorder(() => connections.size);

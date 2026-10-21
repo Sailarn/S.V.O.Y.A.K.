@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deviceOf, summarize } from './summary.ts';
+import { summarize } from './summary.ts';
 
 const IPHONE =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
@@ -13,13 +13,6 @@ function log(...lines: Array<Record<string, unknown>>): string {
 }
 
 const OKSANA = { role: 'player', name: 'Оксана', seat: 1, browser: 'b1' };
-
-describe('deviceOf', () => {
-  it('names the device and the browser', () => {
-    expect(deviceOf(MAC_CHROME)).toBe('Mac · Chrome');
-    expect(deviceOf(IPHONE)).toBe('iPhone · app');
-  });
-});
 
 describe('summarize', () => {
   it('counts a screen’s joins and drops across its reconnects', () => {

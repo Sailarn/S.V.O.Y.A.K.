@@ -1,17 +1,18 @@
 import { statfsSync } from 'node:fs';
 import { freemem, loadavg, totalmem, uptime } from 'node:os';
-import { monitorEventLoopDelay } from 'node:perf_hooks';
 import type { GameCost, Snapshot } from '@svoyak/protocol';
+import { runningRelease } from '../monitoring/release.ts';
 import { phaseOf, type RoomRecord } from '../rooms/room.ts';
 import { everyRoom } from '../rooms/store.ts';
 import { dataDir } from '../storage/paths.ts';
 import { noteSentBytes, recentDays } from './days.ts';
+import { devicesNow } from './devices.ts';
 import { recentErrors } from './errors.ts';
-import { gameRow } from './history.ts';
+import { gameRow } from './gameHistory.ts';
+import { megabytes, startWaitMonitor, tenthsOfMegabytes, waitedMs } from './measures.ts';
 import { machineSentBytes } from './network.ts';
+import { peopleNow } from './people.ts';
 import { pendingSpend } from './perRoom.ts';
-
-const BYTES_PER_MB = 1024 * 1024;
 
 let connectionsNow: () => number = () => 0;
 
@@ -21,21 +22,10 @@ export function watchConnections(source: () => number): void {
 }
 
 const serverStartedAt = Date.now();
-const NS_PER_MS = 1e6;
-/** How long the server keeps a message waiting while it is busy with something else — what
- *  it adds to everyone's round trip. Measured all the time, from the start. */
-const RESOLUTION_MS = 10;
-const eventLoop = monitorEventLoopDelay({ resolution: RESOLUTION_MS });
-eventLoop.enable();
-
-/** A measured delay without the measuring timer's own tick, in whole ms. */
-function waitedMs(nanoseconds: number): number {
-  return Math.max(0, Math.round(nanoseconds / NS_PER_MS - RESOLUTION_MS));
-}
-
-function megabytes(bytes: number): number {
-  return Math.round(bytes / BYTES_PER_MB);
-}
+/** The server's delay since it started (D-164). */
+const eventLoop = startWaitMonitor();
+/** Read once: a running process never changes release. */
+const release = runningRelease();
 
 function diskOf(): Snapshot['disk'] {
   try {
@@ -60,10 +50,6 @@ function monthBytesOut(now: number): number | null {
     .reduce((sum, { counts }) => sum + counts.bytesOut, 0);
 }
 
-function megabytesOf(bytes: number): number {
-  return Math.round((bytes / BYTES_PER_MB) * 10) / 10;
-}
-
 /** A game's cost: what the history has written, and what is counted since. */
 function gameCost(room: RoomRecord): GameCost {
   const kept = gameRow(room.roomId);
@@ -79,13 +65,14 @@ function gameCost(room: RoomRecord): GameCost {
     screens: room.members.filter((member) => member.connected).length,
     stateKb: Math.round(JSON.stringify(room).length / 1024),
     updatesSent: (kept?.updates ?? 0) + pending.updates,
-    updatesMb: megabytesOf((kept?.updateBytes ?? 0) + pending.updateBytes),
-    mediaMb: megabytesOf((kept?.mediaBytes ?? 0) + pending.mediaBytes),
+    updatesMb: tenthsOfMegabytes((kept?.updateBytes ?? 0) + pending.updateBytes),
+    mediaMb: tenthsOfMegabytes((kept?.mediaBytes ?? 0) + pending.mediaBytes),
   };
 }
 
 export function snapshot(now = Date.now()): Snapshot {
   const rooms = everyRoom();
+  const connections = connectionsNow();
   return {
     at: now,
     serverStartedAt,
@@ -95,7 +82,10 @@ export function snapshot(now = Date.now()): Snapshot {
       occupied: rooms.filter((room) => room.members.some((member) => member.connected)).length,
       playing: rooms.filter((room) => room.game !== null && room.endedAt === null).length,
     },
-    connections: connectionsNow(),
+    connections,
+    people: peopleNow(rooms, connections),
+    devices: devicesNow(),
+    release,
     memory: {
       serverMb: megabytes(process.memoryUsage().rss),
       freeMb: megabytes(freemem()),

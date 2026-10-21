@@ -1,6 +1,10 @@
 /** What the owner's admin reads from the server (D-165): the live picture, the history,
  *  and one game's diagnostics. The server answers in these shapes; the admin app reads them. */
 
+import type { Devices, People, RoomGone } from './adminInsights.ts';
+
+export * from './adminInsights.ts';
+
 /** One day's counts, by the server's UTC clock. */
 export interface DayCounts {
   roomsOpened: number;
@@ -25,6 +29,9 @@ export interface Sample {
   rooms: number;
   occupied: number;
   playing: number;
+  hosts: number;
+  players: number;
+  watchers: number;
   serverMb: number;
   freeMb: number;
   /** Of one core, over the minute. */
@@ -48,13 +55,15 @@ export interface GameRow {
   roundsTotal: number;
   roundReached: number | null;
   peakScreens: number;
+  peakPlayers: number;
+  peakWatchers: number;
   updates: number;
   updateBytes: number;
   mediaBytes: number;
   lastSeenAt: number;
   /** Set when the room is deleted: by its day running out, the host, or the owner. */
   goneAt: number | null;
-  goneHow: string | null;
+  goneHow: RoomGone | null;
 }
 
 export interface ScreenSummary {
@@ -90,6 +99,10 @@ export interface Snapshot {
   machineUpSeconds: number;
   rooms: { total: number; occupied: number; playing: number };
   connections: number;
+  people: People;
+  devices: Devices;
+  /** The release running, as the deploy named it; null when run from a checkout. */
+  release: string | null;
   memory: { serverMb: number; freeMb: number; totalMb: number };
   disk: { freeMb: number; totalMb: number } | null;
   /** How long the server has kept messages waiting since it started, in ms. */
@@ -135,5 +148,3 @@ export interface AdminGameDetail {
   live: boolean;
   log: GameSummary | null;
 }
-
-export type HistoryRange = 'hour' | 'day' | 'week' | 'month';

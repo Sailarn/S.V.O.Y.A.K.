@@ -1,13 +1,6 @@
-import type { GameCost, GameRow } from '@svoyak/protocol';
-import { useState } from 'react';
-import { ago, span } from '@/format';
+import type { GameCost } from '@svoyak/protocol';
+import { CloseButton } from '@/CloseButton';
 import { Panel } from '@/Panel';
-
-const GONE_HOW: Record<string, string> = {
-  host: 'closed by host',
-  owner: 'closed by you',
-  expired: 'expired',
-};
 
 /** "2/4" as pips: played rounds lit, the one on in amber. */
 function RoundPips({ round }: { round: string | null }) {
@@ -28,30 +21,6 @@ function RoundPips({ round }: { round: string | null }) {
       </span>
       <span className="font-mono text-xs text-muted">{round}</span>
     </span>
-  );
-}
-
-/** Closing asks once more: a second press within a few seconds does it. */
-function CloseButton({ label, onClose }: { label: string; onClose: () => void }) {
-  const [armed, setArmed] = useState(false);
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        if (armed) onClose();
-        else {
-          setArmed(true);
-          window.setTimeout(() => setArmed(false), 3000);
-        }
-      }}
-      className={`rounded-md border px-2.5 py-1 font-mono text-[11px] uppercase transition ${
-        armed
-          ? 'border-onair bg-onair text-room'
-          : 'border-line text-muted hover:border-onair hover:text-onair'
-      }`}
-    >
-      {armed ? 'Sure?' : label}
-    </button>
   );
 }
 
@@ -138,73 +107,6 @@ export function LiveGames({
             ))}
         </div>
       )}
-    </Panel>
-  );
-}
-
-function lengthOf(game: GameRow): string {
-  if (game.startedAt === null) return 'never started';
-  return span((game.endedAt ?? game.lastSeenAt) - game.startedAt);
-}
-
-/** Every game the history keeps, newest first — after its room is long gone. */
-export function PlayedGames({
-  games,
-  onOpen,
-}: {
-  games: GameRow[];
-  onOpen: (roomId: string) => void;
-}) {
-  return (
-    <Panel title={`Played · ${games.length}`} delay={360}>
-      <div className="overflow-x-auto">
-        <table className="w-full text-left font-mono text-xs">
-          <thead className="text-muted">
-            <tr>
-              {[
-                'When',
-                'Game',
-                'PIN',
-                'Pack',
-                'Rounds',
-                'Peak screens',
-                'Length',
-                'Media',
-                'End',
-              ].map((heading) => (
-                <th key={heading} className="py-2 pr-4 font-normal whitespace-nowrap">
-                  {heading}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {games.map((game) => (
-              <tr
-                key={game.roomId}
-                onClick={() => onOpen(game.roomId)}
-                className="cursor-pointer border-t border-line hover:bg-panel-2/60"
-              >
-                <td className="py-2 pr-4 whitespace-nowrap text-muted">{ago(game.createdAt)}</td>
-                <td className="py-2 pr-4 whitespace-nowrap">{game.name}</td>
-                <td className="py-2 pr-4 text-amber">{game.pin}</td>
-                <td className="max-w-48 truncate py-2 pr-4 text-muted">{game.packName}</td>
-                <td className="py-2 pr-4">
-                  {game.roundReached ?? '—'}/{game.roundsTotal || '—'}
-                </td>
-                <td className="py-2 pr-4">{game.peakScreens}</td>
-                <td className="py-2 pr-4 whitespace-nowrap">{lengthOf(game)}</td>
-                <td className="py-2 pr-4 whitespace-nowrap">
-                  {(game.mediaBytes / 1024 ** 2).toFixed(0)} MB
-                </td>
-                <td className="py-2 pr-4 whitespace-nowrap text-muted">
-                  {game.goneHow ? GONE_HOW[game.goneHow] : game.endedAt ? 'ended' : 'on server'}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
     </Panel>
   );
 }

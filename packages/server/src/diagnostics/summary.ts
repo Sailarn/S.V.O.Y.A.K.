@@ -1,4 +1,5 @@
 import type { GameSummary, Problem, ScreenSummary } from '@svoyak/protocol';
+import { deviceOf } from '../metrics/device.ts';
 
 /** A game's diagnostics log read back for a person (D-164): every screen with how its
  *  connection, round trips and media went, and a timeline of what went wrong — the view
@@ -14,35 +15,6 @@ const SLOW_MEDIA_MS = 5_000;
 const CLEAN_CLOSES = new Set([1000, 1001, 1005]);
 
 type Line = Record<string, unknown> & { at?: string; kind?: string };
-
-/** "iPhone · Safari", "Mac · Chrome" — enough to tell the table's devices apart. */
-export function deviceOf(agent: string): string {
-  const system = /iPhone/.test(agent)
-    ? 'iPhone'
-    : /iPad/.test(agent)
-      ? 'iPad'
-      : /Android/.test(agent)
-        ? 'Android'
-        : /Mac OS X/.test(agent)
-          ? 'Mac'
-          : /Windows/.test(agent)
-            ? 'Windows'
-            : /Linux/.test(agent)
-              ? 'Linux'
-              : 'unknown';
-  const browser = /Edg\//.test(agent)
-    ? 'Edge'
-    : /CriOS|Chrome\//.test(agent)
-      ? 'Chrome'
-      : /FxiOS|Firefox\//.test(agent)
-        ? 'Firefox'
-        : /Safari\//.test(agent)
-          ? 'Safari'
-          : /Mobile\//.test(agent)
-            ? 'app'
-            : 'other';
-  return `${system} · ${browser}`;
-}
 
 function text(value: unknown): string {
   return typeof value === 'string' ? value : '';

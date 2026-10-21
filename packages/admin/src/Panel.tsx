@@ -6,15 +6,17 @@ export function Panel({
   aside,
   children,
   delay = 0,
+  className = '',
 }: {
   title: string;
   aside?: ReactNode;
   children: ReactNode;
   delay?: number;
+  className?: string;
 }) {
   return (
     <section
-      className="rise rounded-xl border border-line bg-panel/80 p-4 backdrop-blur"
+      className={`rise rounded-xl border border-line bg-panel/80 p-4 backdrop-blur ${className}`}
       style={{ animationDelay: `${delay}ms` }}
     >
       <header className="mb-3 flex items-center justify-between gap-3">

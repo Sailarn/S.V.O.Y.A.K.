@@ -79,6 +79,22 @@ describe('the admin API, signed in', () => {
     expect(games.live.map((game: { roomId: string }) => game.roomId)).toContain(room.roomId);
   });
 
+  it('sums up a span of the history, and reads an unknown range as a day', async () => {
+    const week = await admin('summary?range=week');
+    const unknown = await admin('summary?range=decade');
+
+    expect(week.status).toBe(200);
+    expect(await week.json()).toMatchObject({ started: expect.any(Number), packs: [] });
+    expect(unknown.status).toBe(200);
+  });
+
+  it('says who is on, by role and by device', async () => {
+    const overview = await (await admin('overview')).json();
+
+    expect(overview.people).toEqual({ hosts: 0, players: 0, watchers: 0, elsewhere: 0 });
+    expect(overview.devices).toEqual({ systems: [], browsers: [] });
+  });
+
   it('closes a game, and its screens are told', async () => {
     const room = await createRoom();
     const host = await connect();

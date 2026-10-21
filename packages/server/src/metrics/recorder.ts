@@ -1,21 +1,15 @@
 import { freemem } from 'node:os';
-import { monitorEventLoopDelay } from 'node:perf_hooks';
 import type { RoomRecord } from '../rooms/room.ts';
 import { everyRoom } from '../rooms/store.ts';
-import { noteGame, recordSample } from './history.ts';
+import { noteGame } from './gameHistory.ts';
+import { MINUTE_MS, megabytes, startWaitMonitor, waitedMs } from './measures.ts';
 import { machineSentBytes } from './network.ts';
+import { connectedByRole, peopleNow } from './people.ts';
 import { takeSpend } from './perRoom.ts';
+import { recordSample } from './samples.ts';
 
-const MINUTE_MS = 60_000;
-const BYTES_PER_MB = 1024 * 1024;
-const NS_PER_MS = 1e6;
 const MICROSECONDS_PER_MS = 1000;
-const RESOLUTION_MS = 10;
-
-/** A measured delay without the measuring timer's own tick, in whole ms. */
-function waitedMs(nanoseconds: number): number {
-  return Math.max(0, Math.round(nanoseconds / NS_PER_MS - RESOLUTION_MS));
-}
+const NOTHING_SPENT = { updates: 0, updateBytes: 0, mediaBytes: 0 };
 
 function connectedIn(room: RoomRecord): number {
   return room.members.filter((member) => member.connected).length;
@@ -25,6 +19,7 @@ function connectedIn(room: RoomRecord): number {
 function recordGames(now: number): void {
   const spent = takeSpend();
   for (const room of everyRoom()) {
+    const byRole = connectedByRole(room);
     noteGame(
       {
         roomId: room.roomId,
@@ -37,9 +32,11 @@ function recordGames(now: number): void {
         roundsTotal: room.game?.rounds.length ?? 0,
         roundReached: room.game ? room.game.roundIndex + 1 : null,
         peakScreens: connectedIn(room),
+        peakPlayers: byRole.player,
+        peakWatchers: byRole.watcher,
         lastSeenAt: now,
       },
-      spent.get(room.roomId) ?? { updates: 0, updateBytes: 0, mediaBytes: 0 },
+      spent.get(room.roomId) ?? NOTHING_SPENT,
     );
   }
 }
@@ -48,8 +45,7 @@ function recordGames(now: number): void {
  *  as it stands. Never throws into the game — a minute it cannot write is skipped. Returns
  *  what stops it, writing one last minute on the way. */
 export function startRecorder(connections: () => number): () => void {
-  const waits = monitorEventLoopDelay({ resolution: RESOLUTION_MS });
-  waits.enable();
+  const waits = startWaitMonitor();
   let cpu = process.cpuUsage();
   let cpuAt = Date.now();
   let sent = machineSentBytes();
@@ -61,14 +57,19 @@ export function startRecorder(connections: () => number): () => void {
       const busyMs = (cpuNow.user + cpuNow.system) / MICROSECONDS_PER_MS;
       const sentNow = machineSentBytes();
       const rooms = everyRoom();
+      const open = connections();
+      const people = peopleNow(rooms, open);
       recordSample({
         at: now,
-        connections: connections(),
+        connections: open,
         rooms: rooms.length,
         occupied: rooms.filter((room) => connectedIn(room) > 0).length,
         playing: rooms.filter((room) => room.game !== null && room.endedAt === null).length,
-        serverMb: Math.round(process.memoryUsage().rss / BYTES_PER_MB),
-        freeMb: Math.round(freemem() / BYTES_PER_MB),
+        hosts: people.hosts,
+        players: people.players,
+        watchers: people.watchers,
+        serverMb: megabytes(process.memoryUsage().rss),
+        freeMb: megabytes(freemem()),
         cpuPercent: Math.round((busyMs / Math.max(1, now - cpuAt)) * 100),
         waitP99Ms: waitedMs(waits.percentile(99)),
         waitMaxMs: waitedMs(waits.max),

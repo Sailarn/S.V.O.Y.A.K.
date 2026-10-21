@@ -57,13 +57,20 @@ function TrafficTile({ sent }: { sent: number | null }) {
 export function Tiles({ stats }: { stats: Snapshot }) {
   const memoryShare = 1 - stats.memory.freeMb / stats.memory.totalMb;
   const diskShare = stats.disk ? 1 - stats.disk.freeMb / stats.disk.totalMb : 0;
+  const people = stats.people;
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
       <Tile
         label="On air"
         value={String(stats.rooms.occupied)}
-        note={`${stats.connections} screens · ${stats.rooms.total} games kept`}
+        note={`${stats.rooms.playing} playing · ${stats.rooms.total} games kept`}
         tone={stats.rooms.occupied > 0 ? 'text-onair' : 'text-fg'}
+      />
+      <Tile
+        label="People"
+        value={String(stats.connections)}
+        note={`${people.players} players · ${people.hosts} hosts · ${people.watchers} watching · ${people.elsewhere} elsewhere`}
+        tone={stats.connections > 0 ? 'text-cyan' : 'text-fg'}
       />
       <TrafficTile sent={stats.monthBytesOut} />
       <Tile

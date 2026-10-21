@@ -1,11 +1,11 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import type { GameRow, Sample } from '@svoyak/protocol';
 import { dataDir } from '../storage/paths.ts';
 
-/** How long history is kept (D-165): three months of minutes, every game ever played. */
-const SAMPLES_KEPT_MS = 90 * 24 * 60 * 60 * 1000;
+/** How long history is kept (D-165): three months of minutes and of devices, every game
+ *  ever played. */
+const KEPT_MS = 90 * 24 * 60 * 60 * 1000;
 
 let database: DatabaseSync | null = null;
 let openedAt: string | null = null;
@@ -23,11 +23,35 @@ const SCHEMA = `
     peak_screens integer default 0, updates integer default 0, update_bytes integer default 0,
     media_bytes integer default 0, last_seen_at integer, gone_at integer, gone_how text
   );
+  create table if not exists devices (
+    hour integer, system text, browser text, connections integer default 0,
+    primary key (hour, system, browser)
+  );
 `;
+
+/** Columns added since the tables were first made: a history file from before gets them,
+ *  empty for the time before. */
+const ADDED_COLUMNS: ReadonlyArray<readonly [table: string, column: string]> = [
+  ['samples', 'hosts integer'],
+  ['samples', 'players integer'],
+  ['samples', 'watchers integer'],
+  ['games', 'peak_players integer default 0'],
+  ['games', 'peak_watchers integer default 0'],
+];
+
+function addMissingColumns(opened: DatabaseSync): void {
+  for (const [table, column] of ADDED_COLUMNS) {
+    const name = column.split(' ')[0];
+    const columns = opened.prepare(`pragma table_info(${table})`).all();
+    if (!columns.some((each) => each.name === name)) {
+      opened.exec(`alter table ${table} add column ${column}`);
+    }
+  }
+}
 
 /** The history file in the data folder, opened once per data folder — tests point it
  *  somewhere else, and get their own. */
-function db(): DatabaseSync {
+export function historyDb(): DatabaseSync {
   const folder = join(dataDir(), 'metrics');
   const file = join(folder, 'history.sqlite');
   if (database && openedAt === file) return database;
@@ -36,110 +60,16 @@ function db(): DatabaseSync {
   mkdirSync(folder, { recursive: true });
   database = new DatabaseSync(file);
   database.exec(SCHEMA);
+  addMissingColumns(database);
   openedAt = file;
   return database;
 }
 
-export function recordSample(sample: Sample): void {
-  db()
-    .prepare('insert or replace into samples values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-    .run(
-      sample.at,
-      sample.connections,
-      sample.rooms,
-      sample.occupied,
-      sample.playing,
-      sample.serverMb,
-      sample.freeMb,
-      sample.cpuPercent,
-      sample.waitP99Ms,
-      sample.waitMaxMs,
-      sample.bytesOut,
-    );
-}
-
-/** The samples from `from` on, gathered into buckets of `bucketMs`: the busiest moment of
- *  each for the counts and the waits, the traffic summed. */
-export function samplesSince(from: number, bucketMs: number): Sample[] {
-  const rows = db()
-    .prepare(
-      // Numbers arrive as reals: cast, or the division keeps its fraction.
-      `select (at / cast(? as integer)) * cast(? as integer) as bucket, max(connections) as connections, max(rooms) as rooms,
-         max(occupied) as occupied, max(playing) as playing, max(server_mb) as serverMb,
-         min(free_mb) as freeMb, max(cpu_percent) as cpuPercent,
-         max(wait_p99_ms) as waitP99Ms, max(wait_max_ms) as waitMaxMs,
-         sum(bytes_out) as bytesOut
-       from samples where at >= ? group by bucket order by bucket`,
-    )
-    .all(bucketMs, bucketMs, from);
-  return rows.map(({ bucket, ...rest }) => ({ at: bucket, ...rest })) as unknown as Sample[];
-}
-
-/** What a game is now, written over what the history had — its counters are added to. */
-export function noteGame(
-  game: Omit<GameRow, 'updates' | 'updateBytes' | 'mediaBytes' | 'goneAt' | 'goneHow'>,
-  added: { updates: number; updateBytes: number; mediaBytes: number },
-): void {
-  db()
-    .prepare(
-      `insert into games (room_id, pin, name, pack_name, created_at, started_at, ended_at,
-         rounds_total, round_reached, peak_screens, updates, update_bytes, media_bytes,
-         last_seen_at)
-       values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-       on conflict (room_id) do update set
-         name = excluded.name, started_at = excluded.started_at, ended_at = excluded.ended_at,
-         round_reached = excluded.round_reached,
-         peak_screens = max(peak_screens, excluded.peak_screens),
-         updates = updates + excluded.updates, update_bytes = update_bytes + excluded.update_bytes,
-         media_bytes = media_bytes + excluded.media_bytes, last_seen_at = excluded.last_seen_at`,
-    )
-    .run(
-      game.roomId,
-      game.pin,
-      game.name,
-      game.packName,
-      game.createdAt,
-      game.startedAt,
-      game.endedAt,
-      game.roundsTotal,
-      game.roundReached,
-      game.peakScreens,
-      added.updates,
-      added.updateBytes,
-      added.mediaBytes,
-      game.lastSeenAt,
-    );
-}
-
-export function noteGameGone(roomId: string, how: string, at = Date.now()): void {
-  db()
-    .prepare('update games set gone_at = ?, gone_how = ? where room_id = ? and gone_at is null')
-    .run(at, how, roomId);
-}
-
-const GAME_COLUMNS = `room_id as roomId, pin, name, pack_name as packName,
-  created_at as createdAt, started_at as startedAt, ended_at as endedAt,
-  rounds_total as roundsTotal, round_reached as roundReached, peak_screens as peakScreens,
-  updates, update_bytes as updateBytes, media_bytes as mediaBytes, last_seen_at as lastSeenAt,
-  gone_at as goneAt, gone_how as goneHow`;
-
-/** The games played, newest first. */
-export function recentGames(limit: number): GameRow[] {
-  return db()
-    .prepare(`select ${GAME_COLUMNS} from games order by created_at desc limit ?`)
-    .all(limit) as unknown as GameRow[];
-}
-
-export function gameRow(roomId: string): GameRow | null {
-  const row = db().prepare(`select ${GAME_COLUMNS} from games where room_id = ?`).get(roomId);
-  return (row as unknown as GameRow | undefined) ?? null;
-}
-
-/** Drops minutes older than the history keeps. */
+/** Drops minutes and devices older than the history keeps. */
 export function pruneHistory(now = Date.now()): void {
-  db()
-    .prepare('delete from samples where at < ?')
-    .run(now - SAMPLES_KEPT_MS);
+  const db = historyDb();
+  db.prepare('delete from samples where at < ?').run(now - KEPT_MS);
+  db.prepare('delete from devices where hour < ?').run(now - KEPT_MS);
 }
 
 /** Only for tests and shutdown: close the file. */

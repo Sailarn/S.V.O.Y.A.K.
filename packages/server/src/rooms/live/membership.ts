@@ -1,5 +1,6 @@
+import { RoomGone } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
-import { forget, markAway, type RoomGone, removeRoom, roomById, say, setReady } from '../store.ts';
+import { forget, markAway, removeRoom, roomById, say, setReady } from '../store.ts';
 import { pauseForMissing, pauseIfStillAway } from './pause.ts';
 import { broadcast, commit, present, senderOf } from './session.ts';
 
@@ -40,7 +41,7 @@ export function handleRemoveRoom(socket: WebSocket): void {
   const sender = senderOf(socket, 'host');
   if (!sender) return;
 
-  closeRoom(sender.room.roomId, 'host');
+  closeRoom(sender.room.roomId, RoomGone.host);
 }
 
 /** Walking out on purpose gives the place up: the seat is free again, and the person is

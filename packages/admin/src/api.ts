@@ -1,6 +1,13 @@
-import type { AdminGameDetail, AdminGames, HistoryRange, Sample, Snapshot } from '@svoyak/protocol';
-
-const API = '/api/admin';
+import {
+  ADMIN_API_PATH,
+  AdminEndpoint,
+  type AdminGameDetail,
+  type AdminGames,
+  type HistoryRange,
+  type PeriodSummary,
+  type Sample,
+  type Snapshot,
+} from '@svoyak/protocol';
 
 /** The session ran out or was never there: the app goes back to the sign-in. */
 export class SignedOut extends Error {}
@@ -13,12 +20,12 @@ export class SignInRefused extends Error {
 }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API}/${path}`, {
+  const response = await fetch(`${ADMIN_API_PATH}/${path}`, {
     ...init,
     headers: { 'content-type': 'application/json' },
     credentials: 'same-origin',
   });
-  if (response.status === 401 && path !== 'login') {
+  if (response.status === 401 && path !== AdminEndpoint.login) {
     throw new SignedOut();
   }
   if (!response.ok) {
@@ -32,14 +39,18 @@ function post<T>(path: string, body: unknown = {}): Promise<T> {
   return call<T>(path, { method: 'POST', body: JSON.stringify(body) });
 }
 
+const gamePath = (roomId: string) => `${AdminEndpoint.games}/${roomId}`;
+
 export const admin = {
-  me: () => call<{ signedIn: boolean }>('me'),
-  login: (user: string, password: string) => post<void>('login', { user, password }),
-  logout: () => post<void>('logout'),
-  overview: () => call<Snapshot>('overview'),
-  history: (range: HistoryRange) => call<{ samples: Sample[] }>(`history?range=${range}`),
-  games: () => call<AdminGames>('games'),
-  game: (roomId: string) => call<AdminGameDetail>(`games/${roomId}`),
-  close: (roomId: string) => post<{ closed: number }>(`games/${roomId}/close`),
-  closeEmpty: () => post<{ closed: number }>('games/close-empty'),
+  me: () => call<{ signedIn: boolean }>(AdminEndpoint.me),
+  login: (user: string, password: string) => post<void>(AdminEndpoint.login, { user, password }),
+  logout: () => post<void>(AdminEndpoint.logout),
+  overview: () => call<Snapshot>(AdminEndpoint.overview),
+  history: (range: HistoryRange) =>
+    call<{ samples: Sample[] }>(`${AdminEndpoint.history}?range=${range}`),
+  summary: (range: HistoryRange) => call<PeriodSummary>(`${AdminEndpoint.summary}?range=${range}`),
+  games: () => call<AdminGames>(AdminEndpoint.games),
+  game: (roomId: string) => call<AdminGameDetail>(gamePath(roomId)),
+  close: (roomId: string) => post<{ closed: number }>(`${gamePath(roomId)}/close`),
+  closeEmpty: () => post<{ closed: number }>(AdminEndpoint.closeEmpty),
 };
