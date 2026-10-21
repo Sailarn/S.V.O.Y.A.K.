@@ -4,6 +4,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { summarize } from '../diagnostics/summary.ts';
 import { roomLogDir } from '../diagnostics/writer.ts';
+import { ContentType, NO_STORE } from '../httpHeaders.ts';
 import { roomById } from '../rooms/store.ts';
 import { gamePage } from './gamePage.ts';
 import { statsPage } from './page.ts';
@@ -25,7 +26,7 @@ export function isStatsKey(given: string | null, key = process.env.SVOYAK_STATS_
   return timingSafeEqual(digest(given), digest(key));
 }
 
-const HEADERS = { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' };
+const HEADERS = { ...NO_STORE, 'referrer-policy': 'no-referrer' };
 
 /** A game's log, summarized; null when the server keeps none for it. */
 function gameSummary(roomId: string) {
@@ -55,17 +56,17 @@ export function statsRoute(req: IncomingMessage, res: ServerResponse, url: URL):
     const roomId = game[1] ?? '';
     const room = roomById(roomId);
     const title = room ? `${room.name} — ${room.pin}` : roomId;
-    res.writeHead(200, { ...HEADERS, 'content-type': 'text/html; charset=utf-8' });
+    res.writeHead(200, { ...HEADERS, 'content-type': ContentType.html });
     res.end(gamePage(title, gameSummary(roomId)));
     return true;
   }
 
   const stats = snapshot();
   if (asPage) {
-    res.writeHead(200, { ...HEADERS, 'content-type': 'text/html; charset=utf-8' });
+    res.writeHead(200, { ...HEADERS, 'content-type': ContentType.html });
     res.end(statsPage(stats, url.searchParams.get('key') ?? ''));
   } else {
-    res.writeHead(200, { ...HEADERS, 'content-type': 'application/json; charset=utf-8' });
+    res.writeHead(200, { ...HEADERS, 'content-type': ContentType.json });
     res.end(JSON.stringify(stats));
   }
   return true;

@@ -1,11 +1,12 @@
 import type { CreatedRoom, CreateRoom, RoomListing } from '@svoyak/protocol';
 import { ROOMS_PATH } from '@svoyak/protocol';
+import { JSON_BODY } from '@/net/http';
 import { isServerBusy, ServerBusy } from '@/net/serverBusy';
 
 export async function createRoom(request: CreateRoom): Promise<CreatedRoom> {
   const response = await fetch(ROOMS_PATH, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: JSON_BODY,
     body: JSON.stringify(request),
   });
   if (isServerBusy(response.status)) throw new ServerBusy();

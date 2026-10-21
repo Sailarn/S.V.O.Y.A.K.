@@ -11,6 +11,7 @@ import {
   MAX_SOUND_SET_BYTES,
   type SoundId,
 } from '@svoyak/protocol';
+import { KEEP_FOREVER } from '../httpHeaders.ts';
 import { soundsDir } from '../storage/paths.ts';
 
 /** How each kind of audio a host may add (D-90) is sent back to the browsers. */
@@ -106,7 +107,7 @@ export async function sendSound(
     'content-type': sound.contentType,
     'content-length': size,
     'x-content-type-options': 'nosniff',
-    'cache-control': 'public, max-age=31536000, immutable',
+    'cache-control': KEEP_FOREVER,
   });
   await pipeline(createReadStream(sound.path), res);
 }

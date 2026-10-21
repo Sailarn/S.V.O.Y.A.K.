@@ -1,11 +1,11 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { ContentType, NO_STORE } from '../httpHeaders.ts';
 
 /** How the admin's server side reads requests and answers them (D-165). */
 
 const COOKIE = 'svoyak_admin';
 /** An admin request's body is a few fields; anything bigger is not one. */
 const MAX_BODY_BYTES = 4096;
-const NO_STORE = { 'cache-control': 'no-store' };
 
 export const HttpStatus = {
   ok: 200,
@@ -18,7 +18,7 @@ export const HttpStatus = {
 } as const;
 
 export function json(res: ServerResponse, status: number, body: unknown): void {
-  res.writeHead(status, { ...NO_STORE, 'content-type': 'application/json; charset=utf-8' });
+  res.writeHead(status, { ...NO_STORE, 'content-type': ContentType.json });
   res.end(JSON.stringify(body));
 }
 

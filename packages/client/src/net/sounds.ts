@@ -6,6 +6,7 @@ import {
   type SoundMap,
   type SoundUploadResult,
 } from '@svoyak/protocol';
+import { BINARY_BODY, JSON_BODY } from '@/net/http';
 
 /** A room, as its host's browser proves it opened it (D-41). */
 export interface HostedRoom {
@@ -23,7 +24,7 @@ export function soundUrl(roomId: string, id: SoundId): string {
 export async function uploadSound(room: HostedRoom, file: Blob): Promise<SoundId | null> {
   const response = await fetch(roomSoundsPath(room.roomId), {
     method: 'POST',
-    headers: { 'content-type': 'application/octet-stream', [HOST_KEY_HEADER]: room.hostKey },
+    headers: { ...BINARY_BODY, [HOST_KEY_HEADER]: room.hostKey },
     body: file,
   }).catch(() => null);
   if (response?.status !== 201) return null;
@@ -34,7 +35,7 @@ export async function uploadSound(room: HostedRoom, file: Blob): Promise<SoundId
 export async function putSoundMap(room: HostedRoom, soundMap: SoundMap): Promise<void> {
   await fetch(roomSoundMapPath(room.roomId), {
     method: 'PUT',
-    headers: { 'content-type': 'application/json', [HOST_KEY_HEADER]: room.hostKey },
+    headers: { ...JSON_BODY, [HOST_KEY_HEADER]: room.hostKey },
     body: JSON.stringify(soundMap),
   }).catch(() => undefined);
 }

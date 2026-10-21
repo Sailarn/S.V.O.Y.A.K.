@@ -7,6 +7,7 @@ import {
   MEDIA_FETCH_PATH,
   type MediaAbilities,
 } from '@svoyak/protocol';
+import { JSON_BODY } from '@/net/http';
 
 /** The server's media helper, for normalizing a pack (D-112, D-122). */
 export interface MediaHelper {
@@ -44,7 +45,7 @@ export const serverMediaHelper: MediaHelper = {
   download: async (url, signal) => {
     const response = await fetch(MEDIA_FETCH_PATH, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: JSON_BODY,
       body: JSON.stringify({ url }),
       signal: signal ?? null,
     });
