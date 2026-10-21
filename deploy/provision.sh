@@ -81,6 +81,7 @@ PORT=7780
 HOST=127.0.0.1
 SVOYAK_DATA_DIR=/var/lib/svoyak
 SVOYAK_CLIENT_DIR=/opt/svoyak/current/packages/client/dist
+SVOYAK_ADMIN_DIR=/opt/svoyak/current/packages/admin/dist
 SVOYAK_PUBLIC_URL=https://$DOMAIN
 SVOYAK_TRUST_PROXY=1
 SVOYAK_STATS_KEY=$(openssl rand -hex 24)

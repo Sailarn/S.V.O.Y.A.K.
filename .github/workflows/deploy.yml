@@ -40,8 +40,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build the client
-        run: pnpm --filter @svoyak/client build
+      - name: Build the client and the admin
+        run: pnpm --filter @svoyak/client --filter @svoyak/admin build
 
       - name: Ship and release
         env:
