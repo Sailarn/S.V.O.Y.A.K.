@@ -72,10 +72,17 @@ function serveBuilt(dir: string, path: string, req: IncomingMessage, res: Server
   return true;
 }
 
+/** Every API address starts here; one none of the API's routes claims is no page of the app. */
+const API_PREFIX = '/api/';
+
+export function isApiPath(path: string): boolean {
+  return path.startsWith(API_PREFIX);
+}
+
 /** The built client, for every address the API and the admin don't claim. */
 export function appRoute(req: IncomingMessage, res: ServerResponse, url: URL): boolean {
   const dir = clientDir();
-  return dir !== null && serveBuilt(dir, url.pathname, req, res);
+  return dir !== null && !isApiPath(url.pathname) && serveBuilt(dir, url.pathname, req, res);
 }
 
 const ADMIN_PREFIX = '/admin';

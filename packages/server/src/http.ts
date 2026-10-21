@@ -17,7 +17,7 @@ import {
 } from '@svoyak/protocol';
 import { PackParseError } from '@svoyak/siq';
 import { adminRoute } from './admin/routes.ts';
-import { adminAppRoute, appRoute } from './app.ts';
+import { adminAppRoute, appRoute, isApiPath } from './app.ts';
 import { serviceRoute } from './control/route.ts';
 import { clientAddress } from './limits/address.ts';
 import { type Refusal, refusePackUpload, refuseRoom, refuseSoundUpload } from './limits/gates.ts';
@@ -341,5 +341,6 @@ export function handleHttp(req: IncomingMessage, res: ServerResponse): void {
   // Last: the API's routes win, and only what none of them claims is the app's (D-130).
   if (appRoute(req, res, url)) return;
 
-  res.writeHead(404).end();
+  if (isApiPath(url.pathname)) fail(res, 404, 'Nothing at that address.');
+  else res.writeHead(404).end();
 }
