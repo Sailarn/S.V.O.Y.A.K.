@@ -4,6 +4,7 @@ import {
   controlAllowed,
   FRAME_BUDGET,
   type FromModule,
+  type ModuleProposal,
   type ModuleViewer,
   mediaPlayed,
   messageBudget,
@@ -14,13 +15,7 @@ import {
 import { END_MS, READY_MS, TABLE_PROBLEMS } from '@/lib/modules/tableProblems';
 import { ENDED_SCREEN, ScreenStore } from '@/lib/modules/tableScreen';
 import { TableTimers } from '@/lib/modules/tableTimers';
-import type {
-  ModuleResult,
-  TableCell,
-  TableCopy,
-  TableEvent,
-  TableScreen,
-} from '@/lib/modules/tableTypes';
+import type { TableCell, TableCopy, TableEvent, TableScreen } from '@/lib/modules/tableTypes';
 import { initFor, type TableViews, viewOf } from '@/lib/modules/tableViews';
 
 // The game's side of the bridge, all in one browser (docs/03-modules.md §4, §9): «Тест модуля»
@@ -223,7 +218,7 @@ export class LocalTable {
     for (const copy of this.copies.values()) copy.post(message);
   }
 
-  private end(proposal: ModuleResult): void {
+  private end(proposal: ModuleProposal): void {
     this.finished = true;
     this.setScreen({ ...ENDED_SCREEN, proposal });
   }

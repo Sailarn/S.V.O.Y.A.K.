@@ -1,4 +1,4 @@
-import { checkManifest } from '@svoyak/protocol';
+import { checkManifest, MODULE_MANIFEST_FILE } from '@svoyak/protocol';
 import { moduleFolder } from '@svoyak/siq';
 import { type BundleRead, readBundle } from '@/lib/modules/bundle';
 import { mediaUrl } from '@/net/packs';
@@ -27,11 +27,11 @@ function namedFiles(html: string, manifest: Uint8Array): string[] {
 async function load(packId: string, ref: string): Promise<BundleRead> {
   const folder = moduleFolder(ref);
   const [manifest, page] = await Promise.all([
-    bytesOf(packId, `${folder}module.json`),
+    bytesOf(packId, `${folder}${MODULE_MANIFEST_FILE}`),
     bytesOf(packId, `${folder}index.html`),
   ]);
   const files = new Map<string, Uint8Array>();
-  if (manifest) files.set('module.json', manifest);
+  if (manifest) files.set(MODULE_MANIFEST_FILE, manifest);
   if (page) files.set('index.html', page);
   if (manifest && page) {
     const named = namedFiles(new TextDecoder().decode(page), manifest);

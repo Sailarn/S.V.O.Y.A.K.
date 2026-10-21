@@ -7,7 +7,7 @@ import { type RoomRecord, viewFor } from '../room.ts';
 import { remember, roomById } from '../store.ts';
 import { noteUnscored } from '../unscored.ts';
 import { syncAutoClock } from './autoClock.ts';
-import { syncModulePause } from './module.ts';
+import { syncModulePause } from './moduleClock.ts';
 import { syncPickClock } from './pickClock.ts';
 import { syncStepClock } from './stepClock.ts';
 

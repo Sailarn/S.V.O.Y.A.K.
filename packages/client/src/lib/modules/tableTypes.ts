@@ -2,6 +2,7 @@ import type {
   ModuleControls,
   ModuleManifest,
   ModuleMedia,
+  ModuleProposal,
   ModuleViewer,
   ToModule,
 } from '@svoyak/protocol';
@@ -38,16 +39,11 @@ export interface TableScreen {
   /** What each seat last typed in the game's answer field — for the host's verdict. */
   answers: Record<number, string>;
   /** The module's proposed result, once it has finished, for the host to accept or decline. */
-  proposal: ModuleResult | null;
+  proposal: ModuleProposal | null;
   /** What the module is playing; null when nothing is. */
   media: ModuleMedia | null;
 }
 
-export interface ModuleResult {
-  scores: { seat: number; delta: number; note?: string }[];
-  summary: string;
-}
-
 export type TableEvent =
-  | ({ kind: 'result' } & ModuleResult)
+  | ({ kind: 'result' } & ModuleProposal)
   | { kind: 'refused'; copy: string; reason: string };

@@ -7,6 +7,9 @@ import { z } from 'zod';
 /** The module API this game speaks. A module written for another is refused, loudly. */
 export const MODULE_API = 1;
 
+/** The manifest's file, at the top of a module's folder. */
+export const MODULE_MANIFEST_FILE = 'module.json';
+
 /** A module's own cap, its media included, inside the pack's 200 MB (D-153). */
 export const MODULE_MAX_BYTES = 10 * 1024 * 1024;
 

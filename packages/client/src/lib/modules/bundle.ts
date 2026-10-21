@@ -1,4 +1,9 @@
-import { checkManifest, MODULE_MAX_BYTES, type ModuleManifest } from '@svoyak/protocol';
+import {
+  checkManifest,
+  MODULE_MANIFEST_FILE,
+  MODULE_MAX_BYTES,
+  type ModuleManifest,
+} from '@svoyak/protocol';
 import { strFromU8, unzipSync } from 'fflate';
 
 // A module as the author brings it back from the chat (docs/03-modules.md §9): a folder, or a
@@ -77,7 +82,7 @@ export function readBundle(raw: Map<string, Uint8Array>): BundleRead {
     );
   }
 
-  const manifestBytes = files.get('module.json');
+  const manifestBytes = files.get(MODULE_MANIFEST_FILE);
   const htmlBytes = files.get('index.html');
   if (!manifestBytes)
     problems.push('There is no module.json at the top of the module. Add one, as the spec shows.');
