@@ -8,6 +8,9 @@ test('a player judged wrong appeals, the table votes the answer right, and the s
   const { host, oksana, petro, tv } = await seatTable(browser);
   await cell(oksana.page, 'Вміст', 100).click();
   await next(host);
+  // The question up before the next «Далі»: pressed too soon, on a slow machine, it repeats the
+  // step before instead of opening the buzzers.
+  await expect(petro.page.getByText('Скільки буде 2 + 2?', { exact: false })).toBeVisible();
   await next(host);
   await petro.page.getByRole('button', { name: t('board.buzz.armed') }).click();
   await host.page.getByRole('button', { name: t('board.judge.rejectAndClose') }).click();
