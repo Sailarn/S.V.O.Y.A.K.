@@ -1,4 +1,4 @@
-import { PIN_LENGTH, ROOMS_PATH, type Role, type RoomListing } from '@svoyak/protocol';
+import { PIN_LENGTH, type Role } from '@svoyak/protocol';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/core/Badge';
@@ -8,7 +8,7 @@ import { IconButton } from '@/components/core/IconButton';
 import { Input } from '@/components/forms/Input';
 import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
 import { useIndexable } from '@/lib/useIndexable';
-import { connection } from '@/net/connection';
+import { useRoomList } from '@/lib/useRoomList';
 import { fetchRoom, findRoomByPin } from '@/net/rooms';
 import { JoinRefusal } from '@/screens/parts/JoinRefusal';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
@@ -22,7 +22,6 @@ export function JoinScreen({ roomId, onClose }: { roomId?: string; onClose: () =
   const { t } = useTranslation();
   const [pin, setPin] = useState('');
   const [query, setQuery] = useState('');
-  const [rooms, setRooms] = useState<RoomListing[]>([]);
   const [chosen, setChosen] = useState<{
     roomId: string;
     name: string;
@@ -32,6 +31,7 @@ export function JoinScreen({ roomId, onClose }: { roomId?: string; onClose: () =
   } | null>(null);
   const [password, setPassword] = useState('');
   const [notFound, setNotFound] = useState(false);
+  const rooms = useRoomList(query);
   const join = useRoom((state) => state.join);
   const refused = useRoom((state) => state.refusedBecause);
   const freesAt = useRoom((state) => state.refusedFreesAt);
@@ -45,41 +45,6 @@ export function JoinScreen({ roomId, onClose }: { roomId?: string; onClose: () =
       if (room) setChosen({ roomId: room.roomId, name: room.name, locked: room.locked });
     });
   }, [roomId, chosen]);
-
-  // The list is asked for once, then again whenever the server says it has changed (D-147)
-  // — and on every (re)connection, which may have missed a change.
-  useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      try {
-        const response = await fetch(`${ROOMS_PATH}?q=${encodeURIComponent(query)}`);
-        if (!response.ok || cancelled) return;
-        const body = (await response.json()) as { rooms: RoomListing[] };
-        if (!cancelled) setRooms(body.rooms);
-      } catch {
-        // The server is out of reach: the next reconnection asks again.
-      }
-    };
-    let online = false;
-    const stopState = connection.subscribe((state) => {
-      const nowOnline = state.status === 'online';
-      if (nowOnline && !online) {
-        connection.send({ t: 'watch_rooms', on: true });
-        void load();
-      }
-      online = nowOnline;
-    });
-    const stopMessages = connection.onMessage((message) => {
-      if (message.t === 'rooms_changed') void load();
-    });
-    void load();
-    return () => {
-      cancelled = true;
-      stopState();
-      stopMessages();
-      connection.send({ t: 'watch_rooms', on: false });
-    };
-  }, [query]);
 
   /** Looking up a code shows which game it is; nobody is put in a room until they say
    *  who they want to be. */
