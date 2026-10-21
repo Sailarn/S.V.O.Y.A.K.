@@ -4,6 +4,9 @@ export const ROUTES = {
   entry: '/',
   profile: '/profile',
   settings: '/settings',
+  about: '/about',
+  /** How to play. */
+  guide: '/guide',
   newGame: '/new',
   /** The pack inspector, opened with a pack's id. */
   pack: '/pack/:packId',

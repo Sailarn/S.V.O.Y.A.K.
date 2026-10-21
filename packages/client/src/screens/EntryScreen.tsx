@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import { Avatar } from '@/components/core/Avatar';
 import { Button } from '@/components/core/Button';
 import { Icon } from '@/components/core/Icon';
+import { IconButton } from '@/components/core/IconButton';
 import { Logo } from '@/components/Logo';
 import { Menu, MenuButton } from '@/components/menu/MenuButton';
 import { BarSpacer, Screen, ScreenBar } from '@/components/Screen';
@@ -39,6 +40,14 @@ export function EntryScreen() {
       <ScreenBar>
         <Logo size="bar" />
         <BarSpacer />
+        <IconButton
+          icon="info"
+          label={t('bar.about')}
+          variant="quiet"
+          size="sm"
+          className="phone:size-10"
+          onClick={() => void navigate(ROUTES.about)}
+        />
         <ScreenTools />
         <button
           type="button"
@@ -78,6 +87,9 @@ export function EntryScreen() {
           </MenuButton>
           <MenuButton icon="keyboard" disabled={closed} onClick={() => void navigate(ROUTES.join)}>
             {t('menu.joinByPin')}
+          </MenuButton>
+          <MenuButton icon="book-open" onClick={() => void navigate(ROUTES.guide)}>
+            {t('menu.guide')}
           </MenuButton>
           {/* Not held back offline: the editor needs no server (D-109). */}
           {desk ? (

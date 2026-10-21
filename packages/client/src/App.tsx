@@ -4,6 +4,8 @@ import { installDiagnostics } from '@/lib/diagnostics';
 import { useMenuMusic } from '@/lib/sound/useGameSounds';
 import { checkWhenPageReturns, connection } from '@/net/connection';
 import { packRoute, ROUTES, roomRoute } from '@/routes';
+import { DocScreen } from '@/screens/about/DocScreen';
+import { ABOUT_PAGE, GUIDE_PAGE } from '@/screens/about/pages';
 import { EntryScreen } from '@/screens/EntryScreen';
 import { EditorScreen } from '@/screens/editor/EditorScreen';
 import { GameScreen } from '@/screens/game/GameScreen';
@@ -31,6 +33,16 @@ function FirstProfileRoute() {
 function NewGameRoute() {
   const navigate = useNavigate();
   return <NewGameScreen onClose={() => void navigate(ROUTES.entry)} />;
+}
+
+function AboutRoute() {
+  const navigate = useNavigate();
+  return <DocScreen page={ABOUT_PAGE} onBack={() => void navigate(ROUTES.entry)} />;
+}
+
+function GuideRoute() {
+  const navigate = useNavigate();
+  return <DocScreen page={GUIDE_PAGE} onBack={() => void navigate(ROUTES.entry)} />;
 }
 
 function EditorRoute() {
@@ -154,6 +166,8 @@ export function App() {
       <Route path={ROUTES.join} element={<JoinRoute />} />
       <Route path={ROUTES.room} element={<RoomRoute />} />
       <Route path={ROUTES.settings} element={<SettingsRoute />} />
+      <Route path={ROUTES.about} element={<AboutRoute />} />
+      <Route path={ROUTES.guide} element={<GuideRoute />} />
       <Route path="*" element={<Navigate to={ROUTES.entry} replace />} />
     </Routes>
   );

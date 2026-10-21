@@ -5,7 +5,8 @@
     "fullscreenExit": "Leave full screen",
     "settings": "Settings",
     "profile": "Profile · {{name}}",
-    "language": "Interface language"
+    "language": "Interface language",
+    "about": "About"
   },
   "status": {
     "online": "online",
@@ -32,7 +33,8 @@
   "menu": {
     "newGame": "New game",
     "joinByPin": "Join with PIN",
-    "editor": "Pack editor"
+    "editor": "Pack editor",
+    "guide": "How to play"
   },
   "editor": {
     "title": "Editor",
@@ -959,5 +961,91 @@
   "service": {
     "noNewGames": "The server is not taking new games for now. Games already on play to their end.",
     "paused": "The server is paused for now. Every game waits where it was."
+  },
+  "about": {
+    "title": "About",
+    "game": {
+      "title": "S.V.O.Y.A.K.",
+      "what": "A team quiz for friends around one TV, or each at home: a host reads the questions, players race to press the button on their phones, and points move over several rounds to a final.",
+      "rules": "Every question sits in a theme and has a price, and everyone starts at zero. When the host opens the buttons, the first to press answers. A right answer adds the price; a wrong one takes it away, and the others may try.",
+      "specials": "Some questions are special. <b>The cat in the bag</b> is handed to another player, sometimes at a price they choose. At <b>an auction</b> the highest stake answers, and only another all-in beats an all-in. <b>A no-risk question</b> costs nothing if you are wrong. On <b>questions for everyone</b> every player writes their own answer.",
+      "final": "In the final every player stakes part of their score and writes an answer. Whoever has the most after the last question wins."
+    },
+    "origin": {
+      "title": "Where it comes from",
+      "sigame": "The format, its rules and its thousands of packs come from <sigame>SIGame</sigame> by Vladimir Khil. S.V.O.Y.A.K. is an independent game, made to play those packs in a browser on any device, with nothing to install. It is not affiliated with SIGame."
+    },
+    "terms": {
+      "title": "Playing on this server",
+      "free": "Anyone may create a game here and join one, free of charge. There are no accounts and no ads.",
+      "content": "A pack's authors answer for what is in it; everyone answers for the name and the messages they write. The host may remove anyone from their game.",
+      "kept": "A game is kept while it is played and deleted, with its pack, a day after everyone has left. For its statistics the server records each game's outline — its name, the pack's name, how far it got, how many people played — and how many people played from which country and city, on which kinds of device. <b>It never stores anyone's address.</b>",
+      "errors": "When something breaks, an error report goes to the developers so they can fix it: what failed, with the browser and the device.",
+      "agree": "By playing here, you accept these terms."
+    },
+    "licence": {
+      "title": "Licence",
+      "mit": "S.V.O.Y.A.K. is free, under the <mit>MIT licence</mit>. It comes with no warranty: its authors are not liable for anything that comes of using it.",
+      "parts": "It is made with these, each under its own licence:"
+    }
+  },
+  "guide": {
+    "title": "How to play",
+    "start": {
+      "title": "The game",
+      "what": "A host reads the questions, players race to press the button on their phones, and points move over several rounds to a final. It plays SIGame's own packs (<b>.siq</b>), so the thousands of packs made for SIGame work here as they are.",
+      "nothing": "Nothing to install and no sign-up: give yourself a name and a picture, and play. On a phone the game can be added to the home screen and opens like an app."
+    },
+    "steps": {
+      "title": "A game in five steps",
+      "create": "<b>The host opens «New game»</b>, chooses a pack (a .siq file) and the rules, and creates the game.",
+      "join": "<b>Everyone joins</b> by scanning the QR code, opening the link or typing the six-digit PIN, and picks a role: <b>player</b>, <b>watcher</b> (a TV, or someone who just watches) or <b>host</b>.",
+      "begin": "<b>The host starts.</b> Each round opens with its themes; then the player whose turn it is picks a question on the board.",
+      "question": "<b>The question plays</b> — text, a picture, sound or video — and once the host opens the buttons, the first to press answers. The host judges: right adds the points, wrong takes them away and lets the others try.",
+      "final": "<b>Rounds, then the final.</b> Between rounds the standings show how everyone is doing. The final is played with stakes, every finalist writing their answer."
+    },
+    "play": {
+      "title": "What you can play",
+      "kinds": "<b>Every SIGame question kind:</b> plain questions; the cat in the bag; auctions; no-risk questions; questions for everyone and for everyone's stake; lettered choices shown one at a time; picture questions answered by tapping a spot; and the final, its themes struck off in turn.",
+      "media": "<b>Pictures, sound and video</b> play on every screen at once. A round's media loads before it starts, so nothing waits mid-question; the host controls playback, and every device keeps its own volume.",
+      "older": "<b>Older packs</b>, from earlier versions of SIGame, open too."
+    },
+    "table": {
+      "title": "For the table",
+      "seats": "<b>Up to ten players</b>, one host and any number of watchers. A TV or a laptop is a watcher that shows the board big.",
+      "fair": "<b>Fair buttons:</b> every press is timed against the server's clock, so a slower connection doesn't lose you the race. Pressing too early can lock your button for a moment, if the host wants. A «random» mode draws among everyone who pressed almost together.",
+      "pass": "<b>Pass</b> when you don't know: the question ends as soon as everyone has passed.",
+      "typed": "<b>Typed answers:</b> on questions for everyone each player writes their own; the host marks them, and they are shown together.",
+      "appeals": "<b>Appeals:</b> a player who thinks the host judged wrongly can appeal, the table votes, and a won appeal puts the scores right. The host can switch appeals off.",
+      "turns": "<b>Turn by turn:</b> instead of the right answer taking the turn, the turn can go around the table.",
+      "dropped": "<b>Lost your connection?</b> Come back to the same link: your seat, name and score are waiting. The game can pause until a dropped player returns.",
+      "voice": "<b>A voice chat link</b> (Discord, Meet, Telegram…) can be shown to everyone.",
+      "private": "<b>Private by default:</b> a game is reached only by its link or PIN. The host can list it among the open games and give it a password."
+    },
+    "host": {
+      "title": "For the host",
+      "charge": "<b>Every step is yours:</b> nothing moves on by itself unless you choose the automatic game. Pause at any time.",
+      "fix": "<b>Fix anything:</b> change a verdict later from the chat, give a question nobody took to someone after all, correct any score, choose who picks next, move players between seats, add or remove seats mid-game, jump to another round.",
+      "ready": "<b>Who's ready:</b> before each round you see how far every screen has loaded its media.",
+      "sounds": "<b>Your own sounds:</b> add a sound for each moment — a right answer, the timer, a round's start. They stay on your device and can be passed to another host as one file.",
+      "share": "<b>The QR code, PIN and link</b> can be shown on every screen when someone else wants to join."
+    },
+    "packs": {
+      "title": "Making packs",
+      "editor": "On a computer, in Chrome, the <b>pack editor</b> opens .siq files: edit every kind of question, move rounds, themes and questions between packs, check the pack, convert its media into formats every device plays, preview a question as players will see it, and save a file SIGame still opens."
+    },
+    "good": {
+      "title": "Good to know",
+      "games": "<b>Your games:</b> the home screen remembers the games you were in, so you can return to one in a tap.",
+      "languages": "<b>Languages:</b> English, Ukrainian and Russian, switched in the settings.",
+      "privacy": "<b>Privacy:</b> no accounts and no ads. A finished game and its pack are deleted a day after everyone has left."
+    },
+    "faq": {
+      "title": "Questions",
+      "pack": "<b>Do players need the pack?</b> No. Only the host uploads it; everyone else sees the game on their own screen.",
+      "cities": "<b>Can we play from different cities?</b> Yes: share the link and use any voice chat. The host can show the voice chat link on everyone's screen.",
+      "sound": "<b>No sound on my phone?</b> Browsers start muted until you touch the page: tap the «sound is off» button once.",
+      "opens": "<b>A pack won't open?</b> It must be a SIGame .siq file. Very large packs take longer to upload and to load on every phone; a pack with lighter media plays more smoothly."
+    }
   }
 }

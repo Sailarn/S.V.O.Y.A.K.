@@ -5,8 +5,8 @@ race to buzz in from their phones, a TV shows the board, and scores move over se
 It plays SIGame's own `.siq` packs. There are no accounts and nothing to install: everyone
 joins by a link, a PIN or a QR code. The game is in Ukrainian, Russian and English.
 
-- **Players:** what the game does and how to play it is in [`GUIDE.md`](GUIDE.md)
-  ([українською](GUIDE.uk.md)).
+- **Players:** what the game does and how to play it is in [`GUIDE.md`](GUIDE.md), and in
+  the app itself — «How to play» and «About», in all three languages.
 - **Developers:** this file, then [`handbook/architecture.md`](handbook/architecture.md)
   for how it works and [`handbook/operations.md`](handbook/operations.md) for running it in
   public.

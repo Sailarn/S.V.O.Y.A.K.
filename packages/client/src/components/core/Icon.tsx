@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -64,6 +65,7 @@ import { cn } from '@/lib/cn';
 const ICONS = {
   'arrow-left': ArrowLeft,
   'arrow-right': ArrowRight,
+  'book-open': BookOpen,
   check: Check,
   'chevron-down': ChevronDown,
   'chevron-left': ChevronLeft,

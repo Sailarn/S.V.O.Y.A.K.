@@ -105,6 +105,9 @@ through a real server and real sockets (`rooms/live/harness.ts`).
 - **Every string goes through i18next**, in Ukrainian, Russian and English at once. A
   string missing from any of them fails a test. The server never sends sentences: the feed
   carries events and names, and each screen writes them in its own language.
+- **«About» and «How to play»** are pages laid out as data (`screens/about/pages.ts`) with
+  their words in the locales: the game, its origin, the server's terms, the licence and every
+  third-party part; and the players' guide.
 - **Installable as a PWA** from its web manifest; it always loads from the server, with no
   offline copy.
 - **Sounds are the device's own.** None ship with the game; a host adds sounds for each

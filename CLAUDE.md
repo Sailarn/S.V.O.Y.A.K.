@@ -23,9 +23,11 @@ modules respectively.
 `docs/` holds the product design and the decision log. They are kept privately (gitignored),
 so they exist only on the author's machine; code comments cite them as `D-xx`.
 
-The committed docs are for everyone else: `README.md` for developers, `GUIDE.md` /
-`GUIDE.uk.md` for players, `handbook/` for how the system works and runs. They say what is
-true now, in plain words, without `D-xx`.
+The committed docs are for everyone else: `README.md` for developers, `GUIDE.md` for players,
+`handbook/` for how the system works and runs. They are in English only, and say what is true
+now, in plain words, without `D-xx`. Players read the guide in their own language inside the
+app («How to play», «About»): text there is written in English first, then Ukrainian, then
+Russian.
 
 - **`docs/08-decisions.md` is authoritative.** Numbered `D-xx` entries with rationale and
   rejected alternatives. Never re-open one without being asked.
@@ -63,9 +65,11 @@ pnpm build           # production build
 6. If the change touches something settled in `docs/`, update that doc in the same unit of
    work. Verify claims against the code before writing them.
 7. Keep the committed docs true in the same unit of work: `README.md` (developers,
-   settings), `GUIDE.md` and `GUIDE.uk.md` (players, features), `handbook/architecture.md`
-   (how it works) and `handbook/operations.md` (hosting, admin, capacity). A feature a
-   player sees goes into both guides; a new setting into the README's table.
+   settings), `GUIDE.md` (players, features), `handbook/architecture.md` (how it works) and
+   `handbook/operations.md` (hosting, admin, capacity). A feature a player sees goes into
+   `GUIDE.md` and the app's «How to play» (`guide.*` in the three locales); a new setting
+   into the README's table; a new dependency into the «About» page's list of parts
+   (`screens/about/pages.ts`); a change to what the server keeps into its terms (`about.terms`).
 
 ## Client conventions
 

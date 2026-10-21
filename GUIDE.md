@@ -1,6 +1,6 @@
 # S.V.O.Y.A.K. — the players' guide
 
-**[Українською](GUIDE.uk.md)**
+The same guide is in the app, under «How to play», in English, Ukrainian and Russian.
 
 S.V.O.Y.A.K. is a team quiz you play together in the browser — around one TV, or each from
 home. A host reads the questions, players race to press the buzzer on their phones, and
