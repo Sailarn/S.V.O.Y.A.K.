@@ -6,6 +6,8 @@ import {
   type HistoryRange,
   type PeriodSummary,
   type Sample,
+  type ServiceMode,
+  type ServiceState,
   type Snapshot,
 } from '@svoyak/protocol';
 
@@ -53,4 +55,6 @@ export const admin = {
   game: (roomId: string) => call<AdminGameDetail>(gamePath(roomId)),
   close: (roomId: string) => post<{ closed: number }>(`${gamePath(roomId)}/close`),
   closeEmpty: () => post<{ closed: number }>(AdminEndpoint.closeEmpty),
+  setMode: (mode: ServiceMode) => post<ServiceState>(AdminEndpoint.control, { mode }),
+  setBrake: (gb: number) => post<{ brakeGb: number }>(AdminEndpoint.brake, { gb }),
 };

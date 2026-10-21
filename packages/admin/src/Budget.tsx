@@ -1,0 +1,63 @@
+import type { Budget as BudgetFigures, LimitSetting } from '@svoyak/protocol';
+import { bytes } from '@/format';
+import { Panel } from '@/Panel';
+
+const GB = 1024 ** 3;
+const LIMIT_PREFIX = 'SVOYAK_';
+
+function Line({ label, value, tone }: { label: string; value: string; tone?: string }) {
+  return (
+    <div className="flex justify-between gap-3 border-t border-line py-1.5 font-mono text-xs">
+      <span className="text-muted">{label}</span>
+      <span className={tone ?? 'text-fg'}>{value}</span>
+    </div>
+  );
+}
+
+/** "MAX_ROOMS" from "SVOYAK_MAX_ROOMS", in words: "max rooms". */
+function limitLabel(name: string): string {
+  return name.replace(LIMIT_PREFIX, '').toLowerCase().replaceAll('_', ' ');
+}
+
+/** What the hosting allows and what this month is heading for (D-169), and the server's own
+ *  limits as set (D-163). */
+export function Budget({ budget, limits }: { budget: BudgetFigures; limits: LimitSetting[] }) {
+  const projectedGb = budget.projectedBytesOut === null ? null : budget.projectedBytesOut / GB;
+  const over = projectedGb !== null && projectedGb > budget.freeTrafficGb;
+  return (
+    <div className="grid gap-3 lg:grid-cols-2">
+      <Panel title="Hosting budget" delay={330}>
+        <Line
+          label="Traffic out this month"
+          value={budget.monthBytesOut === null ? '—' : bytes(budget.monthBytesOut)}
+        />
+        <Line
+          label="At this pace by month's end"
+          value={projectedGb === null ? '—' : `${projectedGb.toFixed(1)} GB`}
+          tone={over ? 'text-onair' : 'text-good'}
+        />
+        <Line label="Free each month" value={`${budget.freeTrafficGb} GB`} />
+        <Line
+          label="Cost past the free part, projected"
+          value={budget.projectedCost === null ? '—' : `$${budget.projectedCost.toFixed(2)}`}
+          tone={budget.projectedCost ? 'text-onair' : 'text-good'}
+        />
+        <Line label="Price past it" value={`$${budget.pricePerGb} / GB`} />
+        <Line
+          label="Traffic brake"
+          value={budget.brakeGb === 0 ? 'off' : `stops new games at ${budget.brakeGb} GB`}
+        />
+        <Line label="Free hosting until" value={budget.freeUntil ?? 'not set'} />
+      </Panel>
+      <Panel title="Limits" delay={360}>
+        {limits.map((limit) => (
+          <Line
+            key={limit.name}
+            label={limitLabel(limit.name)}
+            value={limit.value === null ? 'off' : String(limit.value)}
+          />
+        ))}
+      </Panel>
+    </div>
+  );
+}

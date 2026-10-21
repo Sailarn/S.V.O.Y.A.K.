@@ -1,6 +1,8 @@
 import { freemem } from 'node:os';
+import { checkTrafficBrake } from '../control/service.ts';
 import type { RoomRecord } from '../rooms/room.ts';
 import { everyRoom } from '../rooms/store.ts';
+import { monthBytesSent } from './days.ts';
 import { noteGame } from './gameHistory.ts';
 import { MINUTE_MS, megabytes, startWaitMonitor, waitedMs } from './measures.ts';
 import { machineSentBytes } from './network.ts';
@@ -77,6 +79,7 @@ export function startRecorder(connections: () => number): () => void {
         bytesOut: sentNow === null || sent === null ? null : Math.max(0, sentNow - sent),
       });
       recordGames(now);
+      checkTrafficBrake(monthBytesSent(now));
       waits.reset();
       cpu = process.cpuUsage();
       cpuAt = now;

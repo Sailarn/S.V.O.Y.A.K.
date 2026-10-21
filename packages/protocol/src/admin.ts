@@ -1,7 +1,8 @@
 /** What the owner's admin reads from the server (D-165): the live picture, the history,
  *  and one game's diagnostics. The server answers in these shapes; the admin app reads them. */
 
-import type { Devices, People, RoomGone } from './adminInsights.ts';
+import type { Budget, Devices, LimitSetting, People, RoomGone } from './adminInsights.ts';
+import type { ServiceState } from './service.ts';
 
 export * from './adminInsights.ts';
 
@@ -103,6 +104,9 @@ export interface Snapshot {
   devices: Devices;
   /** The release running, as the deploy named it; null when run from a checkout. */
   release: string | null;
+  service: ServiceState;
+  budget: Budget;
+  limits: LimitSetting[];
   memory: { serverMb: number; freeMb: number; totalMb: number };
   disk: { freeMb: number; totalMb: number } | null;
   /** How long the server has kept messages waiting since it started, in ms. */

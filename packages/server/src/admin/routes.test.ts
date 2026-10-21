@@ -95,6 +95,35 @@ describe('the admin API, signed in', () => {
     expect(overview.devices).toEqual({ systems: [], browsers: [] });
   });
 
+  it('stops the server and opens it again, and sets the traffic brake', async () => {
+    const stopped = await admin('control', {
+      method: 'POST',
+      body: JSON.stringify({ mode: 'noNewGames' }),
+    });
+    const braked = await admin('control/brake', {
+      method: 'POST',
+      body: JSON.stringify({ gb: 50 }),
+    });
+    const overview = await (await admin('overview')).json();
+    const opened = await admin('control', {
+      method: 'POST',
+      body: JSON.stringify({ mode: 'open' }),
+    });
+    const nonsense = await admin('control', {
+      method: 'POST',
+      body: JSON.stringify({ mode: 'x' }),
+    });
+
+    expect(await stopped.json()).toMatchObject({ mode: 'noNewGames', by: 'owner' });
+    expect(braked.status).toBe(200);
+    expect(overview.budget).toMatchObject({ freeTrafficGb: 100, brakeGb: 50 });
+    expect(overview.limits.map((limit: { name: string }) => limit.name)).toContain(
+      'SVOYAK_MAX_ROOMS',
+    );
+    expect(await opened.json()).toMatchObject({ mode: 'open', by: null });
+    expect(nonsense.status).toBe(400);
+  });
+
   it('closes a game, and its screens are told', async () => {
     const room = await createRoom();
     const host = await connect();

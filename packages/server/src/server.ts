@@ -17,6 +17,7 @@ import { expirePacks } from './packs/registry.ts';
 import { handleMessage } from './rooms/live/dispatch.ts';
 import { handleDisconnect } from './rooms/live/membership.ts';
 import { releaseAwayEverywhere } from './rooms/live/release.ts';
+import { holdGamesWhenPaused } from './rooms/live/serviceHold.ts';
 import { send } from './rooms/live/session.ts';
 import { expireVacantRooms, packsInUse, pauseRunningGames, roomIds } from './rooms/store.ts';
 import { sweepSounds } from './sounds/store.ts';
@@ -72,6 +73,7 @@ export function createSvoyakServer(): SvoyakServer {
   });
   diagnostics?.watch(sockets);
   watchDevices(sockets);
+  const stopHold = holdGamesWhenPaused();
   const connections = new ConnectionCount();
   watchConnections(() => connections.size);
   const stopRecorder = startRecorder(() => connections.size);
@@ -144,6 +146,7 @@ export function createSvoyakServer(): SvoyakServer {
         // Saved paused before anyone is cut off: the restart finds it as it stopped (D-130).
         pauseRunningGames();
         stopRecorder();
+        stopHold();
         const logged = diagnostics?.stop();
         clearInterval(heartbeat);
         clearInterval(release);

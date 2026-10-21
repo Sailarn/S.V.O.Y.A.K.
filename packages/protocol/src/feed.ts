@@ -13,6 +13,8 @@ export type FeedEvent =
   | 'started'
   | 'restarted'
   | 'paused'
+  /** The server's owner paused every game (D-169). */
+  | 'serverPaused'
   | 'resumed'
   | 'scoreChanged'
   | 'seatsChanged'

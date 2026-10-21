@@ -1,8 +1,7 @@
 import type { Snapshot } from '@svoyak/protocol';
 import { bytes, level } from '@/format';
 
-/** The free traffic out a month on the Azure account. */
-const FREE_MONTHLY_BYTES = 100 * 1024 ** 3;
+const GB = 1024 ** 3;
 
 const LEVEL_TEXT = { good: 'text-good', warn: 'text-warn', onair: 'text-onair' } as const;
 const LEVEL_BAR = { good: 'bg-good', warn: 'bg-warn', onair: 'bg-onair' } as const;
@@ -29,10 +28,10 @@ function Tile({
   );
 }
 
-function TrafficTile({ sent }: { sent: number | null }) {
+function TrafficTile({ sent, freeGb }: { sent: number | null; freeGb: number }) {
   if (sent === null)
     return <Tile label="Traffic out" value="—" note="counted on the server only" />;
-  const share = sent / FREE_MONTHLY_BYTES;
+  const share = sent / (freeGb * GB);
   const tone = level(share);
   return (
     <div className="rounded-xl border border-line bg-panel/80 p-4">
@@ -48,7 +47,9 @@ function TrafficTile({ sent }: { sent: number | null }) {
           style={{ width: `${Math.min(100, share * 100)}%` }}
         />
       </div>
-      <div className="mt-1 text-xs text-muted">{Math.round(share * 100)}% of the free 100 GB</div>
+      <div className="mt-1 text-xs text-muted">
+        {Math.round(share * 100)}% of the free {freeGb} GB
+      </div>
     </div>
   );
 }
@@ -72,7 +73,7 @@ export function Tiles({ stats }: { stats: Snapshot }) {
         note={`${people.players} players · ${people.hosts} hosts · ${people.watchers} watching · ${people.elsewhere} elsewhere`}
         tone={stats.connections > 0 ? 'text-cyan' : 'text-fg'}
       />
-      <TrafficTile sent={stats.monthBytesOut} />
+      <TrafficTile sent={stats.monthBytesOut} freeGb={stats.budget.freeTrafficGb} />
       <Tile
         label="Memory"
         value={`${stats.memory.serverMb} MB`}

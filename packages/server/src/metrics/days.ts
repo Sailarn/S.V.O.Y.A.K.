@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DayCounts } from '@svoyak/protocol';
 import { dataDir } from '../storage/paths.ts';
+import { machineSentBytes } from './network.ts';
 
 /** How many days of counts the server keeps (D-164): two months, for "this month" and the
  *  one before it. */
@@ -92,6 +93,17 @@ export function noteSentBytes(total: number, now = Date.now()): void {
   today(now).bytesOut += sent;
   current.lastSentBytes = total;
   save();
+}
+
+/** Takes the network card's count first, so the month's traffic is up to the minute. */
+export function monthBytesSent(now = Date.now()): number | null {
+  const sent = machineSentBytes();
+  if (sent === null) return null;
+  noteSentBytes(sent, now);
+  const month = new Date(now).toISOString().slice(0, 7);
+  return recentDays()
+    .filter(({ day }) => day.startsWith(month))
+    .reduce((sum, { counts }) => sum + counts.bytesOut, 0);
 }
 
 /** The days kept, newest first. */

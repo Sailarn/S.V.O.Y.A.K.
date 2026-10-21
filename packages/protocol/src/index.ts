@@ -78,6 +78,7 @@ export * from './preload.ts';
 export * from './questionFlow.ts';
 export * from './roomMessages.ts';
 export * from './rooms.ts';
+export * from './service.ts';
 export * from './share.ts';
 export * from './sounds.ts';
 export * from './stats.ts';

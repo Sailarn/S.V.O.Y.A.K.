@@ -18,6 +18,7 @@ import {
 import { PackParseError } from '@svoyak/siq';
 import { adminRoute } from './admin/routes.ts';
 import { adminAppRoute, appRoute } from './app.ts';
+import { serviceRoute } from './control/route.ts';
 import { clientAddress } from './limits/address.ts';
 import { type Refusal, refusePackUpload, refuseRoom, refuseSoundUpload } from './limits/gates.ts';
 import { mediaRoute } from './media/routes.ts';
@@ -308,6 +309,7 @@ function roomsRoute(req: IncomingMessage, res: ServerResponse, url: URL): boolea
 }
 
 export function handleHttp(req: IncomingMessage, res: ServerResponse): void {
+  if (serviceRoute(req, res)) return;
   if (req.method === 'GET' && req.url === NETWORK_PATH) {
     const body: NetworkInfo = networkInfo(process.env.SVOYAK_PUBLIC_URL, networkInterfaces());
     sendJson(res, 200, body);

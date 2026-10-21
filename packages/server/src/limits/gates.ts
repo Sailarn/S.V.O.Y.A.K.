@@ -1,4 +1,5 @@
 import { statfsSync } from 'node:fs';
+import { takesNoNewcomers } from '../control/service.ts';
 import { count } from '../metrics/days.ts';
 import { dataDir } from '../storage/paths.ts';
 import { RateLimit } from './rateLimit.ts';
@@ -23,6 +24,10 @@ const TOO_MANY: Refusal = {
   message: 'Too many from this address for now. Try again later.',
 };
 const FULL: Refusal = { status: 503, message: 'The server is full for now. Try again later.' };
+const CLOSED: Refusal = {
+  status: 503,
+  message: 'The server is not taking new games for now. Try again later.',
+};
 
 /** A refusal, counted for the stats page (D-164). */
 function refused(refusal: Refusal): Refusal {
@@ -42,12 +47,14 @@ function freeDiskMb(): number {
 
 /** Whether a new room may be opened, with `rooms` already on the server. */
 export function refuseRoom(address: string, rooms: number): Refusal | null {
+  if (takesNoNewcomers()) return refused(CLOSED);
   if (rooms >= limitOf('SVOYAK_MAX_ROOMS')) return refused(FULL);
   return roomsFrom.take(address) ? null : refused(TOO_MANY);
 }
 
 /** Whether a pack may be uploaded: the disk keeps its reserve, the address its allowance. */
 export function refusePackUpload(address: string): Refusal | null {
+  if (takesNoNewcomers()) return refused(CLOSED);
   // A reserve switched off reads as unlimited, which here means no reserve at all.
   const reserveMb = limitOf('SVOYAK_MIN_FREE_DISK_MB');
   if (Number.isFinite(reserveMb) && freeDiskMb() < reserveMb) return refused(FULL);

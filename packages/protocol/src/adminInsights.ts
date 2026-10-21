@@ -14,6 +14,10 @@ export const AdminEndpoint = {
   summary: 'summary',
   games: 'games',
   closeEmpty: 'games/close-empty',
+  /** POST `{ mode }`: open the server, stop new games, or pause everything (D-169). */
+  control: 'control',
+  /** POST `{ gb }`: the traffic brake's level; 0 switches it off. */
+  brake: 'control/brake',
 } as const;
 
 export const HISTORY_RANGES = ['hour', 'day', 'week', 'month'] as const;
@@ -63,4 +67,28 @@ export interface PeriodSummary {
   packs: PackTally[];
   /** Connections made over the span — a reconnect counts again. */
   devices: Devices;
+}
+
+/** What the hosting allows and costs (D-169): the month's traffic against the free part, at
+ *  this pace to the month's end, and what past it would cost. */
+export interface Budget {
+  freeTrafficGb: number;
+  /** USD per GB past the free part. */
+  pricePerGb: number;
+  /** Null where the machine's count can't be read. */
+  monthBytesOut: number | null;
+  /** This month's traffic so far, carried on at its pace to the month's end. */
+  projectedBytesOut: number | null;
+  /** USD for the projected traffic past the free part. */
+  projectedCost: number | null;
+  /** The traffic brake's level in GB; 0 is off. */
+  brakeGb: number;
+  /** When the hosting's free year ends (ISO date), when the owner has set it. */
+  freeUntil: string | null;
+}
+
+/** One of the server's limits (D-163) as set; null when switched off. */
+export interface LimitSetting {
+  name: string;
+  value: number | null;
 }

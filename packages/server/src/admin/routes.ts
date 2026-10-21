@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { ADMIN_API_PATH, AdminEndpoint } from '@svoyak/protocol';
+import { ADMIN_API_PATH, AdminEndpoint, ServiceMode, ServiceStopper } from '@svoyak/protocol';
+import { brakeGb, serviceState, setBrakeGb, setServiceMode } from '../control/service.ts';
 import { clientAddress } from '../limits/address.ts';
 import { recentGames } from '../metrics/gameHistory.ts';
 import { periodSummary } from '../metrics/periodSummary.ts';
@@ -46,6 +47,30 @@ function change(act: () => number | null): Handler {
   };
 }
 
+const MODES: ReadonlySet<string> = new Set(Object.values(ServiceMode));
+
+function isMode(value: unknown): value is ServiceMode {
+  return typeof value === 'string' && MODES.has(value);
+}
+
+/** Opens the server, stops new games, or pauses everything (D-169). */
+async function setMode(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const mode = (await readJson(req))?.mode;
+  if (!isMode(mode)) return json(res, HttpStatus.badRequest, { error: 'bad request' });
+  setServiceMode(mode, ServiceStopper.owner);
+  json(res, HttpStatus.ok, serviceState());
+}
+
+/** Sets the traffic brake's level in GB; 0 switches it off. */
+async function setBrake(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const gb = (await readJson(req))?.gb;
+  if (typeof gb !== 'number' || !Number.isFinite(gb) || gb < 0) {
+    return json(res, HttpStatus.badRequest, { error: 'bad request' });
+  }
+  setBrakeGb(gb);
+  json(res, HttpStatus.ok, { brakeGb: brakeGb() });
+}
+
 /** What the signed-in owner may read and do, by method and address. */
 const SIGNED_IN: Record<string, Handler> = {
   [`GET ${AdminEndpoint.me}`]: (_req, res) => json(res, HttpStatus.ok, { signedIn: true }),
@@ -60,6 +85,8 @@ const SIGNED_IN: Record<string, Handler> = {
   [`GET ${AdminEndpoint.games}`]: (_req, res) =>
     json(res, HttpStatus.ok, { live: snapshot().games, played: recentGames(GAMES_LISTED) }),
   [`POST ${AdminEndpoint.closeEmpty}`]: change(closeEmptyGames),
+  [`POST ${AdminEndpoint.control}`]: setMode,
+  [`POST ${AdminEndpoint.brake}`]: setBrake,
 };
 
 /** `games/<room>` reads a game back; `games/<room>/close` closes it. */

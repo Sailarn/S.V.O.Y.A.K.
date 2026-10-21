@@ -1,3 +1,4 @@
+import { ServiceMode } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { Avatar } from '@/components/core/Avatar';
@@ -8,12 +9,14 @@ import { Menu, MenuButton } from '@/components/menu/MenuButton';
 import { BarSpacer, Screen, ScreenBar } from '@/components/Screen';
 import { appVersion } from '@/lib/appVersion';
 import { useLayout } from '@/lib/useLayout';
+import { useServiceState } from '@/lib/useServiceState';
 import { connection } from '@/net/connection';
 import { ROUTES } from '@/routes';
 import { ConnectionBadge } from '@/screens/parts/ConnectionBadge';
 import { ContinueCard } from '@/screens/parts/ContinueCard';
 import { MyGames } from '@/screens/parts/MyGames';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
+import { ServiceNotice } from '@/screens/parts/ServiceNotice';
 import { useAccount } from '@/state/account';
 import { useConnection } from '@/state/connection';
 
@@ -26,6 +29,9 @@ export function EntryScreen() {
   const status = useConnection((state) => state.status);
   const retryIn = useConnection((state) => state.retryIn);
   const offline = status === 'offline';
+  const service = useServiceState();
+  // A stopped server (D-169) starts no game and takes nobody new into one.
+  const closed = offline || service.mode !== ServiceMode.open;
   const desk = useLayout() === 'd';
 
   return (
@@ -57,18 +63,20 @@ export function EntryScreen() {
           </div>
         ) : null}
 
+        {offline ? null : <ServiceNotice state={service} />}
+
         {offline ? null : <ContinueCard />}
 
         <Menu>
           <MenuButton
             variant="primary"
             icon="users"
-            disabled={offline}
+            disabled={closed}
             onClick={() => void navigate(ROUTES.newGame)}
           >
             {t('menu.newGame')}
           </MenuButton>
-          <MenuButton icon="keyboard" disabled={offline} onClick={() => void navigate(ROUTES.join)}>
+          <MenuButton icon="keyboard" disabled={closed} onClick={() => void navigate(ROUTES.join)}>
             {t('menu.joinByPin')}
           </MenuButton>
           {/* Not held back offline: the editor needs no server (D-109). */}

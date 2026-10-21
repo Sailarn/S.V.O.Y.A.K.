@@ -1,4 +1,5 @@
 import type { WebSocket } from 'ws';
+import { isPaused } from '../../control/service.ts';
 import { pauseGame, resumeGame } from '../game/pause.ts';
 import { type Member, note, type RoomRecord } from '../room.ts';
 import { commit, nameOf, senderOf } from './session.ts';
@@ -9,6 +10,8 @@ export function handlePause(socket: WebSocket, paused: boolean): void {
   const sender = senderOf(socket, 'host');
   const game = sender?.room.game;
   if (!sender || !game) return;
+  // While the whole server is paused (D-169), only its owner lets the games run again.
+  if (!paused && isPaused()) return;
 
   const changed = paused ? pauseGame(game) : resumeGame(game);
   if (!changed) return;

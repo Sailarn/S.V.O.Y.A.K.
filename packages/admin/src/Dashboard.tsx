@@ -1,7 +1,9 @@
 import type { HistoryRange } from '@svoyak/protocol';
 import { useCallback, useState } from 'react';
 import { admin } from '@/api';
+import { Budget } from '@/Budget';
 import { Charts } from '@/Charts';
+import { Control } from '@/Control';
 import { span } from '@/format';
 import { GameDetail } from '@/GameDetail';
 import { Insights } from '@/Insights';
@@ -57,6 +59,15 @@ export function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
         </div>
       </header>
 
+      {stats ? (
+        <Control
+          state={stats.service}
+          brakeGb={stats.budget.brakeGb}
+          onMode={(mode) => void admin.setMode(mode).then(overview.reload)}
+          onBrake={(gb) => void admin.setBrake(gb).then(overview.reload)}
+        />
+      ) : null}
+
       {stats ? <Tiles stats={stats} /> : null}
 
       <div className="flex items-center justify-between">
@@ -79,6 +90,8 @@ export function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
           <PlayedGames games={games.value.played} onOpen={setOpened} />
         </>
       ) : null}
+
+      {stats ? <Budget budget={stats.budget} limits={stats.limits} /> : null}
 
       {stats && stats.errors.latest.length > 0 ? (
         <Panel title={`Errors · ${stats.errors.total}`} delay={420}>
