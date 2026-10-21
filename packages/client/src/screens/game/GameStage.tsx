@@ -16,7 +16,8 @@ import { SecretPricePick } from '@/screens/game/SecretPricePick';
 import { ShowStage } from '@/screens/game/ShowStage';
 import { StakeAllStaking } from '@/screens/game/StakeAllStaking';
 import { StakeAuction } from '@/screens/game/StakeAuction';
-import { ModuleStage, useModuleName } from '@/screens/modules/ModuleStage';
+import { ModuleStage } from '@/screens/modules/ModuleStage';
+import { useModuleName } from '@/screens/modules/moduleStageParts';
 import { useHostEditing } from '@/state/hostEditing';
 import { useRoom } from '@/state/room';
 

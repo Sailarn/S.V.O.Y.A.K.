@@ -13,7 +13,7 @@ import { GameFlowTier } from '@/screens/game/GameFlowTier';
 import { PanelTier } from '@/screens/game/PanelTier';
 import { HostToolsSheet } from '@/screens/game/tools/HostToolsSheet';
 import { HostModulePanel } from '@/screens/modules/ModuleControls';
-import { moduleScreen } from '@/screens/modules/ModuleStage';
+import { moduleScreen } from '@/screens/modules/moduleStageParts';
 
 /** Everything the host's side panel can ask the room to do. */
 export interface HostActions {
