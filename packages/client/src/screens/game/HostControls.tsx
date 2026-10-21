@@ -12,7 +12,7 @@ import { connection } from '@/net/connection';
 import { GameFlowTier } from '@/screens/game/GameFlowTier';
 import { PanelTier } from '@/screens/game/PanelTier';
 import { HostToolsSheet } from '@/screens/game/tools/HostToolsSheet';
-import { HostModulePanel } from '@/screens/modules/ModuleControls';
+import { HostModulePanel } from '@/screens/modules/HostModulePanel';
 import { moduleScreen } from '@/screens/modules/moduleStageParts';
 
 /** Everything the host's side panel can ask the room to do. */
