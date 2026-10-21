@@ -5,8 +5,9 @@ export function recordSample(sample: Sample): void {
   historyDb()
     .prepare(
       `insert or replace into samples (at, connections, rooms, occupied, playing, hosts,
-         players, watchers, server_mb, free_mb, cpu_percent, wait_p99_ms, wait_max_ms, bytes_out)
-       values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         players, watchers, server_mb, free_mb, cpu_percent, wait_p99_ms, wait_max_ms, bytes_out,
+         bytes_in)
+       values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       sample.at,
@@ -23,6 +24,7 @@ export function recordSample(sample: Sample): void {
       sample.waitP99Ms,
       sample.waitMaxMs,
       sample.bytesOut,
+      sample.bytesIn,
     );
 }
 
@@ -38,7 +40,7 @@ export function samplesSince(from: number, bucketMs: number): Sample[] {
          max(coalesce(watchers, 0)) as watchers, max(server_mb) as serverMb,
          min(free_mb) as freeMb, max(cpu_percent) as cpuPercent,
          max(wait_p99_ms) as waitP99Ms, max(wait_max_ms) as waitMaxMs,
-         sum(bytes_out) as bytesOut
+         sum(bytes_out) as bytesOut, sum(bytes_in) as bytesIn
        from samples where at >= ? group by bucket order by bucket`,
     )
     .all(bucketMs, bucketMs, from);

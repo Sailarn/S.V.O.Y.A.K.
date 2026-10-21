@@ -8,6 +8,7 @@ import { phaseOf, type RoomRecord } from '../rooms/room.ts';
 import { everyRoom } from '../rooms/store.ts';
 import { dataDir } from '../storage/paths.ts';
 import { monthBytesSent, recentDays } from './days.ts';
+import { dataUse } from './diskUse.ts';
 import { recentErrors } from './errors.ts';
 import { gameRow } from './gameHistory.ts';
 import { megabytes, startWaitMonitor, tenthsOfMegabytes, waitedMs } from './measures.ts';
@@ -88,6 +89,7 @@ export function snapshot(now = Date.now()): Snapshot {
       totalMb: megabytes(totalmem()),
     },
     disk: diskOf(),
+    dataUse: dataUse(now),
     waiting: {
       p50Ms: waitedMs(eventLoop.percentile(50)),
       p99Ms: waitedMs(eventLoop.percentile(99)),

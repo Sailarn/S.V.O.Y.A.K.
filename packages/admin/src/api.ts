@@ -4,10 +4,12 @@ import {
   type AdminGameDetail,
   type AdminGames,
   type HistoryRange,
+  type MonthSummary,
   type PeriodSummary,
   type Sample,
   type ServiceMode,
   type ServiceState,
+  type SigameStats,
   type Snapshot,
 } from '@svoyak/protocol';
 
@@ -56,5 +58,14 @@ export const admin = {
   close: (roomId: string) => post<{ closed: number }>(`${gamePath(roomId)}/close`),
   closeEmpty: () => post<{ closed: number }>(AdminEndpoint.closeEmpty),
   setMode: (mode: ServiceMode) => post<ServiceState>(AdminEndpoint.control, { mode }),
+  months: () => call<MonthSummary[]>(AdminEndpoint.months),
+  sigame: () => call<SigameStats>(AdminEndpoint.sigame),
   setBrake: (gb: number) => post<{ brakeGb: number }>(AdminEndpoint.brake, { gb }),
+};
+
+/** Where the browser downloads the history as CSV; the session cookie goes along. */
+export const exportLinks = {
+  samples: (range: HistoryRange) =>
+    `${ADMIN_API_PATH}/${AdminEndpoint.exportSamples}?range=${range}`,
+  games: `${ADMIN_API_PATH}/${AdminEndpoint.exportGames}`,
 };

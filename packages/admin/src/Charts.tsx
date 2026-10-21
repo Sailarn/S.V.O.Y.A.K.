@@ -23,6 +23,7 @@ export function Charts({ samples, range }: { samples: Sample[]; range: HistoryRa
     ...sample,
     label: tick(sample.at, wide),
     outMb: Math.round(((sample.bytesOut ?? 0) / MB) * 10) / 10,
+    inMb: Math.round(((sample.bytesIn ?? 0) / MB) * 10) / 10,
   }));
 
   return (
@@ -90,7 +91,7 @@ export function Charts({ samples, range }: { samples: Sample[]; range: HistoryRa
           </ResponsiveContainer>
         </Frame>
       </Panel>
-      <Panel title="Traffic out, MB" delay={120}>
+      <Panel title="Traffic, MB" delay={120}>
         <Frame>
           <ResponsiveContainer>
             <BarChart data={points}>
@@ -99,6 +100,7 @@ export function Charts({ samples, range }: { samples: Sample[]; range: HistoryRa
               <YAxis {...AXIS} width={40} />
               <Tooltip {...TOOLTIP} cursor={{ fill: COLOR.line, fillOpacity: 0.3 }} />
               <Bar dataKey="outMb" name="MB out" fill={COLOR.amber} radius={[3, 3, 0, 0]} />
+              <Bar dataKey="inMb" name="MB in" fill={COLOR.cyan} radius={[3, 3, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </Frame>

@@ -5,7 +5,7 @@ import { everyRoom } from '../rooms/store.ts';
 import { monthBytesSent } from './days.ts';
 import { noteGame } from './gameHistory.ts';
 import { MINUTE_MS, megabytes, startWaitMonitor, waitedMs } from './measures.ts';
-import { machineSentBytes } from './network.ts';
+import { machineReceivedBytes, machineSentBytes } from './network.ts';
 import { connectedByRole, peopleNow } from './people.ts';
 import { takeSpend } from './perRoom.ts';
 import { noteGamePlaces } from './placeHistory.ts';
@@ -54,6 +54,7 @@ export function startRecorder(connections: () => number): () => void {
   let cpu = process.cpuUsage();
   let cpuAt = Date.now();
   let sent = machineSentBytes();
+  let received = machineReceivedBytes();
 
   const record = () => {
     try {
@@ -61,6 +62,7 @@ export function startRecorder(connections: () => number): () => void {
       const cpuNow = process.cpuUsage(cpu);
       const busyMs = (cpuNow.user + cpuNow.system) / MICROSECONDS_PER_MS;
       const sentNow = machineSentBytes();
+      const receivedNow = machineReceivedBytes();
       const rooms = everyRoom();
       const open = connections();
       const people = peopleNow(rooms, open);
@@ -80,6 +82,8 @@ export function startRecorder(connections: () => number): () => void {
         waitMaxMs: waitedMs(waits.max),
         // A lower count than last time is the machine having started again from zero.
         bytesOut: sentNow === null || sent === null ? null : Math.max(0, sentNow - sent),
+        bytesIn:
+          receivedNow === null || received === null ? null : Math.max(0, receivedNow - received),
       });
       recordGames(now);
       checkTrafficBrake(monthBytesSent(now));
@@ -87,6 +91,7 @@ export function startRecorder(connections: () => number): () => void {
       cpu = process.cpuUsage();
       cpuAt = now;
       sent = sentNow;
+      received = receivedNow;
     } catch {
       // History is for reading later; the game goes on without it.
     }

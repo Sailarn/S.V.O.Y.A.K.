@@ -2,14 +2,17 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { ADMIN_API_PATH, AdminEndpoint, ServiceMode, ServiceStopper } from '@svoyak/protocol';
 import { brakeGb, serviceState, setBrakeGb, setServiceMode } from '../control/service.ts';
 import { clientAddress } from '../limits/address.ts';
+import { gamesCsv, samplesCsv } from '../metrics/csvExport.ts';
 import { recentGames } from '../metrics/gameHistory.ts';
+import { monthSummaries } from '../metrics/months.ts';
 import { periodSummary } from '../metrics/periodSummary.ts';
 import { samplesSince } from '../metrics/samples.ts';
+import { sigameStats } from '../metrics/sigame.ts';
 import { snapshot } from '../metrics/snapshot.ts';
 import { closeEmptyGames, closeGame, gameDetail } from './games.ts';
 import { logIn } from './login.ts';
 import { rangeOf } from './ranges.ts';
-import { HttpStatus, json, noContent, readJson, sessionCookie, sessionOf } from './reply.ts';
+import { csv, HttpStatus, json, noContent, readJson, sessionCookie, sessionOf } from './reply.ts';
 import { closeSession, isSession, SESSION_TTL_MS } from './sessions.ts';
 
 const GAMES_LISTED = 200;
@@ -85,6 +88,11 @@ const SIGNED_IN: Record<string, Handler> = {
   [`GET ${AdminEndpoint.games}`]: (_req, res) =>
     json(res, HttpStatus.ok, { live: snapshot().games, played: recentGames(GAMES_LISTED) }),
   [`POST ${AdminEndpoint.closeEmpty}`]: change(closeEmptyGames),
+  [`GET ${AdminEndpoint.months}`]: (_req, res) => json(res, HttpStatus.ok, monthSummaries()),
+  [`GET ${AdminEndpoint.sigame}`]: (_req, res) => json(res, HttpStatus.ok, sigameStats()),
+  [`GET ${AdminEndpoint.exportSamples}`]: (_req, res, url) =>
+    csv(res, 'svoyak-minutes.csv', samplesCsv(Date.now() - rangeOf(url).spanMs)),
+  [`GET ${AdminEndpoint.exportGames}`]: (_req, res) => csv(res, 'svoyak-games.csv', gamesCsv()),
   [`POST ${AdminEndpoint.control}`]: setMode,
   [`POST ${AdminEndpoint.brake}`]: setBrake,
 };

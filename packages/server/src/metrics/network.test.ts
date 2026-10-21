@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sentBytesOf } from './network.ts';
+import { receivedBytesOf, sentBytesOf } from './network.ts';
 
 const TABLE = `Inter-|   Receive                                                |  Transmit
  face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
@@ -15,5 +15,11 @@ describe('sentBytesOf', () => {
 
   it('is nothing for a table with no cards', () => {
     expect(sentBytesOf('')).toBe(0);
+  });
+});
+
+describe('receivedBytesOf', () => {
+  it('adds what every card but the loopback took in', () => {
+    expect(receivedBytesOf(TABLE)).toBe(9_000_000);
   });
 });

@@ -124,6 +124,15 @@ describe('the admin API, signed in', () => {
     expect(nonsense.status).toBe(400);
   });
 
+  it('sums up the months and hands the history out as CSV', async () => {
+    const months = await (await admin('months')).json();
+    const games = await admin('export/games.csv');
+
+    expect(months[0]).toMatchObject({ month: expect.stringMatching(/^\d{4}-\d{2}$/) });
+    expect(games.headers.get('content-type')).toContain('text/csv');
+    expect(games.headers.get('content-disposition')).toContain('svoyak-games.csv');
+  });
+
   it('closes a game, and its screens are told', async () => {
     const room = await createRoom();
     const host = await connect();

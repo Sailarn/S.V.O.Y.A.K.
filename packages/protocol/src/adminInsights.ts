@@ -20,6 +20,12 @@ export const AdminEndpoint = {
   control: 'control',
   /** POST `{ gb }`: the traffic brake's level; 0 switches it off. */
   brake: 'control/brake',
+  months: 'months',
+  /** The minute history as CSV, for `?range=`. */
+  exportSamples: 'export/samples.csv',
+  /** Every game the history keeps, as CSV. */
+  exportGames: 'export/games.csv',
+  sigame: 'sigame',
 } as const;
 
 export const HISTORY_RANGES = ['hour', 'day', 'week', 'month'] as const;
@@ -122,4 +128,46 @@ export interface LiveConnection {
   roomId: string | null;
   role: Role | null;
   name: string | null;
+}
+
+/** One month of the server (D-169), for weighing a host: what went out and in, the busiest
+ *  moments, how hard the machine worked, and the games. */
+export interface MonthSummary {
+  /** "2026-10". */
+  month: string;
+  bytesOut: number;
+  /** Null before traffic in was counted. */
+  bytesIn: number | null;
+  peakConnections: number;
+  peakPeople: number;
+  peakGames: number;
+  averageCpuPercent: number | null;
+  peakCpuPercent: number;
+  peakMemoryMb: number;
+  leastFreeMemoryMb: number | null;
+  worstWaitMs: number;
+  roomsOpened: number;
+  gamesStarted: number;
+  gamesFinished: number;
+  refused: number;
+  /** Minutes the history holds for the month: how much of it the figures cover. */
+  minutesRecorded: number;
+}
+
+/** SIGame's own day, from its public statistics, beside ours (D-171). */
+export interface SigameDay {
+  /** "2026-10-21", UTC. */
+  day: string;
+  games: number;
+  averageMinutes: number | null;
+  /** Games started on our server that day. */
+  ours: number;
+}
+
+/** `/api/admin/sigame`: SIGame's last two weeks and its packs played most this week. */
+export interface SigameStats {
+  days: SigameDay[];
+  packs: Tally[];
+  /** When it was last fetched; null until the first answer. */
+  fetchedAt: number | null;
 }

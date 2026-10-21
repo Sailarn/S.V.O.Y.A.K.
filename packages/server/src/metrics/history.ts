@@ -43,6 +43,7 @@ const ADDED_COLUMNS: ReadonlyArray<readonly [table: string, column: string]> = [
   ['samples', 'hosts integer'],
   ['samples', 'players integer'],
   ['samples', 'watchers integer'],
+  ['samples', 'bytes_in integer'],
   ['games', 'peak_players integer default 0'],
   ['games', 'peak_watchers integer default 0'],
 ];

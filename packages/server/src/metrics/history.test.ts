@@ -27,6 +27,7 @@ function sample(at: number, overrides: Partial<Sample> = {}): Sample {
     waitP99Ms: 1,
     waitMaxMs: 2,
     bytesOut: 1_000,
+    bytesIn: 500,
     ...overrides,
   };
 }

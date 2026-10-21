@@ -4,14 +4,17 @@ import { admin } from '@/api';
 import { Budget } from '@/Budget';
 import { Charts } from '@/Charts';
 import { Control } from '@/Control';
+import { Exports } from '@/Exports';
 import { span } from '@/format';
 import { GameDetail } from '@/GameDetail';
 import { Insights } from '@/Insights';
 import { LiveConnections } from '@/LiveConnections';
 import { LiveGames } from '@/LiveGames';
+import { Months } from '@/Months';
 import { Panel } from '@/Panel';
 import { PlayedGames } from '@/PlayedGames';
 import { RangePicker } from '@/RangePicker';
+import { Sigame } from '@/Sigame';
 import { Tiles } from '@/Tiles';
 import { usePoll } from '@/usePoll';
 
@@ -31,6 +34,8 @@ export function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
   const history = usePoll(loadHistory, HISTORY_MS, onSignedOut);
   const loadSummary = useCallback(() => admin.summary(range), [range]);
   const summary = usePoll(loadSummary, HISTORY_MS, onSignedOut);
+  const months = usePoll(admin.months, HISTORY_MS, onSignedOut);
+  const sigame = usePoll(admin.sigame, HISTORY_MS, onSignedOut);
 
   const close = (roomId: string) => void admin.close(roomId).then(games.reload);
   const closeEmpty = () => void admin.closeEmpty().then(games.reload);
@@ -75,7 +80,10 @@ export function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
         <span className="font-mono text-[11px] tracking-[0.25em] text-muted uppercase">
           History
         </span>
-        <RangePicker range={range} onPick={setRange} />
+        <div className="flex items-center gap-3">
+          <Exports range={range} />
+          <RangePicker range={range} onPick={setRange} />
+        </div>
       </div>
       <Charts samples={history.value?.samples ?? []} range={range} />
       <Insights range={range} summary={summary.value} devicesNow={stats?.devices ?? null} />
@@ -100,7 +108,13 @@ export function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
         />
       ) : null}
 
-      {stats ? <Budget budget={stats.budget} limits={stats.limits} /> : null}
+      {stats ? (
+        <Budget budget={stats.budget} limits={stats.limits} dataUse={stats.dataUse} />
+      ) : null}
+
+      {months.value ? <Months months={months.value} /> : null}
+
+      <Sigame stats={sigame.value} />
 
       <footer className="pb-2 text-center font-mono text-[10px] text-muted">
         IP geolocation by{' '}

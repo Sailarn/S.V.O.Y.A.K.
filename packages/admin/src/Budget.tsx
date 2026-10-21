@@ -1,4 +1,4 @@
-import type { Budget as BudgetFigures, LimitSetting } from '@svoyak/protocol';
+import type { Budget as BudgetFigures, LimitSetting, Tally } from '@svoyak/protocol';
 import { bytes } from '@/format';
 import { Panel } from '@/Panel';
 
@@ -21,7 +21,15 @@ function limitLabel(name: string): string {
 
 /** What the hosting allows and what this month is heading for (D-169), and the server's own
  *  limits as set (D-163). */
-export function Budget({ budget, limits }: { budget: BudgetFigures; limits: LimitSetting[] }) {
+export function Budget({
+  budget,
+  limits,
+  dataUse,
+}: {
+  budget: BudgetFigures;
+  limits: LimitSetting[];
+  dataUse: Tally[] | null;
+}) {
   const projectedGb = budget.projectedBytesOut === null ? null : budget.projectedBytesOut / GB;
   const over = projectedGb !== null && projectedGb > budget.freeTrafficGb;
   return (
@@ -48,6 +56,12 @@ export function Budget({ budget, limits }: { budget: BudgetFigures; limits: Limi
           value={budget.brakeGb === 0 ? 'off' : `stops new games at ${budget.brakeGb} GB`}
         />
         <Line label="Free hosting until" value={budget.freeUntil ?? 'not set'} />
+        <div className="mt-3 font-mono text-[11px] tracking-[0.2em] text-muted uppercase">
+          Data on disk
+        </div>
+        {(dataUse ?? []).map((part) => (
+          <Line key={part.name} label={part.name} value={bytes(part.count)} />
+        ))}
       </Panel>
       <Panel title="Limits" delay={360}>
         {limits.map((limit) => (

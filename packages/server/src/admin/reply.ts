@@ -22,6 +22,16 @@ export function json(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body));
 }
 
+/** A CSV file to save, named `name`. */
+export function csv(res: ServerResponse, name: string, body: string): void {
+  res.writeHead(HttpStatus.ok, {
+    ...NO_STORE,
+    'content-type': ContentType.csv,
+    'content-disposition': `attachment; filename="${name}"`,
+  });
+  res.end(body);
+}
+
 /** An answer with nothing in it, setting the session cookie on the way. */
 export function noContent(res: ServerResponse, cookie: string): void {
   res.writeHead(HttpStatus.noContent, { ...NO_STORE, 'set-cookie': cookie });

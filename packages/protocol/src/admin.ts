@@ -10,6 +10,7 @@ import type {
   Place,
   Places,
   RoomGone,
+  Tally,
 } from './adminInsights.ts';
 import type { ServiceState } from './service.ts';
 
@@ -51,6 +52,8 @@ export interface Sample {
   waitMaxMs: number;
   /** Sent out by the machine over the minute; null where it can't be read. */
   bytesOut: number | null;
+  /** Taken in over the minute; null where it can't be read, or before it was counted. */
+  bytesIn: number | null;
 }
 
 /** A game as the history keeps it, past its room's deletion. */
@@ -121,6 +124,8 @@ export interface Snapshot {
   limits: LimitSetting[];
   memory: { serverMb: number; freeMb: number; totalMb: number };
   disk: { freeMb: number; totalMb: number } | null;
+  /** The data folder's parts by bytes, largest first; null until first measured. */
+  dataUse: Tally[] | null;
   /** How long the server has kept messages waiting since it started, in ms. */
   waiting: { p50Ms: number; p99Ms: number; maxMs: number };
   /** The machine's load over 1, 5 and 15 minutes; 1.0 is one CPU kept busy. */
