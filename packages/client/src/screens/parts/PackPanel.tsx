@@ -1,134 +1,18 @@
-import type { ImportReport, PackSummary } from '@svoyak/siq';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { Badge } from '@/components/core/Badge';
 import { Button } from '@/components/core/Button';
 import { Icon } from '@/components/core/Icon';
 import { fileLabel } from '@/lib/fileLabel';
+import { PACK_FILE_EXTENSIONS } from '@/lib/packExtensions';
 import { useLayout } from '@/lib/useLayout';
 import { packRoute, ROUTES } from '@/routes';
+import { megabytes, PackOverview, Warnings } from '@/screens/parts/PackContents';
 import { useNavigation } from '@/state/navigation';
 import { useNewGame } from '@/state/newGame';
 
-/** SIGame's packs, and ours that carry modules (D-153). */
-const PACK_EXTENSION = '.siq, .svo';
-const BYTES_IN_MB = 1024 * 1024;
-/** Enough to show the shape of the problem without turning into a wall of file names. */
-const WARNINGS_SHOWN = 4;
-
-function megabytes(bytes: number): string {
-  return (bytes / BYTES_IN_MB).toFixed(1);
-}
-
-function Warnings({ report }: { report: ImportReport }) {
-  const { t } = useTranslation();
-
-  const lines = [
-    ...report.missing.map((item) => ({
-      tone: 'reject' as const,
-      text: t('newGame.warnMissing', { path: fileLabel(item.path) }),
-    })),
-    ...report.external.map((item) => ({
-      tone: 'warn' as const,
-      text: t('newGame.warnExternal', { url: fileLabel(item.url, 36) }),
-    })),
-    ...report.failed.map((item) => ({
-      tone: 'reject' as const,
-      text: t('newGame.warnFailed', { url: fileLabel(item.url, 36), reason: item.reason }),
-    })),
-    ...report.oversize.map((item) => ({
-      tone: 'warn' as const,
-      text: t('newGame.warnOversize', {
-        path: fileLabel(item.entry),
-        size: megabytes(item.bytes),
-        limit: megabytes(item.limit),
-      }),
-    })),
-  ];
-
-  const fetched =
-    report.fetched.length > 0 ? (
-      <p className="flex items-center gap-2 text-sm text-green-300">
-        <Icon name="check" size={16} />
-        {t('newGame.fetchedCount', { count: report.fetched.length })}
-      </p>
-    ) : null;
-
-  if (lines.length === 0) {
-    return (
-      <div className="flex flex-col gap-2">
-        {fetched}
-        <p className="flex items-center gap-2 text-sm text-green-300">
-          <Icon name="check" size={16} />
-          {t('newGame.packClean')}
-        </p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex flex-col gap-2">
-      {fetched}
-      {lines.slice(0, WARNINGS_SHOWN).map((line) => (
-        <p
-          key={line.text}
-          className={`text-sm wrap-anywhere ${line.tone === 'reject' ? 'text-red-300' : 'text-amber-300'}`}
-        >
-          {line.text}
-        </p>
-      ))}
-      {lines.length > WARNINGS_SHOWN ? (
-        <p className="text-sm text-fg-muted">
-          {t('newGame.warnMore', { count: lines.length - WARNINGS_SHOWN })}
-        </p>
-      ) : null}
-      <p className="text-sm text-fg-muted">{t('newGame.warningsAreNotBlocking')}</p>
-    </div>
-  );
-}
-
-function Summary({ summary }: { summary: PackSummary }) {
-  const { t } = useTranslation();
-  const specials = Object.entries(summary.specials);
-
-  return (
-    <div className="flex flex-col gap-3">
-      <span className="font-display text-md font-bold tracking-display">{summary.name}</span>
-      <span className="text-sm text-fg-muted">
-        {summary.authors.join(', ')}
-        {summary.authors.length > 0 ? ' · ' : ''}
-        {t('newGame.questionsCount', { count: summary.questions })}
-      </span>
-
-      <div className="flex flex-col gap-1">
-        {summary.rounds.map((round) => (
-          <div key={`${round.name}-${round.kind}`} className="flex items-baseline gap-2 text-sm">
-            <span className="min-w-20 font-semibold">
-              {round.kind === 'final'
-                ? t('newGame.finalRound')
-                : t('newGame.round', { name: round.name })}
-            </span>
-            <span className="text-fg-muted">
-              {t('newGame.themesCount', { count: round.themes })} ·{' '}
-              {t('newGame.questionsCount', { count: round.questions })}
-            </span>
-          </div>
-        ))}
-      </div>
-
-      {specials.length > 0 ? (
-        <div className="flex flex-wrap gap-2">
-          {specials.map(([kind, count]) => (
-            <Badge key={kind} tone="neutral">
-              {t(`newGame.special.${kind}`)} · {count}
-            </Badge>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
-}
+/** What the pack picker takes: SIGame's packs, and ours that carry modules (D-153). */
+const PACK_ACCEPT = PACK_FILE_EXTENSIONS.join(', ');
 
 /** Choosing a pack: pick the file, watch it go up, then read what it holds and what is
  *  wrong with it. Nothing here refuses a pack — the host decides. */
@@ -155,7 +39,7 @@ export function PackPanel() {
     <input
       ref={fileInput}
       type="file"
-      accept={PACK_EXTENSION}
+      accept={PACK_ACCEPT}
       hidden
       onChange={(event) => {
         pick(event.target.files?.[0]);
@@ -187,7 +71,7 @@ export function PackPanel() {
   if (status === 'ready' && pack) {
     return (
       <div className="flex flex-col gap-4 rounded-lg border border-line-subtle bg-surface-1 p-4 shadow-[var(--inner-top)]">
-        <Summary summary={pack.summary} />
+        <PackOverview summary={pack.summary} />
         {/* A pack the server already had is worth saying out loud: the host has not
             uploaded the wrong file, and nothing was downloaded a second time (D-47). */}
         {pack.knownAs ? (
@@ -257,7 +141,7 @@ export function PackPanel() {
         <span className="max-w-[32ch] text-sm whitespace-pre-line text-fg-muted">
           {t('newGame.dropHint')}
         </span>
-        <span className="sv-label">{PACK_EXTENSION}</span>
+        <span className="sv-label">{PACK_ACCEPT}</span>
       </button>
       {status === 'failed' ? (
         <p className="text-sm text-red-300">{error || t('newGame.uploadFailed')}</p>

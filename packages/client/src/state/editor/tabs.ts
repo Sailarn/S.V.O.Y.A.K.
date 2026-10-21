@@ -16,8 +16,9 @@ import {
   startWorkingCopy,
   type WorkingCopy,
 } from '@/lib/editor/workingCopy';
+import { PACK_EXTENSIONS } from '@/lib/packExtensions';
 import type { StoreKit } from '@/state/editor/kit';
-import { PACK_EXTENSIONS } from '@/state/editor/packFiles';
+
 import type { AddedFile, DraftOffer, EditorState } from '@/state/editor/types';
 
 /** The name a recovered pack goes by when its own was lost. */

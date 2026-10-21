@@ -11,11 +11,11 @@ import {
 } from '@svoyak/siq/document';
 import type { PackHandle } from '@/lib/editor/fileAccess';
 import { sha256Hex } from '@/lib/editor/media';
+import { PACK_EXTENSIONS } from '@/lib/packExtensions';
 import type { StoreKit } from '@/state/editor/kit';
 import {
   keptOnSave,
   MEDIA_FOLDER,
-  PACK_EXTENSIONS,
   savedModulePaths,
   unusedOf,
   withExtension,

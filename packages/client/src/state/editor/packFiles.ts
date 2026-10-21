@@ -11,13 +11,11 @@ import {
 } from '@svoyak/siq/document';
 import { mediaType } from '@/lib/editor/media';
 import { type BundleRead, readBundle } from '@/lib/modules/bundle';
+import type { PackExtension } from '@/lib/packExtensions';
 import type { EditorPack } from '@/state/editor/types';
 
 /** Where a pack keeps its media; anything else in the archive is SIGame's own. */
 export const MEDIA_FOLDER = /^(Images|Audio|Video|Html)\//;
-
-export const PACK_EXTENSIONS = { siq: '.siq', svo: '.svo' } as const;
-export type PackExtension = (typeof PACK_EXTENSIONS)[keyof typeof PACK_EXTENSIONS];
 
 export function isDirty(pack: EditorPack): boolean {
   return pack.history.present !== pack.saved || pack.removed.size > 0;
