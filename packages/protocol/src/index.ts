@@ -10,6 +10,7 @@ export * from './messageBudget.ts';
 export * from './messages.ts';
 export * from './moduleBridge.ts';
 export * from './moduleCell.ts';
+export * from './moduleControls.ts';
 export * from './moduleManifest.ts';
 export * from './points.ts';
 export * from './preload.ts';

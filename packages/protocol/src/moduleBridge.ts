@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ModuleControls } from './moduleControls.ts';
 
 // The messages between a module's frame and the game (docs/03-modules.md §4, §6): the frame's
 // only way out. The game's injected script turns `game.*` calls into these and back; both sides
@@ -25,31 +26,6 @@ const PackAudio = z
   .min(1)
   .max(200)
   .regex(/^[^/\\]+$/);
-
-/** The game's own controls a module may switch on for a player (D-155): the answer field,
- *  «Пас», and choosing another player. The buzzer is the race's (`race.open`). */
-export const PlayerControl = z.enum(['answer', 'pass', 'choose']);
-export type PlayerControl = z.infer<typeof PlayerControl>;
-
-/** The game's own controls a module may switch on for the host: the verdict (✓ / ✗) and
- *  «Далі». «Завершити модуль» is always there. */
-export const HostControl = z.enum(['verdict', 'next']);
-export type HostControl = z.infer<typeof HostControl>;
-
-/** Which of the game's controls are on, and who holds the floor (D-155): the module paints
- *  the stage, the game draws everything anybody touches. */
-export const ModuleControls = z.object({
-  /** The seat answering now, marked on the seats strip as in any question. */
-  answering: z.number().int().nullable().default(null),
-  /** The answer, for the host to go by — shown in the host's panel, as any question's is, and
-   *  never to anybody else. */
-  hostAnswer: z.string().max(500).nullable().default(null),
-  host: z.array(HostControl).default([]),
-  /** Every player's controls, unless their seat has its own in `seats`. */
-  all: z.array(PlayerControl).default([]),
-  seats: z.record(z.string().regex(/^\d+$/), z.array(PlayerControl)).default({}),
-});
-export type ModuleControls = z.infer<typeof ModuleControls>;
 
 /** What a module's frame may send the game. */
 export const FromModule = z.discriminatedUnion('t', [
@@ -209,26 +185,4 @@ export function readFromModule(raw: unknown): FromModule | null {
     if (views.some((view) => jsonBytes(view) > MODULE_VIEW_MAX_BYTES)) return null;
   }
   return message;
-}
-
-/** Which host control each use belongs to. */
-const HOST_USES: Record<HostControl, ControlUse['control'][]> = {
-  verdict: ['right', 'wrong'],
-  next: ['next'],
-};
-
-/** A seat's own controls, or everyone's. */
-export function seatControls(controls: ModuleControls, seat: number): PlayerControl[] {
-  return controls.seats[String(seat)] ?? controls.all;
-}
-
-/** Whether a use reaches the brain: only when the brain has that control on for whoever
- *  used it (D-155). */
-export function controlAllowed(
-  controls: ModuleControls,
-  from: ControlUse['from'],
-  control: ControlUse['control'],
-): boolean {
-  if (from.role === 'host') return controls.host.some((on) => HOST_USES[on].includes(control));
-  return from.seat !== null && seatControls(controls, from.seat).some((on) => on === control);
 }

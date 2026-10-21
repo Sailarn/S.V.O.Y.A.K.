@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { FromModule, type ModuleControls, ToModule } from './moduleBridge.ts';
+import { FromModule, ToModule } from './moduleBridge.ts';
+import type { ModuleControls } from './moduleControls.ts';
 
 // A module cell in a real game (D-153, D-155): the server holds what the host's copy — the
 // brain — decides, carries it to everyone else, runs the timers and the buzzer, and checks
