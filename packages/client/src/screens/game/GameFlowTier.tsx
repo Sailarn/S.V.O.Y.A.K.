@@ -15,7 +15,7 @@ function GiveUpTier({ onGiveUp, held }: { onGiveUp: () => void; held: boolean })
   const { t } = useTranslation();
   return (
     <PanelTier>
-      <Button variant="ghost" size="sm" block disabled={held} onClick={onGiveUp}>
+      <Button variant="ghost" size="sm" block shortcut="next" disabled={held} onClick={onGiveUp}>
         {t('board.next')}
       </Button>
     </PanelTier>
@@ -72,6 +72,7 @@ export function GameFlowTier({
             size="xl"
             block
             iconEnd="arrow-right"
+            shortcut="next"
             disabled={held}
             onClick={onAdvanceShow}
           >
@@ -103,6 +104,7 @@ export function GameFlowTier({
           size="xl"
           block
           iconEnd="arrow-right"
+          shortcut="next"
           disabled={held}
           onClick={onShowQuestion}
         >
@@ -137,6 +139,7 @@ export function GameFlowTier({
           size="xl"
           block
           iconEnd="arrow-right"
+          shortcut="next"
           disabled={held}
           onClick={onContinue}
         >

@@ -1037,6 +1037,7 @@
     "good": {
       "title": "Good to know",
       "games": "<b>Your games:</b> the home screen remembers the games you were in, so you can return to one in a tap.",
+      "keys": "<b>Keys on a computer:</b> Space to press the button, / to pass. The host: → for «Next», + for right, − for wrong. Each button shows its key.",
       "languages": "<b>Languages:</b> English, Ukrainian and Russian, switched in the settings.",
       "privacy": "<b>Privacy:</b> no accounts and no ads. A finished game and its pack are deleted a day after everyone has left."
     },
@@ -1047,5 +1048,8 @@
       "sound": "<b>No sound on my phone?</b> Browsers start muted until you touch the page: tap the «sound is off» button once.",
       "opens": "<b>A pack won't open?</b> It must be a SIGame .siq file. Very large packs take longer to upload and to load on every phone; a pack with lighter media plays more smoothly."
     }
+  },
+  "keys": {
+    "space": "Space"
   }
 }

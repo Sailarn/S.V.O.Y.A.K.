@@ -65,6 +65,7 @@ export function JudgePad({
         <Button
           variant="accept"
           size="lg"
+          shortcut="right"
           className="min-w-0 flex-1 basis-0 px-2"
           onClick={() => onVerdict('right', multiplier)}
         >
@@ -81,6 +82,7 @@ export function JudgePad({
         <Button
           variant="reject"
           size="lg"
+          shortcut="wrong"
           className="min-w-0 flex-1 basis-0 px-2"
           onClick={() => onVerdict('wrong', multiplier)}
         >

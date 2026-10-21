@@ -81,7 +81,9 @@ the players will see it, and save a file SIGame still opens.
 
 - **Your games:** the home screen remembers the games you were in, so you can get back to
   one in a tap.
-- **Languages:** Ukrainian, Russian and English, switched in the settings.
+- **Languages:** English, Ukrainian and Russian, switched in the settings.
+- **Keys on a computer:** Space to press the button, / to pass. The host: → for «Next», + for
+  right, − for wrong. Each button shows its key.
 - **Privacy:** no accounts, no ads. A finished game and its pack are deleted a day after
   everyone has left.
 - **Where it comes from:** the format and its rules are SIGame's, by Vladimir Khil; this is

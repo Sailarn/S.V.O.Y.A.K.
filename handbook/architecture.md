@@ -108,6 +108,9 @@ through a real server and real sockets (`rooms/live/harness.ts`).
 - **«About» and «How to play»** are pages laid out as data (`screens/about/pages.ts`) with
   their words in the locales: the game, its origin, the server's terms, the licence and every
   third-party part; and the players' guide.
+- **Keys on a computer:** a button can carry a `shortcut` (`lib/shortcuts.ts`) — Space to
+  buzz, / to pass, → «Next», + and − to judge — held while it is on screen and enabled, and
+  shown on its face on the desk layout. A key two buttons hold at once does nothing.
 - **Installable as a PWA** from its web manifest; it always loads from the server, with no
   offline copy.
 - **Sounds are the device's own.** None ship with the game; a host adds sounds for each

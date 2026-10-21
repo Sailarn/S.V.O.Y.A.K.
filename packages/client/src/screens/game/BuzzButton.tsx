@@ -1,7 +1,9 @@
 import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '@/components/core/Icon';
+import { ShortcutHint } from '@/components/core/ShortcutHint';
 import { cn } from '@/lib/cn';
+import { useShortcut } from '@/lib/shortcuts';
 import { serverNow } from '@/net/connection';
 
 export type BuzzState =
@@ -99,11 +101,13 @@ export function BuzzButton({
   // Before the signal the button says what it says after it (see `early`); only a screen
   // reader, which can't see the frame flash either, is told it is not the signal yet.
   const label = t(`board.buzz.${state === 'early' ? 'armed' : state}`);
+  const pressable = state === 'armed' || state === 'early';
+  useShortcut('buzz', onPress, pressable);
 
   return (
     <button
       type="button"
-      disabled={state !== 'armed' && state !== 'early'}
+      disabled={!pressable}
       {...(state === 'early' ? { 'aria-label': t('board.buzz.early') } : {})}
       // The finger touching is the press: the release a click waits for comes later, and is
       // a later moment to stamp the buzz with. The click that follows a touch is ignored;
@@ -124,6 +128,7 @@ export function BuzzButton({
       <span className="relative flex items-center gap-2">
         <Icon name={ICON[state]} size={20} />
         {label}
+        {pressable ? <ShortcutHint shortcut="buzz" /> : null}
       </span>
     </button>
   );
