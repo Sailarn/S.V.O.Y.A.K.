@@ -2,10 +2,8 @@ import type { OpenModule, OpenQuestion, Role, RoomView } from '@svoyak/protocol'
 import { useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
-import { BRIDGE_SCRIPT } from '@/lib/modules/bridgeScript';
-import { frameDocument } from '@/lib/modules/frameDocument';
-import { currentFrameTheme } from '@/lib/modules/frameTheme';
 import { cellMark } from '@/lib/modules/frameWatch';
+import { modulePage } from '@/lib/modules/modulePage';
 import { connection } from '@/net/connection';
 import { PlayerModuleControls } from '@/screens/modules/ModuleControls';
 import { ModuleMediaPlayer, mediaKind } from '@/screens/modules/ModuleMediaPlayer';
@@ -47,18 +45,7 @@ export function ModuleStage({
     open.themeIndex,
     open.questionIndex,
   ]);
-  const page = useMemo(
-    () =>
-      read?.ok
-        ? frameDocument({
-            html: read.bundle.html,
-            code: read.bundle.code,
-            theme: currentFrameTheme(),
-            bridge: BRIDGE_SCRIPT,
-          })
-        : '',
-    [read],
-  );
+  const page = useMemo(() => (read?.ok ? modulePage(read.bundle) : ''), [read]);
   const watch = useFrameWatch(frame, { mark, loaded: page !== '' });
   useModuleBridge(frame, read, { room, open, module, role, mySeat }, watch.heardAt);
 

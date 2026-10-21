@@ -8,7 +8,8 @@ import { MODULE_PROMPT } from '@/lib/modules/modulePrompt';
 import type { TableEvent } from '@/lib/modules/tableTypes';
 import { useCopy } from '@/lib/useCopy';
 import { ModuleDrop } from '@/screens/modules/ModuleDrop';
-import { ModuleTable, TEST_PLAYERS } from '@/screens/modules/ModuleTable';
+import { ModuleTable } from '@/screens/modules/ModuleTable';
+import { TEST_PLAYERS } from '@/screens/modules/testTablePlayers';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
 
 /** The cell's price at the test table. */
