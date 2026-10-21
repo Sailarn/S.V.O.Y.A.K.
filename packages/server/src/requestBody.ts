@@ -17,3 +17,9 @@ export async function bodyOf(req: IncomingMessage, limit: number): Promise<Buffe
   }
   return Buffer.concat(chunks);
 }
+
+/** What a request sent as JSON, up to the JSON limit; throws for too much or for what isn't
+ *  JSON. */
+export async function jsonBodyOf(req: IncomingMessage): Promise<unknown> {
+  return JSON.parse((await bodyOf(req, JSON_BODY_LIMIT)).toString('utf8'));
+}

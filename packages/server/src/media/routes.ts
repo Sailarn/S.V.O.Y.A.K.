@@ -1,6 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
-  type ApiError,
   CONVERT_IF_NEEDED_PARAM,
   CONVERT_TARGET_PARAM,
   CONVERT_TARGETS,
@@ -13,11 +12,14 @@ import {
 } from '@svoyak/protocol';
 import { downloadLink, reasonOf } from '../packs/fetchExternal.ts';
 import { STRANGERS_BYTES_HEADERS } from '../packs/serve.ts';
-import { bodyOf, JSON_BODY_LIMIT } from '../requestBody.ts';
+import { fail, sendJson } from '../reply.ts';
+import { bodyOf, jsonBodyOf } from '../requestBody.ts';
 import { convert, hasFfmpeg } from './ffmpeg.ts';
 
 /** The largest file the helper takes to convert. */
 export const MAX_CONVERT_BYTES = 300 * 1024 * 1024;
+
+const ONLY_WEB_LINKS = 'Only an http or https address can be downloaded.';
 
 const CONTENT_TYPES: Record<ConvertTarget, string> = {
   mp4: 'video/mp4',
@@ -25,29 +27,17 @@ const CONTENT_TYPES: Record<ConvertTarget, string> = {
   png: 'image/png',
 };
 
-function sendJson(res: ServerResponse, status: number, body: unknown): void {
-  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
-  res.end(JSON.stringify(body));
-}
-
-function fail(res: ServerResponse, status: number, message: string): void {
-  const body: ApiError = { error: message };
-  sendJson(res, status, body);
-}
-
 async function fetchRoute(req: IncomingMessage, res: ServerResponse): Promise<void> {
   let url: string;
   try {
-    const parsed = MediaFetchRequest.safeParse(
-      JSON.parse((await bodyOf(req, JSON_BODY_LIMIT)).toString('utf8')),
-    );
+    const parsed = MediaFetchRequest.safeParse(await jsonBodyOf(req));
     if (!parsed.success) {
-      fail(res, 400, 'Only an http or https address can be downloaded.');
+      fail(res, 400, ONLY_WEB_LINKS);
       return;
     }
     url = parsed.data.url;
   } catch {
-    fail(res, 400, 'Only an http or https address can be downloaded.');
+    fail(res, 400, ONLY_WEB_LINKS);
     return;
   }
   try {
