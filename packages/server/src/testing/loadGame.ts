@@ -1,5 +1,5 @@
 // One whole game against a running server, played by bots, to see how the server holds it:
-//   pnpm --filter @svoyak/server exec tsx src/testing/loadGame.ts <server url> <pack.siq> [players] [watchers] [games]
+//   pnpm --filter @svoyak/server exec tsx src/testing/loadGame.ts <server url> <pack.siq> [players] [watchers] [games] [media|no-media]
 // The host reacts to every state the way a person would — picks, moves on, opens the
 // buzzers, judges — the players buzz, stake and answer, and every screen downloads each
 // round's media as the app does (D-133). It reports round trips, how long buzzes take to be
@@ -16,6 +16,7 @@ import {
   base,
   GAME_LIMIT_MS,
   GAMES,
+  LOADS_MEDIA,
   PLAYERS,
   packFile,
   REPORT_EVERY_MS,
@@ -53,7 +54,7 @@ async function playGame(packId: string, pack: Pack, everyone: Screen[]): Promise
   });
   host.onRoom((view) => {
     const roundIndex = view.game?.roundIndex;
-    if (roundIndex !== undefined && !preloaded.has(roundIndex)) {
+    if (LOADS_MEDIA && roundIndex !== undefined && !preloaded.has(roundIndex)) {
       preloaded.add(roundIndex);
       const entries = roundEntries(pack, roundIndex);
       say(`${room.pin} round ${roundIndex + 1}: every screen loads ${entries.length} files`);
@@ -110,7 +111,9 @@ async function playGame(packId: string, pack: Pack, everyone: Screen[]): Promise
 
 async function main(): Promise<void> {
   if (!base || !packFile) {
-    throw new Error('usage: loadGame.ts <server url> <pack.siq> [players] [watchers] [games]');
+    throw new Error(
+      'usage: loadGame.ts <server url> <pack.siq> [players] [watchers] [games] [media|no-media]',
+    );
   }
   say(`uploading ${basename(packFile)}`);
   const { packId } = await uploadPack();

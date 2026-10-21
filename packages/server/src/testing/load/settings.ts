@@ -2,8 +2,16 @@ import { DEFAULT_SOUND_MAP } from '@svoyak/protocol';
 
 /** The run as the command line set it, and the bots' timings. */
 
-export const [base = '', packFile = '', playerArg = '8', watcherArg = '3', gameArg = '1'] =
-  process.argv.slice(2);
+export const [
+  base = '',
+  packFile = '',
+  playerArg = '8',
+  watcherArg = '3',
+  gameArg = '1',
+  mediaArg = 'media',
+] = process.argv.slice(2);
+/** `no-media`: the screens skip downloading the rounds' media, to measure the game alone. */
+export const LOADS_MEDIA = mediaArg !== 'no-media';
 export const PLAYERS = Number(playerArg);
 export const WATCHERS = Number(watcherArg);
 /** Games played at once, each its own room and table. */
