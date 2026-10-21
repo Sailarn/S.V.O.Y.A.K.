@@ -300,6 +300,15 @@
     "action": "Continue",
     "forget": "Take it off the menu"
   },
+  "myGames": {
+    "title": "My games",
+    "forget": "Remove from the list",
+    "stage": {
+      "lobby": "gathering",
+      "playing": "playing",
+      "ended": "over"
+    }
+  },
   "offline": {
     "note": "The server is not answering. Trying again in {{seconds}} s — no need to close the tab.",
     "retrying": "Connecting…",

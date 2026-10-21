@@ -13,8 +13,10 @@ import { type HostCommands, hostCommands } from '@/state/hostCommands';
 import {
   forgetHostKey,
   forgetLastGame,
+  forgetMyGame,
   hostKeyFor,
   readLastGame,
+  rememberedRoom,
   rememberGame,
 } from '@/state/roomMemory';
 import {
@@ -124,8 +126,7 @@ export const useRoom = create<RoomState>((set, get) => ({
       ...(pin === undefined ? {} : { pin }),
     };
     set({ status: 'joining', refusedBecause: null });
-    const remembered = readLastGame(window.localStorage);
-    const forThisRoom = remembered?.roomId === roomId ? remembered : null;
+    const forThisRoom = rememberedRoom(roomId);
 
     const account = useAccount.getState().account;
     connection.send({
@@ -141,10 +142,10 @@ export const useRoom = create<RoomState>((set, get) => ({
   },
 
   leave: () => {
-    lastJoin = null;
     // Walking out flushes what let this browser in. Coming back means asking again, with
     // the password if the room has one.
-    const memory = readLastGame(window.localStorage);
+    const memory = lastJoin === null ? null : rememberedRoom(lastJoin.roomId);
+    lastJoin = null;
     if (memory) {
       const { token: _flushed, ...rest } = memory;
       rememberGame({ ...rest, left: true });
@@ -300,6 +301,7 @@ connection.onMessage((message) => {
 
   if (message.t === 'room_removed') {
     forgetHostKey(message.roomId);
+    forgetMyGame(message.roomId);
     const memory = readLastGame(window.localStorage);
     if (memory?.roomId === message.roomId) forgetLastGame();
     useRoom.setState({
@@ -312,6 +314,7 @@ connection.onMessage((message) => {
   }
 
   if (message.t === 'kicked') {
+    if (lastJoin !== null) forgetMyGame(lastJoin.roomId);
     lastJoinCleared();
     forgetLastGame();
     useRoom.setState({

@@ -11,6 +11,7 @@ import { connection } from '@/net/connection';
 import { ROUTES } from '@/routes';
 import { ConnectionBadge } from '@/screens/parts/ConnectionBadge';
 import { ContinueCard } from '@/screens/parts/ContinueCard';
+import { MyGames } from '@/screens/parts/MyGames';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
 import { useAccount } from '@/state/account';
 import { useConnection } from '@/state/connection';
@@ -76,6 +77,8 @@ export function EntryScreen() {
             </MenuButton>
           ) : null}
         </Menu>
+
+        {offline ? null : <MyGames />}
 
         {offline ? (
           <Button icon="refresh-cw" onClick={() => connection.retryNow()}>

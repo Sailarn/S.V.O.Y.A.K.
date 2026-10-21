@@ -6,8 +6,9 @@ import { IconButton } from '@/components/core/IconButton';
 import { roomRoute } from '@/routes';
 import { useContinueOffer } from '@/state/continue';
 
-/** The way back into the game this browser was last in, while it is being played. One
- *  game, never a history: the room is still there and playing, or the card is not (D-41). */
+/** The way back into the game this browser was last in, while it is being played: the room
+ *  is still there and playing, or the card is not (D-41). The rest of the games this browser
+ *  was in are listed under the menu (D-166). */
 export function ContinueCard() {
   const { t } = useTranslation();
   const navigate = useNavigate();

@@ -21,6 +21,47 @@ export const LAST_GAME_KEY = 'svoyak.lastGame';
 /** Every room this browser opened, by id. The last game is only ever one room, so a host
  *  who starts a second game must not lose the key to the first. */
 export const HOST_KEYS_KEY = 'svoyak.hostKeys';
+/** Every game this browser was in, newest first (D-166) — a private game whose link and PIN
+ *  are lost is still one tap away. */
+export const MY_GAMES_KEY = 'svoyak.myGames';
+/** How many games the list keeps: a few weeks of game nights. */
+const MY_GAMES_KEPT = 12;
+
+function isMemory(value: unknown): value is RoomMemory {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as RoomMemory).roomId === 'string' &&
+    (value as RoomMemory).roomId !== ''
+  );
+}
+
+export function readMyGames(storage: Pick<Storage, 'getItem'>): RoomMemory[] {
+  try {
+    const parsed: unknown = JSON.parse(storage.getItem(MY_GAMES_KEY) ?? '[]');
+    return Array.isArray(parsed) ? parsed.filter(isMemory) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The list with `memory` put first, in place of what it held about the same room. */
+export function myGamesWith(games: RoomMemory[], memory: RoomMemory): RoomMemory[] {
+  return [memory, ...games.filter((game) => game.roomId !== memory.roomId)].slice(0, MY_GAMES_KEPT);
+}
+
+function writeMyGames(games: RoomMemory[]): void {
+  try {
+    window.localStorage.setItem(MY_GAMES_KEY, JSON.stringify(games));
+  } catch {
+    // The list is a convenience; the link and the PIN still work.
+  }
+}
+
+/** A game the server no longer has, or that this browser was put out of, leaves the list. */
+export function forgetMyGame(roomId: string): void {
+  writeMyGames(readMyGames(window.localStorage).filter((game) => game.roomId !== roomId));
+}
 
 export function readHostKeys(storage: Pick<Storage, 'getItem'>): Record<string, string> {
   try {
@@ -74,12 +115,15 @@ export function rememberGame(memory: RoomMemory): void {
   } catch {
     // Continue works without it; the room is still reachable by link or PIN.
   }
+  writeMyGames(myGamesWith(readMyGames(window.localStorage), memory));
 }
 
-/** What this browser knows about one particular room, if anything. */
-function rememberedRoom(roomId: string): RoomMemory | null {
-  const memory = readLastGame(window.localStorage);
-  return memory?.roomId === roomId ? memory : null;
+/** What this browser knows about one particular room, if anything: the last game, or any in
+ *  its list. */
+export function rememberedRoom(roomId: string): RoomMemory | null {
+  const last = readLastGame(window.localStorage);
+  if (last?.roomId === roomId) return last;
+  return readMyGames(window.localStorage).find((game) => game.roomId === roomId) ?? null;
 }
 
 /** The room this browser can walk straight back into: one it holds a place in and did
