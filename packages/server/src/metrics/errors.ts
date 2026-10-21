@@ -1,10 +1,7 @@
+import type { NotedError } from '@svoyak/protocol';
+
 /** How many of the latest errors the stats page shows. */
 const ERRORS_KEPT = 20;
-
-export interface NotedError {
-  at: number;
-  message: string;
-}
 
 const latest: NotedError[] = [];
 let total = 0;

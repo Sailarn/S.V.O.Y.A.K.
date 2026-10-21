@@ -1,22 +1,11 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { DayCounts } from '@svoyak/protocol';
 import { dataDir } from '../storage/paths.ts';
 
 /** How many days of counts the server keeps (D-164): two months, for "this month" and the
  *  one before it. */
 const DAYS_KEPT = 62;
-
-/** One day's counts, by the server's UTC clock. */
-export interface DayCounts {
-  roomsOpened: number;
-  packsUploaded: number;
-  /** Rooms, uploads and connections the limits turned away (D-163). */
-  refused: number;
-  peakConnections: number;
-  peakRooms: number;
-  /** Bytes the machine sent out — what the free 100 GB a month is measured in. */
-  bytesOut: number;
-}
 
 export type CountedField = 'roomsOpened' | 'packsUploaded' | 'refused';
 export type PeakField = 'peakConnections' | 'peakRooms';

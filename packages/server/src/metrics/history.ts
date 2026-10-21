@@ -1,49 +1,11 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import type { GameRow, Sample } from '@svoyak/protocol';
 import { dataDir } from '../storage/paths.ts';
 
 /** How long history is kept (D-165): three months of minutes, every game ever played. */
 const SAMPLES_KEPT_MS = 90 * 24 * 60 * 60 * 1000;
-
-/** One minute of the server, as the dashboard charts it. */
-export interface Sample {
-  at: number;
-  connections: number;
-  rooms: number;
-  occupied: number;
-  playing: number;
-  serverMb: number;
-  freeMb: number;
-  /** Of one core, over the minute. */
-  cpuPercent: number;
-  /** What the server kept messages waiting, over the minute. */
-  waitP99Ms: number;
-  waitMaxMs: number;
-  /** Sent out by the machine over the minute; null where it can't be read. */
-  bytesOut: number | null;
-}
-
-/** A game as the history keeps it, past its room's deletion. */
-export interface GameRow {
-  roomId: string;
-  pin: string;
-  name: string;
-  packName: string;
-  createdAt: number;
-  startedAt: number | null;
-  endedAt: number | null;
-  roundsTotal: number;
-  roundReached: number | null;
-  peakScreens: number;
-  updates: number;
-  updateBytes: number;
-  mediaBytes: number;
-  lastSeenAt: number;
-  /** Set when the room is deleted: by its day running out, the host, or the owner. */
-  goneAt: number | null;
-  goneHow: string | null;
-}
 
 let database: DatabaseSync | null = null;
 let openedAt: string | null = null;

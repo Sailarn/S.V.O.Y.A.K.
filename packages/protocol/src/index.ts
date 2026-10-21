@@ -65,6 +65,7 @@ import {
 } from './roomMessages.ts';
 import { ShowShare } from './share.ts';
 
+export * from './admin.ts';
 export * from './appeals.ts';
 export * from './board.ts';
 export * from './diagnostics.ts';

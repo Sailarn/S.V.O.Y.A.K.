@@ -1,3 +1,5 @@
+import type { GameSummary, Problem, ScreenSummary } from '@svoyak/protocol';
+
 /** A game's diagnostics log read back for a person (D-164): every screen with how its
  *  connection, round trips and media went, and a timeline of what went wrong — the view
  *  that says what needs fixing after a game night. */
@@ -10,32 +12,6 @@ const SLOW_MEDIA_MS = 5_000;
 /** Closes that are a page or a program going away on purpose, not a dropped connection:
  *  normal, going away, and closed without a code. A lost network is 1006. */
 const CLEAN_CLOSES = new Set([1000, 1001, 1005]);
-
-export interface ScreenSummary {
-  name: string;
-  role: string;
-  seat: number | null;
-  device: string;
-  joins: number;
-  drops: number;
-  longestOfflineMs: number;
-  roundTrip: { minMs: number; averageMs: number; maxMs: number } | null;
-  media: { files: number; megabytes: number; unfinished: number; failed: number };
-  slowestMediaMs: number;
-  stalls: number;
-}
-
-export interface Problem {
-  at: string;
-  who: string;
-  what: string;
-}
-
-export interface GameSummary {
-  screens: ScreenSummary[];
-  problems: Problem[];
-  lines: number;
-}
 
 type Line = Record<string, unknown> & { at?: string; kind?: string };
 

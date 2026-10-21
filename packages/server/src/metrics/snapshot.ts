@@ -1,11 +1,12 @@
 import { statfsSync } from 'node:fs';
 import { freemem, loadavg, totalmem, uptime } from 'node:os';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
+import type { GameCost, Snapshot } from '@svoyak/protocol';
 import { phaseOf, type RoomRecord } from '../rooms/room.ts';
 import { everyRoom } from '../rooms/store.ts';
 import { dataDir } from '../storage/paths.ts';
-import { type DayCounts, noteSentBytes, recentDays } from './days.ts';
-import { type NotedError, recentErrors } from './errors.ts';
+import { noteSentBytes, recentDays } from './days.ts';
+import { recentErrors } from './errors.ts';
 import { gameRow } from './history.ts';
 import { machineSentBytes } from './network.ts';
 import { pendingSpend } from './perRoom.ts';
@@ -17,45 +18,6 @@ let connectionsNow: () => number = () => 0;
 /** Where the stats page learns how many connections are open right now. */
 export function watchConnections(source: () => number): void {
   connectionsNow = source;
-}
-
-/** Everything the stats page shows (D-164), as of one moment. */
-export interface Snapshot {
-  at: number;
-  serverStartedAt: number;
-  machineUpSeconds: number;
-  rooms: { total: number; occupied: number; playing: number };
-  connections: number;
-  memory: { serverMb: number; freeMb: number; totalMb: number };
-  disk: { freeMb: number; totalMb: number } | null;
-  /** How long the server has kept messages waiting since it started, in ms. */
-  waiting: { p50Ms: number; p99Ms: number; maxMs: number };
-  /** The machine's load over 1, 5 and 15 minutes; 1.0 is one CPU kept busy. */
-  load: number[];
-  /** Sent out this calendar month (UTC); null where the machine's count can't be read. */
-  monthBytesOut: number | null;
-  /** Every room, what it holds and what it has cost since the server started. */
-  games: GameCost[];
-  days: Array<{ day: string; counts: DayCounts }>;
-  errors: { total: number; latest: NotedError[] };
-}
-
-/** One room on the stats page: how far it is, who is in, and what it costs. */
-export interface GameCost {
-  roomId: string;
-  pin: string;
-  name: string;
-  packName: string;
-  phase: string;
-  /** "2/4": the round on, of the pack's rounds; null before the game starts. */
-  round: string | null;
-  screens: number;
-  /** The room as the server holds and saves it — its share of memory and disk. */
-  stateKb: number;
-  updatesSent: number;
-  updatesMb: number;
-  /** Media served to the game's screens — a pack two games share is split between them. */
-  mediaMb: number;
 }
 
 const serverStartedAt = Date.now();

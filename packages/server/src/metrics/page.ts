@@ -1,4 +1,4 @@
-import type { Snapshot } from './snapshot.ts';
+import type { Snapshot } from '@svoyak/protocol';
 
 /** The free traffic out a month on the Azure account (D-164). */
 const FREE_MONTHLY_GB = 100;

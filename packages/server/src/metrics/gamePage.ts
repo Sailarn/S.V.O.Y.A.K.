@@ -1,4 +1,4 @@
-import type { GameSummary } from '../diagnostics/summary.ts';
+import type { GameSummary } from '@svoyak/protocol';
 
 function escapeHtml(text: string): string {
   return text
