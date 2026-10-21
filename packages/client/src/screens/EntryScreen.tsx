@@ -6,6 +6,7 @@ import { Icon } from '@/components/core/Icon';
 import { Logo } from '@/components/Logo';
 import { Menu, MenuButton } from '@/components/menu/MenuButton';
 import { BarSpacer, Screen, ScreenBar } from '@/components/Screen';
+import { appVersion } from '@/lib/appVersion';
 import { useLayout } from '@/lib/useLayout';
 import { connection } from '@/net/connection';
 import { ROUTES } from '@/routes';
@@ -87,7 +88,11 @@ export function EntryScreen() {
         ) : null}
       </div>
 
-      <span className="absolute bottom-2 left-3 font-mono text-[10px] text-fg-muted">v1.0.0</span>
+      {/* Clear of an iPhone's rounded corner and home bar: placed on its own, it is not
+          kept clear by the screen's padding. */}
+      <span className="absolute bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] left-[calc(env(safe-area-inset-left)+0.75rem)] font-mono text-[10px] text-fg-muted">
+        {appVersion()}
+      </span>
     </Screen>
   );
 }
