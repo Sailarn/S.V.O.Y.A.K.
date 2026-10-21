@@ -74,10 +74,10 @@ function daysTable(stats: Snapshot): string {
 function gamesTable(stats: Snapshot, key: string): string {
   if (stats.games.length === 0) return '<p>None.</p>';
   const header =
-    '<tr><th>PIN</th><th>Name</th><th>Pack</th><th>Phase</th><th>Round</th><th>Screens</th><th>State, KB</th><th>Updates</th><th>Updates, MB</th><th>Pack media, MB</th></tr>';
+    '<tr><th>PIN</th><th>Name</th><th>Pack</th><th>Phase</th><th>Round</th><th>Screens</th><th>State, KB</th><th>Updates</th><th>Updates, MB</th><th>Media, MB</th></tr>';
   const lines = stats.games.map(
     (game) =>
-      `<tr><td><a href="/stats/game/${game.roomId}?key=${encodeURIComponent(key)}">${escapeHtml(game.pin)}</a></td><td>${escapeHtml(game.name)}</td><td>${escapeHtml(game.packName)}</td><td>${game.phase}</td><td>${game.round ?? '—'}</td><td>${game.screens}</td><td>${game.stateKb}</td><td>${game.updatesSent}</td><td>${game.updatesMb}</td><td>${game.packMediaMb}</td></tr>`,
+      `<tr><td><a href="/stats/game/${game.roomId}?key=${encodeURIComponent(key)}">${escapeHtml(game.pin)}</a></td><td>${escapeHtml(game.name)}</td><td>${escapeHtml(game.packName)}</td><td>${game.phase}</td><td>${game.round ?? '—'}</td><td>${game.screens}</td><td>${game.stateKb}</td><td>${game.updatesSent}</td><td>${game.updatesMb}</td><td>${game.mediaMb}</td></tr>`,
   );
   return `<div class="wrap"><table>${header}${lines.join('')}</table></div>`;
 }
@@ -117,7 +117,7 @@ export function statsPage(stats: Snapshot, key: string): string {
 <body>
 <h1>S.V.O.Y.A.K — ${new Date(stats.at).toISOString().replace('T', ' ').slice(0, 19)} UTC</h1>
 <div class="wrap"><table>${nowTable(stats)}</table></div>
-<h2>Games (since the server started)</h2>
+<h2>Games</h2>
 ${gamesTable(stats, key)}
 <h2>By day</h2>
 <div class="wrap"><table>${daysTable(stats)}</table></div>

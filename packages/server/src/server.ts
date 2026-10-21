@@ -8,7 +8,9 @@ import { clientAddress } from './limits/address.ts';
 import { ConnectionCount } from './limits/connections.ts';
 import { RateLimit } from './limits/rateLimit.ts';
 import { count, notePeak, noteSentBytes } from './metrics/days.ts';
+import { pruneHistory } from './metrics/history.ts';
 import { machineSentBytes } from './metrics/network.ts';
+import { startRecorder } from './metrics/recorder.ts';
 import { watchConnections } from './metrics/snapshot.ts';
 import { expirePacks } from './packs/registry.ts';
 import { handleMessage } from './rooms/live/dispatch.ts';
@@ -70,6 +72,7 @@ export function createSvoyakServer(): SvoyakServer {
   diagnostics?.watch(sockets);
   const connections = new ConnectionCount();
   watchConnections(() => connections.size);
+  const stopRecorder = startRecorder(() => connections.size);
 
   http.on('upgrade', (req, socket, head) => {
     if (req.url !== SOCKET_PATH) {
@@ -122,6 +125,11 @@ export function createSvoyakServer(): SvoyakServer {
     expirePacks(packsInUse());
     sweepSounds(roomIds());
     sweepRoomLogs(roomIds());
+    try {
+      pruneHistory();
+    } catch {
+      // Pruning waits for the next hour.
+    }
   };
   tidy();
   const sweep = setInterval(tidy, SWEEP_MS);
@@ -133,6 +141,7 @@ export function createSvoyakServer(): SvoyakServer {
       new Promise((resolve, reject) => {
         // Saved paused before anyone is cut off: the restart finds it as it stopped (D-130).
         pauseRunningGames();
+        stopRecorder();
         const logged = diagnostics?.stop();
         clearInterval(heartbeat);
         clearInterval(release);

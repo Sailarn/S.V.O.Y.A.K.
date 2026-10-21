@@ -10,6 +10,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import type { CreateRoom, FeedEvent, Role, RoomListing } from '@svoyak/protocol';
+import { noteGameGone } from '../metrics/history.ts';
 import { forgetRoomSounds } from '../sounds/store.ts';
 import { dataDir } from '../storage/paths.ts';
 import { roomTtlMs } from '../storage/retention.ts';
@@ -275,9 +276,18 @@ export function say(room: RoomRecord, token: string, text: string): void {
   remember(room);
 }
 
-/** Removing a game is the host's call, or the server owner's (D-41). */
-export function removeRoom(roomId: string): void {
+/** How a room came to be deleted, as the history keeps it. */
+export type RoomGone = 'host' | 'expired' | 'owner';
+
+/** Removing a game is the host's call, or the server owner's (D-41), or its day running out
+ *  (D-162). */
+export function removeRoom(roomId: string, how: RoomGone): void {
   load();
+  try {
+    noteGameGone(roomId, how);
+  } catch {
+    // The history misses a line; the room goes either way.
+  }
   rooms.delete(roomId);
   roomsChanged();
   forgetRoomSounds(roomId);
@@ -296,7 +306,7 @@ export function expireVacantRooms(now = Date.now()): string[] {
   const expired = [...rooms.values()]
     .filter((room) => room.vacantSince !== undefined && now - room.vacantSince >= ttl)
     .map((room) => room.roomId);
-  for (const roomId of expired) removeRoom(roomId);
+  for (const roomId of expired) removeRoom(roomId, 'expired');
   return expired;
 }
 

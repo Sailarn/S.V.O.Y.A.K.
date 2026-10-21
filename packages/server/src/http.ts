@@ -297,7 +297,7 @@ function roomsRoute(req: IncomingMessage, res: ServerResponse, url: URL): boolea
         fail(res, 403, 'Only the host can remove this game.');
         return true;
       }
-      removeRoom(room.roomId);
+      removeRoom(room.roomId, 'host');
       res.writeHead(204).end();
       return true;
     }

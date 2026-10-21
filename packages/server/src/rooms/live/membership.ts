@@ -29,7 +29,7 @@ export function handleRemoveRoom(socket: WebSocket): void {
   if (!sender) return;
 
   const { roomId } = sender.room;
-  removeRoom(roomId);
+  removeRoom(roomId, 'host');
   const farewell = JSON.stringify({ t: 'room_removed', roomId });
   for (const [client, who] of present) {
     if (who.roomId !== roomId) continue;

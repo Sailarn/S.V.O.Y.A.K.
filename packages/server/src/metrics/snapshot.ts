@@ -1,14 +1,14 @@
 import { statfsSync } from 'node:fs';
 import { freemem, loadavg, totalmem, uptime } from 'node:os';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
-import { storedPacks } from '../packs/registry.ts';
 import { phaseOf, type RoomRecord } from '../rooms/room.ts';
 import { everyRoom } from '../rooms/store.ts';
 import { dataDir } from '../storage/paths.ts';
 import { type DayCounts, noteSentBytes, recentDays } from './days.ts';
 import { type NotedError, recentErrors } from './errors.ts';
+import { gameRow } from './history.ts';
 import { machineSentBytes } from './network.ts';
-import { forgetGone, sentTo, servedFrom } from './perRoom.ts';
+import { pendingSpend } from './perRoom.ts';
 
 const BYTES_PER_MB = 1024 * 1024;
 
@@ -47,15 +47,15 @@ export interface GameCost {
   name: string;
   packName: string;
   phase: string;
-  /** 1-based; null before the game starts. */
-  round: number | null;
+  /** "2/4": the round on, of the pack's rounds; null before the game starts. */
+  round: string | null;
   screens: number;
   /** The room as the server holds and saves it — its share of memory and disk. */
   stateKb: number;
   updatesSent: number;
   updatesMb: number;
-  /** Media served from the room's pack, to every room playing it. */
-  packMediaMb: number;
+  /** Media served to the game's screens — a pack two games share is split between them. */
+  mediaMb: number;
 }
 
 const serverStartedAt = Date.now();
@@ -98,29 +98,32 @@ function monthBytesOut(now: number): number | null {
     .reduce((sum, { counts }) => sum + counts.bytesOut, 0);
 }
 
+function megabytesOf(bytes: number): number {
+  return Math.round((bytes / BYTES_PER_MB) * 10) / 10;
+}
+
+/** A game's cost: what the history has written, and what is counted since. */
 function gameCost(room: RoomRecord): GameCost {
-  const sent = sentTo(room.roomId);
+  const kept = gameRow(room.roomId);
+  const pending = pendingSpend(room.roomId);
+  const game = room.game;
   return {
     roomId: room.roomId,
     pin: room.pin,
     name: room.name,
     packName: room.packName,
     phase: phaseOf(room),
-    round: room.game ? room.game.roundIndex + 1 : null,
+    round: game ? `${game.roundIndex + 1}/${game.rounds.length}` : null,
     screens: room.members.filter((member) => member.connected).length,
     stateKb: Math.round(JSON.stringify(room).length / 1024),
-    updatesSent: sent.messages,
-    updatesMb: Math.round((sent.bytes / BYTES_PER_MB) * 10) / 10,
-    packMediaMb: Math.round((servedFrom(room.packId) / BYTES_PER_MB) * 10) / 10,
+    updatesSent: (kept?.updates ?? 0) + pending.updates,
+    updatesMb: megabytesOf((kept?.updateBytes ?? 0) + pending.updateBytes),
+    mediaMb: megabytesOf((kept?.mediaBytes ?? 0) + pending.mediaBytes),
   };
 }
 
 export function snapshot(now = Date.now()): Snapshot {
   const rooms = everyRoom();
-  forgetGone(
-    new Set(rooms.map((room) => room.roomId)),
-    new Set(storedPacks().map((pack) => pack.packId)),
-  );
   return {
     at: now,
     serverStartedAt,

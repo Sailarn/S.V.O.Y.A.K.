@@ -1,35 +1,44 @@
-/** What each room and pack has cost since the server started (D-164): the updates sent to
- *  the room's screens, and the media served from each pack — the two things a game spends. */
-interface Sent {
-  messages: number;
-  bytes: number;
+import { everyRoom } from '../rooms/store.ts';
+
+/** What each game spends — the updates sent to its screens and the media served to them —
+ *  counted here as it happens and written to the history once a minute (D-165), so a
+ *  restart loses a minute at most. */
+export interface GameSpend {
+  updates: number;
+  updateBytes: number;
+  mediaBytes: number;
 }
 
-const sentToRoom = new Map<string, Sent>();
-const servedFromPack = new Map<string, number>();
+const pending = new Map<string, GameSpend>();
+
+function spendOf(roomId: string): GameSpend {
+  const spend = pending.get(roomId) ?? { updates: 0, updateBytes: 0, mediaBytes: 0 };
+  pending.set(roomId, spend);
+  return spend;
+}
 
 /** One update went to one screen in the room. */
 export function noteRoomSent(roomId: string, bytes: number): void {
-  const sent = sentToRoom.get(roomId) ?? { messages: 0, bytes: 0 };
-  sent.messages += 1;
-  sent.bytes += bytes;
-  sentToRoom.set(roomId, sent);
+  const spend = spendOf(roomId);
+  spend.updates += 1;
+  spend.updateBytes += bytes;
 }
 
+/** Media went out from a pack: shared among the games playing it, which is as close as the
+ *  server can tell whose screen asked. */
 export function notePackServed(packId: string, bytes: number): void {
-  servedFromPack.set(packId, (servedFromPack.get(packId) ?? 0) + bytes);
+  const playing = everyRoom().filter((room) => room.packId === packId && room.endedAt === null);
+  for (const room of playing) spendOf(room.roomId).mediaBytes += bytes / playing.length;
 }
 
-export function sentTo(roomId: string): Sent {
-  return sentToRoom.get(roomId) ?? { messages: 0, bytes: 0 };
+/** What is counted but not yet written, without taking it. */
+export function pendingSpend(roomId: string): GameSpend {
+  return pending.get(roomId) ?? { updates: 0, updateBytes: 0, mediaBytes: 0 };
 }
 
-export function servedFrom(packId: string): number {
-  return servedFromPack.get(packId) ?? 0;
-}
-
-/** Drops what is counted for rooms and packs the server no longer holds. */
-export function forgetGone(rooms: Set<string>, packs: Set<string>): void {
-  for (const roomId of sentToRoom.keys()) if (!rooms.has(roomId)) sentToRoom.delete(roomId);
-  for (const packId of servedFromPack.keys()) if (!packs.has(packId)) servedFromPack.delete(packId);
+/** Everything counted since the last time, handed over and forgotten here. */
+export function takeSpend(): Map<string, GameSpend> {
+  const taken = new Map(pending);
+  pending.clear();
+  return taken;
 }
