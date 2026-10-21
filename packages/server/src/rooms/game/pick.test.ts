@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { setCellPlayed } from './board.ts';
 import { pack, packWithSecretPrice, SECRET_CELL, sequentialPack } from './fixture.ts';
-import { hostAnswerOf, pickQuestion, showQuestion } from './pick.ts';
+import { pickQuestion, showQuestion } from './pick.ts';
+import { hostAnswerOf } from './questionOpening.ts';
 import { startGameRecord } from './record.ts';
 
 describe('pickQuestion', () => {
