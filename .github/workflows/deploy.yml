@@ -40,14 +40,33 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # Errors from players' screens and the admin go to Sentry (D-168). A DSN only says where
-      # to send them, so it lives here rather than among the secrets.
+      # One name for this release everywhere: the server's folder, and the release Sentry files
+      # every error under — the server's, players' screens' and the admin's alike (D-168).
+      - name: Name the release
+        run: echo "RELEASE=$(date -u +%Y%m%d-%H%M%S)-$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+
+      # A DSN only says where to send errors, so it lives here rather than among the secrets.
       - name: Build the client and the admin
         env:
           VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+        run: VITE_RELEASE="$RELEASE" pnpm --filter @svoyak/client --filter @svoyak/admin build
+
+      # The builds' maps go to Sentry, so a browser's error points at its line in the source;
+      # then they're dropped, so the server never hands the source out. Without the token the
+      # maps are only dropped.
+      - name: Send the maps to Sentry
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_URL: https://de.sentry.io
+          SENTRY_ORG: '4511076611784704'
+          SENTRY_PROJECT: '4512293918933072'
         run: |
-          export VITE_RELEASE="$(date -u +%Y%m%d)-$(git rev-parse --short HEAD)"
-          pnpm --filter @svoyak/client --filter @svoyak/admin build
+          DIST="packages/client/dist packages/admin/dist"
+          if [ -n "$SENTRY_AUTH_TOKEN" ]; then
+            npx -y @sentry/cli@3.8.0 sourcemaps inject $DIST
+            npx -y @sentry/cli@3.8.0 sourcemaps upload --release "$RELEASE" $DIST
+          fi
+          find $DIST -name '*.map' -delete
 
       - name: Ship and release
         env:
@@ -60,7 +79,6 @@ jobs:
           chmod 600 ~/.ssh/deploy
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
           SSH="ssh -i $HOME/.ssh/deploy -o IdentitiesOnly=yes"
-          RELEASE="$(date -u +%Y%m%d-%H%M%S)-$(git rev-parse --short HEAD)"
           # The server installs its own dependencies: it is Arm, the runner is not.
           rsync -az --delete --exclude node_modules --exclude .git -e "$SSH" \
             ./ "deploy@$DEPLOY_HOST:/opt/svoyak/releases/$RELEASE/"

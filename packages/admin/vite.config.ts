@@ -10,8 +10,9 @@ const SERVER_ORIGIN = process.env.SVOYAK_SERVER ?? 'http://127.0.0.1:7777';
 export default defineConfig({
   base: '/admin/',
   plugins: [react(), tailwindcss()],
-  // One reader, the charts library most of the app: nothing to gain from splitting it.
-  build: { chunkSizeWarningLimit: 1500 },
+  // One reader, the charts library most of the app: nothing to gain from splitting it. Maps
+  // for Sentry (D-168), uploaded and dropped by the deploy.
+  build: { chunkSizeWarningLimit: 1500, sourcemap: 'hidden' },
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

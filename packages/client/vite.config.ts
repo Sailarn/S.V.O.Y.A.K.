@@ -7,6 +7,8 @@ const SERVER_ORIGIN = process.env.SVOYAK_SERVER ?? 'http://127.0.0.1:7777';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Maps for Sentry (D-168): the deploy uploads them and drops them, so no page links to them.
+  build: { sourcemap: 'hidden' },
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
