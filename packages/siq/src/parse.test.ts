@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { contentSteps, everyQuestion, summarise } from './model.ts';
+import { contentSteps } from './model.ts';
 import { durationSeconds, PackParseError, parsePackage } from './parse.ts';
+import { everyQuestion, summarise } from './summary.ts';
 import { SAMPLE_PACK_XML } from './testing/fixture.ts';
 
 const pack = parsePackage(SAMPLE_PACK_XML);

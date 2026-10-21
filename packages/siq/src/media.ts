@@ -1,10 +1,5 @@
-import {
-  type ContentItem,
-  type ContentKind,
-  type MediaKind,
-  type Pack,
-  packContent,
-} from './model.ts';
+import type { ContentItem, ContentKind, MediaKind, Pack } from './model.ts';
+import { packContent } from './summary.ts';
 
 /** Where a pack keeps each kind of asset. The reference never names the folder — the
  *  item's type does. */

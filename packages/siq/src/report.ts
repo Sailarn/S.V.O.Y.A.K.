@@ -1,5 +1,6 @@
 import { isMediaKind, type MediaResolution, resolveMedia } from './media.ts';
-import { type MediaKind, type Pack, packContent } from './model.ts';
+import type { MediaKind, Pack } from './model.ts';
+import { packContent } from './summary.ts';
 
 /** SIGame's own quality limits (`SIPackages/Models/Quality.cs`). They are warnings and
  *  never rejections: a pack that breaks them still plays, it just takes longer to reach

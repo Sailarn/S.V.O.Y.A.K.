@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { everyQuestion, type Question } from '../model.ts';
+import type { Question } from '../model.ts';
 import { parsePackage } from '../parse.ts';
+import { everyQuestion } from '../summary.ts';
 
 /** A version-4 pack around one theme of questions, written the old way. */
 function oldPack(questions: string): Question[] {
