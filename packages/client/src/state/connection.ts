@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { type ConnectionState, connection } from '@/net/connection';
+import { connection } from '@/net/connection';
+import type { ConnectionState } from '@/net/connectionState';
 
 /** Reads one field of the live connection state, so a screen only re-renders when the
  *  part it shows actually changes. */

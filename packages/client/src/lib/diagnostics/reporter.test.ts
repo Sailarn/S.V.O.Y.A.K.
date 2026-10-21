@@ -1,7 +1,7 @@
 import type { ClientMessage, ServerMessage } from '@svoyak/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RTT_EVERY_MS, RTT_REPORT_EVERY_MS, startReporter } from '@/lib/diagnostics/reporter';
-import type { ConnectionState } from '@/net/connection';
+import type { ConnectionState } from '@/net/connectionState';
 
 /** A stand-in for the connection: what is sent, and a way to change its state or speak. */
 function fakeConnection() {
