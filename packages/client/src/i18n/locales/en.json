@@ -412,7 +412,8 @@
     "autoPauseHint": "A player disconnects or leaves — the game pauses until the host resumes it",
     "soundMap": "Game sounds",
     "soundMapHint": "Which sound each moment of the game plays, for everyone in the room",
-    "soundMapOpen": "Set up"
+    "soundMapOpen": "Set up",
+    "defaults": "Back to the default rules"
   },
   "inspector": {
     "title": "Pack",

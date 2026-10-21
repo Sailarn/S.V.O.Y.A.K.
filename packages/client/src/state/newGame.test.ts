@@ -1,6 +1,12 @@
 import type { PackUploadResult } from '@svoyak/protocol';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { DEFAULT_RULES, isReadyToCreate, PLAYER_LIMITS, useNewGame } from '@/state/newGame';
+import {
+  DEFAULT_RULES,
+  isReadyToCreate,
+  PLAYER_LIMITS,
+  rulesAreDefault,
+  useNewGame,
+} from '@/state/newGame';
 
 const pack: PackUploadResult = {
   packId: 'abc',
@@ -34,6 +40,17 @@ describe('new game setup', () => {
     useNewGame.getState().applySettings({ rules: { falseStart: false } });
 
     expect(useNewGame.getState().rules).toEqual({ ...DEFAULT_RULES, falseStart: false });
+  });
+
+  it('puts every rule back to its default in one go, and knows when they already are', () => {
+    useNewGame.getState().applySettings({ rules: { falseStart: false, thinkSeconds: 40 } });
+    const changed = rulesAreDefault(useNewGame.getState().rules);
+
+    useNewGame.getState().resetRules();
+
+    expect(changed).toBe(false);
+    expect(useNewGame.getState().rules).toEqual(DEFAULT_RULES);
+    expect(rulesAreDefault(useNewGame.getState().rules)).toBe(true);
   });
 
   it('starts private, and takes the way in from the settings fields', () => {

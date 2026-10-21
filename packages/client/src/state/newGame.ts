@@ -51,6 +51,8 @@ interface NewGameState {
   setPlayers: (players: number) => void;
   /** One of the room's settings, as the settings fields hand it over. */
   applySettings: (change: RoomSettingsChange) => void;
+  /** Every rule back to its default; the sounds stay the device's own. */
+  resetRules: () => void;
   choosePack: (file: File) => Promise<void>;
   clearPack: () => void;
   setStatus: (status: CreationStatus) => void;
@@ -77,6 +79,8 @@ export const useNewGame = create<NewGameState>((set) => ({
   setPlayers: (players) => set({ players }),
   applySettings: ({ rules, ...access }) =>
     set((state) => ({ ...access, rules: { ...state.rules, ...rules } })),
+  resetRules: () =>
+    set((state) => ({ rules: { ...DEFAULT_RULES, soundMap: state.rules.soundMap } })),
 
   choosePack: async (file) => {
     set({ packStatus: 'uploading', packProgress: 0, pack: null, packError: '', status: 'idle' });
@@ -101,6 +105,15 @@ export const useNewGame = create<NewGameState>((set) => ({
   setStatus: (status) => set({ status }),
   reset: () => set(EMPTY),
 }));
+
+/** Whether every rule is at its default — the sounds aside, which are the device's own. */
+export function rulesAreDefault(rules: GameRules): boolean {
+  const { soundMap: _sounds, ...chosen } = rules;
+  const { soundMap: _defaultSounds, ...defaults } = DEFAULT_RULES;
+  return Object.entries(defaults).every(
+    ([rule, value]) => chosen[rule as keyof typeof chosen] === value,
+  );
+}
 
 /** Everything the server will need to open the room, once it can: a pack, a name, and a
  *  voice link it would accept, if there is one. */

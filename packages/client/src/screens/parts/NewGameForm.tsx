@@ -6,7 +6,7 @@ import { Input } from '@/components/forms/Input';
 import { Slider } from '@/components/forms/Slider';
 import { SoundMapEditor } from '@/screens/parts/SoundMapEditor';
 import { RoomSettingsFields } from '@/screens/parts/settings/RoomSettingsFields';
-import { PLAYER_LIMITS, useNewGame } from '@/state/newGame';
+import { PLAYER_LIMITS, rulesAreDefault, useNewGame } from '@/state/newGame';
 
 /** The new game's own settings — its name and seats, then every room setting from the
  *  shared list (`ROOM_SETTINGS`), and its sounds (handoff: RulesForm). Reads and writes
@@ -45,6 +45,16 @@ export function NewGameForm() {
         }}
         onChange={state.applySettings}
       />
+      <Button
+        variant="ghost"
+        size="sm"
+        icon="undo"
+        className="self-start"
+        disabled={rulesAreDefault(state.rules)}
+        onClick={state.resetRules}
+      >
+        {t('newGame.defaults')}
+      </Button>
       <FormRow label={t('newGame.soundMap')} hint={t('newGame.soundMapHint')} control="fit">
         <Button
           variant="secondary"
