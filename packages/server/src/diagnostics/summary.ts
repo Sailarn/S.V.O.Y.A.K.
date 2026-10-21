@@ -7,8 +7,9 @@ const SLOW_ROUND_TRIP_MS = 500;
 const LONG_OFFLINE_MS = 3_000;
 const LONG_STALL_MS = 2_000;
 const SLOW_MEDIA_MS = 5_000;
-/** Closes that are a page going away on purpose, not a dropped connection. */
-const CLEAN_CLOSES = new Set([1000, 1001]);
+/** Closes that are a page or a program going away on purpose, not a dropped connection:
+ *  normal, going away, and closed without a code. A lost network is 1006. */
+const CLEAN_CLOSES = new Set([1000, 1001, 1005]);
 
 export interface ScreenSummary {
   name: string;
