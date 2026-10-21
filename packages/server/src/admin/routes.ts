@@ -8,7 +8,7 @@ import { gameRow, recentGames, samplesSince } from '../metrics/history.ts';
 import { snapshot } from '../metrics/snapshot.ts';
 import { closeRoom } from '../rooms/live/membership.ts';
 import { everyRoom, roomById } from '../rooms/store.ts';
-import { finishLogin, startLogin } from './login.ts';
+import { logIn } from './login.ts';
 import { closeSession, isSession, SESSION_TTL_MS } from './sessions.ts';
 
 const ADMIN_API = '/api/admin/';
@@ -77,21 +77,16 @@ function text(value: unknown): string {
 async function login(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const body = await readJson(req);
   if (!body) return json(res, 400, { error: 'bad request' });
-  const started = await startLogin({
+  const result = logIn({
     user: text(body.user),
     password: text(body.password),
     address: clientAddress(req),
   });
-  if (started.ok) return json(res, 200, { challenge: started.challenge });
-  const status = { wrong: 401, tooMany: 429, unsent: 503 }[started.why];
-  json(res, status, { error: started.why });
-}
-
-async function verify(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const body = await readJson(req);
-  const session = body ? finishLogin(text(body.challenge), text(body.code)) : null;
-  if (!session) return json(res, 401, { error: 'wrong' });
-  res.writeHead(204, { ...NO_STORE, 'set-cookie': sessionCookie(session, SESSION_TTL_MS / 1000) });
+  if (!result.ok) return json(res, result.why === 'wrong' ? 401 : 429, { error: result.why });
+  res.writeHead(204, {
+    ...NO_STORE,
+    'set-cookie': sessionCookie(result.session, SESSION_TTL_MS / 1000),
+  });
   res.end();
 }
 
@@ -147,7 +142,6 @@ export function adminRoute(req: IncomingMessage, res: ServerResponse, url: URL):
 
   const handled = (async () => {
     if (req.method === 'POST' && path === 'login') return login(req, res);
-    if (req.method === 'POST' && path === 'verify') return verify(req, res);
     if (req.method === 'POST' && path === 'logout') {
       closeSession(session);
       res.writeHead(204, { ...NO_STORE, 'set-cookie': sessionCookie('', 0) });

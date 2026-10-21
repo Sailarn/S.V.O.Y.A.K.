@@ -18,7 +18,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
     headers: { 'content-type': 'application/json' },
     credentials: 'same-origin',
   });
-  if (response.status === 401 && !path.startsWith('login') && !path.startsWith('verify')) {
+  if (response.status === 401 && path !== 'login') {
     throw new SignedOut();
   }
   if (!response.ok) {
@@ -34,9 +34,7 @@ function post<T>(path: string, body: unknown = {}): Promise<T> {
 
 export const admin = {
   me: () => call<{ signedIn: boolean }>('me'),
-  login: (user: string, password: string) =>
-    post<{ challenge: string }>('login', { user, password }),
-  verify: (challenge: string, code: string) => post<void>('verify', { challenge, code }),
+  login: (user: string, password: string) => post<void>('login', { user, password }),
   logout: () => post<void>('logout'),
   overview: () => call<Snapshot>('overview'),
   history: (range: HistoryRange) => call<{ samples: Sample[] }>(`history?range=${range}`),

@@ -55,6 +55,19 @@ describe('the admin API, signed out', () => {
   });
 });
 
+describe('signing in over HTTP', () => {
+  it('sets an httpOnly, same-site session cookie for the right password', async () => {
+    const response = await admin(
+      'login',
+      { method: 'POST', body: JSON.stringify({ user: 'owner', password: 'correct horse' }) },
+      false,
+    );
+
+    expect(response.status).toBe(204);
+    expect(response.headers.get('set-cookie')).toMatch(/HttpOnly; SameSite=Strict/);
+  });
+});
+
 describe('the admin API, signed in', () => {
   it('shows the server and its games', async () => {
     const room = await createRoom();

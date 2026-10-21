@@ -30,6 +30,13 @@ export class RateLimit {
     return true;
   }
 
+  /** Whether `key` has any of its allowance left, without spending it. */
+  has(key: string, now = Date.now()): boolean {
+    const current = this.windows.get(key);
+    if (!current || now - current.startedAt >= this.windowMs) return true;
+    return current.count < limitOf(this.setting);
+  }
+
   /** Windows that have run out are dropped, at most once a window, so the map holds only
    *  who has been active lately. */
   private forgetEnded(now: number): void {
