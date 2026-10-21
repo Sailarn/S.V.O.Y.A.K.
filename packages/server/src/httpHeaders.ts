@@ -2,7 +2,6 @@
  *  keep them. */
 export const ContentType = {
   json: 'application/json; charset=utf-8',
-  html: 'text/html; charset=utf-8',
   binary: 'application/octet-stream',
 } as const;
 

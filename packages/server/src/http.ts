@@ -22,7 +22,6 @@ import { clientAddress } from './limits/address.ts';
 import { type Refusal, refusePackUpload, refuseRoom, refuseSoundUpload } from './limits/gates.ts';
 import { mediaRoute } from './media/routes.ts';
 import { count, notePeak } from './metrics/days.ts';
-import { statsRoute } from './metrics/route.ts';
 import { networkInfo } from './network.ts';
 import { importPack, PackTooLargeError } from './packs/import.ts';
 import { isPlayable, markUsed } from './packs/registry.ts';
@@ -328,7 +327,6 @@ export function handleHttp(req: IncomingMessage, res: ServerResponse): void {
 
   const url = new URL(req.url ?? '/', 'http://localhost');
   if (roomsRoute(req, res, url)) return;
-  if (statsRoute(req, res, url)) return;
   if (adminRoute(req, res, url)) return;
   if (adminAppRoute(req, res, url)) return;
   if (mediaRoute(req, res, url)) return;

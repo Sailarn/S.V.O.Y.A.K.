@@ -120,24 +120,3 @@ describe('the network the server is on', () => {
     expect(body.publicUrl ?? null).toBe(process.env.SVOYAK_PUBLIC_URL ?? null);
   });
 });
-
-describe('the stats page', () => {
-  it('is not there without the key', async () => {
-    process.env.SVOYAK_STATS_KEY = 'owner-only';
-
-    const response = await fetch(`${base}/stats?key=guess`);
-
-    expect(response.status).toBe(404);
-  });
-
-  it('shows the server’s numbers with the key, never cached', async () => {
-    process.env.SVOYAK_STATS_KEY = 'owner-only';
-
-    const response = await fetch(`${base}/api/stats?key=owner-only`);
-    const body = (await response.json()) as { rooms: { total: number } };
-
-    expect(response.status).toBe(200);
-    expect(response.headers.get('cache-control')).toBe('no-store');
-    expect(body.rooms.total).toEqual(expect.any(Number));
-  });
-});
