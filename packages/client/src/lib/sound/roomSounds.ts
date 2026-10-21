@@ -1,6 +1,6 @@
 import { SOUND_MOMENTS, type SoundId, type SoundMap } from '@svoyak/protocol';
 import { type HostedRoom, putSoundMap, uploadSound } from '@/net/sounds';
-import type { DeviceSound, SoundSetConfig } from '@/state/soundSet';
+import type { DeviceSound, SoundSetConfig } from '@/state/soundSetConfig';
 
 /** Each of this device's sounds already sent to a room this page, by room and its own id:
  *  sent once, however many changes use it. A failed send is forgotten, so the next one

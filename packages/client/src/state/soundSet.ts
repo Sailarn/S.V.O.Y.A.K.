@@ -1,154 +1,31 @@
 import {
   audioKindOf,
   MAX_OWN_SOUNDS,
-  MAX_SOUND_BYTES,
   MAX_SOUND_SET_BYTES,
   SOUND_MOMENTS,
   type SoundMoment,
 } from '@svoyak/protocol';
 import { create } from 'zustand';
-import { settle } from '@/lib/idb';
 import {
   type ImportRefusal,
   packSoundSet,
   type UnpackedSet,
   unpackSoundSet,
 } from '@/lib/sound/soundSetFile';
-
-/** One of the sounds a device holds (D-103), under an id of its own. */
-export interface DeviceSound {
-  id: string;
-  name: string;
-  file: Blob;
-  addedAt: number;
-}
-
-/** What the device's set plays where (D-103): a sound per moment of the game, and the
- *  music in the menus — each one of its sounds, by id, or none. */
-export interface SoundSetConfig {
-  moments: Record<SoundMoment, string | null>;
-  menuMusic: string | null;
-}
-
-/** Why a file cannot join the set. */
-export type SoundRefusal = 'tooLarge' | 'notAudio' | 'tooMany' | 'setFull' | 'failed';
-
-export const EMPTY_CONFIG: SoundSetConfig = {
-  moments: Object.fromEntries(SOUND_MOMENTS.map((moment) => [moment, null])) as Record<
-    SoundMoment,
-    null
-  >,
-  menuMusic: null,
-};
-
-const CONFIG_KEY = 'svoyak.soundSet';
-
-/** The set's config as saved on this device — anything unreadable, or a moment the game no
- *  longer has, is left out rather than trusted. */
-export function readConfig(storage: Pick<Storage, 'getItem'>): SoundSetConfig {
-  try {
-    const raw = storage.getItem(CONFIG_KEY);
-    const parsed = raw ? (JSON.parse(raw) as Partial<Record<keyof SoundSetConfig, unknown>>) : {};
-    const moments = (parsed.moments ?? {}) as Partial<Record<SoundMoment, unknown>>;
-    const idOrNull = (value: unknown) => (typeof value === 'string' ? value : null);
-    return {
-      moments: Object.fromEntries(
-        SOUND_MOMENTS.map((moment) => [moment, idOrNull(moments[moment])]),
-      ) as Record<SoundMoment, string | null>,
-      menuMusic: idOrNull(parsed.menuMusic),
-    };
-  } catch {
-    return EMPTY_CONFIG;
-  }
-}
-
-function saveConfig(config: SoundSetConfig): void {
-  try {
-    window.localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
-  } catch {
-    // Not kept past this page, but it plays in it.
-  }
-}
-
-/** The config with every use of one sound taken out — the sound is gone. */
-export function withoutSound(config: SoundSetConfig, id: string): SoundSetConfig {
-  return {
-    moments: Object.fromEntries(
-      SOUND_MOMENTS.map((moment) => [
-        moment,
-        config.moments[moment] === id ? null : config.moments[moment],
-      ]),
-    ) as Record<SoundMoment, string | null>,
-    menuMusic: config.menuMusic === id ? null : config.menuMusic,
-  };
-}
-
-/** Why a file cannot join a set holding `sounds`, before its bytes are even read — or null
- *  when it can. */
-export function refusalOf(
-  file: { size: number },
-  sounds: { file: { size: number } }[],
-): SoundRefusal | null {
-  if (sounds.length >= MAX_OWN_SOUNDS) return 'tooMany';
-  if (file.size > MAX_SOUND_BYTES) return 'tooLarge';
-  const held = sounds.reduce((total, sound) => total + sound.file.size, 0);
-  if (held + file.size > MAX_SOUND_SET_BYTES) return 'setFull';
-  return null;
-}
-
-/** The name a sound goes by: its file's, without the extension. */
-export function nameOf(fileName: string): string {
-  return fileName.replace(/\.[^.]+$/, '') || fileName;
-}
-
-/** A fresh id for a sound on this device. `getRandomValues` works on any page, unlike the
- *  browser's hashing, which a page opened over the local network may not have. */
-function newSoundId(): string {
-  const random = crypto.getRandomValues(new Uint8Array(16));
-  return [...random].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
-/** Whether two files hold exactly the same bytes — the same sound added twice. */
-export function sameBytes(left: Uint8Array, right: Uint8Array): boolean {
-  return left.length === right.length && left.every((byte, index) => byte === right[index]);
-}
-
-// The device's own database: sounds are too big for localStorage. Like any storage, it can
-// be missing or refused (private mode) — then the set lasts as long as the page does.
-const DATABASE = 'svoyak';
-const STORE = 'ownSounds';
-
-async function openStore(mode: IDBTransactionMode): Promise<IDBObjectStore> {
-  const opening = indexedDB.open(DATABASE, 1);
-  opening.onupgradeneeded = () => opening.result.createObjectStore(STORE, { keyPath: 'id' });
-  const database = await settle(opening);
-  return database.transaction(STORE, mode).objectStore(STORE);
-}
-
-async function readSounds(): Promise<DeviceSound[]> {
-  try {
-    const saved = await settle((await openStore('readonly')).getAll() as IDBRequest<DeviceSound[]>);
-    return saved.sort((first, second) => first.addedAt - second.addedAt);
-  } catch {
-    return [];
-  }
-}
-
-async function keep(sound: DeviceSound): Promise<void> {
-  try {
-    await settle((await openStore('readwrite')).put(sound));
-  } catch {
-    // Not kept past this page, but usable in it.
-  }
-}
-
-async function forget(id: string): Promise<void> {
-  try {
-    await settle((await openStore('readwrite')).delete(id));
-  } catch {
-    // Nothing kept, nothing to forget.
-  }
-}
+import { forgetSound, keepSound, readSounds } from '@/state/ownSounds';
+import {
+  type DeviceSound,
+  EMPTY_CONFIG,
+  nameOf,
+  newSoundId,
+  readConfig,
+  refusalOf,
+  type SoundRefusal,
+  type SoundSetConfig,
+  sameBytes,
+  saveConfig,
+  withoutSound,
+} from '@/state/soundSetConfig';
 
 interface SoundSetState {
   sounds: DeviceSound[];
@@ -200,7 +77,7 @@ export const useSoundSet = create<SoundSetState>((set, get) => {
           addedAt: Date.now(),
         };
         set({ sounds: [...get().sounds, sound] });
-        await keep(sound);
+        await keepSound(sound);
         return null;
       } catch {
         return 'failed';
@@ -209,7 +86,7 @@ export const useSoundSet = create<SoundSetState>((set, get) => {
     remove: (id) => {
       set({ sounds: get().sounds.filter((sound) => sound.id !== id) });
       configure(withoutSound(get().config, id));
-      void forget(id);
+      void forgetSound(id);
     },
     setMoment: (moment, id) =>
       configure({ ...get().config, moments: { ...get().config.moments, [moment]: id } }),
@@ -260,7 +137,7 @@ export const useSoundSet = create<SoundSetState>((set, get) => {
         if (all.reduce((total, sound) => total + sound.file.size, 0) > MAX_SOUND_SET_BYTES) {
           return 'setFull';
         }
-        await Promise.all(added.map(keep));
+        await Promise.all(added.map(keepSound));
         set({ sounds: all });
         const idAt = (index: number | null) => (index === null ? null : (ids[index] ?? null));
         configure({

@@ -7,7 +7,8 @@ import { saveFile } from '@/lib/saveFile';
 import { type PlayingSound, playSound } from '@/lib/sound/soundBoard';
 import type { ImportRefusal } from '@/lib/sound/soundSetFile';
 import { useSettings } from '@/state/settings';
-import { type DeviceSound, type SoundRefusal, useSoundSet } from '@/state/soundSet';
+import { useSoundSet } from '@/state/soundSet';
+import type { DeviceSound, SoundRefusal } from '@/state/soundSetConfig';
 
 const NO_SOUND = '';
 const AUDIO_FILES = '.mp3,.m4a,.wav,audio/mpeg,audio/mp4,audio/wav';
