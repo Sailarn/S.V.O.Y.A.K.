@@ -31,8 +31,8 @@ import {
   tabStorage,
   wasRunning,
 } from '@/lib/modules/frameWatch';
-import type { TableScreen } from '@/lib/modules/localTable';
 import { loadPackModule } from '@/lib/modules/packModule';
+import type { TableScreen } from '@/lib/modules/tableTypes';
 import { connection, serverNow } from '@/net/connection';
 import { mediaUrl } from '@/net/packs';
 import { PlayerModuleControls } from '@/screens/modules/ModuleControls';

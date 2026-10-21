@@ -1,6 +1,7 @@
 import type { ModuleManifest, ToModule } from '@svoyak/protocol';
 import { describe, expect, it, vi } from 'vitest';
-import { LocalTable, type TableEvent } from '@/lib/modules/localTable';
+import { LocalTable } from '@/lib/modules/localTable';
+import type { TableEvent } from '@/lib/modules/tableTypes';
 
 const MANIFEST = {
   id: 'speed-round',

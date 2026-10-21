@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { Input } from '@/components/forms/Input';
-import type { TablePlayer, TableScreen } from '@/lib/modules/localTable';
+import type { TablePlayer, TableScreen } from '@/lib/modules/tableTypes';
 import { BuzzButton } from '@/screens/game/BuzzButton';
 import { PanelTier } from '@/screens/game/PanelTier';
 
