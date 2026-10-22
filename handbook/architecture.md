@@ -117,7 +117,8 @@ through a real server and real sockets (`rooms/live/harness.ts`).
 - **Rules presets are a file of the host's own** (`lib/rulesPresetFile.ts`): the players
   and every rule but the sounds as JSON. Reading checks each rule against its own schema
   field and leaves out, and counts, whatever it doesn't take; loaded rules go over the
-  defaults.
+  defaults. The browser keeps each preset saved or loaded as its file's text
+  (`state/rulePresets.ts`), listed under the rules.
 - **Installable as a PWA** from its web manifest. A **service worker** (`src/sw.ts`, built as
   its own bundle into `sw.js`) keeps the app's files on the device — the page asked of the
   server first, the kept one used when the server is slow or away — and the round's media the

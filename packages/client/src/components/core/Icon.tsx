@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   ArrowRight,
+  Bookmark,
   BookOpen,
   Check,
   ChevronDown,
@@ -67,6 +68,7 @@ const ICONS = {
   'arrow-left': ArrowLeft,
   'arrow-right': ArrowRight,
   'book-open': BookOpen,
+  bookmark: Bookmark,
   check: Check,
   'chevron-down': ChevronDown,
   'chevron-left': ChevronLeft,

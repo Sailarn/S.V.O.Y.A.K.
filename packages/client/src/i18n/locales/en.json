@@ -419,7 +419,12 @@
       "load": "Load rules from a file",
       "loaded": "Rules loaded from the file.",
       "loadedIgnoring": "Rules loaded. Left out, as this game doesn't know them: {{count}}.",
-      "notAPreset": "This is not a rules file."
+      "notAPreset": "This is not a rules file.",
+      "name": "Preset name",
+      "namePlaceholder": "Optional — e.g. Friday quiz",
+      "kept": "Saved presets",
+      "untitled": "Preset",
+      "forget": "Forget “{{name}}” here"
     }
   },
   "inspector": {

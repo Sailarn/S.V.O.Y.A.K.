@@ -34,6 +34,12 @@ describe('readRulesPreset', () => {
     expect(readRulesPreset(file)).toEqual({ preset: { rules: { thinkSeconds: 40 } }, ignored: 5 });
   });
 
+  it('keeps the name it was given, trimmed', () => {
+    const file = writeRulesPreset({ name: '  Friday quiz ', players: 4, rules: DEFAULT_RULES });
+
+    expect(readRulesPreset(file)).toMatchObject({ preset: { name: 'Friday quiz' }, ignored: 0 });
+  });
+
   it('takes a file with only some of the rules', () => {
     expect(readRulesPreset('{"rules":{"penalty":false}}')).toEqual({
       preset: { rules: { penalty: false } },
