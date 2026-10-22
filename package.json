@@ -9,6 +9,8 @@
   },
   "scripts": {
     "dev": "pnpm --parallel --filter @svoyak/server --filter @svoyak/client dev",
+    "docker:dev": "docker compose -f compose.dev.yaml up --build",
+    "docker:dev:down": "docker compose -f compose.dev.yaml down",
     "play": "node scripts/play.mjs",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",

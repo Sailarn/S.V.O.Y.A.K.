@@ -46,6 +46,39 @@ jobs:
       - name: Test
         run: pnpm test
 
+  image:
+    name: Image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v3
+
+      # For the runner's own kind: the deploy builds the hosted machine's from the same file.
+      - name: Build the image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: svoyak:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # Run as compose.yaml runs it — read-only, no privileges — and asked for the app.
+      - name: It starts and serves the app
+        run: |
+          docker run -d --name svoyak --init --read-only --cap-drop ALL \
+            --security-opt no-new-privileges -v svoyak-data:/data -p 127.0.0.1:7777:7777 svoyak:ci
+          curl -fsS --retry 10 --retry-delay 2 --retry-all-errors http://127.0.0.1:7777/api/health
+          curl -fsS http://127.0.0.1:7777/ | grep -q '<div id="root">'
+          curl -fsS -o /dev/null http://127.0.0.1:7777/admin/
+          docker exec svoyak ffmpeg -version >/dev/null
+
+      - name: Its log, if it did not
+        if: failure()
+        run: docker logs svoyak
+
   e2e:
     name: E2E
     runs-on: ubuntu-latest

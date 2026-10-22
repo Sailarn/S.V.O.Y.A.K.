@@ -18,3 +18,8 @@ TODO.md
 
 # The test pack is built from fixtures/test-pack/ (build.sh), not kept.
 fixtures/test-pack/svoyak-test.siq
+
+# Running the game with compose.yaml from a checkout: its name, settings and data.
+.env
+svoyak.env
+data/

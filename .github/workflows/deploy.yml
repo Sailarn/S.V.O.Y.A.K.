@@ -17,57 +17,50 @@ concurrency:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   PUBLIC_URL: https://svoyak.swedencentral.cloudapp.azure.com
+  # The hosted machine's kind: Arm. Another host is this line (D-183).
+  PLATFORM: linux/arm64
 
 jobs:
   deploy:
     name: Deploy
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
         with:
           # What CI passed, not whatever main has moved on to since.
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      # One name for this release everywhere: the server's folder, and the release Sentry files
-      # every error under — the server's, players' screens' and the admin's alike (D-168).
+      # One name for this release everywhere: the image, and the release Sentry files every
+      # error under — the server's, players' screens' and the admin's alike (D-168).
       - name: Name the release
         run: echo "RELEASE=$(date -u +%Y%m%d-%H%M%S)-$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
 
-      # A DSN only says where to send errors, so it lives here rather than among the secrets.
-      - name: Build the client and the admin
-        env:
-          VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-        run: VITE_RELEASE="$RELEASE" pnpm --filter @svoyak/client --filter @svoyak/admin build
+      # The runner is x86: the server's runtime is built for Arm under emulation, the apps
+      # natively (the Dockerfile says which is which).
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
 
-      # The builds' maps go to Sentry, so a browser's error points at its line in the source;
-      # then they're dropped, so the server never hands the source out. Without the token the
-      # maps are only dropped.
-      - name: Send the maps to Sentry
-        env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_URL: https://de.sentry.io
-          SENTRY_ORG: '4511076611784704'
-          SENTRY_PROJECT: '4512293918933072'
-        run: |
-          DIST="packages/client/dist packages/admin/dist"
-          if [ -n "$SENTRY_AUTH_TOKEN" ]; then
-            npx -y @sentry/cli@3.8.0 sourcemaps inject $DIST
-            npx -y @sentry/cli@3.8.0 sourcemaps upload --release "$RELEASE" $DIST
-          fi
-          find $DIST -name '*.map' -delete
+      # The maps go to Sentry inside the build and never into the image; without the token
+      # they are only dropped.
+      - name: Build the image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: ${{ env.PLATFORM }}
+          load: true
+          tags: svoyak:${{ env.RELEASE }}
+          build-args: |
+            RELEASE=${{ env.RELEASE }}
+            SENTRY_DSN=${{ secrets.SENTRY_DSN }}
+          secrets: |
+            sentry_token=${{ secrets.SENTRY_AUTH_TOKEN }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
+      # The image goes over SSH, straight into the machine's Docker: no registry to pay for
+      # or to hold a pull token. The deploy key runs the release script and nothing else.
       - name: Ship and release
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
@@ -78,11 +71,8 @@ jobs:
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy
           chmod 600 ~/.ssh/deploy
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          SSH="ssh -i $HOME/.ssh/deploy -o IdentitiesOnly=yes"
-          # The server installs its own dependencies: it is Arm, the runner is not.
-          rsync -az --delete --exclude node_modules --exclude .git -e "$SSH" \
-            ./ "deploy@$DEPLOY_HOST:/opt/svoyak/releases/$RELEASE/"
-          $SSH "deploy@$DEPLOY_HOST" "bash /opt/svoyak/releases/$RELEASE/deploy/release.sh $RELEASE"
+          docker save "svoyak:$RELEASE" | zstd -T0 -3 \
+            | ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes "deploy@$DEPLOY_HOST" "$RELEASE"
 
       - name: Answers from outside
         run: curl -fsS --retry 5 --retry-delay 3 "$PUBLIC_URL/api/health"

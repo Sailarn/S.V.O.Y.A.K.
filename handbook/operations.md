@@ -9,15 +9,25 @@ How the code works is in [`architecture.md`](architecture.md).
 |---|---|
 | Machine | Azure B2pts v2 — 2 Arm cores, 1 GB RAM (944 MB usable), 64 GB disk, Ubuntu 24.04, Sweden Central |
 | Address | `https://svoyak.swedencentral.cloudapp.azure.com` |
-| In front | Caddy: HTTPS (Let's Encrypt), compression, proxying to the game on `127.0.0.1:7780` |
-| The game | `svoyak.service` (systemd), user `svoyak`, Node 24 running the server's TypeScript with `tsx` |
-| Settings | `/etc/svoyak/env` (root:svoyak, 640) — every setting from the README, then `systemctl restart svoyak` |
-| Data | `/var/lib/svoyak` — rooms, packs, sounds, logs, `metrics/history.sqlite`, `admin/sessions.sqlite`, `geo/places.sqlite`, `control.json` |
-| Releases | `/opt/svoyak/releases/<date>-<time>-<commit>/`, the live one linked as `/opt/svoyak/current`; the last three kept |
+| How it runs | Docker: `compose.yaml` from the repo, installed at `/opt/svoyak` with its `.env` (the domain, the data folder, the settings file, the data's owner) |
+| In front | The `caddy` container: HTTPS (Let's Encrypt), compression, proxying to the game; certificates in the `svoyak_caddy-data` volume |
+| The game | The `svoyak` container: the image built from the repo's `Dockerfile` — Node 24 running the server's TypeScript with `tsx`, ffmpeg, the built app and admin. Read-only, no privileges, as the `svoyak` user; also on `127.0.0.1:7780` for the admin's sign-in by tunnel and load tests |
+| Settings | `/etc/svoyak/env` (root:svoyak, 640) — every setting from the README, then `docker compose up -d` in `/opt/svoyak` |
+| Data | `/var/lib/svoyak`, mounted as `/data` — rooms, packs, sounds, logs, `metrics/history.sqlite`, `admin/sessions.sqlite`, `geo/places.sqlite`, `control.json`; `tmp/` for converting media |
+| Releases | Images `svoyak:<date>-<time>-<commit>`, the running one also tagged `svoyak:live`; the last three kept |
 
 Only ports 22, 80 and 443 are open; SSH takes keys only, and fail2ban watches it.
-`deploy/provision.sh` sets a fresh Ubuntu machine up from nothing: swap, Node, ffmpeg, Caddy,
-fail2ban, unattended upgrades, the users, the services and the settings file.
+`deploy/provision.sh` sets a fresh Ubuntu machine up from nothing: swap, Docker (Ubuntu's own
+packages, so unattended upgrades patch it), fail2ban, the users, the settings file, the
+compose file and the Caddyfile, the release script and the monthly place-table timer. It is
+run again, from a checkout, whenever `compose.yaml` or `deploy/` change — a release can't
+change them, and says so when its own copies differ from the machine's.
+
+**Moving to another machine** is that script and two folders: run it there, copy
+`/var/lib/svoyak` and `/etc/svoyak/env` over, point the name at it, and deploy (or
+`docker load` an image and tag it `svoyak:live`). Another kind of machine is the `PLATFORM`
+line in the Deploy workflow; another host without Ubuntu needs only Docker and
+`compose.yaml` (see the README).
 
 ## Deploying
 
@@ -26,11 +36,16 @@ workflow:
 
 1. names the release `<date>-<time>-<commit>` — the same name the server, the players'
    screens and the admin report to Sentry;
-2. builds the players' app and the admin, uploads their source maps to Sentry and deletes
-   them, so the site never serves the source;
-3. copies the release to the server and runs `deploy/release.sh` there: installs the
-   server's dependencies, switches `current` to it, restarts, and checks it answers —
-   putting the previous release back if it doesn't.
+2. builds the image for Arm (the runner is x86: the apps are built natively, only the
+   server's runtime under emulation), uploading the apps' source maps to Sentry and leaving
+   them out of the image, so the site never serves the source;
+3. streams the image over SSH into the machine's Docker. The deploy key can do nothing but
+   run `svoyak-release` (`deploy/release.sh`) with a release name: it loads the image, tags
+   it `svoyak:live`, recreates the game's container and checks it answers — putting the
+   previous image back if it doesn't.
+
+No registry is involved: GitHub's private storage is 500 MB, and the machine would need a
+token to pull.
 
 A restart pauses every running game and reconnects every screen; the hosts resume. **Deploy
 when no game is on:** the admin shows it.
@@ -59,7 +74,11 @@ failures an hour from all addresses):
 **Errors** go to Sentry (project «svoyak»), tagged `app: server`, `client` or `admin` and with
 the release, browser stacks mapped to the source.
 
-**Logs:** `journalctl -u svoyak` for the game, `journalctl -u caddy` for the proxy.
+**Logs:** in `/opt/svoyak`, `sudo docker compose logs svoyak` for the game, `… logs caddy`
+for the proxy (20 MB × 5 kept for each).
+
+**By hand,** in `/opt/svoyak`: `sudo docker compose ps`, `sudo docker compose restart svoyak`.
+To go back a release: `sudo docker tag svoyak:<older> svoyak:live && sudo docker compose up -d`.
 
 ## Stopping it
 
@@ -73,15 +92,16 @@ From the admin's «Server» panel:
   its level (90 GB by default, against Azure's free 100 GB). It never opens the server
   again by itself.
 
-The mode survives restarts. To stop the process itself: `sudo systemctl stop svoyak` —
-games are paused and saved on the way down.
+The mode survives restarts. To stop the game itself: `sudo docker compose stop svoyak` in
+`/opt/svoyak` — games are paused and saved on the way down (the container gets 25 s).
 
 ## Housekeeping on the server
 
 - **Hourly:** empty rooms past a day, unused packs past a day, sounds and logs no room
   holds, history past 90 days.
 - **Monthly** (`svoyak-geo.timer`, the 3rd at 04:00 UTC): the place table rebuilt from
-  DB-IP's newest free file (~230 MB on disk, ~1.5 minutes on this machine).
+  DB-IP's newest free file, inside the game's container (~230 MB on disk, ~1.5 minutes on
+  this machine).
 - **Unattended upgrades** keep Ubuntu patched.
 
 ## What it costs
@@ -134,8 +154,9 @@ an evening peak. That is past one process: at that scale the rooms would be spli
 several processes or machines by room, which the design allows (a room is self-contained),
 but nothing here does yet.
 
-**How to measure again** (on the server, nothing billed): start a second server on another
-port with its own `SVOYAK_DATA_DIR` and the limits set to `0`, copy a pack to the machine, and
-run `loadGame.ts http://127.0.0.1:<port> <pack.siq> 8 3 <games> [media|no-media]`. Its own
+**How to measure again** (on the server, nothing billed): start a second container from
+`svoyak:live` on the compose network with its own data volume and the limits set to `0`, copy
+a pack to the machine, and run `node --import tsx src/testing/loadGame.ts
+http://<that container>:7777 <pack.siq> 8 3 <games> [media|no-media]` from a third. Its own
 minute history (`<data>/metrics/history.sqlite`) records the CPU, memory and delay. Watch the
 machine's free memory: the live server shares it.

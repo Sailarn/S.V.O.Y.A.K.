@@ -200,6 +200,9 @@ importers:
       '@svoyak/siq':
         specifier: workspace:^
         version: link:../siq
+      tsx:
+        specifier: ^4.23.13
+        version: 4.23.13
       ws:
         specifier: ^8.21.3
         version: 8.21.3
@@ -219,9 +222,6 @@ importers:
       '@types/yazl':
         specifier: ^3.3.1
         version: 3.3.1
-      tsx:
-        specifier: ^4.23.13
-        version: 4.23.13
       typescript:
         specifier: ~6.0.0
         version: 6.0.3

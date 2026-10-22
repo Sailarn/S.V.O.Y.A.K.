@@ -30,6 +30,28 @@ The admin dashboard runs on its own: `pnpm --filter @svoyak/admin dev` (port 517
 signs in with `SVOYAK_ADMIN_USER` and `SVOYAK_ADMIN_PASSWORD_HASH` set for the server (see
 [Settings](#settings)).
 
+**In Docker instead**, with nothing installed but Docker:
+`docker compose -f compose.dev.yaml up --build` (`pnpm docker:dev`) starts the server, the
+web app and the admin on the same ports, each reloading as you edit — the repository is
+mounted, the dependencies are built for Linux in volumes of their own. The admin signs in as `dev` / `dev`; every setting
+the development server runs with is stated in `compose.dev.yaml`. If edits don't reach the
+containers, start it with `SVOYAK_DEV_POLLING=true`. `pnpm docker:dev:down` stops it (`-v`
+also empties its rooms and dependencies).
+
+**Running it for real:** the `Dockerfile` builds the whole game — server, app, admin — as
+one image, and `compose.yaml` runs it behind Caddy for HTTPS:
+
+```sh
+docker build -t svoyak:live .
+echo 'DOMAIN=quiz.example.org' > .env      # the name that points at this machine
+touch svoyak.env                           # settings and secrets, see Settings
+docker compose up -d
+```
+
+The data folder is `./data` (`SVOYAK_DATA` moves it; it must belong to uid 1000, or set
+`SVOYAK_USER` to its owner's `uid:gid`). How the hosted server runs it:
+[`handbook/operations.md`](handbook/operations.md).
+
 `pnpm play` runs a game night from a laptop instead: it builds the app and serves it on one
 port, through a Tailscale Funnel (or the Wi-Fi only, with `--lan`). See `scripts/play.mjs`.
 
@@ -46,7 +68,8 @@ A pnpm monorepo, TypeScript throughout.
 | `packages/admin` | The owner's dashboard, a separate build served at `/admin` |
 | `packages/e2e` | Playwright: seats a whole table (host, phones, TV) and plays through the real server and app |
 
-Also: `deploy/` (server setup and release scripts), `.github/workflows/` (CI and deploy),
+Also: `Dockerfile`, `compose.yaml` (the game in public) and `compose.dev.yaml` (development in
+containers), `deploy/` (server setup and release scripts), `.github/workflows/` (CI and deploy),
 `scripts/play.mjs` (a game night from a laptop), `fixtures/` (test packs).
 
 ## How it works, in short
@@ -85,8 +108,8 @@ strings — are in [`CLAUDE.md`](CLAUDE.md), written for AI assistants and peopl
 Tests live next to their source (`thing.ts` → `thing.test.ts`); commits follow Conventional
 Commits.
 
-Every push runs CI (lint, typecheck, unit tests, e2e). A push to `main` that passes CI
-deploys to the hosted server.
+CI (lint, typecheck, unit tests, e2e, and the image built and started) runs on every push
+to `main`. A push to `main` that passes CI deploys to the hosted server.
 
 ## Settings
 
@@ -104,6 +127,7 @@ All optional, as environment variables for the server.
 | `SVOYAK_PUBLIC_URL` | — | The address links and QR codes use, instead of this machine's |
 | `SVOYAK_TRUST_PROXY` | — | `1` behind a reverse proxy: the client's address is read from `X-Forwarded-For` |
 | `SVOYAK_DIAGNOSTICS` | — | `1` keeps a per-room log of every screen's connection, round trips and media |
+| `SVOYAK_RELEASE` | — | The release's name, for Sentry and the admin; the image sets it |
 
 **The game**
 
