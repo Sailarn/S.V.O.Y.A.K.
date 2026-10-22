@@ -6,12 +6,7 @@ import {
   type SoundMoment,
 } from '@svoyak/protocol';
 import { create } from 'zustand';
-import {
-  type ImportRefusal,
-  packSoundSet,
-  type UnpackedSet,
-  unpackSoundSet,
-} from '@/lib/sound/soundSetFile';
+import type { ImportRefusal, UnpackedSet } from '@/lib/sound/soundSetFile';
 import { forgetSound, keepSound, readSounds } from '@/state/ownSounds';
 import {
   type DeviceSound,
@@ -107,10 +102,13 @@ export const useSoundSet = create<SoundSetState>((set, get) => {
         ) as UnpackedSet['moments'],
         menuMusic: indexOf(config.menuMusic),
       };
+      // The zip code loads only when a set is saved or opened, not with the app.
+      const { packSoundSet } = await import('@/lib/sound/soundSetFile');
       return packSoundSet(set);
     },
     importSet: async (file) => {
       try {
+        const { unpackSoundSet } = await import('@/lib/sound/soundSetFile');
         const unpacked = unpackSoundSet(await bytesOf(file));
         if (typeof unpacked === 'string') return unpacked;
         // Every sound already here, and each one added as the set is read: a sound that

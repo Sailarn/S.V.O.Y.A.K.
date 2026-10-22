@@ -2,6 +2,7 @@
   "name": "@svoyak/siq",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
     "./document": "./src/document/index.ts",

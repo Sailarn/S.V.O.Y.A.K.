@@ -111,8 +111,15 @@ through a real server and real sockets (`rooms/live/harness.ts`).
 - **Keys on a computer:** a button can carry a `shortcut` (`lib/shortcuts.ts`) — Space to
   buzz, / to pass, → «Next», + and − to judge — held while it is on screen and enabled, and
   shown on its face on the desk layout. A key two buttons hold at once does nothing.
+- **Rules presets are a file of the host's own** (`lib/rulesPresetFile.ts`): the players
+  and every rule but the sounds as JSON. Reading checks each rule against its own schema
+  field and leaves out, and counts, whatever it doesn't take; loaded rules go over the
+  defaults.
 - **Installable as a PWA** from its web manifest; it always loads from the server, with no
   offline copy.
+- **The first screen loads only what it needs:** the game, the pack inspector and the
+  editor are separate parts (`lib/lazyScreen.ts`); the first two are preloaded once the app
+  is up, the editor when opened. A page left on an old build reloads once onto the new one.
 - **Sounds are the device's own.** None ship with the game; a host adds sounds for each
   moment, kept in the browser (IndexedDB), and exports or imports them as one zip.
 
