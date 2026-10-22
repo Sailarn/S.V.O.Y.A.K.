@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ServerConnection } from '@/net/connection';
+import { checkWhenPageReturns, ServerConnection } from '@/net/connection';
 import {
   CONNECT_TIMEOUT_MS,
   HEARTBEAT_MS,
+  LONG_AWAY_MS,
   PROBE_TIMEOUT_MS,
   RETRY_SECONDS,
   SILENCE_LIMIT_MS,
@@ -178,5 +179,55 @@ describe('ServerConnection.checkNow', () => {
 
     expect(socket.closed).toBe(false);
     expect(FakeSocket.made).toHaveLength(1);
+  });
+});
+
+describe('back from the background', () => {
+  const page = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+  const showPage = (state: 'visible' | 'hidden') => {
+    page.visibilityState = state;
+    page.dispatchEvent(new Event('visibilitychange'));
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    FakeSocket.made = [];
+    vi.stubGlobal('WebSocket', Object.assign(FakeSocket, { CONNECTING: 0, OPEN: 1 }));
+    vi.stubGlobal(
+      'window',
+      Object.assign(new EventTarget(), { location: { protocol: 'http:', host: 'table.local' } }),
+    );
+    vi.stubGlobal('document', page);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('opens a new socket at once after a long time away, without probing the old one', () => {
+    const { connection, socket } = connectedOnFakeSocket();
+    const stop = checkWhenPageReturns(connection);
+
+    showPage('hidden');
+    vi.advanceTimersByTime(LONG_AWAY_MS);
+    showPage('visible');
+
+    expect(socket.closed).toBe(true);
+    expect(FakeSocket.made).toHaveLength(2);
+    stop();
+  });
+
+  it('only probes the socket after a quick look elsewhere', () => {
+    const { connection, socket } = connectedOnFakeSocket();
+    const stop = checkWhenPageReturns(connection);
+
+    showPage('hidden');
+    vi.advanceTimersByTime(1_000);
+    showPage('visible');
+
+    expect(socket.closed).toBe(false);
+    expect(socket.sent.some((message) => message.includes('"ping"'))).toBe(true);
+    stop();
   });
 });

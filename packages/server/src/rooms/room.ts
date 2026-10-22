@@ -167,7 +167,7 @@ export function viewFor(room: RoomRecord, viewer: Viewer): RoomView {
  *  leaves, exactly as in SIGame (D-43). */
 export function freeRoles(room: RoomRecord): Role[] {
   const free: Role[] = ['watcher'];
-  if (takenSeats(room).size < room.seats) free.unshift('player');
+  if (seatFor(room, '') !== null) free.unshift('player');
   if (!holderOf(room, 'host')) free.unshift('host');
   return free;
 }
@@ -185,6 +185,30 @@ export function firstFreeSeat(room: RoomRecord): number | null {
     if (!taken.has(seat)) return seat;
   }
   return null;
+}
+
+/** A seat somebody holds while nobody is connected to it. */
+function isEmptySeat(member: Member): member is Member & { seat: number } {
+  return member.seat !== null && !member.connected;
+}
+
+/** The seat a newcomer is given (D-176), and who held it while away, if anybody. A seat keeps
+ *  its score and name for whoever sits in it, so an empty one — nobody connected — is
+ *  anyone's: first one held under the newcomer's own name (most often they are the one who
+ *  left), then a seat nobody holds, then the one empty longest. */
+export function seatFor(
+  room: RoomRecord,
+  name: string,
+): { seat: number; away: Member | null } | null {
+  const empty = room.members
+    .filter(isEmptySeat)
+    .sort((one, other) => (one.awaySince ?? 0) - (other.awaySince ?? 0));
+  const theirs = empty.find((member) => member.name === name);
+  if (theirs) return { seat: theirs.seat, away: theirs };
+  const free = firstFreeSeat(room);
+  if (free !== null) return { seat: free, away: null };
+  const longest = empty[0];
+  return longest ? { seat: longest.seat, away: longest } : null;
 }
 
 export function listingOf(room: RoomRecord): RoomListing {

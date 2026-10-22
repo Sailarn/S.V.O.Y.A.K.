@@ -55,7 +55,7 @@ describe('a place held for someone who dropped', () => {
 });
 
 describe('a full room with an away seat', () => {
-  it('tells whoever is turned away when the seat is freed, and logs it', async () => {
+  it('gives the empty seat to whoever comes, and the feed says so', async () => {
     const room = await createRoom({ players: 2 });
     const first = await connect();
     first.join(room.roomId, 'player');
@@ -67,16 +67,35 @@ describe('a full room with an away seat', () => {
     await new Promise((resolve) => setTimeout(resolve, 100));
 
     const third = await connect();
+    third.join(room.roomId, 'player', { name: 'Тарас' });
+    const joined = await third.next('joined');
+
+    expect(joined.seat).toBe(2);
+    expect(joined.room.feed.some((entry) => entry.event === 'seatTaken')).toBe(true);
+    first.close();
+    third.close();
+  });
+
+  it('turns a player away when everyone seated is here, and logs it', async () => {
+    const room = await createRoom({ players: 2 });
+    const first = await connect();
+    first.join(room.roomId, 'player');
+    await first.next('joined');
+    const second = await connect();
+    second.join(room.roomId, 'player');
+    await second.next('joined');
+
+    const third = await connect();
     third.join(room.roomId, 'player');
     const refused = await third.next('join_refused');
 
     expect(refused.reason).toBe('room_full');
-    expect(refused.freesAt).toBeGreaterThan(Date.now() + 170_000);
     await new Promise((resolve) => setTimeout(resolve, 50));
     const log = readFileSync(join(dataDir(), 'logs', 'joins.log'), 'utf8');
     expect(log).toContain(`"roomId":"${room.roomId}"`);
     expect(log).toContain('"reason":"room_full"');
     first.close();
+    second.close();
     third.close();
   });
 });

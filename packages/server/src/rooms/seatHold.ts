@@ -23,12 +23,3 @@ export function releaseAway(room: RoomRecord, now: number): boolean {
   for (const member of gone) forget(room, member.token, 'seatReleased');
   return gone.length > 0;
 }
-
-/** When the first away seat of a full room is freed, on the server's clock — null when no
- *  seat is away. */
-export function seatFreesAt(room: RoomRecord): number | null {
-  const away = room.members
-    .filter((member) => member.seat !== null && !member.connected && member.awaySince !== undefined)
-    .map((member) => (member.awaySince ?? 0) + seatHoldMs());
-  return away.length > 0 ? Math.min(...away) : null;
-}

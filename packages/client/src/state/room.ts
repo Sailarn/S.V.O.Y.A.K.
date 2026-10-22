@@ -17,8 +17,6 @@ export interface RoomState extends HostCommands, PlayCommands {
   role: Role | null;
   seat: number | null;
   refusedBecause: JoinRefusedReason | null;
-  /** When a full room's away seat is freed, from the last refusal (D-107). */
-  refusedFreesAt: number | null;
   /** The room that was just closed, so whoever is looking at it can be taken away. */
   removedRoomId: string | null;
   /** Set when the host sent this person out, so the screen can say so. */
@@ -49,7 +47,6 @@ export const useRoom = create<RoomState>((set, get) => ({
   role: null,
   seat: null,
   refusedBecause: null,
-  refusedFreesAt: null,
   removedRoomId: null,
   kickedFromRoomId: null,
   preload: null,
@@ -69,6 +66,10 @@ export const useRoom = create<RoomState>((set, get) => ({
     };
     set({ status: 'joining', refusedBecause: null });
     const forThisRoom = rememberedRoom(roomId);
+    // Every way back in — a reconnect, a reloaded link, «Continue» — brings the password
+    // this browser got in with (D-177): a seat released while the phone was locked is
+    // then a new arrival, and is let straight back in.
+    const sentPassword = password || forThisRoom?.password;
 
     const account = useAccount.getState().account;
     connection.send({
@@ -77,15 +78,15 @@ export const useRoom = create<RoomState>((set, get) => ({
       role,
       name: account?.name ?? '',
       pic: account?.pic ?? null,
-      ...(password === undefined || password === '' ? {} : { password }),
+      ...(sentPassword ? { password: sentPassword } : {}),
       ...(pin === undefined ? {} : { pin }),
       ...(forThisRoom?.token === undefined ? {} : { token: forThisRoom.token }),
     });
   },
 
   leave: () => {
-    // Walking out flushes what let this browser in. Coming back means asking again, with
-    // the password if the room has one.
+    // Walking out gives the place up: the token goes. Coming back is a new arrival, but the
+    // password this browser got in with is kept, so it is not asked again (D-177).
     const memory = joinMemory.lastJoin === null ? null : rememberedRoom(joinMemory.lastJoin.roomId);
     joinMemory.lastJoin = null;
     if (memory) {

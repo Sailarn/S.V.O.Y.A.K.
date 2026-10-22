@@ -7,7 +7,7 @@ import {
 import { ClockSync } from '@/net/clockSync';
 import type { ConnectionState } from '@/net/connectionState';
 import { Heartbeat } from '@/net/heartbeat';
-import { CONNECT_TIMEOUT_MS, PROBE_TIMEOUT_MS, RETRY_SECONDS } from '@/net/timings';
+import { CONNECT_TIMEOUT_MS, LONG_AWAY_MS, PROBE_TIMEOUT_MS, RETRY_SECONDS } from '@/net/timings';
 
 type Listener = (state: ConnectionState) => void;
 type MessageListener = (message: ServerMessage) => void;
@@ -167,6 +167,18 @@ export class ServerConnection {
     socket.send(JSON.stringify({ t: 'ping', at: Date.now() } satisfies ClientMessage));
   }
 
+  /** The page is back after long enough in the background that its socket is all but
+   *  certainly dead — a locked phone's always is: a new one is opened at once, rather than
+   *  waiting out a probe of the old one (D-178). */
+  renew(): void {
+    if (!this.socket) {
+      this.retryNow();
+      return;
+    }
+    if (this.socket.readyState === WebSocket.CONNECTING) return;
+    this.replaceSocket();
+  }
+
   /** Drops a socket that can't be trusted and opens a new one straight away. Forgotten
    *  first, so its late close event is not taken for the new one's. Said out loud as going
    *  offline, as a socket closing would be: the server knows a new socket as nobody, and the
@@ -221,8 +233,16 @@ export const connection = new ServerConnection();
 /** Checks the connection whenever the page comes back to the front or the device's
  *  network comes back. Returns what stops it. */
 export function checkWhenPageReturns(target: ServerConnection): () => void {
+  let hiddenAt: number | null = null;
   const check = () => {
-    if (document.visibilityState === 'visible') target.checkNow();
+    if (document.visibilityState === 'hidden') {
+      hiddenAt ??= Date.now();
+      return;
+    }
+    const awayMs = hiddenAt === null ? 0 : Date.now() - hiddenAt;
+    hiddenAt = null;
+    if (awayMs >= LONG_AWAY_MS) target.renew();
+    else target.checkNow();
   };
   document.addEventListener('visibilitychange', check);
   window.addEventListener('pageshow', check);

@@ -9,6 +9,7 @@ import {
   forgetMyGame,
   hostKeyFor,
   readLastGame,
+  rememberedRoom,
   rememberGame,
 } from '@/state/roomMemory';
 import { reportToRepeat, seatPreloadAfter } from '@/state/seatPreload';
@@ -30,6 +31,10 @@ export function followServer(store: UseBoundStore<StoreApi<RoomState>>): void {
         kickedFromRoomId: null,
         preload: null,
       });
+      const lastJoin = joinMemory.lastJoin;
+      const password =
+        (lastJoin?.roomId === message.room.roomId ? lastJoin.password : undefined) ||
+        rememberedRoom(message.room.roomId)?.password;
       rememberGame({
         roomId: message.room.roomId,
         name: message.room.name,
@@ -38,6 +43,7 @@ export function followServer(store: UseBoundStore<StoreApi<RoomState>>): void {
         token: message.token,
         left: false,
         ...(hostKey === null ? {} : { hostKey }),
+        ...(password ? { password } : {}),
         at: Date.now(),
       });
       const repeat = reportToRepeat(joinMemory.lastPreloadReport, {
@@ -99,7 +105,6 @@ export function followServer(store: UseBoundStore<StoreApi<RoomState>>): void {
       store.setState({
         status: 'refused',
         refusedBecause: message.reason,
-        refusedFreesAt: message.freesAt ?? null,
       });
     }
   });

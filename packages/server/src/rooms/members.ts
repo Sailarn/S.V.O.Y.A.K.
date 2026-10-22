@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { FeedEvent, Role } from '@svoyak/protocol';
-import { firstFreeSeat, type Member, note, type RoomRecord } from './room.ts';
+import { type Member, note, type RoomRecord, seatFor } from './room.ts';
 import { remember } from './store.ts';
 
 /** Who is in a room, and how they come, go and drop off — each change written through
@@ -33,8 +33,11 @@ export function admit(
     return { member: returning, room };
   }
 
-  const seat = role === 'player' ? firstFreeSeat(room) : null;
-  if (role === 'player' && seat === null) return null;
+  const given = role === 'player' ? seatFor(room, person.name) : null;
+  if (role === 'player' && given === null) return null;
+  // Whoever held the seat while away gives it up to the person sitting down in it.
+  if (given?.away) forget(room, given.away.token, 'seatTaken');
+  const seat = given?.seat ?? null;
 
   const member: Member = {
     token: randomUUID(),

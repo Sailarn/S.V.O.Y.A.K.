@@ -40,8 +40,10 @@ a map in memory (`rooms/store.ts`) and is the only state a game has.
   while their phone reconnects, and the host resumes.
 - **People are members, not connections.** A member has a token kept by their browser; a
   phone that drops and comes back with it gets its own seat, name and score back. A dropped
-  player's seat is held for a while (`SVOYAK_SEAT_HOLD_SECONDS`), and a game with the
-  automatic pause on pauses for them after a grace period (`SVOYAK_AWAY_GRACE_SECONDS`).
+  player stays on their seat for a while (`SVOYAK_SEAT_HOLD_SECONDS`), but a seat nobody is
+  connected to is anyone's: a newcomer takes it at once, playing on with its score (an
+  empty seat under their own name first), and a game with the automatic pause on pauses for
+  a dropped player after a grace period (`SVOYAK_AWAY_GRACE_SECONDS`).
 - **Roles:** one host, the seats (2–10 players), any number of watchers (a TV is a
   watcher). The host role is free the moment its holder is gone, as in SIGame.
 

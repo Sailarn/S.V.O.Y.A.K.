@@ -13,8 +13,17 @@ import { fetchRoom, findRoomByPin } from '@/net/rooms';
 import { JoinRefusal } from '@/screens/parts/JoinRefusal';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
 import { useRoom } from '@/state/room';
+import { rememberedRoom } from '@/state/roomMemory';
 
 const ROLE_ICON = { host: 'users', player: 'keyboard', watcher: 'image' } as const;
+
+interface ChosenRoom {
+  roomId: string;
+  name: string;
+  locked: boolean;
+  /** Set when the room was found by its code, which is a way in on its own (D-41). */
+  pin?: string;
+}
 
 /** Joining, the SIGame way: find the game by its code or in the list, then take whichever
  *  role is still free (D-39). Every failure is this same screen plus a line of text. */
@@ -22,19 +31,12 @@ export function JoinScreen({ roomId, onClose }: { roomId?: string; onClose: () =
   const { t } = useTranslation();
   const [pin, setPin] = useState('');
   const [query, setQuery] = useState('');
-  const [chosen, setChosen] = useState<{
-    roomId: string;
-    name: string;
-    locked: boolean;
-    /** Set when the room was found by its code, which is a way in on its own (D-41). */
-    pin?: string;
-  } | null>(null);
+  const [chosen, setChosen] = useState<ChosenRoom | null>(null);
   const [password, setPassword] = useState('');
   const [notFound, setNotFound] = useState(false);
   const rooms = useRoomList(query);
   const join = useRoom((state) => state.join);
   const refused = useRoom((state) => state.refusedBecause);
-  const freesAt = useRoom((state) => state.refusedFreesAt);
   const kicked = useRoom((state) => state.kickedFromRoomId);
   useIndexable(false);
 
@@ -61,6 +63,8 @@ export function JoinScreen({ roomId, onClose }: { roomId?: string; onClose: () =
   }
 
   if (chosen) {
+    // A password this browser got in with before is not asked again — unless it has changed.
+    const knownPassword = rememberedRoom(chosen.roomId)?.password;
     return (
       <Screen>
         <ScreenBar>
@@ -70,7 +74,9 @@ export function JoinScreen({ roomId, onClose }: { roomId?: string; onClose: () =
             variant="quiet"
             size="sm"
             className="phone:size-10"
-            onClick={() => setChosen(null)}
+            // A room's own link shows only that room: back leaves, rather than land on the
+            // same room again.
+            onClick={() => (roomId ? onClose() : setChosen(null))}
           />
           <Wordmark>{chosen.name}</Wordmark>
           <BarSpacer />
@@ -80,7 +86,9 @@ export function JoinScreen({ roomId, onClose }: { roomId?: string; onClose: () =
         <div className="mx-auto flex w-full max-w-110 flex-col gap-3 p-4">
           {/* A code lets a player in by itself, so the password is only asked of someone
               who came by link or list — or who wants a role other than a seat. */}
-          {chosen.locked && chosen.pin === undefined ? (
+          {chosen.locked &&
+          chosen.pin === undefined &&
+          (!knownPassword || refused === 'wrong_password') ? (
             <Input
               label={t('join.password')}
               type="password"
@@ -109,7 +117,7 @@ export function JoinScreen({ roomId, onClose }: { roomId?: string; onClose: () =
               {t(`join.role.${role}`)}
             </Button>
           ))}
-          {refused ? <JoinRefusal reason={refused} freesAt={freesAt} /> : null}
+          {refused ? <JoinRefusal reason={refused} /> : null}
         </div>
       </Screen>
     );
@@ -161,7 +169,7 @@ export function JoinScreen({ roomId, onClose }: { roomId?: string; onClose: () =
           </Button>
           {kicked ? <p className="text-sm text-amber-300">{t('lobby.kicked')}</p> : null}
           {notFound ? <p className="text-sm text-red-300">{t('join.noSuchPin')}</p> : null}
-          {refused ? <JoinRefusal reason={refused} freesAt={freesAt} /> : null}
+          {refused ? <JoinRefusal reason={refused} /> : null}
         </section>
 
         <section className="flex flex-col gap-2">

@@ -4,7 +4,6 @@ import { takesNoNewcomers } from '../../control/service.ts';
 import { logRefusedJoin } from '../../logs/joinLog.ts';
 import { admit, forget } from '../members.ts';
 import { freeRoles, holderOf, type RoomRecord, viewFor } from '../room.ts';
-import { seatFreesAt } from '../seatHold.ts';
 import { roomById } from '../store.ts';
 import { broadcast, present, send, viewerOf } from './session.ts';
 
@@ -41,8 +40,7 @@ function refuse(
   reason: JoinRefusedReason,
   room: RoomRecord | undefined,
 ): void {
-  const freesAt = reason === 'room_full' && room ? seatFreesAt(room) : null;
-  send(socket, { t: 'join_refused', reason, ...(freesAt === null ? {} : { freesAt }) });
+  send(socket, { t: 'join_refused', reason });
   logRefusedJoin({
     roomId: request.roomId,
     role: request.role,

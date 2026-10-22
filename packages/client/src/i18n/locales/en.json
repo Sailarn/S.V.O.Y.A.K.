@@ -461,9 +461,7 @@
       "room_full": "Every seat is taken. You can watch.",
       "closed": "The server is not taking new players for now."
     },
-    "find": "Find the game",
-    "seatFreesIn": "A seat frees up in {{time}} — try again then.",
-    "seatFreesNow": "A seat is freeing up — try again."
+    "find": "Find the game"
   },
   "lobby": {
     "emptySeat": "Seat {{seat}}",
@@ -502,6 +500,7 @@
     "joined": "{{who}} joined",
     "left": "{{who}} left",
     "seatReleased": "{{who}} was away too long — the seat is free",
+    "seatTaken": "{{who}} was away — the seat went to whoever sat down",
     "away": "{{who}} dropped — the seat is held",
     "back": "{{who}} is back",
     "kicked": "{{who}} was removed",

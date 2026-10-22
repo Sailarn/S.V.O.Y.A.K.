@@ -11,6 +11,8 @@ export interface RoomMemory {
   /** Restores the same person, seat and score (D-28). */
   token?: string;
   role: Role;
+  /** The password this browser got in with: asked once, not on every return (D-177). */
+  password?: string;
   /** Set when this browser walked out on purpose, so going back does not walk in again.
    *  The room is still remembered, because Continue needs it. */
   left?: boolean;
