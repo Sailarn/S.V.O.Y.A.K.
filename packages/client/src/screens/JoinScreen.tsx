@@ -1,4 +1,4 @@
-import { PIN_LENGTH, type Role } from '@svoyak/protocol';
+import { PIN_LENGTH } from '@svoyak/protocol';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/core/Badge';
@@ -11,19 +11,10 @@ import { useIndexable } from '@/lib/useIndexable';
 import { useRoomList } from '@/lib/useRoomList';
 import { fetchRoom, findRoomByPin } from '@/net/rooms';
 import { JoinRefusal } from '@/screens/parts/JoinRefusal';
+import { type ChosenRoom, JoinRoleScreen } from '@/screens/parts/JoinRoleScreen';
+import { QrScanner } from '@/screens/parts/QrScanner';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
 import { useRoom } from '@/state/room';
-import { rememberedRoom } from '@/state/roomMemory';
-
-const ROLE_ICON = { host: 'users', player: 'keyboard', watcher: 'image' } as const;
-
-interface ChosenRoom {
-  roomId: string;
-  name: string;
-  locked: boolean;
-  /** Set when the room was found by its code, which is a way in on its own (D-41). */
-  pin?: string;
-}
 
 /** Joining, the SIGame way: find the game by its code or in the list, then take whichever
  *  role is still free (D-39). Every failure is this same screen plus a line of text. */
@@ -32,10 +23,9 @@ export function JoinScreen({ roomId, onClose }: { roomId?: string; onClose: () =
   const [pin, setPin] = useState('');
   const [query, setQuery] = useState('');
   const [chosen, setChosen] = useState<ChosenRoom | null>(null);
-  const [password, setPassword] = useState('');
   const [notFound, setNotFound] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const rooms = useRoomList(query);
-  const join = useRoom((state) => state.join);
   const refused = useRoom((state) => state.refusedBecause);
   const kicked = useRoom((state) => state.kickedFromRoomId);
   useIndexable(false);
@@ -62,64 +52,23 @@ export function JoinScreen({ roomId, onClose }: { roomId?: string; onClose: () =
     setChosen({ roomId: found.roomId, name: found.name, locked: found.locked, pin });
   }
 
-  if (chosen) {
-    // A password this browser got in with before is not asked again — unless it has changed.
-    const knownPassword = rememberedRoom(chosen.roomId)?.password;
-    return (
-      <Screen>
-        <ScreenBar>
-          <IconButton
-            icon="arrow-left"
-            label={t('bar.back')}
-            variant="quiet"
-            size="sm"
-            className="phone:size-10"
-            // A room's own link shows only that room: back leaves, rather than land on the
-            // same room again.
-            onClick={() => (roomId ? onClose() : setChosen(null))}
-          />
-          <Wordmark>{chosen.name}</Wordmark>
-          <BarSpacer />
-          <ScreenTools />
-        </ScreenBar>
+  /** A room read off a game's QR code: asked about, as a room's own link is. */
+  async function openScanned(scanned: string) {
+    setScanning(false);
+    setNotFound(false);
+    const room = await fetchRoom(scanned);
+    if (room) setChosen({ roomId: room.roomId, name: room.name, locked: room.locked });
+    else setNotFound(true);
+  }
 
-        <div className="mx-auto flex w-full max-w-110 flex-col gap-3 p-4">
-          {/* A code lets a player in by itself, so the password is only asked of someone
-              who came by link or list — or who wants a role other than a seat. */}
-          {chosen.locked &&
-          chosen.pin === undefined &&
-          (!knownPassword || refused === 'wrong_password') ? (
-            <Input
-              label={t('join.password')}
-              type="password"
-              value={password}
-              autoComplete="off"
-              onChange={(event) => setPassword(event.target.value)}
-            />
-          ) : null}
-          <span className="sv-label">{t('join.pickRole')}</span>
-          {(['host', 'player', 'watcher'] as Role[]).map((role) => (
-            <Button
-              key={role}
-              size="lg"
-              block
-              icon={ROLE_ICON[role]}
-              variant={role === 'player' ? 'primary' : 'secondary'}
-              onClick={() =>
-                join({
-                  roomId: chosen.roomId,
-                  role,
-                  password,
-                  ...(role === 'player' && chosen.pin ? { pin: chosen.pin } : {}),
-                })
-              }
-            >
-              {t(`join.role.${role}`)}
-            </Button>
-          ))}
-          {refused ? <JoinRefusal reason={refused} /> : null}
-        </div>
-      </Screen>
+  if (chosen) {
+    return (
+      <JoinRoleScreen
+        room={chosen}
+        // A room's own link shows only that room: back leaves, rather than land on the
+        // same room again.
+        onBack={() => (roomId ? onClose() : setChosen(null))}
+      />
     );
   }
 
@@ -167,6 +116,18 @@ export function JoinScreen({ roomId, onClose }: { roomId?: string; onClose: () =
           >
             {t('join.find')}
           </Button>
+          {/* The camera exists only on a secure page, and not on every device. */}
+          {'mediaDevices' in navigator ? (
+            <Button size="lg" block icon="scan-qr-code" onClick={() => setScanning(true)}>
+              {t('join.scan')}
+            </Button>
+          ) : null}
+          {scanning ? (
+            <QrScanner
+              onRoom={(scanned) => void openScanned(scanned)}
+              onClose={() => setScanning(false)}
+            />
+          ) : null}
           {kicked ? <p className="text-sm text-amber-300">{t('lobby.kicked')}</p> : null}
           {notFound ? <p className="text-sm text-red-300">{t('join.noSuchPin')}</p> : null}
           {refused ? <JoinRefusal reason={refused} /> : null}

@@ -21,6 +21,7 @@ const THIRD_PARTY_PARTS: readonly ThirdPartyPart[] = [
   },
   { name: 'react-easy-crop', licence: 'MIT', url: 'https://github.com/ValentinH/react-easy-crop' },
   { name: 'uqr', licence: 'MIT', url: 'https://github.com/unjs/uqr' },
+  { name: 'jsQR', licence: 'Apache-2.0', url: 'https://github.com/cozmo/jsQR' },
   { name: 'ws', licence: 'MIT', url: 'https://github.com/websockets/ws' },
   {
     name: 'yauzl-promise, yazl',

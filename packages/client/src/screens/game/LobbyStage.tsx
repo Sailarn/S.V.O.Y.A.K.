@@ -1,4 +1,5 @@
 import type { RoomView } from '@svoyak/protocol';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/components/core/Avatar';
 import { Badge } from '@/components/core/Badge';
@@ -7,7 +8,7 @@ import { QrCode } from '@/components/core/QrCode';
 import { cn } from '@/lib/cn';
 import { useCopy } from '@/lib/useCopy';
 import { roomRoute } from '@/routes';
-import { useJoinLink } from '@/screens/game/ShareOverlay';
+import { ShareOverlay, useJoinLink } from '@/screens/game/ShareOverlay';
 import { VoiceChatLink } from '@/screens/game/VoiceChatLink';
 
 function InviteButton({
@@ -62,9 +63,12 @@ export function LobbyStage({
   const link = `${window.location.origin}${roomRoute(roomId)}`;
   // The QR code carries the address other devices reach, not this page's own (D-99).
   const joinLink = useJoinLink(roomId);
+  // A tap on the small code shows it big, on this screen only, for a phone across the room.
+  const [qrBig, setQrBig] = useState(false);
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col items-center justify-center gap-3 overflow-y-auto p-3 text-center">
+    <div className="relative flex h-full min-h-0 w-full flex-col items-center justify-center gap-3 overflow-y-auto p-3 text-center">
+      {qrBig ? <ShareOverlay roomId={roomId} pin={pin} onClose={() => setQrBig(false)} /> : null}
       {/* The stage is the widest thing on the screen; the copy may use it. On a phone it
           steps down instead, because there the stage is a strip above the seats. */}
       <div className="flex w-full flex-col gap-2 desk:max-w-[72ch] phone:max-w-[34ch]">
@@ -93,7 +97,14 @@ export function LobbyStage({
 
       {joinLink ? (
         <div className="flex flex-col items-center gap-1">
-          <QrCode value={joinLink} label={t('share.qr')} className="desk:w-40 phone:w-28" />
+          <button
+            type="button"
+            aria-label={t('share.enlarge')}
+            className="cursor-zoom-in"
+            onClick={() => setQrBig(true)}
+          >
+            <QrCode value={joinLink} label={t('share.qr')} className="desk:w-40 phone:w-28" />
+          </button>
           <span className="text-fg-muted text-xs">{t('share.scan')}</span>
         </div>
       ) : null}

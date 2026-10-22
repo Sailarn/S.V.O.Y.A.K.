@@ -16,7 +16,9 @@ On a phone it can be added to the home screen and opens like an app.
    the game.
 2. **Everyone joins** by scanning the QR code, opening the link, or typing the six-digit
    PIN. Each person picks a role: **player**, **watcher** (a TV, or someone just watching)
-   or **host**.
+   or **host**. In the installed app, «Scan the QR code» on the join screen reads the code
+   with the camera, so the game opens in the app rather than the browser. A tap on the
+   lobby's QR code shows it big.
 3. **The host starts.** Each round opens with its themes; then the player whose turn it is
    picks a question from the board.
 4. **The question plays** — text, a picture, sound or video — and, when the host opens the

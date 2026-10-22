@@ -461,7 +461,13 @@
       "room_full": "Every seat is taken. You can watch.",
       "closed": "The server is not taking new players for now."
     },
-    "find": "Find the game"
+    "find": "Find the game",
+    "scan": "Scan the QR code",
+    "scanHint": {
+      "aim": "Point the camera at the game's QR code, on the TV or the host's screen.",
+      "denied": "No camera: allow it in the browser's settings, or type the PIN.",
+      "notAGame": "That isn't a game's code. Point at the game's QR code."
+    }
   },
   "lobby": {
     "emptySeat": "Seat {{seat}}",
@@ -945,7 +951,8 @@
     "copyLink": "Copy the link",
     "show": "Show the QR code to everyone",
     "hide": "Hide the QR code",
-    "voiceChat": "Voice chat"
+    "voiceChat": "Voice chat",
+    "enlarge": "Show the QR code big"
   },
   "appeal": {
     "title": "Appeal",
@@ -1006,7 +1013,7 @@
     "steps": {
       "title": "A game in five steps",
       "create": "<b>The host opens «New game»</b>, chooses a pack (a .siq file) and the rules, and creates the game.",
-      "join": "<b>Everyone joins</b> by scanning the QR code, opening the link or typing the six-digit PIN, and picks a role: <b>player</b>, <b>watcher</b> (a TV, or someone who just watches) or <b>host</b>.",
+      "join": "<b>Everyone joins</b> by scanning the QR code, opening the link or typing the six-digit PIN, and picks a role: <b>player</b>, <b>watcher</b> (a TV, or someone who just watches) or <b>host</b>. In the installed app, «Scan the QR code» on the «Join a game» screen reads it with the camera, so the game opens in the app rather than the browser.",
       "begin": "<b>The host starts.</b> Each round opens with its themes; then the player whose turn it is picks a question on the board.",
       "question": "<b>The question plays</b> — text, a picture, sound or video — and once the host opens the buttons, the first to press answers. The host judges: right adds the points, wrong takes them away and lets the others try.",
       "final": "<b>Rounds, then the final.</b> Between rounds the standings show how everyone is doing. The final is played with stakes, every finalist writing their answer."

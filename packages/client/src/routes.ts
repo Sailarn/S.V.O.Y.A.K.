@@ -26,3 +26,18 @@ export function roomRoute(roomId: string): string {
 export function packRoute(packId: string): string {
   return ROUTES.pack.replace(':packId', packId);
 }
+
+/** The room a scanned or pasted game link opens, or null for a link that is not one. The
+ *  host's part is not checked: a game's code may carry the address the server is reached at
+ *  from elsewhere (D-99), not this page's own. */
+export function roomIdOfLink(text: string): string | null {
+  let path: string;
+  try {
+    path = new URL(text.trim()).pathname;
+  } catch {
+    return null;
+  }
+  const [, roomId] =
+    new RegExp(`^${ROUTES.room.replace(':roomId', '([^/]+)')}/?$`).exec(path) ?? [];
+  return roomId ? decodeURIComponent(roomId) : null;
+}

@@ -31,7 +31,11 @@ export function Lightbox({
         className="absolute inset-0 cursor-zoom-out"
         onClick={onClose}
       />
-      <img src={source} alt={alt} className="pointer-events-none relative max-h-full max-w-full object-contain" />
+      <img
+        src={source}
+        alt={alt}
+        className="pointer-events-none relative max-h-full max-w-full object-contain"
+      />
       <IconButton
         icon="x"
         label={t('inspector.close')}
