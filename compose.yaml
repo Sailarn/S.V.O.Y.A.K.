@@ -12,7 +12,10 @@ services:
     # Whoever owns the data folder on this machine (uid:gid); the image's own user otherwise.
     user: ${SVOYAK_USER:-node}
     restart: unless-stopped
-    env_file: ${SVOYAK_ENV_FILE:-svoyak.env}
+    # Read as written: the admin's password hash holds `$`, which Compose would expand.
+    env_file:
+      - path: ${SVOYAK_ENV_FILE:-svoyak.env}
+        format: raw
     # Where the image is laid out; these win over the same names in the settings file.
     environment:
       PORT: 7777

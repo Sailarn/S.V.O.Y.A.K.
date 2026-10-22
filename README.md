@@ -49,7 +49,8 @@ docker compose up -d
 ```
 
 The data folder is `./data` (`SVOYAK_DATA` moves it; it must belong to uid 1000, or set
-`SVOYAK_USER` to its owner's `uid:gid`). How the hosted server runs it:
+`SVOYAK_USER` to its owner's `uid:gid`). It needs Compose 2.30 or newer, which reads the
+settings file as written, `$` and all. How the hosted server runs it:
 [`handbook/operations.md`](handbook/operations.md).
 
 `pnpm play` runs a game night from a laptop instead: it builds the app and serves it on one
