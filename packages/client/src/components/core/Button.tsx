@@ -1,9 +1,9 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import { type ButtonHTMLAttributes, type ReactNode, useRef } from 'react';
 import { Icon, type IconName } from '@/components/core/Icon';
-import { ShortcutHint } from '@/components/core/ShortcutHint';
 import { cn } from '@/lib/cn';
-import { type Shortcut, useShortcut } from '@/lib/shortcuts';
+import type { Shortcut } from '@/lib/keyBindings';
+import { useShortcut } from '@/lib/shortcuts';
 
 const button = cva(
   [
@@ -45,7 +45,7 @@ export interface ButtonProps
     VariantProps<typeof button> {
   icon?: IconName;
   iconEnd?: IconName;
-  /** The key that presses it on a computer, while it is on screen and enabled. */
+  /** The action whose key presses it on a computer, while it is on screen and enabled. */
   shortcut?: Shortcut;
   children?: ReactNode;
 }
@@ -82,7 +82,6 @@ export function Button({
       {icon ? <Icon name={icon} size={glyph} /> : null}
       {children}
       {iconEnd ? <Icon name={iconEnd} size={size === 'sm' ? 16 : 18} /> : null}
-      {shortcut ? <ShortcutHint shortcut={shortcut} /> : null}
     </button>
   );
 }

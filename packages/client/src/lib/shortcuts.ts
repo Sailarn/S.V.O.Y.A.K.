@@ -1,19 +1,6 @@
 import { useEffect, useRef } from 'react';
-
-/** The game's keys on a computer, as SIGame has them: by the key's place on the keyboard
- *  (`KeyboardEvent.code`), so they are the same keys whatever the keyboard's language. */
-export const SHORTCUTS = {
-  buzz: { codes: ['Space'], hint: 'space' },
-  pass: { codes: ['Slash'], hint: '/' },
-  next: { codes: ['ArrowRight'], hint: '→' },
-  right: { codes: ['Equal', 'NumpadAdd'], hint: '+' },
-  wrong: { codes: ['Minus', 'NumpadSubtract'], hint: '−' },
-} as const satisfies Record<string, { codes: readonly string[]; hint: string }>;
-
-export type Shortcut = keyof typeof SHORTCUTS;
-
-/** The one hint that is a word, not a symbol: shown in the screen's own language. */
-export const WORD_HINT = 'space';
+import type { KeyBindings, Shortcut } from '@/lib/keyBindings';
+import { useKeys } from '@/state/keys';
 
 /** What of a key press decides whether it is a shortcut. */
 export interface KeyPress {
@@ -24,13 +11,17 @@ export interface KeyPress {
   inField: boolean;
 }
 
-/** The shortcut a key press is, given how many buttons on screen hold each one — or null.
- *  A key two buttons hold does nothing: guessing which one meant is worse than nothing. */
-export function shortcutFor(press: KeyPress, held: ReadonlyMap<Shortcut, number>): Shortcut | null {
+/** The shortcut a key press is, given the keys bound and how many buttons on screen hold
+ *  each action — or null. A key two buttons hold does nothing: guessing which one was meant
+ *  is worse than nothing. */
+export function shortcutFor(
+  press: KeyPress,
+  held: ReadonlyMap<Shortcut, number>,
+  keys: KeyBindings,
+): Shortcut | null {
   if (press.repeat || press.withModifier || press.inField) return null;
   for (const [shortcut, count] of held) {
-    const codes: readonly string[] = SHORTCUTS[shortcut].codes;
-    if (count === 1 && codes.includes(press.code)) return shortcut;
+    if (count === 1 && keys[shortcut].includes(press.code)) return shortcut;
   }
   return null;
 }
@@ -55,6 +46,7 @@ function onKeyDown(event: KeyboardEvent): void {
       inField: isField(event.target),
     },
     heldCounts(),
+    useKeys.getState().keys,
   );
   if (shortcut === null) return;
   // A focused button would take Space or Enter as a click of its own as well.

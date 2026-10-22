@@ -172,6 +172,7 @@ export function HostControls({
               variant={paused ? 'primary' : 'secondary'}
               size="sm"
               icon={paused ? 'play' : 'pause'}
+              shortcut="pause"
               className="flex-1"
               onClick={() => actions.onPause(!paused)}
             >

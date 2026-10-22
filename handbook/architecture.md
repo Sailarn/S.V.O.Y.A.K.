@@ -110,9 +110,10 @@ through a real server and real sockets (`rooms/live/harness.ts`).
 - **«About» and «How to play»** are pages laid out as data (`screens/about/pages.ts`) with
   their words in the locales: the game, its origin, the server's terms, the licence and every
   third-party part; and the players' guide.
-- **Keys on a computer:** a button can carry a `shortcut` (`lib/shortcuts.ts`) — Space to
-  buzz, / to pass, → «Next», + and − to judge — held while it is on screen and enabled, and
-  shown on its face on the desk layout. A key two buttons hold at once does nothing.
+- **Keys on a computer:** a button can carry a `shortcut` action (`lib/shortcuts.ts`) — buzz,
+  pass, next, right, wrong, pause — held while it is on screen and enabled. Each action's
+  keys are the device's own (`state/keys.ts`, Settings → Keys on the desk layout), by the
+  key's place on the keyboard. A key two buttons hold at once does nothing.
 - **Rules presets are a file of the host's own** (`lib/rulesPresetFile.ts`): the players
   and every rule but the sounds as JSON. Reading checks each rule against its own schema
   field and leaves out, and counts, whatever it doesn't take; loaded rules go over the

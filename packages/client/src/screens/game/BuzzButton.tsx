@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '@/components/core/Icon';
-import { ShortcutHint } from '@/components/core/ShortcutHint';
 import { cn } from '@/lib/cn';
 import { useShortcut } from '@/lib/shortcuts';
 import { serverNow } from '@/net/connection';
@@ -128,7 +127,6 @@ export function BuzzButton({
       <span className="relative flex items-center gap-2">
         <Icon name={ICON[state]} size={20} />
         {label}
-        {pressable ? <ShortcutHint shortcut="buzz" /> : null}
       </span>
     </button>
   );
