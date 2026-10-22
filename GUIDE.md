@@ -68,6 +68,9 @@ On a phone it can be added to the home screen and opens like an app.
 - **Sounds of your own:** no sounds come with the game — add your own for each moment
   (a correct answer, the timer, the round's start), kept on your device and shared as one
   file with other hosts.
+- **Rules in a file:** under the rules in «New game», save the players and rules you like to
+  a file and load them next time, or pass them to another host. Anything in the file this
+  version doesn't know is left out, never applied.
 - **Show the QR code, PIN and link on every screen** when someone else wants to join.
 
 ## Making packs

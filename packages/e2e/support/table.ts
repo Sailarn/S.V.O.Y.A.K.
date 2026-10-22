@@ -8,6 +8,9 @@ import {
 import { TEST_PACK } from './globalSetup.ts';
 import { t } from './i18n.ts';
 
+/** New game's pack input — the form has another, for a rules file. */
+export const PACK_INPUT = 'input[type="file"][accept=".siq"]';
+
 /** How each person holds the game: the host and the TV at a desk, players on phones. */
 const DEVICES = {
   desktop: { viewport: { width: 1440, height: 900 } },
@@ -59,7 +62,7 @@ export async function createGame(
   const { page } = host;
   await page.goto('/');
   await page.getByRole('button', { name: t('menu.newGame') }).click();
-  await page.locator('input[type="file"]').setInputFiles(pack);
+  await page.locator(PACK_INPUT).setInputFiles(pack);
   await page.getByLabel(t('newGame.name')).fill(name);
   // A new game is private — by link or code only — unless it is put in the list.
   if (listed) await page.getByRole('switch', { name: t('newGame.listed') }).check();

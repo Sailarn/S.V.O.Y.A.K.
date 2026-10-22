@@ -413,7 +413,14 @@
     "soundMap": "Game sounds",
     "soundMapHint": "Which sound each moment of the game plays, for everyone in the room",
     "soundMapOpen": "Set up",
-    "defaults": "Back to the default rules"
+    "defaults": "Back to the default rules",
+    "preset": {
+      "save": "Save rules to a file",
+      "load": "Load rules from a file",
+      "loaded": "Rules loaded from the file.",
+      "loadedIgnoring": "Rules loaded. Left out, as this game doesn't know them: {{count}}.",
+      "notAPreset": "This is not a rules file."
+    }
   },
   "inspector": {
     "title": "Pack",
@@ -1029,6 +1036,7 @@
       "fix": "<b>Fix anything:</b> change a verdict later from the chat, give a question nobody took to someone after all, correct any score, choose who picks next, move players between seats, add or remove seats mid-game, jump to another round.",
       "ready": "<b>Who's ready:</b> before each round you see how far every screen has loaded its media.",
       "sounds": "<b>Your own sounds:</b> add a sound for each moment — a right answer, the timer, a round's start. They stay on your device and can be passed to another host as one file.",
+      "presets": "<b>Rules in a file:</b> under the rules in «New game», save the players and rules you like to a file, load them next time or pass them to another host. Anything the game doesn't know is left out.",
       "share": "<b>The QR code, PIN and link</b> can be shown on every screen when someone else wants to join."
     },
     "packs": {

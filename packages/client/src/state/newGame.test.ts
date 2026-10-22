@@ -53,6 +53,20 @@ describe('new game setup', () => {
     expect(rulesAreDefault(useNewGame.getState().rules)).toBe(true);
   });
 
+  it('takes a preset over the default rules, keeping the sounds', () => {
+    useNewGame.getState().applySettings({ rules: { falseStart: false } });
+    const sounds = useNewGame.getState().rules.soundMap;
+
+    useNewGame.getState().applyPreset({ players: 7, rules: { thinkSeconds: 40 } });
+
+    expect(useNewGame.getState().players).toBe(7);
+    expect(useNewGame.getState().rules).toEqual({
+      ...DEFAULT_RULES,
+      thinkSeconds: 40,
+      soundMap: sounds,
+    });
+  });
+
   it('starts private, and takes the way in from the settings fields', () => {
     expect(useNewGame.getState().listed).toBe(false);
 

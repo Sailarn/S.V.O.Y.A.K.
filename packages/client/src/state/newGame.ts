@@ -1,5 +1,6 @@
 import { DEFAULT_SOUND_MAP, type GameRules, type PackUploadResult } from '@svoyak/protocol';
 import { create } from 'zustand';
+import type { RulesPreset } from '@/lib/rulesPresetFile';
 import { ServerBusy } from '@/net/serverBusy';
 import { uploadPack } from '@/net/uploadPack';
 import { type RoomSettingsChange, voiceLinkProblem } from '@/screens/parts/settings/roomSettings';
@@ -53,6 +54,8 @@ interface NewGameState {
   applySettings: (change: RoomSettingsChange) => void;
   /** Every rule back to its default; the sounds stay the device's own. */
   resetRules: () => void;
+  /** A preset from a file: the default rules with the preset's on top, and its players. */
+  applyPreset: (preset: RulesPreset) => void;
   choosePack: (file: File) => Promise<void>;
   clearPack: () => void;
   setStatus: (status: CreationStatus) => void;
@@ -81,6 +84,11 @@ export const useNewGame = create<NewGameState>((set) => ({
     set((state) => ({ ...access, rules: { ...state.rules, ...rules } })),
   resetRules: () =>
     set((state) => ({ rules: { ...DEFAULT_RULES, soundMap: state.rules.soundMap } })),
+  applyPreset: (preset) =>
+    set((state) => ({
+      players: preset.players ?? state.players,
+      rules: { ...DEFAULT_RULES, ...preset.rules, soundMap: state.rules.soundMap },
+    })),
 
   choosePack: async (file) => {
     set({ packStatus: 'uploading', packProgress: 0, pack: null, packError: '', status: 'idle' });
