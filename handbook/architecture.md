@@ -118,8 +118,11 @@ through a real server and real sockets (`rooms/live/harness.ts`).
   and every rule but the sounds as JSON. Reading checks each rule against its own schema
   field and leaves out, and counts, whatever it doesn't take; loaded rules go over the
   defaults.
-- **Installable as a PWA** from its web manifest; it always loads from the server, with no
-  offline copy.
+- **Installable as a PWA** from its web manifest. A **service worker** (`src/sw.ts`, built as
+  its own bundle into `sw.js`) keeps the app's files on the device — the page asked of the
+  server first, the kept one used when the server is slow or away — and the round's media the
+  preload kept (`lib/offline/`), played from there a byte range at a time. One pack's media is
+  kept at a time. API, socket and admin requests pass straight through.
 - **The first screen loads only what it needs:** the game, the pack inspector and the
   editor are separate parts (`lib/lazyScreen.ts`); the first two are preloaded once the app
   is up, the editor when opened. A page left on an old build reloads once onto the new one.

@@ -1,6 +1,7 @@
 import type { BoardRound, RoomView } from '@svoyak/protocol';
 import type { Pack } from '@svoyak/siq';
 import { useEffect, useRef } from 'react';
+import { forgetOtherPacks, keepMedia } from '@/lib/offline/mediaCache';
 import { fetchPack, mediaUrl, packEntryOf } from '@/net/packs';
 
 /** A cell of the round's board. */
@@ -129,9 +130,12 @@ function packFor(packId: string): Promise<Pack> {
   return loading;
 }
 
-/** Downloads a file into the browser's cache and throws the bytes away — the media route
- *  is served `immutable`, so the question's own `<img>`/`<video>` finds it there later. */
+/** Keeps a file on the device for the service worker to play it from (D-180). Where it
+ *  can't, downloads it into the browser's cache and throws the bytes away — the media route
+ *  is served `immutable`, so the question's own `<img>`/`<video>` may find it there later,
+ *  though a browser's video player does not always look (Safari's never does). */
 async function warm(url: string, signal: AbortSignal): Promise<void> {
+  if (await keepMedia(url, signal)) return;
   const response = await fetch(url, { signal });
   // A refusal or a missing file is a file not loaded, as much as a dropped connection is.
   if (!response.ok) throw new Error(String(response.status));
@@ -180,7 +184,9 @@ export function usePreloadRound(
       reportRef.current({ roundIndex, percent: step, failed: count.failed });
     };
 
-    void packFor(packId)
+    void forgetOtherPacks(packId)
+      .catch(() => undefined)
+      .then(() => packFor(packId))
       .then(async (pack) => {
         const run = { warm: (url: string) => warm(url, signal), gate: gate.current, signal };
         await preloadFiles({
