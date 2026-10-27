@@ -7,6 +7,7 @@ import {
 } from '@svoyak/protocol';
 import { movedTimer, timeLeft } from '../game/module.ts';
 import type { RoomRecord } from '../room.ts';
+import { forgetWithRoom } from '../store.ts';
 import { commit, present, send } from './session.ts';
 
 // A live module cell's clock (D-153, D-154): the timers its brain runs, and the game's pause
@@ -19,6 +20,11 @@ const timerHandles = new Map<string, Map<string, ReturnType<typeof setTimeout>>>
 const heldByPause = new Map<string, string[]>();
 /** Whether each room's module was last told the game is paused. */
 const pausedModules = new Map<string, boolean>();
+forgetWithRoom(timerHandles, (handles) => {
+  for (const handle of handles.values()) clearTimeout(handle);
+});
+forgetWithRoom(heldByPause);
+forgetWithRoom(pausedModules);
 
 /** The module the room is playing now: its cell open, neither announced nor answered yet. */
 export function liveModule(room: RoomRecord): OpenModule | null {

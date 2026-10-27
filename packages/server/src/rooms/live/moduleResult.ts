@@ -11,6 +11,7 @@ import { readPackFile } from '../../packs/serve.ts';
 import { giveUpQuestion } from '../game/verdict.ts';
 import { note, type RoomRecord, seatName, takenSeats } from '../room.ts';
 import { addScore } from '../scores.ts';
+import { forgetWithRoom } from '../store.ts';
 import { endModule, liveModule, toBrain } from './moduleClock.ts';
 import { commit, nameOf, packOf, senderOf } from './session.ts';
 
@@ -25,6 +26,7 @@ const MAX_SCORE_TIMES_PRICE = 100;
 
 /** The wait after «Завершити модуль», by room. */
 const endWatches = new Map<string, ReturnType<typeof setTimeout>>();
+forgetWithRoom(endWatches, clearTimeout);
 
 /** The open cell's price on the board. */
 function priceOf(room: RoomRecord): number {
