@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { deviceStorage } from '@/lib/deviceStorage';
 import { fetchRoom } from '@/net/rooms';
 import { type ContinueOffer, continueOffer } from '@/state/continue';
 import { forgetMyGame, type RoomMemory, readLastGame, readMyGames } from '@/state/roomMemory';
@@ -22,7 +23,7 @@ export function useMyGames(): { games: ContinueOffer[]; forget: (roomId: string)
   const [games, setGames] = useState<ContinueOffer[]>([]);
 
   useEffect(() => {
-    const remembered = readMyGames(window.localStorage);
+    const remembered = readMyGames(deviceStorage());
     if (remembered.length === 0) return;
 
     let cancelled = false;
@@ -35,7 +36,7 @@ export function useMyGames(): { games: ContinueOffer[]; forget: (roomId: string)
       }),
     ).then((offers) => {
       if (cancelled) return;
-      const last = readLastGame(window.localStorage);
+      const last = readLastGame(deviceStorage());
       setGames(myGameOffers(remembered, offers, last?.roomId ?? null));
     });
 

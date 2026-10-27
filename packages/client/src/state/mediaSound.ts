@@ -1,5 +1,6 @@
 import type { Role } from '@svoyak/protocol';
 import { create } from 'zustand';
+import { deviceStorage } from '@/lib/deviceStorage';
 import { useRoom } from '@/state/room';
 
 /** How this browser likes a question's media to sound: the level and mute its owner last
@@ -78,9 +79,8 @@ interface MediaSoundState {
 }
 
 const useMediaSoundStore = create<MediaSoundState>((set, get) => ({
-  preference:
-    typeof window === 'undefined' ? DEFAULT_PREFERENCE : readMediaPreference(window.localStorage),
-  owners: typeof window === 'undefined' ? {} : readSoundOwners(window.localStorage),
+  preference: readMediaPreference(deviceStorage()),
+  owners: readSoundOwners(deviceStorage()),
   choose: (roomId, preference) => {
     store(MEDIA_SOUND_KEY, preference);
     const owners: Record<string, true> = get().owners[roomId]

@@ -1,5 +1,6 @@
 import { mergeFeed } from '@svoyak/protocol';
 import type { StoreApi, UseBoundStore } from 'zustand';
+import { deviceStorage } from '@/lib/deviceStorage';
 import { connection } from '@/net/connection';
 import { joinMemory } from '@/state/joinMemory';
 import type { RoomState } from '@/state/room';
@@ -71,7 +72,7 @@ export function followServer(store: UseBoundStore<StoreApi<RoomState>>): void {
     if (message.t === 'room_removed') {
       forgetHostKey(message.roomId);
       forgetMyGame(message.roomId);
-      const memory = readLastGame(window.localStorage);
+      const memory = readLastGame(deviceStorage());
       if (memory?.roomId === message.roomId) forgetLastGame();
       store.setState({
         status: 'idle',

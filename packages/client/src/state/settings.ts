@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { deviceStorage } from '@/lib/deviceStorage';
 
 /** This device's own sound settings (D-89): one general volume for the game's sounds and
  *  its music, 0–100, and a switch each for the music in the menus and for the game's
@@ -67,7 +68,7 @@ export const useSettings = create<SettingsState>((set, get) => {
     set(change);
   };
   return {
-    ...(typeof window === 'undefined' ? DEFAULT_SOUND : readSettings(window.localStorage)),
+    ...readSettings(deviceStorage()),
     setVolume: (volume) => save({ volume }),
     setMusic: (music) => save({ music }),
     setGameSounds: (gameSounds) => save({ gameSounds, gameSoundsChosen: true }),

@@ -1,4 +1,5 @@
 import type { CreatedRoom, Role } from '@svoyak/protocol';
+import { deviceStorage } from '@/lib/deviceStorage';
 
 /** What this browser knows about a room it has been in: enough to walk back in without
  *  asking anything again. */
@@ -62,7 +63,7 @@ function writeMyGames(games: RoomMemory[]): void {
 
 /** A game the server no longer has, or that this browser was put out of, leaves the list. */
 export function forgetMyGame(roomId: string): void {
-  writeMyGames(readMyGames(window.localStorage).filter((game) => game.roomId !== roomId));
+  writeMyGames(readMyGames(deviceStorage()).filter((game) => game.roomId !== roomId));
 }
 
 export function readHostKeys(storage: Pick<Storage, 'getItem'>): Record<string, string> {
@@ -76,8 +77,7 @@ export function readHostKeys(storage: Pick<Storage, 'getItem'>): Record<string, 
 }
 
 export function hostKeyFor(roomId: string): string | null {
-  if (typeof window === 'undefined') return null;
-  return readHostKeys(window.localStorage)[roomId] ?? null;
+  return readHostKeys(deviceStorage())[roomId] ?? null;
 }
 
 function rememberHostKey(roomId: string, hostKey: string): void {
@@ -117,15 +117,15 @@ export function rememberGame(memory: RoomMemory): void {
   } catch {
     // Continue works without it; the room is still reachable by link or PIN.
   }
-  writeMyGames(myGamesWith(readMyGames(window.localStorage), memory));
+  writeMyGames(myGamesWith(readMyGames(deviceStorage()), memory));
 }
 
 /** What this browser knows about one particular room, if anything: the last game, or any in
  *  its list. */
 export function rememberedRoom(roomId: string): RoomMemory | null {
-  const last = readLastGame(window.localStorage);
+  const last = readLastGame(deviceStorage());
   if (last?.roomId === roomId) return last;
-  return readMyGames(window.localStorage).find((game) => game.roomId === roomId) ?? null;
+  return readMyGames(deviceStorage()).find((game) => game.roomId === roomId) ?? null;
 }
 
 /** The room this browser can walk straight back into: one it holds a place in and did

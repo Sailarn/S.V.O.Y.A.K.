@@ -6,11 +6,11 @@ import {
   type SoundMoment,
 } from '@svoyak/protocol';
 import { create } from 'zustand';
+import { deviceStorage } from '@/lib/deviceStorage';
 import type { ImportRefusal, UnpackedSet } from '@/lib/sound/soundSetFile';
 import { forgetSound, keepSound, readSounds } from '@/state/ownSounds';
 import {
   type DeviceSound,
-  EMPTY_CONFIG,
   nameOf,
   newSoundId,
   readConfig,
@@ -54,7 +54,7 @@ export const useSoundSet = create<SoundSetState>((set, get) => {
 
   return {
     sounds: [],
-    config: typeof window === 'undefined' ? EMPTY_CONFIG : readConfig(window.localStorage),
+    config: readConfig(deviceStorage()),
     add: async (file) => {
       const refusal = refusalOf(file, get().sounds);
       if (refusal) return refusal;

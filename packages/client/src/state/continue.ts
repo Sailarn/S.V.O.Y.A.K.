@@ -1,5 +1,6 @@
 import type { RoomListing } from '@svoyak/protocol';
 import { useEffect, useState } from 'react';
+import { deviceStorage } from '@/lib/deviceStorage';
 import { fetchRoom } from '@/net/rooms';
 import { forgetLastGame, type RoomMemory, readLastGame } from '@/state/roomMemory';
 
@@ -46,7 +47,7 @@ export function useContinueOffer(): { offer: ContinueOffer | null; forget: () =>
   const [offer, setOffer] = useState<ContinueOffer | null>(null);
 
   useEffect(() => {
-    const memory = readLastGame(window.localStorage);
+    const memory = readLastGame(deviceStorage());
     if (!memory) return;
 
     let cancelled = false;
