@@ -99,7 +99,12 @@ through a real server and real sockets (`rooms/live/harness.ts`).
   every screen follows it and corrects itself when it drifts (`useQuestionMedia.ts`). Each
   device keeps its own volume.
 - **Links in a pack** (media on the web) are fetched by the server on request
-  (`packs/fetchExternal.ts`), so the pack editor can turn them into files.
+  (`packs/fetchExternal.ts`), so the pack editor can turn them into files. They reach only
+  the open internet — never the server's own machine or its network, unless
+  `SVOYAK_LINKS_PRIVATE=allow` — a few at a time, up to the pack's own size cap.
+- **A pack's bytes are a stranger's.** Its files, and a fetched link's, are served with a
+  sandboxing content policy and `nosniff` (`packs/serve.ts`): an `.html` or `.svg` opened
+  directly can't run as the game. The game's own pages can't be framed by another site.
 
 ## The client
 
