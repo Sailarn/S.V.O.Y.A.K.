@@ -1,4 +1,4 @@
-import { type IntervalHistogram, monitorEventLoopDelay } from 'node:perf_hooks';
+import { type ELDHistogram, monitorEventLoopDelay } from 'node:perf_hooks';
 
 /** The units and measuring the stats page and the history share (D-164, D-165). */
 
@@ -19,7 +19,7 @@ export function tenthsOfMegabytes(bytes: number): number {
 
 /** How long the server keeps a message waiting while it is busy with something else — what
  *  it adds to everyone's round trip. Measured from the call on. */
-export function startWaitMonitor(): IntervalHistogram {
+export function startWaitMonitor(): ELDHistogram {
   const waits = monitorEventLoopDelay({ resolution: RESOLUTION_MS });
   waits.enable();
   return waits;

@@ -16,6 +16,9 @@ joins by a link, a PIN or a QR code. The game is in Ukrainian, Russian and Engli
 Requirements: Node 24 (`.nvmrc`) and pnpm 10. Optional: [ffmpeg](https://ffmpeg.org) on
 the server's machine, for the pack editor to convert video and sound.
 
+Every dependency is pinned to an exact version (`.npmrc` keeps `pnpm add` doing the same), so
+an install today builds what was tested; updating one is a commit of its own.
+
 ```sh
 pnpm install
 pnpm dev
