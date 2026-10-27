@@ -120,7 +120,28 @@ export function packsInUse(): Set<string> {
   return new Set([...rooms.values()].map((room) => room.packId));
 }
 
+/** Rooms already removed. A timer the room had running may still fire after it went, and
+ *  its change must not bring the room back — in memory or on disk. */
+const removedRooms = new WeakSet<RoomRecord>();
+
+/** Who keeps something of a room besides the store — a timer, a tally — to drop it with the
+ *  room. */
+const removalListeners = new Set<(roomId: string) => void>();
+
+/** Calls `listener` with a room's id once it is removed; returns what stops it. */
+export function onRoomRemoved(listener: (roomId: string) => void): () => void {
+  removalListeners.add(listener);
+  return () => removalListeners.delete(listener);
+}
+
+/** Whether this room has been removed — its game then moves no further, whatever timer
+ *  asks it to. */
+export function isRemoved(room: RoomRecord): boolean {
+  return removedRooms.has(room);
+}
+
 export function remember(room: RoomRecord): void {
+  if (isRemoved(room)) return;
   load();
   trackVacancy(room);
   rooms.set(room.roomId, room);
@@ -137,10 +158,13 @@ export function removeRoom(roomId: string, how: RoomGone): void {
   } catch {
     // The history misses a line; the room goes either way.
   }
+  const room = rooms.get(roomId);
+  if (room) removedRooms.add(room);
   rooms.delete(roomId);
   roomsChanged();
   forgetRoomSounds(roomId);
   deleteRoomFile(roomId);
+  for (const listener of removalListeners) listener(roomId);
 }
 
 /** Deletes every room nobody has been in for a day (D-162) — its game, scores and

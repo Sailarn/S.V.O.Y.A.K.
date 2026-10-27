@@ -9,12 +9,22 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { RoomGone } from '@svoyak/protocol';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { pack } from './game/fixture.ts';
 import { startGameRecord } from './game/record.ts';
 import type { RoomRecord } from './room.ts';
 import { member, roomWith } from './roomFixture.ts';
-import { expireVacantRooms, pauseRunningGames, remember, resetRooms, roomById } from './store.ts';
+import {
+  expireVacantRooms,
+  isRemoved,
+  onRoomRemoved,
+  pauseRunningGames,
+  remember,
+  removeRoom,
+  resetRooms,
+  roomById,
+} from './store.ts';
 
 const workspace = mkdtempSync(join(tmpdir(), 'svoyak-store-'));
 /** A save's time on disk: whole seconds, as a file's modification time keeps it. */
@@ -151,5 +161,31 @@ describe('expiring rooms', () => {
     onDisk(room);
 
     expect(roomById(room.roomId)?.vacantSince).toBe(SAVED_AT);
+  });
+});
+
+describe('removing a room', () => {
+  it('stays removed when a change made after it comes in late — a timer that was already running', () => {
+    const room = running();
+    remember(room);
+    removeRoom(room.roomId, RoomGone.host);
+
+    remember(room);
+
+    expect(roomById(room.roomId)).toBeUndefined();
+    expect(existsSync(join(roomsDir(), `${room.roomId}.json`))).toBe(false);
+    expect(isRemoved(room)).toBe(true);
+  });
+
+  it('tells whoever keeps something of the room that it is gone', () => {
+    const room = running();
+    remember(room);
+    const removed: string[] = [];
+    const stop = onRoomRemoved((roomId) => removed.push(roomId));
+
+    removeRoom(room.roomId, RoomGone.host);
+    stop();
+
+    expect(removed).toEqual([room.roomId]);
   });
 });

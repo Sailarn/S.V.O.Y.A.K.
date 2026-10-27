@@ -2,6 +2,7 @@ import type { WebSocket } from 'ws';
 import { isPaused } from '../../control/service.ts';
 import { pauseGame, resumeGame } from '../game/pause.ts';
 import { type Member, note, type RoomRecord } from '../room.ts';
+import { onRoomRemoved } from '../store.ts';
 import { commit, nameOf, senderOf } from './session.ts';
 import { scheduleShow } from './show.ts';
 
@@ -56,6 +57,13 @@ function awayGraceMs(): number {
 /** One pending pause per dropped person, keyed by room and token. Never persisted: after a
  *  restart everyone reconnects anyway. */
 const awayTimers = new Map<string, NodeJS.Timeout>();
+onRoomRemoved((roomId) => {
+  for (const [key, timer] of awayTimers) {
+    if (!key.startsWith(`${roomId}:`)) continue;
+    clearTimeout(timer);
+    awayTimers.delete(key);
+  }
+});
 
 /** Somebody's connection dropped (D-102): the game pauses for them only if they are still
  *  gone once the grace is up — a player glancing at another app and coming straight back

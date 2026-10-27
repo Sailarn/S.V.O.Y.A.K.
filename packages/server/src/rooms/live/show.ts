@@ -3,12 +3,17 @@ import { roundDetail } from '../game/rounds.ts';
 import { advanceShow, chooseFirst, type Standing } from '../game/show.ts';
 import { clearReady } from '../lifecycle.ts';
 import { note, type RoomRecord } from '../room.ts';
+import { onRoomRemoved } from '../store.ts';
 import { startFinalIfDue } from './final.ts';
 import { commit, senderOf } from './session.ts';
 
 /** The one pending card change per room. Never persisted: after a restart the show simply
  *  waits on its card until the host presses «Далі». */
 const showTimers = new Map<string, NodeJS.Timeout>();
+onRoomRemoved((roomId) => {
+  clearTimeout(showTimers.get(roomId));
+  showTimers.delete(roomId);
+});
 
 /** Every seated player and their score, for who picks first. */
 function standingsOf(room: RoomRecord): Standing[] {

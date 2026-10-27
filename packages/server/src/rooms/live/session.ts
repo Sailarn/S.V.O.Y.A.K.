@@ -5,7 +5,7 @@ import { noteRoomSent } from '../../metrics/perRoom.ts';
 import { readPack } from '../../packs/serve.ts';
 import type { Viewer } from '../game/privacy.ts';
 import { type RoomRecord, viewFor } from '../room.ts';
-import { remember, roomById } from '../store.ts';
+import { isRemoved, onRoomRemoved, remember, roomById } from '../store.ts';
 import { noteUnscored } from '../unscored.ts';
 import { syncAutoClock } from './autoClock.ts';
 import { syncPickClock } from './pickClock.ts';
@@ -31,6 +31,7 @@ export function viewerOf(room: RoomRecord, presence: Presence): Viewer {
 
 /** Each room's feed lines as the last update carried them, by id: what the screens hold. */
 const feedSent = new Map<string, Map<string, string>>();
+onRoomRemoved((roomId) => feedSent.delete(roomId));
 
 /** The feed lines new or changed since the room's last update (D-133), and those lines
  *  remembered as sent. A screen that came in since then got the whole feed with `joined`. */
@@ -66,6 +67,9 @@ export function broadcast(room: RoomRecord): void {
 /** Saves a change and tells the whole room about it — the picker's clock and the question's
  *  steps brought in line with it first. */
 export function commit(room: RoomRecord): void {
+  // A timer the room had running, firing after the room was removed: nothing to save, nobody
+  // to tell, and no clock to start again.
+  if (isRemoved(room)) return;
   // Every way a question ends passes through here: one place to see it ended unscored.
   noteUnscored(room);
   syncStepClock(room);

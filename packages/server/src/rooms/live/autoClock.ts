@@ -4,6 +4,7 @@ import { showQuestion } from '../game/pick.ts';
 import { chooseFirst } from '../game/show.ts';
 import { waitsForItsClip } from '../game/steps.ts';
 import type { RoomRecord } from '../room.ts';
+import { onRoomRemoved } from '../store.ts';
 import { armFor } from './buzzer.ts';
 import { continueFrom, giveUpIn } from './play.ts';
 import { commit } from './session.ts';
@@ -107,6 +108,10 @@ export function dueMove(room: RoomRecord, now: number): AutoMove | null {
 /** The one pending automatic move per room. Never persisted: after a restart the next
  *  change times it again. */
 const autoTimers = new Map<string, { key: string; timer: ReturnType<typeof setTimeout> }>();
+onRoomRemoved((roomId) => {
+  clearTimeout(autoTimers.get(roomId)?.timer);
+  autoTimers.delete(roomId);
+});
 
 /** Times the automatic game's next move (D-152), or drops a move no longer due. Called with
  *  every change to the room, as the step and pick clocks are. */

@@ -35,6 +35,10 @@ a map in memory (`rooms/store.ts`) and is the only state a game has.
   There are no locks because there is nothing to lock.
 - **Saved after every change**, as a JSON file of its own, written beside the old one and
   moved over it, so a crash never leaves half a file (`rooms/roomFiles.ts`).
+- **A removed room is gone for good.** The host closing it, the owner, or a day with nobody
+  in it removes it; a timer it still had running (a clock, a show card, the automatic game)
+  is cleared, and one that fires anyway changes nothing — the room is neither saved again
+  nor told (`store.ts`: `onRoomRemoved`, `isRemoved`).
 - **A restart costs nobody their game.** On a clean shutdown every running game is paused
   and saved; after a crash, a game is paused as of its last save. Everyone's place is held
   while their phone reconnects, and the host resumes.

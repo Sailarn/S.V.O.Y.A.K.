@@ -1,11 +1,13 @@
 import type { PreloadProgress, ServerMessage } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
 import { note } from '../room.ts';
+import { onRoomRemoved } from '../store.ts';
 import { commit, nameOf, present, seatOf, senderOf } from './session.ts';
 
 /** Who has already said they finished which round, per room — so a page reloaded mid-round
  *  does not say it twice. */
 const finished = new Map<string, Set<string>>();
+onRoomRemoved((roomId) => finished.delete(roomId));
 
 /** Whether this is the first time this person says they loaded this round; remembers it. */
 function firstFinish(roomId: string, who: string): boolean {

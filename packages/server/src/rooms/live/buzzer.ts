@@ -15,6 +15,7 @@ import type { GameRecord } from '../game/record.ts';
 import { giveUpQuestion } from '../game/verdict.ts';
 import { openWriting } from '../game/writing.ts';
 import { type RoomRecord, takenSeats } from '../room.ts';
+import { onRoomRemoved } from '../store.ts';
 import { commit, packOf, seatOf, senderOf } from './session.ts';
 
 /** How each buzzer mode settles a race: how long after the first press it collects, and
@@ -43,6 +44,7 @@ function raceModeOf(room: RoomRecord) {
  *  persisted: a race armed before a restart simply starts collecting again on its first
  *  press after it. */
 const pendingBuzzes = new Map<string, Map<number, number>>();
+onRoomRemoved((roomId) => pendingBuzzes.delete(roomId));
 
 /** The buzzes of the room's live race, collected from nothing when the race was armed before
  *  the server last started — otherwise every press on it would go unheard. */
