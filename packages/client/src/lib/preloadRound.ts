@@ -65,7 +65,8 @@ export function createGate(): Gate {
       waiting = [];
     },
     passed: (signal) =>
-      open
+      // A signal already called off never fires its `abort` again: nothing to wait for.
+      open || signal.aborted
         ? Promise.resolve()
         : new Promise((resolve) => {
             waiting.push(resolve);
