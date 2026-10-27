@@ -7,7 +7,7 @@ import {
   refusalOf,
   sameBytes,
   withoutSound,
-} from '@/state/soundSet';
+} from '@/state/soundSetConfig';
 
 const sized = (size: number) => ({ file: { size } });
 

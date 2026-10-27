@@ -8,7 +8,7 @@ import type { Locator, Page } from '@playwright/test';
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import { TEST_PACK } from '../support/globalSetup.ts';
 import { t } from '../support/i18n.ts';
-import { cell, next, person, seatTable } from '../support/table.ts';
+import { cell, next, PACK_INPUT, person, seatTable } from '../support/table.ts';
 import { expect, test } from '../support/test.ts';
 
 /** Pictures from the test pack's own sources, to add to a pack. */
@@ -193,7 +193,7 @@ test('a new pack is built, saved, and read by the game', async ({ browser }) => 
 
   await page.goto('/');
   await page.getByRole('button', { name: t('menu.newGame') }).click();
-  await page.locator('input[type="file"]').setInputFiles(saved);
+  await page.locator(PACK_INPUT).setInputFiles(saved);
   await expect(page.getByText(t('newGame.questionsCount', { count: 68 }))).toBeVisible();
   await expect(page.getByText('Мій пак').first()).toBeVisible();
 });
@@ -250,7 +250,7 @@ test('a question is built with a picture and A–D options, and the game finds e
 
   await page.goto('/');
   await page.getByRole('button', { name: t('menu.newGame') }).click();
-  await page.locator('input[type="file"]').setInputFiles(saved);
+  await page.locator(PACK_INPUT).setInputFiles(saved);
   await expect(page.getByText(t('newGame.questionsCount', { count: 97 }))).toBeVisible();
   await expect(page.getByText(t('newGame.packClean'))).toBeVisible();
 });
@@ -293,7 +293,7 @@ test.describe('across packs', () => {
     const saved = await lastWrittenPack(page);
     await page.goto('/');
     await page.getByRole('button', { name: t('menu.newGame') }).click();
-    await page.locator('input[type="file"]').setInputFiles(saved);
+    await page.locator(PACK_INPUT).setInputFiles(saved);
     await expect(page.getByText(t('newGame.questionsCount', { count: 98 }))).toBeVisible();
     await expect(page.getByText(t('newGame.packClean'))).toBeVisible();
   });
@@ -616,7 +616,7 @@ test('a pack with a link and a WAV is normalized, and the game finds every file'
 
   await page.goto('/');
   await page.getByRole('button', { name: t('menu.newGame') }).click();
-  await page.locator('input[type="file"]').setInputFiles(saved);
+  await page.locator(PACK_INPUT).setInputFiles(saved);
   await expect(page.getByText(t('newGame.questionsCount', { count: 2 })).first()).toBeVisible();
   await expect(page.getByText(t('newGame.packClean'))).toBeVisible();
 });
@@ -673,7 +673,7 @@ test('a photo saved as a big PNG is normalized into a JPEG under the limit', asy
   expect(files).not.toContain('Images/shot.png');
   await page.goto('/');
   await page.getByRole('button', { name: t('menu.newGame') }).click();
-  await page.locator('input[type="file"]').setInputFiles(saved);
+  await page.locator(PACK_INPUT).setInputFiles(saved);
   await expect(page.getByText(t('newGame.packClean'))).toBeVisible();
 });
 

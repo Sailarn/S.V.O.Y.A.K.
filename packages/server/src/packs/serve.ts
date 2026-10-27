@@ -1,6 +1,7 @@
 import type { ServerResponse } from 'node:http';
 import { CONTENT_ENTRY, type Pack, parsePackage } from '@svoyak/siq';
-import yauzl, { type Entry } from 'yauzl-promise';
+import yauzl, { type Entry, type Zip } from 'yauzl-promise';
+import { notePackServed } from '../metrics/perRoom.ts';
 import { packPath } from '../storage/paths.ts';
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -39,28 +40,80 @@ export function contentTypeFor(entry: string): string {
 
 export class PackNotFound extends Error {}
 
-async function findEntry(path: string, wanted: string) {
-  const zip = await yauzl.open(path);
-  const target = decodeURIComponent(wanted).normalize('NFC').toLowerCase();
+/** How many packs are kept open: the ones the games now on are playing. */
+const OPEN_KEPT = 8;
 
-  for await (const entry of zip) {
-    let name = entry.filename;
-    try {
-      name = decodeURIComponent(name);
-    } catch {
-      // A stray percent that is not an escape: compare the raw name.
-    }
-    if (name.normalize('NFC').toLowerCase() === target) return { zip, entry };
-  }
-
-  await zip.close();
-  return null;
+/** A pack's archive, open, with its files by name — so serving one is a lookup, not a scan of
+ *  the whole archive's directory. Closed once dropped from the kept ones and nobody is still
+ *  reading from it. */
+interface OpenPack {
+  zip: Zip;
+  files: Map<string, Entry>;
+  readers: number;
+  dropped: boolean;
 }
 
-/** The whole parsed pack, for the inspector and later for the game itself. Parsing an
- *  80 KB document per request is cheaper than keeping a second copy on disk in step with
- *  the first. */
-export async function readPack(packId: string): Promise<Pack> {
+const open = new Map<string, Promise<OpenPack>>();
+
+/** A file's name the way the questions and the archive are matched: decoded, in one Unicode
+ *  form, any case. */
+function nameKey(name: string): string {
+  let decoded = name;
+  try {
+    decoded = decodeURIComponent(name);
+  } catch {
+    // A stray percent that is not an escape: compare the raw name.
+  }
+  return decoded.normalize('NFC').toLowerCase();
+}
+
+async function openPack(packId: string): Promise<OpenPack> {
+  const zip = await yauzl.open(packPath(packId));
+  const files = new Map<string, Entry>();
+  for await (const entry of zip) files.set(nameKey(entry.filename), entry);
+  return { zip, files, readers: 0, dropped: false };
+}
+
+function closeIfDone(pack: OpenPack): void {
+  if (pack.dropped && pack.readers === 0) void pack.zip.close().catch(() => undefined);
+}
+
+function dropOpen(packId: string): void {
+  const opening = open.get(packId);
+  open.delete(packId);
+  void opening
+    ?.then((pack) => {
+      pack.dropped = true;
+      closeIfDone(pack);
+    })
+    .catch(() => undefined);
+}
+
+function openedPack(packId: string): Promise<OpenPack> {
+  const kept = open.get(packId);
+  if (kept) {
+    open.delete(packId);
+    open.set(packId, kept);
+    return kept;
+  }
+
+  const opening = openPack(packId);
+  open.set(packId, opening);
+  opening.catch(() => open.delete(packId));
+  for (const oldest of open.keys()) {
+    if (open.size <= OPEN_KEPT) break;
+    dropOpen(oldest);
+  }
+  return opening;
+}
+
+/** How many parsed packs are kept: a few games' worth, a few megabytes each. */
+const PARSED_KEPT = 8;
+/** Packs are content-addressed and never change once stored, so a parsed one stays right
+ *  for as long as it is kept. Newest use last. */
+const parsed = new Map<string, Promise<Pack>>();
+
+async function parseStoredPack(packId: string): Promise<Pack> {
   const zip = await yauzl.open(packPath(packId)).catch(() => {
     throw new PackNotFound(packId);
   });
@@ -80,16 +133,47 @@ export async function readPack(packId: string): Promise<Pack> {
 /** One file of a stored pack, whole — a small one, such as a module's manifest; null when the
  *  pack hasn't got it. */
 export async function readPackFile(packId: string, wanted: string): Promise<Buffer | null> {
-  const found = await findEntry(packPath(packId), wanted).catch(() => null);
-  if (!found) return null;
-  const { zip, entry } = found;
+  const pack = await openedPack(packId).catch(() => null);
+  const entry = pack?.files.get(nameKey(wanted));
+  if (!pack || !entry) return null;
+  pack.readers += 1;
   try {
     const chunks: Buffer[] = [];
     for await (const chunk of await entry.openReadStream()) chunks.push(chunk as Buffer);
     return Buffer.concat(chunks);
   } finally {
-    await zip.close();
+    pack.readers -= 1;
+    closeIfDone(pack);
   }
+}
+
+/** A deleted pack is no longer kept parsed or open (D-162). */
+export function forgetPack(packId: string): void {
+  parsed.delete(packId);
+  dropOpen(packId);
+}
+
+/** The whole parsed pack, for the game's every move and for the screens. Read off disk once
+ *  and kept while it is among the last few used: the game asks for it on nearly every move,
+ *  and parsing a big pack each time was most of what a game cost the server. Never changed
+ *  by whoever gets it. */
+export function readPack(packId: string): Promise<Pack> {
+  const kept = parsed.get(packId);
+  if (kept) {
+    parsed.delete(packId);
+    parsed.set(packId, kept);
+    return kept;
+  }
+
+  const reading = parseStoredPack(packId);
+  parsed.set(packId, reading);
+  // A pack that could not be read is asked about afresh next time.
+  reading.catch(() => parsed.delete(packId));
+  for (const oldest of parsed.keys()) {
+    if (parsed.size <= PARSED_KEPT) break;
+    parsed.delete(oldest);
+  }
+  return reading;
 }
 
 /** Reads one entry out of the archive without unpacking it. Zip entries are deflated, so
@@ -144,12 +228,13 @@ export async function serveMedia(
   rangeHeader: string | undefined,
   res: ServerResponse,
 ): Promise<void> {
-  const found = await findEntry(packPath(packId), wanted).catch(() => {
+  const pack = await openedPack(packId).catch(() => {
     throw new PackNotFound(packId);
   });
-  if (!found) throw new PackNotFound(`${packId}/${wanted}`);
+  const entry = pack.files.get(nameKey(wanted));
+  if (!entry) throw new PackNotFound(`${packId}/${wanted}`);
 
-  const { zip, entry } = found;
+  pack.readers += 1;
   try {
     const size = entry.uncompressedSize;
     const range = parseRange(rangeHeader, size);
@@ -172,7 +257,9 @@ export async function serveMedia(
     }
 
     await streamEntry(entry, res, range);
+    notePackServed(packId, range ? range.end - range.start + 1 : size);
   } finally {
-    await zip.close();
+    pack.readers -= 1;
+    closeIfDone(pack);
   }
 }

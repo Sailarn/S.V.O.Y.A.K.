@@ -1,10 +1,11 @@
 import type { FeedEntry, Role, ServerMessage } from '@svoyak/protocol';
 import type { Pack } from '@svoyak/siq';
 import type { WebSocket } from 'ws';
+import { noteRoomSent } from '../../metrics/perRoom.ts';
 import { readPack } from '../../packs/serve.ts';
 import type { Viewer } from '../game/privacy.ts';
 import { type RoomRecord, viewFor } from '../room.ts';
-import { remember, roomById } from '../store.ts';
+import { forgetWithRoom, isRemoved, remember, roomById } from '../store.ts';
 import { noteUnscored } from '../unscored.ts';
 import { syncAutoClock } from './autoClock.ts';
 import { syncModulePause } from './moduleClock.ts';
@@ -31,6 +32,7 @@ export function viewerOf(room: RoomRecord, presence: Presence): Viewer {
 
 /** Each room's feed lines as the last update carried them, by id: what the screens hold. */
 const feedSent = new Map<string, Map<string, string>>();
+forgetWithRoom(feedSent);
 
 /** The feed lines new or changed since the room's last update (D-133), and those lines
  *  remembered as sent. A screen that came in since then got the whole feed with `joined`. */
@@ -59,12 +61,16 @@ export function broadcast(room: RoomRecord): void {
       payloads.set(key, payload);
     }
     socket.send(payload);
+    noteRoomSent(room.roomId, payload.length);
   }
 }
 
 /** Saves a change and tells the whole room about it — the picker's clock and the question's
  *  steps brought in line with it first. */
 export function commit(room: RoomRecord): void {
+  // A timer the room had running, firing after the room was removed: nothing to save, nobody
+  // to tell, and no clock to start again.
+  if (isRemoved(room)) return;
   // Every way a question ends passes through here: one place to see it ended unscored.
   noteUnscored(room);
   syncStepClock(room);

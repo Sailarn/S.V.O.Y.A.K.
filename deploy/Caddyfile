@@ -1,0 +1,7 @@
+# HTTPS in front of the game (compose.yaml): a free certificate for the machine's name,
+# renewed by Caddy itself. Sockets pass through as they are. Caddy sets X-Forwarded-For to the
+# address it saw, which the server reads (SVOYAK_TRUST_PROXY=1).
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy svoyak:7777
+}

@@ -1,6 +1,6 @@
 import { contentSteps, SECRET_KINDS } from '@svoyak/siq';
 import type { OpenQuestion, Playback, VerdictOutcome } from './game.ts';
-import type { GameRules } from './rooms.ts';
+import type { GameRules } from './rules.ts';
 
 type Flow = Pick<
   OpenQuestion,

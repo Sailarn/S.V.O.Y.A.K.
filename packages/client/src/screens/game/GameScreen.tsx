@@ -1,32 +1,27 @@
 import type { RoomView } from '@svoyak/protocol';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Badge } from '@/components/core/Badge';
-import { Button } from '@/components/core/Button';
 import { Icon } from '@/components/core/Icon';
-import { IconButton } from '@/components/core/IconButton';
-import { Logo } from '@/components/Logo';
-import { BarSpacer, Screen, ScreenBar } from '@/components/Screen';
+import { Screen } from '@/components/Screen';
 import { usePreloadRound } from '@/lib/preloadRound';
-import { unlockSounds } from '@/lib/sound/soundBoard';
 import { useGameSounds } from '@/lib/sound/useGameSounds';
 import { useIndexable } from '@/lib/useIndexable';
 import { useLayout } from '@/lib/useLayout';
 import { useTimerRing } from '@/lib/useTimerRing';
 import { AppealBanner, AppealVote } from '@/screens/game/Appeal';
 import { activeTimer, pickTimer } from '@/screens/game/activeTimer';
-import { barState } from '@/screens/game/barState';
 import { ChatPanel } from '@/screens/game/ChatPanel';
 import { useChatUnread } from '@/screens/game/chatUnread';
+import { GameBar } from '@/screens/game/GameBar';
 import { GameStage } from '@/screens/game/GameStage';
+import { hostActionsOf } from '@/screens/game/hostActions';
 import { PauseBanner } from '@/screens/game/PauseBanner';
 import { PickRing } from '@/screens/game/PickRing';
-import { ProfileButton } from '@/screens/game/ProfilePanel';
 import { RolePanel } from '@/screens/game/RolePanel';
 import { ShareOverlay } from '@/screens/game/ShareOverlay';
 import { TableSeats } from '@/screens/game/TableSeats';
 import { UnreadBadge } from '@/screens/game/UnreadBadge';
-import { ScreenTools } from '@/screens/parts/ScreenTools';
+import { usePanelFold } from '@/screens/game/usePanelFold';
 import { useRoom } from '@/state/room';
 
 /** Under this many seconds left, the stage's own border ring turns the same red the
@@ -52,52 +47,16 @@ export function GameScreen({
   const mySeat = useRoom((state) => state.seat);
   const voteAppeal = useRoom((state) => state.voteAppeal);
   const settleAppeal = useRoom((state) => state.settleAppeal);
-  const start = useRoom((state) => state.start);
-  const removeRoom = useRoom((state) => state.removeRoom);
   const setReady = useRoom((state) => state.setReady);
   const say = useRoom((state) => state.say);
   const reportPreload = useRoom((state) => state.reportPreload);
-  const armBuzzers = useRoom((state) => state.armBuzzers);
-  const judge = useRoom((state) => state.judge);
-  const judgeSeat = useRoom((state) => state.judgeSeat);
-  const endWriting = useRoom((state) => state.endWriting);
-  const finishAnswers = useRoom((state) => state.finishAnswers);
-  const continueGame = useRoom((state) => state.continueGame);
-  const giveUp = useRoom((state) => state.giveUp);
-  const advanceShow = useRoom((state) => state.advanceShow);
-  const showQuestion = useRoom((state) => state.showQuestion);
-  const setPicker = useRoom((state) => state.setPicker);
-  const nextStep = useRoom((state) => state.nextStep);
   const changeVerdict = useRoom((state) => state.changeVerdict);
   const awardQuestion = useRoom((state) => state.awardQuestion);
-  const setLiveRules = useRoom((state) => state.setLiveRules);
-  const setAccess = useRoom((state) => state.setAccess);
-  const setAppealRight = useRoom((state) => state.setAppealRight);
-  const setPaused = useRoom((state) => state.setPaused);
-  const jumpToRound = useRoom((state) => state.jumpToRound);
-  const restart = useRoom((state) => state.restart);
   const showShare = useRoom((state) => state.showShare);
-  const judgePoints = useRoom((state) => state.judgePoints);
-  const moveSeat = useRoom((state) => state.moveSeat);
-  const addSeat = useRoom((state) => state.addSeat);
-  const removeSeat = useRoom((state) => state.removeSeat);
   // The panel and the chat are optional, not hidden: collapsed, each leaves its own
   // labelled way back in the same place. Open on a desk, out of the way on a phone.
   const phone = layout === 'p';
-  // On a phone the stage comes first: once the game is on, a player's or watcher's panel —
-  // seats, controls, chat — starts folded under it. The host's stays open: the judge pad
-  // and «Далі» live there. Before the start it is open for the ready button, and folds by
-  // itself when the game starts, unless its owner has already opened or closed it.
-  const started = room.game !== null;
-  const [panelOpen, setPanelOpen] = useState(() => !phone || role === 'host' || !started);
-  const panelTouched = useRef(false);
-  const togglePanel = (open: boolean) => {
-    panelTouched.current = true;
-    setPanelOpen(open);
-  };
-  useEffect(() => {
-    if (started && phone && role !== 'host' && !panelTouched.current) setPanelOpen(false);
-  }, [started, phone, role]);
+  const { panelOpen, togglePanel } = usePanelFold({ phone, role, started: room.game !== null });
   // Folded to start with, on every screen: the table is what matters; the unread count
   // says when there is something to read.
   const [chatOpen, setChatOpen] = useState(false);
@@ -107,7 +66,6 @@ export function GameScreen({
   useIndexable(false);
 
   const ready = room.seats.filter((seat) => seat.ready).length;
-  const bar = barState(room);
   // The stage's own border doubles as the answer clock — a conic-gradient ring drawn
   // around the card everything else (question, handoff, auction) sits inside, rather than
   // a number ticking down inside it. Its own small overlay element (D-56), not the whole
@@ -128,42 +86,7 @@ export function GameScreen({
 
   return (
     <Screen>
-      <ScreenBar tight>
-        <Logo size="bar" />
-        {/* Which round this is matters just as much on a phone as on the desk — it stays
-            a real label on both, not a dot with the number hidden in a tooltip. */}
-        <Badge tone={bar.tone} {...(room.game ? {} : { dot: true })}>
-          {t(bar.key, bar.params)}
-        </Badge>
-        {soundOff && !phone ? (
-          // Its own tap is what turns the sound on (D-136).
-          <Button variant="danger" size="sm" icon="volume-x" onClick={unlockSounds}>
-            {t('board.soundOff')}
-          </Button>
-        ) : null}
-        <BarSpacer />
-        {soundOff && phone ? (
-          // A phone's bar has no room for the words: the same tap, as an icon by settings.
-          <IconButton
-            icon="volume-x"
-            label={t('board.soundOff')}
-            variant="danger"
-            size="sm"
-            className="phone:size-10"
-            onClick={unlockSounds}
-          />
-        ) : null}
-        <ScreenTools />
-        <ProfileButton />
-        <IconButton
-          icon="log-out"
-          label={t('lobby.leave')}
-          variant="quiet"
-          size="sm"
-          className="phone:size-10"
-          onClick={onLeave}
-        />
-      </ScreenBar>
+      <GameBar room={room} soundOff={soundOff} phone={phone} onLeave={onLeave} />
 
       <div className="flex min-h-0 flex-1 gap-2 overflow-hidden p-2 desk:flex-row phone:flex-col">
         {/* Its own box: on a phone the stage gives way before the seats do, and nothing
@@ -229,34 +152,7 @@ export function GameScreen({
                 seat={mySeat}
                 ready={ready}
                 onReady={setReady}
-                hostActions={{
-                  onStart: start,
-                  onRemove: removeRoom,
-                  onRestart: restart,
-                  onShowShare: showShare,
-                  onJudgePoints: judgePoints,
-                  onOpenPack: () => onOpenPack(room.packId),
-                  onArmBuzzers: armBuzzers,
-                  onJudge: judge,
-                  onJudgeSeat: judgeSeat,
-                  onEndWriting: endWriting,
-                  onFinishAnswers: finishAnswers,
-                  onContinue: continueGame,
-                  onGiveUp: giveUp,
-                  onAdvanceShow: advanceShow,
-                  onShowQuestion: showQuestion,
-                  onSetPicker: setPicker,
-                  onNextStep: nextStep,
-                  onWatchersOnlySound: (on) => setLiveRules({ watchersOnlySound: on }),
-                  onPause: setPaused,
-                  onJumpToRound: jumpToRound,
-                  onMoveSeat: moveSeat,
-                  onAddSeat: addSeat,
-                  onRemoveSeat: removeSeat,
-                  onLiveRules: setLiveRules,
-                  onSetAccess: setAccess,
-                  onSetAppealRight: setAppealRight,
-                }}
+                hostActions={hostActionsOf(useRoom.getState(), () => onOpenPack(room.packId))}
               >
                 <ChatPanel
                   feed={room.feed}

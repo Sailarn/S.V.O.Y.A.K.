@@ -10,6 +10,12 @@ import {
 } from './appeal.ts';
 import { handleSetCell } from './board.ts';
 import { handleArmBuzzers, handleBuzz, handlePassQuestion } from './buzzer.ts';
+import {
+  handleEndWriting,
+  handleFinishAnswers,
+  handleJudgePoints,
+  handleJudgeSeat,
+} from './everyoneAnswers.ts';
 import { handleChooseStriker, handleStrikeTheme } from './final.ts';
 import {
   handleBid,
@@ -60,15 +66,7 @@ import {
 import { send } from './session.ts';
 import { handleShowShare } from './share.ts';
 import { handleAdvanceShow, handleChooseFirst } from './show.ts';
-import {
-  handleEndWriting,
-  handleFinishAnswers,
-  handleJudge,
-  handleJudgePoints,
-  handleJudgeSeat,
-  handlePointAnswer,
-  handleSelectAnswer,
-} from './verdict.ts';
+import { handleJudge, handlePointAnswer, handleSelectAnswer } from './verdict.ts';
 import { handleWatchRooms } from './watchers.ts';
 
 type Handler<Type extends ClientMessage['t']> = (

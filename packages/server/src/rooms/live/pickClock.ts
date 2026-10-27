@@ -2,11 +2,13 @@ import { clockNow } from '../game/pause.ts';
 import { pickQuestion } from '../game/pick.ts';
 import { awaitsPick, randomUnplayedCell, syncPickDeadline } from '../game/pickClock.ts';
 import { note, type RoomRecord, seatName, takenSeats } from '../room.ts';
+import { forgetWithRoom } from '../store.ts';
 import { commit, packOf } from './session.ts';
 
 /** The one pending automatic pick per room, and the deadline it was set for. Never
  *  persisted: after a restart the picker's clock starts again with the next change. */
 const pickTimers = new Map<string, { deadline: number; timer: NodeJS.Timeout }>();
+forgetWithRoom(pickTimers, ({ timer }) => clearTimeout(timer));
 
 /** The picker ran out of time: the server picks for them, at random (D-75), and the feed
  *  says so. Skipped when the turn already moved on or the game is paused. */

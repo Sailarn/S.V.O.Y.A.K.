@@ -1,0 +1,19 @@
+# What an image is built from: the sources and the lockfile, nothing built or private.
+.git
+.github
+**/node_modules
+**/dist
+**/test-results
+**/playwright-report
+*.log
+.DS_Store
+docs
+impl
+TODO.md
+fixtures
+packages/e2e
+**/*.test.ts
+**/*.test.tsx
+.env
+svoyak.env
+data

@@ -1,13 +1,17 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { CreateRoom, ROOMS_PATH } from '@svoyak/protocol';
+import { clientAddress } from '../limits/address.ts';
+import { refuseRoom } from '../limits/gates.ts';
+import { count, notePeak } from '../metrics/days.ts';
 import { isPlayable, markUsed } from '../packs/registry.ts';
 import { packSummary } from '../packs/summary.ts';
 import { fail, sendJson } from '../reply.ts';
 import { jsonBodyOf } from '../requestBody.ts';
 import { roomSoundsRoute, SOUND_PARTS } from '../sounds/routes.ts';
 import { fromHost } from './hostRequest.ts';
+import { closeRoom } from './live/membership.ts';
 import { listingOf } from './room.ts';
-import { listRooms, openRoom, removeRoom, roomById, roomByPin } from './store.ts';
+import { everyRoom, listRooms, openRoom, roomById, roomByPin } from './store.ts';
 
 const ROOM_GONE = 'That game is gone.';
 /** A room's id, as its address carries it. */
@@ -29,15 +33,22 @@ async function createRoomRoute(req: IncomingMessage, res: ServerResponse): Promi
     }
 
     const summary = await packSummary(parsed.data.packId);
-    // A pack whose media has expired still has its record, which is how it is recognised
-    // when it comes back — but it cannot be played until it does (D-48).
+    // Packs are deleted a day after the last room that used them (D-162).
     if (!summary || !isPlayable(parsed.data.packId)) {
       fail(res, 404, 'That pack is no longer on the server. Upload it again.');
       return;
     }
 
+    const refusal = refuseRoom(clientAddress(req), everyRoom().length);
+    if (refusal) {
+      fail(res, refusal.status, refusal.message);
+      return;
+    }
+
     const room = openRoom(parsed.data, summary.name);
     markUsed(parsed.data.packId);
+    count('roomsOpened');
+    notePeak('peakRooms', everyRoom().length);
     sendJson(res, 201, { roomId: room.roomId, pin: room.pin, hostKey: room.hostKey });
   } catch (error) {
     fail(res, 400, error instanceof Error ? error.message : 'The room could not be created.');
@@ -61,7 +72,7 @@ function roomRoute(req: IncomingMessage, res: ServerResponse, roomId: string): b
     fail(res, 403, 'Only the host can remove this game.');
     return true;
   }
-  removeRoom(room.roomId);
+  closeRoom(room.roomId, 'host');
   res.writeHead(204).end();
   return true;
 }

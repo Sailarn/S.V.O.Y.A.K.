@@ -1,7 +1,9 @@
 import { cva, type VariantProps } from 'class-variance-authority';
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { type ButtonHTMLAttributes, type ReactNode, useRef } from 'react';
 import { Icon, type IconName } from '@/components/core/Icon';
 import { cn } from '@/lib/cn';
+import type { Shortcut } from '@/lib/keyBindings';
+import { useShortcut } from '@/lib/shortcuts';
 
 const button = cva(
   [
@@ -43,6 +45,8 @@ export interface ButtonProps
     VariantProps<typeof button> {
   icon?: IconName;
   iconEnd?: IconName;
+  /** The action whose key presses it on a computer, while it is on screen and enabled. */
+  shortcut?: Shortcut;
   children?: ReactNode;
 }
 
@@ -58,13 +62,23 @@ export function Button({
   block,
   icon,
   iconEnd,
+  shortcut,
   children,
   className,
   ...rest
 }: ButtonProps) {
   const glyph = size === 'xl' ? 24 : size === 'sm' ? 16 : 18;
+  const element = useRef<HTMLButtonElement>(null);
+  // A real click, so the key does exactly what the button does, and nothing when it can't.
+  useShortcut(shortcut, () => element.current?.click(), !rest.disabled);
+
   return (
-    <button type="button" className={cn(button({ variant, size, block }), className)} {...rest}>
+    <button
+      ref={element}
+      type="button"
+      className={cn(button({ variant, size, block }), className)}
+      {...rest}
+    >
       {icon ? <Icon name={icon} size={glyph} /> : null}
       {children}
       {iconEnd ? <Icon name={iconEnd} size={size === 'sm' ? 16 : 18} /> : null}

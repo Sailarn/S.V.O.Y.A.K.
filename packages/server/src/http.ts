@@ -1,14 +1,17 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { networkInterfaces } from 'node:os';
 import { HEALTH_PATH, type HealthResponse, NETWORK_PATH, type NetworkInfo } from '@svoyak/protocol';
-import { appRoute } from './app.ts';
+import { adminRoute } from './admin/routes.ts';
+import { adminAppRoute, appRoute, isApiPath } from './app.ts';
+import { serviceRoute } from './control/route.ts';
 import { mediaRoute } from './media/routes.ts';
 import { networkInfo } from './network.ts';
 import { packsRoute } from './packs/routes.ts';
-import { sendJson } from './reply.ts';
+import { fail, sendJson } from './reply.ts';
 import { roomsRoute } from './rooms/routes.ts';
 
 export function handleHttp(req: IncomingMessage, res: ServerResponse): void {
+  if (serviceRoute(req, res)) return;
   if (req.method === 'GET' && req.url === NETWORK_PATH) {
     const body: NetworkInfo = networkInfo(process.env.SVOYAK_PUBLIC_URL, networkInterfaces());
     sendJson(res, 200, body);
@@ -24,9 +27,12 @@ export function handleHttp(req: IncomingMessage, res: ServerResponse): void {
   const url = new URL(req.url ?? '/', 'http://localhost');
   if (packsRoute(req, res, url)) return;
   if (roomsRoute(req, res, url)) return;
+  if (adminRoute(req, res, url)) return;
+  if (adminAppRoute(req, res, url)) return;
   if (mediaRoute(req, res, url)) return;
   // Last: the API's routes win, and only what none of them claims is the app's (D-130).
   if (appRoute(req, res, url)) return;
 
-  res.writeHead(404).end();
+  if (isApiPath(url.pathname)) fail(res, 404, 'Nothing at that address.');
+  else res.writeHead(404).end();
 }

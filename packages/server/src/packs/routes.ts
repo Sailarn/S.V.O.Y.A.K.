@@ -1,7 +1,10 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { PACK_NAME_HEADER, PACKS_PATH, type PackUploadResult } from '@svoyak/protocol';
 import { PackParseError } from '@svoyak/siq';
-import { fail, sendJson } from '../reply.ts';
+import { clientAddress } from '../limits/address.ts';
+import { refusePackUpload } from '../limits/gates.ts';
+import { count } from '../metrics/days.ts';
+import { fail, refuse, sendJson } from '../reply.ts';
 import { importPack, PackTooLargeError } from './import.ts';
 import { PackNotFound, readPack, serveMedia } from './serve.ts';
 
@@ -26,8 +29,14 @@ function fileNameOf(req: IncomingMessage): string {
  *  what the pack contains and what is wrong with it. Nothing about a pack's contents is
  *  ever a reason to refuse it (D-29). */
 async function uploadPack(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const refusal = refusePackUpload(clientAddress(req));
+  if (refusal) {
+    refuse(req, res, refusal);
+    return;
+  }
   try {
     const imported = await importPack(fileNameOf(req), req);
+    count('packsUploaded');
     const body: PackUploadResult = imported;
     sendJson(res, 201, body);
   } catch (error) {

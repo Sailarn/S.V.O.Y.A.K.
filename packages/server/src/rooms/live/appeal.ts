@@ -4,11 +4,13 @@ import { appealTable } from '../appeals.ts';
 import { appealChanges, appealOutcome, startAppeal, voteAppeal } from '../game/appeal.ts';
 import { note, type RoomRecord, seatName } from '../room.ts';
 import { changeVerdict } from '../scores.ts';
+import { forgetWithRoom } from '../store.ts';
 import { commit, nameOf, seatOf, senderOf } from './session.ts';
 
 /** The vote's own clock, by room: it settles the appeal when its time is up. Never
  *  persisted — after a restart the host settles a vote left open, or the next vote does. */
 const deadlines = new Map<string, ReturnType<typeof setTimeout>>();
+forgetWithRoom(deadlines, clearTimeout);
 
 /** Puts an accepted appeal's verdict changes through (D-87's own path: the scores, the
  *  statistics and the feed move together), or turns it down, and ends the vote. In a classic

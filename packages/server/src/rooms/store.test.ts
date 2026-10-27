@@ -1,16 +1,37 @@
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { RoomGone } from '@svoyak/protocol';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { recentErrors } from '../metrics/errors.ts';
 import { pack } from './game/fixture.ts';
 import { startGameRecord } from './game/record.ts';
 import type { RoomRecord } from './room.ts';
-import { roomWith } from './roomFixture.ts';
-import { pauseRunningGames, remember, resetRooms, roomById } from './store.ts';
+import { member, roomWith } from './roomFixture.ts';
+import {
+  expireVacantRooms,
+  forgetWithRoom,
+  isRemoved,
+  onRoomRemoved,
+  pauseRunningGames,
+  remember,
+  removeRoom,
+  resetRooms,
+  roomById,
+} from './store.ts';
 
 const workspace = mkdtempSync(join(tmpdir(), 'svoyak-store-'));
 /** A save's time on disk: whole seconds, as a file's modification time keeps it. */
 const SAVED_AT = Date.UTC(2026, 9, 10, 18, 0, 0);
+const DAY_MS = 24 * 60 * 60 * 1000;
 let tests = 0;
 
 function roomsDir(): string {
@@ -46,6 +67,19 @@ describe('saving a room', () => {
     remember(room);
 
     expect(readdirSync(roomsDir())).toEqual([`${room.roomId}.json`]);
+  });
+
+  it('keeps the game in memory, and notes why, when the disk refuses the save', () => {
+    const notAFolder = join(workspace, `file-${tests}`);
+    writeFileSync(notAFolder, '');
+    process.env.SVOYAK_DATA_DIR = notAFolder;
+    const room = running();
+    const errorsBefore = recentErrors().total;
+
+    remember(room);
+
+    expect(roomById(room.roomId)).toBe(room);
+    expect(recentErrors().total).toBe(errorsBefore + 1);
   });
 
   it('reads the rooms back past a half-written save left by a crash', () => {
@@ -90,5 +124,99 @@ describe('a restart', () => {
     const read = roomById(room.roomId);
 
     expect(read?.game?.pausedSince).toBe(SAVED_AT + 60_000);
+  });
+});
+
+describe('expiring rooms', () => {
+  it('deletes a room nobody has been in for a day, its save with it', () => {
+    const room = roomWith([member({ connected: false })]);
+    remember(room);
+
+    const expired = expireVacantRooms(Date.now() + DAY_MS);
+
+    expect(expired).toEqual([room.roomId]);
+    expect(roomById(room.roomId)).toBeUndefined();
+    expect(existsSync(join(roomsDir(), `${room.roomId}.json`))).toBe(false);
+  });
+
+  it('keeps a room somebody is in, however long it has been', () => {
+    remember(roomWith([member({ connected: true })]));
+
+    expect(expireVacantRooms(Date.now() + DAY_MS * 10)).toEqual([]);
+  });
+
+  it('keeps an empty room inside its day', () => {
+    remember(roomWith([]));
+
+    expect(expireVacantRooms(Date.now() + DAY_MS - 60_000)).toEqual([]);
+  });
+
+  it('stops the clock when somebody comes back', () => {
+    const away = member({ connected: false });
+    const room = roomWith([away], { vacantSince: SAVED_AT });
+
+    away.connected = true;
+    remember(room);
+
+    expect(room.vacantSince).toBeUndefined();
+  });
+
+  it('starts the clock at a restart for a room people were in', () => {
+    const room = roomWith([member({ connected: true })]);
+    onDisk(room);
+    const before = Date.now();
+
+    const read = roomById(room.roomId);
+
+    expect(read?.vacantSince).toBeGreaterThanOrEqual(before);
+  });
+
+  it('keeps an empty room’s clock across a restart', () => {
+    const room = roomWith([], { vacantSince: SAVED_AT });
+    onDisk(room);
+
+    expect(roomById(room.roomId)?.vacantSince).toBe(SAVED_AT);
+  });
+});
+
+describe('removing a room', () => {
+  it('stays removed when a change made after it comes in late — a timer that was already running', () => {
+    const room = running();
+    remember(room);
+    removeRoom(room.roomId, RoomGone.host);
+
+    remember(room);
+
+    expect(roomById(room.roomId)).toBeUndefined();
+    expect(existsSync(join(roomsDir(), `${room.roomId}.json`))).toBe(false);
+    expect(isRemoved(room)).toBe(true);
+  });
+
+  it('tells whoever keeps something of the room that it is gone', () => {
+    const room = running();
+    remember(room);
+    const removed: string[] = [];
+    const stop = onRoomRemoved((roomId) => removed.push(roomId));
+
+    removeRoom(room.roomId, RoomGone.host);
+    stop();
+
+    expect(removed).toEqual([room.roomId]);
+  });
+
+  it('drops what a module keeps for the room, releasing it first', () => {
+    const room = running();
+    remember(room);
+    const kept = new Map([
+      [room.roomId, 'timer'],
+      ['other-room', 'its timer'],
+    ]);
+    const released: string[] = [];
+    forgetWithRoom(kept, (value) => released.push(value));
+
+    removeRoom(room.roomId, RoomGone.host);
+
+    expect([...kept.keys()]).toEqual(['other-room']);
+    expect(released).toEqual(['timer']);
   });
 });

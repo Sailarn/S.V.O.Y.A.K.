@@ -1,147 +1,191 @@
 # S.V.O.Y.A.K.
 
-A self-hosted team quiz in the SIGame format, played in the browser. The host reads the
-questions, players race to buzz in from their phones, and scores move over several rounds —
-on one TV or laptop for the table, and a phone in every player's hand.
+A team quiz in the SIGame format, played in the browser. A host reads the questions, players
+race to buzz in from their phones, a TV shows the board, and scores move over several rounds.
+It plays SIGame's own `.siq` packs. There are no accounts and nothing to install: everyone
+joins by a link, a PIN or a QR code. The game is in Ukrainian, Russian and English.
 
-It plays SIGame's own `.siq` question packs, with no accounts and nothing to install on the
-phones: everyone joins by a link, a PIN or a QR code. The game itself is in Ukrainian,
-Russian and English.
+- **Players:** what the game does and how to play it is in [`GUIDE.md`](GUIDE.md), and in
+  the app itself — «How to play» and «About», in all three languages.
+- **Developers:** this file, then [`handbook/architecture.md`](handbook/architecture.md)
+  for how it works and [`handbook/operations.md`](handbook/operations.md) for running it in
+  public.
 
-## What it does
+## Quick start
 
-- **Rooms for a table.** One server holds every room. A host, up to ten players and any
-  number of watchers; a phone that drops comes back to its own seat, score and all.
-- **The buzzer.** The host opens it; the first press wins, with an optional false-start
-  lock-out for pressing too early. Pass, and the question ends once everyone has passed.
-- **Every SIGame question type.** Plain questions; the cat in the bag and its variants;
-  auctions; no-risk questions; for-everyone and everyone-stakes questions; lettered A–D
-  choices, shown one at a time; picture-point questions, answered by tapping a spot; and
-  the final round, themes struck off in turn.
-- **Media, in step.** Pictures, audio and video from the pack play on every screen at the
-  same moment; the host drives a shared player, each device keeps its own volume.
-- **The host stays in charge.** Every step waits for the host or shows a countdown to when
-  it moves on; verdicts can be changed afterwards from the chat; scores, the board and the
-  turn to pick can be corrected; the game can be paused, or started over.
-- **Between rounds,** a results screen with the standings, right and wrong answers, points
-  won and lost, and the score round by round.
-- **Older packs** (format 4 and below) are read through a separate legacy layer, the way
-  SIGame converts them.
-- **A pack editor,** in Chrome on a computer, laid out like SIGame's SIQuester: open `.siq`
-  files from disk (several at once, moving rounds, themes and questions between them),
-  edit every question type and its content, check the pack, normalize its media (links to
-  files, video and sound to formats every device plays, ffmpeg optional), preview a
-  question as the players will see it, and save back — what it saves still opens in
-  SIGame.
-- **Sounds of your own.** No sounds ship with the game; a host adds their own for each
-  moment, kept on their device and exported or imported as a single zip.
+Requirements: Node 24 (`.nvmrc`) and pnpm 10. Optional: [ffmpeg](https://ffmpeg.org) on
+the server's machine, for the pack editor to convert video and sound.
 
-## Running it
-
-Requirements: Node 24 and pnpm 10. Optional: [ffmpeg](https://ffmpeg.org) on the machine
-running the server, for the pack editor to convert video and sound into formats every
-device plays.
+Every dependency is pinned to an exact version (`.npmrc` keeps `pnpm add` doing the same), so
+an install today builds what was tested; updating one is a commit of its own.
 
 ```sh
 pnpm install
 pnpm dev
 ```
 
-`pnpm dev` starts the server on port 7777 and the web app on port 5173, open to the local
-network. Open `http://localhost:5173` on the host's machine, upload a `.siq` pack and
-create a game.
+`pnpm dev` starts the server on port 7777 and the web app on 5173, open to the local
+network. Open `http://localhost:5173`, choose «New game», upload a `.siq` pack and create
+the game; phones on the same Wi-Fi join by the QR code or the PIN. No packs are included.
+A test pack with every question type is built from `fixtures/test-pack` (`./build.sh`).
 
-### Playing at a table
+The admin dashboard runs on its own: `pnpm --filter @svoyak/admin dev` (port 5175). It
+signs in with `SVOYAK_ADMIN_USER` and `SVOYAK_ADMIN_PASSWORD_HASH` set for the server (see
+[Settings](#settings)).
 
-Phones join over the same Wi-Fi: scan the QR code shown in the lobby (or put it on every
-screen from the host's tools), open the link, or type the PIN. The QR code carries the
-machine's own address on the network, not `localhost`.
+**In Docker instead**, with nothing installed but Docker:
+`docker compose -f compose.dev.yaml up --build` (`pnpm docker:dev`) starts the server, the
+web app and the admin on the same ports, each reloading as you edit — the repository is
+mounted, the dependencies are built for Linux in volumes of their own. The admin signs in as `dev` / `dev`; every setting
+the development server runs with is stated in `compose.dev.yaml`. If edits don't reach the
+containers, start it with `SVOYAK_DEV_POLLING=true`. `pnpm docker:dev:down` stops it (`-v`
+also empties its rooms and dependencies).
 
-### Game night: `pnpm play`
+**Running it for real:** the `Dockerfile` builds the whole game — server, app, admin — as
+one image, and `compose.yaml` runs it behind Caddy for HTTPS:
 
 ```sh
-pnpm play              # build, open the Tailscale Funnel, serve the game on port 7780
-pnpm play --close-tunnel # take the Funnel down
-pnpm play --lan        # no tunnel: this Wi-Fi only
-pnpm play --cloudflare # a Cloudflare quick tunnel instead of Tailscale
-pnpm play --no-build   # skip the build, serve the last one
-pnpm play --no-diagnostics # without the per-room diagnostics log
+docker build -t svoyak:live .
+echo 'DOMAIN=quiz.example.org' > .env      # the name that points at this machine
+touch svoyak.env                           # settings and secrets, see Settings
+docker compose up -d
 ```
 
-`pnpm play` builds the web app and runs the server serving it, the API and the live
-connection on one port. With [Tailscale](https://tailscale.com) installed, logged in and
-[Funnel](https://tailscale.com/kb/1223/funnel) enabled for the machine, it opens the game to
-the internet at the machine's fixed `https://<machine>.<tailnet>.ts.net` address and makes it
-the one every link and QR code uses — one link for everyone, phones on mobile data included,
-the same every game night. The game starts at once; the first time, Tailscale can take
-minutes to publish the address, and `pnpm play` says when the link is live. The Funnel then
-stays open in the background after Ctrl+C, so the next game night starts with the link
-already live — between games it answers with an error, and `pnpm play --close-tunnel` takes
-it down. It points at port 7780, never at `pnpm dev`'s 7777. If the tunnel can't open, the
-game starts on the Wi-Fi only. The machine's own address on the Wi-Fi works alongside, the
-fallback if the tunnel drops mid-game; a TV on the same machine uses `http://localhost:7780`.
-The Mac is kept awake while it runs; Ctrl+C stops the server.
+The data folder is `./data` (`SVOYAK_DATA` moves it; it must belong to uid 1000, or set
+`SVOYAK_USER` to its owner's `uid:gid`). It needs Compose 2.30 or newer, which reads the
+settings file as written, `$` and all. How the hosted server runs it:
+[`handbook/operations.md`](handbook/operations.md).
 
-Games survive a restart: every room is saved as it changes, and a game running when the
-server stops (or crashes) comes back paused for the host to resume.
+`pnpm play` runs a game night from a laptop instead: it builds the app and serves it on one
+port, through a Tailscale Funnel (or the Wi-Fi only, with `--lan`). See `scripts/play.mjs`.
 
-Any other address everyone can reach works too: set `SVOYAK_PUBLIC_URL` to it and every
-link and QR code uses it.
+## The repository
 
-### Settings
+A pnpm monorepo, TypeScript throughout.
 
-All optional, as environment variables for the server:
+| Package | What it is |
+|---|---|
+| `packages/protocol` | The client–server contract: every message as a zod schema, and the rules both sides share (scoring, question flow, the board) |
+| `packages/siq` | The `.siq` pack reader and writer, with a legacy layer for older packs |
+| `packages/server` | One Node process: HTTP, WebSocket, the game engine, storage, limits, metrics |
+| `packages/client` | The players' app: React 19, Vite, Tailwind CSS v4, zustand, i18next. Installable as a PWA |
+| `packages/admin` | The owner's dashboard, a separate build served at `/admin` |
+| `packages/e2e` | Playwright: seats a whole table (host, phones, TV) and plays through the real server and app |
 
-| Variable | Default | What it does |
-|---|---|---|
-| `PORT` | `7777` (`7780` for `pnpm play`) | The server's port |
-| `HOST` | `0.0.0.0` | The address the server listens on |
-| `SVOYAK_DATA_DIR` | `~/.svoyak` | Where packs, rooms, room sounds and logs are kept |
-| `SVOYAK_PUBLIC_URL` | — | The address links and QR codes point to, instead of this machine's |
-| `SVOYAK_CLIENT_DIR` | — | A built web app for the server to serve (`pnpm play` sets it) |
-| `SVOYAK_AWAY_GRACE_SECONDS` | `60` | How long a dropped player has before the game pauses for them |
-| `SVOYAK_SEAT_HOLD_SECONDS` | `180` | How long a dropped player's seat is held before it is freed |
-| `SVOYAK_LINKS_PRIVATE` | — | `allow` lets a pack's links reach this machine and its local network; off, they reach only the open internet |
+Also: `Dockerfile`, `compose.yaml` (the game in public) and `compose.dev.yaml` (development in
+containers), `deploy/` (server setup and release scripts), `.github/workflows/` (CI and deploy),
+`scripts/play.mjs` (a game night from a laptop), `fixtures/` (test packs).
 
-### Packs
+## How it works, in short
 
-Packs are SIGame's `.siq` files, made with SIGame's SIQuester or found where SIGame packs
-are shared. None are included. A test pack covering every question type is built from
-`fixtures/test-pack` (`./build.sh`).
+- **One process holds every room.** A room lives in memory as one object, changed by one
+  message at a time, and is written to disk after every change; a restart reads the rooms
+  back and pauses the games that were running.
+- **The server is the referee.** Clients send intentions (pick, buzz, judge); the server
+  checks each one against the room's state and broadcasts the result. Every message from a
+  browser is validated against the protocol's schemas before anything acts on it.
+- **Buzzing is fair across networks.** Each phone keeps an estimate of the server's clock,
+  and a buzz carries the phone's own time of the press; the server clamps it and settles the
+  race over a short window.
+- **Media is preloaded.** At each round's start every screen downloads the round's
+  pictures, sound and video, so a question plays at once and in step on every screen; the
+  host drives a shared player.
+- **Nothing is kept for long.** A room goes a day after its last person leaves, a pack a day
+  after the last room using it. No accounts, no player data beyond the game itself.
+
+The full picture, with the reasons behind it: [`handbook/architecture.md`](handbook/architecture.md).
 
 ## Development
 
 ```sh
-pnpm check:ci    # lint and formatting (Biome)
-pnpm typecheck   # TypeScript, every package
-pnpm test        # Vitest, every package
-pnpm e2e         # Playwright: a whole table in Chromium (host, phones, TV)
+pnpm check       # Biome: lint and format, writing fixes
+pnpm check:ci    # Biome, no writes — must be clean before pushing
+pnpm typecheck   # tsc in every package
+pnpm test        # Vitest in every package
+pnpm e2e         # Playwright, headless Chromium, its own ports and data
+pnpm build       # production builds of the client and the admin
 ```
 
-A pnpm monorepo, TypeScript throughout:
+The conventions the code follows — strings through i18next in three languages, design
+tokens instead of colours, no `any`, files kept short, constants instead of repeated
+strings — are in [`CLAUDE.md`](CLAUDE.md), written for AI assistants and people alike.
+Tests live next to their source (`thing.ts` → `thing.test.ts`); commits follow Conventional
+Commits.
 
-| Package | What it is |
-|---|---|
-| `packages/protocol` | The client–server message contract, and the rules both sides share |
-| `packages/siq` | The `.siq` pack reader, with its legacy layer for older packs |
-| `packages/server` | One Node process: HTTP, WebSocket, storage, the game engine |
-| `packages/client` | React 19 + Vite, Tailwind CSS v4, zustand, i18next |
-| `packages/e2e` | Playwright tests that seat a table and play through the real server and app |
+CI (lint, typecheck, unit tests, e2e, and the image built and started) runs on every push
+to `main`. A push to `main` that passes CI deploys to the hosted server.
 
-The design documents and the decision log are kept privately; code comments cite
-decisions as `D-xx`.
+## Settings
+
+All optional, as environment variables for the server.
+
+**Running**
+
+| Variable | Default | What it does |
+|---|---|---|
+| `PORT` | `7777` | The server's port |
+| `HOST` | `0.0.0.0` | The address it listens on |
+| `SVOYAK_DATA_DIR` | `~/.svoyak` | Rooms, packs, sounds, logs, history |
+| `SVOYAK_CLIENT_DIR` | — | A built players' app to serve |
+| `SVOYAK_ADMIN_DIR` | — | A built admin to serve at `/admin` |
+| `SVOYAK_PUBLIC_URL` | — | The address links and QR codes use, instead of this machine's |
+| `SVOYAK_TRUST_PROXY` | — | `1` behind a reverse proxy: the client's address is read from `X-Forwarded-For` |
+| `SVOYAK_DIAGNOSTICS` | — | `1` keeps a per-room log of every screen's connection, round trips and media |
+| `SVOYAK_RELEASE` | — | The release's name, for Sentry and the admin; the image sets it |
+
+**The game**
+
+| Variable | Default | What it does |
+|---|---|---|
+| `SVOYAK_AWAY_GRACE_SECONDS` | `60` | How long a dropped player has before the game pauses for them |
+| `SVOYAK_SEAT_HOLD_SECONDS` | `180` | How long a dropped player stays on their seat; a newcomer may take it sooner |
+| `SVOYAK_LINKS_PRIVATE` | — | `allow` lets a pack's links reach this machine and its local network; off, they reach only the open internet |
+| `SVOYAK_ROOM_TTL_HOURS` | `24` | How long an empty room is kept |
+| `SVOYAK_PACK_TTL_HOURS` | `24` | How long a pack no room uses is kept |
+
+**Limits** (`0` switches one off)
+
+| Variable | Default | What it limits |
+|---|---|---|
+| `SVOYAK_ROOMS_PER_HOUR` | `10` | Rooms one address opens an hour |
+| `SVOYAK_UPLOADS_PER_HOUR` | `20` | Packs one address uploads an hour |
+| `SVOYAK_SOUNDS_PER_HOUR` | `200` | Sounds one address uploads an hour |
+| `SVOYAK_MAX_ROOMS` | `200` | Rooms on the server at once |
+| `SVOYAK_MIN_FREE_DISK_MB` | `3072` | Free disk kept in reserve; uploads stop below it |
+| `SVOYAK_CONNECTIONS_PER_ADDRESS` | `40` | Connections from one address |
+| `SVOYAK_MAX_CONNECTIONS` | `1000` | Connections in all |
+| `SVOYAK_MESSAGES_PER_SECOND` | `30` | Messages one connection may send a second |
+
+**The owner's side**
+
+| Variable | Default | What it does |
+|---|---|---|
+| `SVOYAK_ADMIN_USER` | — | The admin's username |
+| `SVOYAK_ADMIN_PASSWORD_HASH` | — | Its password, as an scrypt hash; without it nobody can sign in |
+| `SVOYAK_ADMIN_LOGINS_PER_15_MIN` | `5` | Sign-in attempts per address |
+| `SVOYAK_ADMIN_FAILURES_PER_HOUR` | `30` | Failed sign-ins from all addresses together |
+| `SVOYAK_SENTRY_DSN` | — | Where the server's errors are reported |
+| `SVOYAK_FREE_TRAFFIC_GB` | `100` | The host's free traffic a month, for the budget |
+| `SVOYAK_TRAFFIC_PRICE_PER_GB` | `0.087` | Its price past the free part, in USD |
+| `SVOYAK_FREE_UNTIL` | — | When the free hosting ends (a date), shown in the admin |
+
+To make a password hash, in `packages/server`:
+
+```sh
+node --import tsx -e "import('./src/admin/password.ts').then(m => console.log(m.hashPassword('…')))"
+```
 
 ## Credits
 
 - [SIGame](https://github.com/VladimirKhil/SI) by Vladimir Khil — the format, its question
   types and the rules this game follows, read from its source.
+- IP geolocation by [DB-IP](https://db-ip.com), CC BY 4.0.
 - Fonts: [Unbounded](https://fonts.google.com/specimen/Unbounded),
   [Onest](https://fonts.google.com/specimen/Onest) and
   [JetBrains Mono](https://www.jetbrains.com/lp/mono/), under the SIL Open Font License.
-- [uqr](https://github.com/unjs/uqr) for QR codes and [fflate](https://github.com/101arrowz/fflate)
-  for sound-set zips, both MIT.
+- [uqr](https://github.com/unjs/uqr) for QR codes, [fflate](https://github.com/101arrowz/fflate)
+  for zips, [Recharts](https://recharts.org) for the admin's charts.
 
 ## Licence
 
-MIT — see [`LICENSE`](LICENSE). The sounds in `packages/client/public/sounds` are SIGame's and
-are not covered by it until their origin is known.
+MIT — see [`LICENSE`](LICENSE).

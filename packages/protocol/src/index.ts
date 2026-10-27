@@ -1,3 +1,4 @@
+export * from './admin.ts';
 export * from './appeals.ts';
 export * from './board.ts';
 export * from './diagnostics.ts';
@@ -17,6 +18,7 @@ export * from './preload.ts';
 export * from './questionFlow.ts';
 export * from './roomMessages.ts';
 export * from './rooms.ts';
+export * from './service.ts';
 export * from './share.ts';
 export * from './sounds.ts';
 export * from './stats.ts';

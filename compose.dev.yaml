@@ -1,0 +1,88 @@
+# Development in containers (D-183): the server, the players' app and the admin, each
+# reloading as its source changes, with nothing installed on this machine but Docker.
+#   pnpm docker:dev        start everything (docker compose -f compose.dev.yaml up)
+#   pnpm docker:dev:down   stop it; add -v to empty its rooms and dependencies too
+# The repository is mounted as it is; dependencies live in volumes of their own, built for
+# Linux, never mixed with this machine's. Phones on the same Wi-Fi open http://<this machine>:5173.
+name: svoyak-dev
+
+x-watching: &watching
+  # Some mounts pass no change events into a container; then the dev servers poll instead.
+  CHOKIDAR_USEPOLLING: ${SVOYAK_DEV_POLLING:-false}
+
+x-workspace: &workspace
+  build: { context: ., target: dev }
+  image: svoyak-dev
+  working_dir: /repo
+  init: true
+  environment: *watching
+  volumes:
+    - .:/repo
+    - deps-root:/repo/node_modules
+    - deps-protocol:/repo/packages/protocol/node_modules
+    - deps-siq:/repo/packages/siq/node_modules
+    - deps-server:/repo/packages/server/node_modules
+    - deps-client:/repo/packages/client/node_modules
+    - deps-admin:/repo/packages/admin/node_modules
+    - deps-e2e:/repo/packages/e2e/node_modules
+    - pnpm-store:/pnpm/store
+    - data:/data
+
+x-after-deps: &after-deps
+  deps: { condition: service_completed_successfully }
+
+services:
+  # Installs the dependencies, then is done; the others start once it is.
+  deps:
+    <<: *workspace
+    command: pnpm install --frozen-lockfile
+
+  server:
+    <<: *workspace
+    command: pnpm --filter @svoyak/server dev
+    depends_on: *after-deps
+    ports: ['7777:7777']
+    # Every development setting stated; the README lists them all. The admin signs in as
+    # dev / dev.
+    environment:
+      <<: *watching
+      PORT: 7777
+      HOST: 0.0.0.0
+      SVOYAK_DATA_DIR: /data
+      SVOYAK_DIAGNOSTICS: 1
+      SVOYAK_ADMIN_USER: dev
+      SVOYAK_ADMIN_PASSWORD_HASH: scrypt$$52bcdc0e1f1a8c3d0c9580c1b443b515$$72f774b9d3b09ce268cc1809dd5cd9024388fde6d6c465be30f7e4af3c8abad5
+      SVOYAK_ROOMS_PER_HOUR: 0
+      SVOYAK_UPLOADS_PER_HOUR: 0
+      SVOYAK_SOUNDS_PER_HOUR: 0
+      SVOYAK_CONNECTIONS_PER_ADDRESS: 0
+
+  client:
+    <<: *workspace
+    command: pnpm --filter @svoyak/client dev
+    depends_on: *after-deps
+    ports: ['5173:5173']
+    environment:
+      <<: *watching
+      SVOYAK_SERVER: http://server:7777
+
+  admin:
+    <<: *workspace
+    command: pnpm --filter @svoyak/admin exec vite --host
+    depends_on: *after-deps
+    ports: ['5175:5175']
+    environment:
+      <<: *watching
+      SVOYAK_SERVER: http://server:7777
+
+volumes:
+  deps-root:
+  deps-protocol:
+  deps-siq:
+  deps-server:
+  deps-client:
+  deps-admin:
+  deps-e2e:
+  pnpm-store:
+  # The development server's rooms, packs and logs.
+  data:

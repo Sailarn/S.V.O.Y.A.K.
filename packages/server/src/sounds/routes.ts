@@ -1,6 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { SoundMap, type SoundUploadResult } from '@svoyak/protocol';
-import { fail, sendJson } from '../reply.ts';
+import { clientAddress } from '../limits/address.ts';
+import { refuseSoundUpload } from '../limits/gates.ts';
+import { fail, refuse, sendJson } from '../reply.ts';
 import { jsonBodyOf } from '../requestBody.ts';
 import { fromHost } from '../rooms/hostRequest.ts';
 import { commit } from '../rooms/live/session.ts';
@@ -22,6 +24,11 @@ async function uploadSound(
 ): Promise<void> {
   if (!fromHost(req, room)) {
     fail(res, 403, HOST_ONLY);
+    return;
+  }
+  const refusal = refuseSoundUpload(clientAddress(req));
+  if (refusal) {
+    refuse(req, res, refusal);
     return;
   }
   try {

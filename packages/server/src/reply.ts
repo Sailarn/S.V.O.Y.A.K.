@@ -1,5 +1,6 @@
-import type { ServerResponse } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { ApiError } from '@svoyak/protocol';
+import type { Refusal } from './limits/gates.ts';
 
 export function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
@@ -16,4 +17,11 @@ export function fail(res: ServerResponse, status: number, message: string): void
   }
   const body: ApiError = { error: message };
   sendJson(res, status, body);
+}
+
+/** Answers a refused request (D-163). Whatever the browser was still sending is drained
+ *  rather than read, so it does not land on the disk. */
+export function refuse(req: IncomingMessage, res: ServerResponse, refusal: Refusal): void {
+  req.resume();
+  fail(res, refusal.status, refusal.message);
 }

@@ -1,9 +1,10 @@
 import type { JoinRefusedReason, JoinRoom, Role } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
+import { takesNoNewcomers } from '../../control/service.ts';
 import { logRefusedJoin } from '../../logs/joinLog.ts';
+import { admit, forget } from '../members.ts';
 import { freeRoles, holderOf, type RoomRecord, viewFor } from '../room.ts';
-import { seatFreesAt } from '../seatHold.ts';
-import { admit, forget, roomById } from '../store.ts';
+import { roomById } from '../store.ts';
 import { broadcast, present, send, viewerOf } from './session.ts';
 
 function mayTakeRole(room: RoomRecord, role: Role): boolean {
@@ -39,8 +40,7 @@ function refuse(
   reason: JoinRefusedReason,
   room: RoomRecord | undefined,
 ): void {
-  const freesAt = reason === 'room_full' && room ? seatFreesAt(room) : null;
-  send(socket, { t: 'join_refused', reason, ...(freesAt === null ? {} : { freesAt }) });
+  send(socket, { t: 'join_refused', reason });
   logRefusedJoin({
     roomId: request.roomId,
     role: request.role,
@@ -64,6 +64,11 @@ export function handleJoin(socket: WebSocket, request: JoinRoom): void {
     : undefined;
   // Coming back to the same role is a return; asking for a different one is a new request.
   const returning = previously?.role === request.role;
+  // A stopped server (D-169) lets people back to their own place, and nobody new in.
+  if (!returning && takesNoNewcomers()) {
+    refuse(socket, request, 'closed', room);
+    return;
+  }
   // The code is a player's way in, and knowing it is enough on its own (D-41).
   const knowsPin = request.pin === room.pin && request.role === 'player';
   // A finished game is its final standings, for anyone with the way in: a place held in it

@@ -32,6 +32,18 @@ describe('package metadata', () => {
   it('refuses a file that is not a pack', () => {
     expect(() => parsePackage('<html><body>nope</body></html>')).toThrow(PackParseError);
   });
+
+  it('never expands entities a pack declares for itself — a stranger’s entity bomb stays words', () => {
+    let declarations = '<!ENTITY laugh0 "lol">';
+    for (let level = 1; level < 10; level += 1) {
+      declarations += `<!ENTITY laugh${level} "${`&laugh${level - 1};`.repeat(10)}">`;
+    }
+    const bomb = `<?xml version="1.0"?><!DOCTYPE package [${declarations}]><package name="&laugh9;" version="5"><rounds/></package>`;
+
+    const parsed = parsePackage(bomb);
+
+    expect(parsed.name.length).toBeLessThan(100);
+  });
 });
 
 describe('rounds and themes', () => {

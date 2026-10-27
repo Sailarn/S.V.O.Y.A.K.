@@ -47,7 +47,8 @@ const WATCHDOG_MS = 1_000;
  *  tap to play when the browser refuses, plays at this device's media sound, and turns
  *  whatever the person does to the volume into their choice (D-65). Hands back the element's
  *  container, the element itself (for the player bar), what (if anything) is blocking it,
- *  and the tap that unblocks it. */
+ *  and the tap that unblocks it. Longer than most files on purpose: every effect here moves
+ *  the same element through the same refs, and split apart they would have to share them. */
 export function useQuestionMedia(media: {
   kind: MediaKind;
   url: string;

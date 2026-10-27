@@ -2,8 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/core/IconButton';
 import { useEscapeKey } from '@/lib/useEscapeKey';
 
-/** A picture at the size it really is, over everything else. Escape, a click outside, or
- *  the corner button closes it. */
+/** A picture at the size it really is, over everything else. A tap anywhere — the picture
+ *  included — Escape, or the corner button closes it. */
 export function Lightbox({
   source,
   alt,
@@ -24,14 +24,18 @@ export function Lightbox({
       aria-label={alt}
       className="fixed inset-0 z-50 flex items-center justify-center bg-(--scrim) p-4 backdrop-blur-[6px]"
     >
-      {/* The backdrop closes the view; the picture on top of it does not. */}
+      {/* The whole view closes it: the picture lets a tap through to the backdrop. */}
       <button
         type="button"
         aria-label={t('inspector.close')}
         className="absolute inset-0 cursor-zoom-out"
         onClick={onClose}
       />
-      <img src={source} alt={alt} className="relative max-h-full max-w-full object-contain" />
+      <img
+        src={source}
+        alt={alt}
+        className="pointer-events-none relative max-h-full max-w-full object-contain"
+      />
       <IconButton
         icon="x"
         label={t('inspector.close')}

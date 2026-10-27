@@ -2,6 +2,7 @@
   "name": "@svoyak/siq",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
     "./document": "./src/document/index.ts",
@@ -12,12 +13,12 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "fast-xml-parser": "^5.11.1",
-    "fflate": "^0.8.3"
+    "fast-xml-parser": "5.11.2",
+    "fflate": "0.8.3"
   },
   "devDependencies": {
-    "@types/node": "^24.13.5",
-    "typescript": "~6.0.3",
-    "vitest": "^5.0.1"
+    "@types/node": "24.19.2",
+    "typescript": "7.0.2",
+    "vitest": "5.0.5"
   }
 }

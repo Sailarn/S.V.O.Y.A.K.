@@ -84,6 +84,9 @@ export async function fetchRoomList(): Promise<RoomList> {
  *  feed, the way a screen holds it — so a test asks `room.feed` what the table sees. */
 export type Seen = Exclude<ServerMessage, { t: 'room' }> | { t: 'room'; room: RoomView };
 
+/** How long a test waits for a message before it fails. */
+const WAIT_MS = 1_000;
+
 /** Opens a socket, skips the welcome, and hands back a reader for what follows. */
 export async function connect() {
   // Uncompressed: two test sockets' moves then reach the server in the order they are sent,
@@ -93,6 +96,8 @@ export async function connect() {
   // Every message exactly as it came, for a test about the wire itself.
   const wire: ServerMessage[] = [];
   let feed: FeedEntry[] = [];
+  /** Waits looking for something in the inbox, each asked again as a message comes in. */
+  const waiting = new Set<() => void>();
   socket.on('message', (raw) => {
     const message = parseServerMessage(String(raw));
     if (message) wire.push(message);
@@ -103,6 +108,7 @@ export async function connect() {
     } else if (message) {
       inbox.push(message);
     }
+    for (const lookAgain of waiting) lookAgain();
   });
   await new Promise((resolve) => socket.once('open', resolve));
 
@@ -111,15 +117,27 @@ export async function connect() {
    *  can't match the first one's message, still sitting earlier in the inbox. */
   const readUpTo = new Map<Seen['t'], number>();
 
-  /** Asks `look` every 10 ms until it finds something, for up to a second. */
-  const poll = async <Found>(look: () => Found | undefined, failure: string): Promise<Found> => {
-    for (let attempt = 0; attempt < 100; attempt += 1) {
-      const found = look();
-      if (found) return found;
-      await new Promise((resolve) => setTimeout(resolve, 10));
-    }
-    throw new Error(failure);
-  };
+  /** Asks `look` now and again with every message that arrives, until it finds something —
+   *  for up to a second. */
+  const poll = <Found>(look: () => Found | undefined, failure: string): Promise<Found> =>
+    new Promise((resolve, reject) => {
+      const lookAgain = () => {
+        const found = look();
+        if (!found) return;
+        stop();
+        resolve(found);
+      };
+      const timer = setTimeout(() => {
+        stop();
+        reject(new Error(failure));
+      }, WAIT_MS);
+      const stop = () => {
+        clearTimeout(timer);
+        waiting.delete(lookAgain);
+      };
+      waiting.add(lookAgain);
+      lookAgain();
+    });
 
   /** Waits for a message of this kind, optionally for one that says something in
    *  particular — a room's state is broadcast more than once. Only messages after the last

@@ -5,13 +5,17 @@ import { Button } from '@/components/core/Button';
 import { IconButton } from '@/components/core/IconButton';
 import { roomRoute } from '@/routes';
 import { useContinueOffer } from '@/state/continue';
+import { useRoom } from '@/state/room';
+import { rememberedRoom } from '@/state/roomMemory';
 
-/** The way back into the game this browser was last in, while it is being played. One
- *  game, never a history: the room is still there and playing, or the card is not (D-41). */
+/** The way back into the game this browser was last in, while it is being played: the room
+ *  is still there and playing, or the card is not (D-41). The rest of the games this browser
+ *  was in are listed under the menu (D-166). */
 export function ContinueCard() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { offer, forget } = useContinueOffer();
+  const join = useRoom((state) => state.join);
 
   // Only a game being played is worth going back to from the menu.
   if (offer?.stage !== 'playing') return null;
@@ -41,7 +45,13 @@ export function ContinueCard() {
         <Button
           variant="primary"
           icon="arrow-right"
-          onClick={() => void navigate(roomRoute(offer.roomId))}
+          onClick={() => {
+            // Someone who walked out goes back as who they were (D-177); the room asks only
+            // if that role is taken by now.
+            const memory = rememberedRoom(offer.roomId);
+            if (!offer.returning && memory) join({ roomId: offer.roomId, role: memory.role });
+            void navigate(roomRoute(offer.roomId));
+          }}
         >
           {t('continue.action')}
         </Button>

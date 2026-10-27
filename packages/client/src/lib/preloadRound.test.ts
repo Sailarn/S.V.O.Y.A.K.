@@ -172,6 +172,27 @@ describe('preloadFiles', () => {
     expect(loaded).toEqual([]);
   });
 
+  it('does not wait at a shut gate for a run already called off — the next round came first', async () => {
+    const gate = createGate();
+    gate.set(false);
+    const controller = new AbortController();
+    controller.abort();
+
+    const finished = await Promise.race([
+      preloadFiles({
+        files: [file('a')],
+        warm: async () => undefined,
+        isSpent: () => false,
+        gate,
+        signal: controller.signal,
+        onProgress: () => undefined,
+      }).then(() => 'finished'),
+      new Promise((resolve) => setTimeout(() => resolve('still waiting'), 50)),
+    ]);
+
+    expect(finished).toBe('finished');
+  });
+
   it('counts every file it gets past, a skipped one as done and a failed one as failed', async () => {
     const counts: PreloadCount[] = [];
 

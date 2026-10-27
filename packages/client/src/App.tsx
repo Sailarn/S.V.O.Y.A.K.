@@ -1,14 +1,13 @@
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router';
 import { installDiagnostics } from '@/lib/diagnostics';
+import { lazyScreen } from '@/lib/lazyScreen';
 import { useMenuMusic } from '@/lib/sound/useGameSounds';
 import { checkWhenPageReturns, connection } from '@/net/connection';
 import { packRoute, ROUTES, roomRoute } from '@/routes';
+import { DocScreen } from '@/screens/about/DocScreen';
+import { ABOUT_PAGE, GUIDE_PAGE } from '@/screens/about/pages';
 import { EntryScreen } from '@/screens/EntryScreen';
-import { EditorScreen } from '@/screens/editor/EditorScreen';
-import { ModuleTestScreen } from '@/screens/editor/ModuleTestScreen';
-import { GameScreen } from '@/screens/game/GameScreen';
-import { PackInspectorScreen } from '@/screens/inspector/PackInspectorScreen';
 import { JoinScreen } from '@/screens/JoinScreen';
 import { NewGameScreen } from '@/screens/NewGameScreen';
 import { ProfileScreen } from '@/screens/ProfileScreen';
@@ -17,6 +16,20 @@ import { useAccount } from '@/state/account';
 import { useNavigation } from '@/state/navigation';
 import { useRoom } from '@/state/room';
 import { roomToRejoin } from '@/state/roomMemory';
+
+// What the first screen does not need loads apart from it (D-175): the game and the pack
+// inspector are preloaded once the app is up, the editor — a computer's, rarely opened —
+// only when it is opened.
+const Game = lazyScreen(() => import('@/screens/game/GameScreen').then((part) => part.GameScreen));
+const PackInspector = lazyScreen(() =>
+  import('@/screens/inspector/PackInspectorScreen').then((part) => part.PackInspectorScreen),
+);
+const Editor = lazyScreen(() =>
+  import('@/screens/editor/EditorScreen').then((part) => part.EditorScreen),
+);
+const ModuleTest = lazyScreen(() =>
+  import('@/screens/editor/ModuleTestScreen').then((part) => part.ModuleTestScreen),
+);
 
 function ProfileRoute({ mode }: { mode: 'first' | 'edit' }) {
   const navigate = useNavigate();
@@ -34,14 +47,24 @@ function NewGameRoute() {
   return <NewGameScreen onClose={() => void navigate(ROUTES.entry)} />;
 }
 
+function AboutRoute() {
+  const navigate = useNavigate();
+  return <DocScreen page={ABOUT_PAGE} onBack={() => void navigate(ROUTES.entry)} />;
+}
+
+function GuideRoute() {
+  const navigate = useNavigate();
+  return <DocScreen page={GUIDE_PAGE} onBack={() => void navigate(ROUTES.entry)} />;
+}
+
 function EditorRoute() {
   const navigate = useNavigate();
-  return <EditorScreen onClose={() => void navigate(ROUTES.entry)} />;
+  return <Editor.Screen onClose={() => void navigate(ROUTES.entry)} />;
 }
 
 function ModuleTestRoute() {
   const navigate = useNavigate();
-  return <ModuleTestScreen onClose={() => void navigate(ROUTES.editor)} />;
+  return <ModuleTest.Screen onClose={() => void navigate(ROUTES.editor)} />;
 }
 
 /** The inspector opens from New game and from a room, so it goes back to whichever one
@@ -52,7 +75,7 @@ function PackRoute() {
   const back = useNavigation((state) => state.backFrom(ROUTES.pack));
 
   if (!packId) return <Navigate to={ROUTES.newGame} replace />;
-  return <PackInspectorScreen packId={packId} onClose={() => void navigate(back)} />;
+  return <PackInspector.Screen packId={packId} onClose={() => void navigate(back)} />;
 }
 
 /** A room link only walks straight in when this browser holds a place in that room and
@@ -92,7 +115,7 @@ function RoomRoute() {
   if (!room || room.roomId !== roomId) return <JoinRoute roomId={roomId} />;
 
   return (
-    <GameScreen
+    <Game.Screen
       room={room}
       onLeave={() => {
         leave();
@@ -140,6 +163,11 @@ export function App() {
     };
   }, []);
 
+  useEffect(() => {
+    Game.preload();
+    PackInspector.preload();
+  }, []);
+
   // Someone with no profile yet gets the profile screen first, whatever they opened.
   if (!account) {
     return (
@@ -151,17 +179,21 @@ export function App() {
   }
 
   return (
-    <Routes>
-      <Route path={ROUTES.entry} element={<EntryScreen />} />
-      <Route path={ROUTES.profile} element={<ProfileRoute mode="edit" />} />
-      <Route path={ROUTES.newGame} element={<NewGameRoute />} />
-      <Route path={ROUTES.pack} element={<PackRoute />} />
-      <Route path={ROUTES.editor} element={<EditorRoute />} />
-      <Route path={ROUTES.moduleTest} element={<ModuleTestRoute />} />
-      <Route path={ROUTES.join} element={<JoinRoute />} />
-      <Route path={ROUTES.room} element={<RoomRoute />} />
-      <Route path={ROUTES.settings} element={<SettingsRoute />} />
-      <Route path="*" element={<Navigate to={ROUTES.entry} replace />} />
-    </Routes>
+    <Suspense fallback={null}>
+      <Routes>
+        <Route path={ROUTES.entry} element={<EntryScreen />} />
+        <Route path={ROUTES.profile} element={<ProfileRoute mode="edit" />} />
+        <Route path={ROUTES.newGame} element={<NewGameRoute />} />
+        <Route path={ROUTES.pack} element={<PackRoute />} />
+        <Route path={ROUTES.editor} element={<EditorRoute />} />
+        <Route path={ROUTES.moduleTest} element={<ModuleTestRoute />} />
+        <Route path={ROUTES.join} element={<JoinRoute />} />
+        <Route path={ROUTES.room} element={<RoomRoute />} />
+        <Route path={ROUTES.settings} element={<SettingsRoute />} />
+        <Route path={ROUTES.about} element={<AboutRoute />} />
+        <Route path={ROUTES.guide} element={<GuideRoute />} />
+        <Route path="*" element={<Navigate to={ROUTES.entry} replace />} />
+      </Routes>
+    </Suspense>
   );
 }

@@ -9,6 +9,8 @@
   },
   "scripts": {
     "dev": "pnpm --parallel --filter @svoyak/server --filter @svoyak/client dev",
+    "docker:dev": "docker compose -f compose.dev.yaml up --build",
+    "docker:dev:down": "docker compose -f compose.dev.yaml down",
     "play": "node scripts/play.mjs",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
@@ -19,7 +21,7 @@
     "check:ci": "biome ci ."
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.14",
-    "typescript": "~6.0.3"
+    "@biomejs/biome": "2.6.3",
+    "typescript": "7.0.2"
   }
 }

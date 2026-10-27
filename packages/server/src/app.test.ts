@@ -68,6 +68,13 @@ describe('the built client', () => {
     expect(await response.text()).not.toContain('root:');
   });
 
+  it('answers an API address nothing serves with 404, not the page', async () => {
+    const response = await fetch(`${base}/api/nothing-here`);
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get('content-type')).toContain('application/json');
+  });
+
   it('leaves the API alone', async () => {
     const response = await fetch(`${base}/api/health`);
 

@@ -6,7 +6,8 @@ import type { GameRecord } from './record.ts';
  *  The game's themes scroll past, longer the more there are; the round's come one a card. */
 export const GAME_THEMES_MS = { minimum: 4_000, base: 2_000, perTheme: 700 } as const;
 export const ROUND_MS = 1_500;
-export const ROUND_THEME_MS = 2_700;
+/** Long enough to read a theme's name; the table is waiting to play. */
+export const ROUND_THEME_MS = 1_000;
 
 /** A seat and its score, for deciding who picks first. */
 export interface Standing {

@@ -71,6 +71,7 @@ import {
   UpdateProfile,
   WatchRooms,
 } from './roomMessages.ts';
+import { ServiceChanged } from './service.ts';
 import { ShowShare } from './share.ts';
 
 /** First message on every connection. `serverTime` seeds the clock offset (D-07), refined
@@ -113,6 +114,7 @@ export const ServerMessage = z.discriminatedUnion('t', [
   Kicked,
   SeatChanged,
   SeatPreload,
+  ServiceChanged,
   ModuleIn,
 ]);
 export type ServerMessage = z.infer<typeof ServerMessage>;

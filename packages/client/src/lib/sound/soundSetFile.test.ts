@@ -2,7 +2,7 @@ import { SOUND_SET_CONFIG } from '@svoyak/protocol';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { packSoundSet, type UnpackedSet, unpackSoundSet } from '@/lib/sound/soundSetFile';
-import { EMPTY_CONFIG } from '@/state/soundSet';
+import { EMPTY_CONFIG } from '@/state/soundSetConfig';
 
 const mp3 = (fill: number) => Uint8Array.of(0x49, 0x44, 0x33, 4, 0, fill);
 const silent = Object.fromEntries(

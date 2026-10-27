@@ -1,104 +1,20 @@
 import type { RoomView } from '@svoyak/protocol';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Badge } from '@/components/core/Badge';
 import { Dialog } from '@/components/feedback/Dialog';
 import { Sheet } from '@/components/feedback/Sheet';
 import { sendSoundSet } from '@/lib/sound/roomSounds';
-import type { HostActions } from '@/screens/game/HostControls';
 import { AppealRights } from '@/screens/game/tools/AppealRights';
-import {
-  CONFIRMED_TOOLS,
-  HOST_TOOLS,
-  opensView,
-  TOOL_ICONS,
-  type ToolId,
-  type ToolView,
-} from '@/screens/game/tools/hostTools';
+import { HOST_TOOLS, opensView, type ToolId, type ToolView } from '@/screens/game/tools/hostTools';
 import { LiveRoomSettings } from '@/screens/game/tools/LiveRoomSettings';
 import { PickerChooser } from '@/screens/game/tools/PickerChooser';
 import { RoundPicker } from '@/screens/game/tools/RoundPicker';
 import { SeatMover } from '@/screens/game/tools/SeatMover';
 import { SharePanel } from '@/screens/game/tools/SharePanel';
-import { ToolRow } from '@/screens/game/tools/ToolRow';
-import { toolState } from '@/screens/game/tools/toolState';
+import { type SheetActions, ToolEntry } from '@/screens/game/tools/ToolEntry';
 import { SoundMapEditor } from '@/screens/parts/SoundMapEditor';
-import { useHostEditing } from '@/state/hostEditing';
 import { hostKeyFor } from '@/state/roomMemory';
 import { useSoundSet } from '@/state/soundSet';
-
-type SheetActions = Pick<
-  HostActions,
-  | 'onRemove'
-  | 'onRestart'
-  | 'onOpenPack'
-  | 'onWatchersOnlySound'
-  | 'onJumpToRound'
-  | 'onSetPicker'
-  | 'onMoveSeat'
-  | 'onAddSeat'
-  | 'onRemoveSeat'
-  | 'onLiveRules'
-  | 'onSetAccess'
-  | 'onSetAppealRight'
-  | 'onShowShare'
->;
-
-type ToolActions = SheetActions & {
-  /** Closes the sheet — for a tool whose work happens on the stage itself. */
-  onClose: () => void;
-};
-
-/** One tool of the menu, drawn as its row. Tools that confirm first or open a view of
- *  their own are handed back to the sheet (`onOpen`); the rest act at once. */
-function ToolEntry({
-  id,
-  room,
-  actions,
-  onOpen,
-}: {
-  id: ToolId;
-  room: RoomView;
-  actions: ToolActions;
-  onOpen: (id: ToolId) => void;
-}) {
-  const { t } = useTranslation();
-  const state = toolState(id, room);
-
-  const actNow: Partial<Record<ToolId, () => void>> = {
-    mediaSound: () => actions.onWatchersOnlySound(!state.switchedOn),
-    autoPause: () => actions.onLiveRules({ autoPause: !state.switchedOn }),
-    pack: actions.onOpenPack,
-    board: () => {
-      useHostEditing.getState().setEditing('board');
-      actions.onClose();
-    },
-    scores: () => {
-      useHostEditing.getState().setEditing('scores');
-      actions.onClose();
-    },
-  };
-  const handsBack = CONFIRMED_TOOLS.has(id) || opensView(id);
-  const hint = t(state.unavailableKey ?? state.hintKey);
-
-  return (
-    <ToolRow
-      icon={TOOL_ICONS[id]}
-      title={t(state.titleKey)}
-      hint={hint}
-      danger={CONFIRMED_TOOLS.has(id)}
-      disabled={state.unavailableKey !== undefined}
-      trailing={
-        state.switchedOn === undefined ? undefined : (
-          <Badge tone={state.switchedOn ? 'accept' : 'neutral'}>
-            {state.switchedOn ? t('newGame.on') : t('newGame.off')}
-          </Badge>
-        )
-      }
-      onClick={() => (handsBack ? onOpen(id) : actNow[id]?.())}
-    />
-  );
-}
 
 /** The host's tools (handoff: «Ще» / the danger zone), in the sections `HOST_TOOLS` lays
  *  out, with a second level for tools that need one. Anything that cannot be taken back

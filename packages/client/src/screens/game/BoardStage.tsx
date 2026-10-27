@@ -4,88 +4,17 @@ import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/core/Icon';
 import { cn } from '@/lib/cn';
 import { useElementSize } from '@/lib/useElementSize';
-import { type FitGroup, useFitGroup, useFitText } from '@/lib/useFitText';
+import { useFitGroup } from '@/lib/useFitText';
+import {
+  clamp,
+  FEWEST_ROWS_SIZED_FOR,
+  TALLEST_CELL_FOR_WIDTH,
+  themeMaxFontSize,
+  themeWidthPercent,
+} from '@/screens/game/boardSizing';
+import { ThemeNameCell } from '@/screens/game/ThemeNameCell';
 
 const ROW_GAP = 8;
-/** A round with few themes is laid out no taller per row than one with this many, so two
- *  themes read as a board rather than two stretched strips. */
-const FEWEST_ROWS_SIZED_FOR = 5;
-/** A price cell is never taller than this many times its own width. */
-const TALLEST_CELL_FOR_WIDTH = 1.5;
-
-/** How much of each row the theme name keeps, as the round's widest theme grows — the
- *  same steps the design's own board takes, so a ten-column round still reads as a board
- *  instead of a squeeze (design's `Board.jsx`). */
-function themeWidthPercent(cols: number): number {
-  if (cols >= 11) return 13;
-  if (cols >= 9) return 15;
-  if (cols >= 7) return 22;
-  if (cols >= 6) return 30;
-  return 38;
-}
-
-/** The theme column's own size ceiling — denser boards keep a lower one, the same steps
- *  the design's own board takes (`Board.jsx`'s `themeMax`), so a short name on a crowded
- *  round does not blow up to a size nothing else on that board reaches. */
-function themeMaxFontSize(cols: number): number {
-  if (cols >= 9) return 22;
-  if (cols >= 7) return 32;
-  return 60;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
-
-/** One row's own theme name — sized by `useFitText` against its own real, rendered text
- *  rather than an estimated characters-per-line, and grouped with every other name in the
- *  round (`group`) so a short name never reads larger than a long neighbour just because
- *  it could: the round shares one size, the smallest that fits all of them. Wrapping onto
- *  a second line, and `line-clamp-2` beyond that, are the fallback for a name so long even
- *  the group's own floor cannot fit it on one — the last resort, not the usual case. */
-function ThemeNameCell({
-  name,
-  widthPercent,
-  maxFontSize,
-  padding,
-  radius,
-  group,
-}: {
-  name: string;
-  widthPercent: number;
-  maxFontSize: number;
-  padding: number;
-  radius: number;
-  group: FitGroup;
-}) {
-  const box = useRef<HTMLDivElement>(null);
-  const span = useRef<HTMLSpanElement>(null);
-  useFitText({ box, span, text: name, max: maxFontSize, group });
-
-  return (
-    <div
-      title={name}
-      style={{
-        flex: `0 0 ${widthPercent}%`,
-        maxWidth: `${widthPercent}%`,
-        padding,
-        borderRadius: radius,
-      }}
-      className={cn(
-        'flex min-w-0 items-stretch overflow-hidden text-center',
-        'border border-(--cell-theme-border) bg-(--cell-theme-bg) font-ui font-semibold text-fg',
-        '[text-shadow:0_2px_4px_#05070B80]',
-      )}
-    >
-      <div ref={box} className="flex min-h-0 min-w-0 flex-1 items-center justify-center">
-        <span ref={span} className="line-clamp-2 break-words">
-          {name}
-        </span>
-      </div>
-    </div>
-  );
-}
-
 /** What touching a cell does on this screen: nothing, open it (the picker, or the host for
  *  them), or — the host's board editing — take it off the board or put it back. */
 export type CellAction =

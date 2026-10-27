@@ -1,19 +1,25 @@
+import { ServiceMode } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { Avatar } from '@/components/core/Avatar';
 import { Button } from '@/components/core/Button';
 import { Icon } from '@/components/core/Icon';
+import { IconButton } from '@/components/core/IconButton';
 import { Logo } from '@/components/Logo';
 import { Menu, MenuButton } from '@/components/menu/MenuButton';
 import { BarSpacer, Screen, ScreenBar } from '@/components/Screen';
+import { appVersion } from '@/lib/appVersion';
 import { useLayout } from '@/lib/useLayout';
 import { connection } from '@/net/connection';
 import { ROUTES } from '@/routes';
 import { ConnectionBadge } from '@/screens/parts/ConnectionBadge';
 import { ContinueCard } from '@/screens/parts/ContinueCard';
+import { MyGames } from '@/screens/parts/MyGames';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
+import { ServiceNotice } from '@/screens/parts/ServiceNotice';
 import { useAccount } from '@/state/account';
 import { useConnection } from '@/state/connection';
+import { useServiceState } from '@/state/service';
 
 /** The front door: a new game, joining one, and — on a computer — the pack editor (D-117).
  *  No solo play and no sign-up, so the menu does not pretend otherwise. */
@@ -24,6 +30,9 @@ export function EntryScreen() {
   const status = useConnection((state) => state.status);
   const retryIn = useConnection((state) => state.retryIn);
   const offline = status === 'offline';
+  const service = useServiceState();
+  // A stopped server (D-169) starts no game and takes nobody new into one.
+  const closed = offline || service.mode !== ServiceMode.open;
   const desk = useLayout() === 'd';
 
   return (
@@ -31,6 +40,14 @@ export function EntryScreen() {
       <ScreenBar>
         <Logo size="bar" />
         <BarSpacer />
+        <IconButton
+          icon="info"
+          label={t('bar.about')}
+          variant="quiet"
+          size="sm"
+          className="phone:size-10"
+          onClick={() => void navigate(ROUTES.about)}
+        />
         <ScreenTools />
         <button
           type="button"
@@ -55,19 +72,24 @@ export function EntryScreen() {
           </div>
         ) : null}
 
+        {offline ? null : <ServiceNotice state={service} />}
+
         {offline ? null : <ContinueCard />}
 
         <Menu>
           <MenuButton
             variant="primary"
             icon="users"
-            disabled={offline}
+            disabled={closed}
             onClick={() => void navigate(ROUTES.newGame)}
           >
             {t('menu.newGame')}
           </MenuButton>
-          <MenuButton icon="keyboard" disabled={offline} onClick={() => void navigate(ROUTES.join)}>
+          <MenuButton icon="keyboard" disabled={closed} onClick={() => void navigate(ROUTES.join)}>
             {t('menu.joinByPin')}
+          </MenuButton>
+          <MenuButton icon="book-open" onClick={() => void navigate(ROUTES.guide)}>
+            {t('menu.guide')}
           </MenuButton>
           {/* Not held back offline: the editor needs no server (D-109). */}
           {desk ? (
@@ -77,6 +99,8 @@ export function EntryScreen() {
           ) : null}
         </Menu>
 
+        {offline ? null : <MyGames />}
+
         {offline ? (
           <Button icon="refresh-cw" onClick={() => connection.retryNow()}>
             {t('offline.retryNow')}
@@ -84,7 +108,11 @@ export function EntryScreen() {
         ) : null}
       </div>
 
-      <span className="absolute bottom-2 left-3 font-mono text-[10px] text-fg-muted">v1.0.0</span>
+      {/* Clear of an iPhone's rounded corner and home bar: placed on its own, it is not
+          kept clear by the screen's padding. */}
+      <span className="absolute bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] left-[calc(env(safe-area-inset-left)+0.75rem)] font-mono text-[10px] text-fg-muted">
+        {appVersion()}
+      </span>
     </Screen>
   );
 }

@@ -8,6 +8,9 @@ import { browserOf } from './browser.ts';
 import { byteSize } from './bytes.ts';
 import type { RoomLogs } from './writer.ts';
 
+/** How much of a browser's description the log keeps. */
+const AGENT_KEPT = 200;
+
 /** Who is on a socket, as the log names them. */
 export interface Who {
   name: string;
@@ -23,6 +26,8 @@ export interface Screen {
   who: Who | null;
   /** The browser it comes from, as its media requests name it too. */
   browser: string | null;
+  /** What the browser says it is — a phone's app, a desktop's incognito window. */
+  agent: string;
   wire: Socket;
   messagesIn: number;
   messagesOut: number;
@@ -89,6 +94,7 @@ export function watchSockets(sockets: WebSocketServer, logs: RoomLogs): Set<Scre
         roomId: null,
         who: null,
         browser: browserOf(request.headers.cookie),
+        agent: (request.headers['user-agent'] ?? '').slice(0, AGENT_KEPT),
         wire,
         messagesIn: 0,
         messagesOut: 0,
@@ -124,6 +130,7 @@ export function watchSockets(sockets: WebSocketServer, logs: RoomLogs): Set<Scre
           event: 'joined',
           screen: screen.id,
           browser: screen.browser,
+          agent: screen.agent,
           ...known.who,
         });
       };

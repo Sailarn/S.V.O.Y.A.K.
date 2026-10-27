@@ -1,3 +1,4 @@
+import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { appendFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { dataDir } from '../storage/paths.ts';
@@ -8,6 +9,15 @@ const FLUSH_MS = 1_000;
 
 export function roomLogDir(): string {
   return join(dataDir(), 'logs', 'rooms');
+}
+
+/** Deletes the logs of rooms that are gone (D-162): a room's log goes with the room. */
+export function sweepRoomLogs(liveRooms: Set<string>): void {
+  if (!existsSync(roomLogDir())) return;
+  for (const name of readdirSync(roomLogDir())) {
+    const roomId = name.replace(/\.jsonl$/, '');
+    if (!liveRooms.has(roomId)) rmSync(join(roomLogDir(), name), { force: true });
+  }
 }
 
 /** One room's log, a line of JSON per thing noted (D-137). */

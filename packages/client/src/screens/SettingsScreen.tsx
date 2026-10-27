@@ -6,6 +6,8 @@ import { FormRow } from '@/components/forms/FormRow';
 import { Switch } from '@/components/forms/Switch';
 import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
 import { useIndexable } from '@/lib/useIndexable';
+import { useLayout } from '@/lib/useLayout';
+import { KeysSettings } from '@/screens/parts/KeysSettings';
 import { useAccount } from '@/state/account';
 import { useSettings } from '@/state/settings';
 
@@ -24,6 +26,8 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
   const setMusic = useSettings((state) => state.setMusic);
   const gameSounds = useSettings((state) => state.gameSounds);
   const setGameSounds = useSettings((state) => state.setGameSounds);
+  // A phone has no keys to set.
+  const desk = useLayout() === 'd';
 
   return (
     <Screen>
@@ -67,6 +71,7 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
             onChange={setGameSounds}
           />
         </FormRow>
+        {desk ? <KeysSettings /> : null}
       </div>
     </Screen>
   );

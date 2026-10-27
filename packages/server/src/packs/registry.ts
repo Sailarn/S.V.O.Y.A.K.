@@ -1,18 +1,14 @@
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { packPath, packSummaryPath, packsDir } from '../storage/paths.ts';
+import { packTtlMs } from '../storage/retention.ts';
 import type { ImportedPack } from './import.ts';
-
-/** A pack lives while a game points at it; its media goes fourteen days after the last
- *  game that used it (D-48). The questions stay: what expires is the heavy part. */
-export const MEDIA_TTL_MS = 14 * 24 * 60 * 60 * 1000;
+import { forgetPack } from './serve.ts';
 
 export interface StoredPack extends ImportedPack {
   storedAt: number;
   /** When a game last pointed at this pack. The clock the expiry runs on. */
   lastUsedAt: number;
-  /** Set once the archive has been taken away; the summary outlives it. */
-  mediaExpiredAt?: number;
 }
 
 function read(file: string): StoredPack | null {
@@ -59,7 +55,7 @@ export interface Match {
 /** What the server already has that looks like this upload. The file is asked about
  *  first, because identical bytes need no further thought. */
 export function matchUpload(sourceId: string, fingerprint?: string): Match | null {
-  const packs = storedPacks().filter((pack) => pack.mediaExpiredAt === undefined);
+  const packs = storedPacks();
 
   const sameFile = packs.find((pack) => pack.sourceId === sourceId);
   if (sameFile) return { how: 'file', pack: sameFile };
@@ -69,7 +65,7 @@ export function matchUpload(sourceId: string, fingerprint?: string): Match | nul
   return sameQuestions ? { how: 'questions', pack: sameQuestions } : null;
 }
 
-/** A game just pointed at this pack, so its fourteen days start again. */
+/** A game just pointed at this pack, so its day starts again. */
 export function markUsed(packId: string, now = Date.now()): void {
   const record = storedPack(packId);
   if (!record) return;
@@ -78,26 +74,25 @@ export function markUsed(packId: string, now = Date.now()): void {
   write(record);
 }
 
-/** Takes the archive away from packs no game points at and nobody has used in a
- *  fortnight. The record stays, so the pack is still recognised when it comes back. */
-export function expireMedia(inUse: Set<string>, now = Date.now()): string[] {
-  const expired: string[] = [];
+/** Deletes every pack no room points at and nobody has used for a day (D-162) — archive
+ *  and record both, so the server keeps nothing of it. Says which went. */
+export function expirePacks(inUse: Set<string>, now = Date.now()): string[] {
+  const ttl = packTtlMs();
+  const expired = storedPacks().filter(
+    (record) => !inUse.has(record.packId) && now - record.lastUsedAt >= ttl,
+  );
 
-  for (const record of storedPacks()) {
-    if (record.mediaExpiredAt !== undefined) continue;
-    if (inUse.has(record.packId)) continue;
-    if (now - record.lastUsedAt < MEDIA_TTL_MS) continue;
-
+  for (const { packId } of expired) {
     try {
-      rmSync(packPath(record.packId), { force: true });
+      rmSync(packPath(packId), { force: true });
+      rmSync(packSummaryPath(packId), { force: true });
+      forgetPack(packId);
     } catch {
-      // Whether the file went or not, the record is marked: a second sweep tries again.
+      // The record goes last, so a pack whose archive would not go is found again next sweep.
     }
-    write({ ...record, mediaExpiredAt: now });
-    expired.push(record.packId);
   }
 
-  return expired;
+  return expired.map(({ packId }) => packId);
 }
 
 /** A pack that can still be played: its archive is where it should be. */

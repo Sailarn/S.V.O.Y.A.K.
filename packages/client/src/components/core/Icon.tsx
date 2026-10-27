@@ -1,6 +1,8 @@
 import {
   ArrowLeft,
   ArrowRight,
+  Bookmark,
+  BookOpen,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -41,6 +43,7 @@ import {
   Redo2,
   RefreshCw,
   Save,
+  ScanQrCode,
   Send,
   Settings,
   Shield,
@@ -64,6 +67,8 @@ import { cn } from '@/lib/cn';
 const ICONS = {
   'arrow-left': ArrowLeft,
   'arrow-right': ArrowRight,
+  'book-open': BookOpen,
+  bookmark: Bookmark,
   check: Check,
   'chevron-down': ChevronDown,
   'chevron-left': ChevronLeft,
@@ -98,6 +103,7 @@ const ICONS = {
   pencil: Pencil,
   play: Play,
   'qr-code': QrCode,
+  'scan-qr-code': ScanQrCode,
   plus: Plus,
   download: Download,
   undo: Undo2,

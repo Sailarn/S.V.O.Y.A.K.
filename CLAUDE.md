@@ -23,6 +23,12 @@ modules respectively.
 `docs/` holds the product design and the decision log. They are kept privately (gitignored),
 so they exist only on the author's machine; code comments cite them as `D-xx`.
 
+The committed docs are for everyone else: `README.md` for developers, `GUIDE.md` for players,
+`handbook/` for how the system works and runs. They are in English only, and say what is true
+now, in plain words, without `D-xx`. Players read the guide in their own language inside the
+app («How to play», «About»): text there is written in English first, then Ukrainian, then
+Russian.
+
 - **`docs/08-decisions.md` is authoritative.** Numbered `D-xx` entries with rationale and
   rejected alternatives. Never re-open one without being asked.
 - `docs/07-open-questions.md` — `Q-xx`, what is not settled.
@@ -58,6 +64,12 @@ pnpm build           # production build
    over new or modified files.
 6. If the change touches something settled in `docs/`, update that doc in the same unit of
    work. Verify claims against the code before writing them.
+7. Keep the committed docs true in the same unit of work: `README.md` (developers,
+   settings), `GUIDE.md` (players, features), `handbook/architecture.md` (how it works) and
+   `handbook/operations.md` (hosting, admin, capacity). A feature a player sees goes into
+   `GUIDE.md` and the app's «How to play» (`guide.*` in the three locales); a new setting
+   into the README's table; a new dependency into the «About» page's list of parts
+   (`screens/about/pages.ts`); a change to what the server keeps into its terms (`about.terms`).
 
 ## Client conventions
 
@@ -95,6 +107,11 @@ pnpm build           # production build
 - **No inline styles for static values.** Inline `style` is only for values computed in JS.
 - **Single import per source.** `import { type Account, useAccount } from '@/state/account'`,
   never a separate `import type` line from the same module.
+- **No file past ~200 lines.** Split it by what each part does. Tests, fixtures and a
+  file that says in its header why it must stay whole are the exceptions.
+- **No string repeated as a type, a path or a key.** An address, an endpoint, a set of names
+  used in more than one place is defined once — an `as const` object or array, its type
+  derived from it — and imported everywhere else.
 - **No versioning work before the v1 release** (D-38): no changelog, no migrations, no
   backward compatibility for the protocol, the event log or saved games.
 

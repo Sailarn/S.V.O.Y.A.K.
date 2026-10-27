@@ -41,6 +41,7 @@ export function AutoNextTier({
         size="xl"
         block
         iconEnd="arrow-right"
+        shortcut="next"
         disabled={disabled}
         onClick={onNext}
       >

@@ -1,5 +1,7 @@
+import { RoomGone } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
-import { forget, markAway, removeRoom, roomById, say, setReady } from '../store.ts';
+import { forget, markAway, say, setReady } from '../members.ts';
+import { removeRoom, roomById } from '../store.ts';
 import { pauseForMissing, pauseIfStillAway } from './pause.ts';
 import { broadcast, commit, present, senderOf } from './session.ts';
 
@@ -22,20 +24,25 @@ export function handleChat(socket: WebSocket, text: string): void {
   broadcast(sender.room);
 }
 
-/** The host closes the game for everyone. Whoever holds the role may do it — the key the
- *  creator's browser keeps is a second way in, not the only one (D-41). */
-export function handleRemoveRoom(socket: WebSocket): void {
-  const sender = senderOf(socket, 'host');
-  if (!sender) return;
-
-  const { roomId } = sender.room;
-  removeRoom(roomId);
+/** Deletes a room and tells everyone still in it that it is gone — each screen shows the
+ *  game closed, as when the host removes it. */
+export function closeRoom(roomId: string, how: RoomGone): void {
+  removeRoom(roomId, how);
   const farewell = JSON.stringify({ t: 'room_removed', roomId });
   for (const [client, who] of present) {
     if (who.roomId !== roomId) continue;
     client.send(farewell);
     present.delete(client);
   }
+}
+
+/** The host closes the game for everyone. Whoever holds the role may do it — the key the
+ *  creator's browser keeps is a second way in, not the only one (D-41). */
+export function handleRemoveRoom(socket: WebSocket): void {
+  const sender = senderOf(socket, 'host');
+  if (!sender) return;
+
+  closeRoom(sender.room.roomId, RoomGone.host);
 }
 
 /** Walking out on purpose gives the place up: the seat is free again, and the person is

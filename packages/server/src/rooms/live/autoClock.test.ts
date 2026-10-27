@@ -1,11 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { RoomGone } from '@svoyak/protocol';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { pack, pickShown } from '../game/fixture.ts';
 import { pickQuestion } from '../game/pick.ts';
 import { armBuzzers } from '../game/race.ts';
 import { startGameRecord } from '../game/record.ts';
 import { judgeAnswer } from '../game/verdict.ts';
 import { REQUEST, roomWith } from '../roomFixture.ts';
-import { dueMove } from './autoClock.ts';
+import { remember, removeRoom } from '../store.ts';
+import { dueMove, syncAutoClock } from './autoClock.ts';
 
 const SEATS = [1, 2];
 const CELL = { themeIndex: 0, questionIndex: 0 };
@@ -81,5 +83,53 @@ describe('the automatic game', () => {
     }
 
     expect(dueMove(room, 0)).toBeNull();
+  });
+});
+
+describe("the automatic game's timer", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** An automatic room the store holds, a cell picked and its theme and price up. */
+  function announcing() {
+    vi.useFakeTimers();
+    const room = automaticRoom();
+    if (room.game) pickQuestion(room.game, pack, CELL, SEATS, Date.now());
+    remember(room);
+    return room;
+  }
+
+  it('makes the move once its moment has passed, not before', async () => {
+    const room = announcing();
+
+    syncAutoClock(room);
+    await vi.advanceTimersByTimeAsync(2_999);
+    const before = room.game?.open?.announcing;
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(before).toBe(true);
+    expect(room.game?.open?.announcing).toBe(false);
+  });
+
+  it('times a moment once, however often the room changes meanwhile', async () => {
+    const room = announcing();
+
+    syncAutoClock(room);
+    await vi.advanceTimersByTimeAsync(2_000);
+    syncAutoClock(room);
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect(room.game?.open?.announcing).toBe(false);
+  });
+
+  it('moves nothing in a room removed while its move waited', async () => {
+    const room = announcing();
+
+    syncAutoClock(room);
+    removeRoom(room.roomId, RoomGone.host);
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(room.game?.open?.announcing).toBe(true);
   });
 });

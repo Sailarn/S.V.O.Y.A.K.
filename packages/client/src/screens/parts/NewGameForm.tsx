@@ -4,6 +4,7 @@ import { Button } from '@/components/core/Button';
 import { FormRow } from '@/components/forms/FormRow';
 import { Input } from '@/components/forms/Input';
 import { Slider } from '@/components/forms/Slider';
+import { RulesPresetButtons } from '@/screens/parts/RulesPresetButtons';
 import { SoundMapEditor } from '@/screens/parts/SoundMapEditor';
 import { RoomSettingsFields } from '@/screens/parts/settings/RoomSettingsFields';
 import { PLAYER_LIMITS, useNewGame } from '@/state/newGame';
@@ -45,6 +46,7 @@ export function NewGameForm() {
         }}
         onChange={state.applySettings}
       />
+      <RulesPresetButtons />
       <FormRow label={t('newGame.soundMap')} hint={t('newGame.soundMapHint')} control="fit">
         <Button
           variant="secondary"

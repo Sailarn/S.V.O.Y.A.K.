@@ -59,6 +59,7 @@ export function MyBuzzer({
         <Button
           variant="secondary"
           size="lg"
+          shortcut="pass"
           className="min-h-16 min-w-0 flex-3 basis-0 px-2"
           onClick={onPass}
         >

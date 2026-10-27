@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+/* The control room (D-165): the game's own navy and amber, a red tally for what is on air,
+   numbers set like a broadcast monitor's. */
+@theme {
+  --color-room: #0d1222;
+  --color-panel: #141b31;
+  --color-panel-2: #1b2340;
+  --color-line: #263055;
+  --color-fg: #e8ebf2;
+  --color-muted: #8f99b3;
+  --color-amber: #ffc23d;
+  --color-onair: #ff4d5e;
+  --color-good: #3ddc97;
+  --color-warn: #ffb020;
+  --color-cyan: #4cc9f0;
+  --color-violet: #a78bfa;
+  --font-display: "Unbounded Variable", sans-serif;
+  --font-ui: "Onest Variable", sans-serif;
+  --font-mono: "JetBrains Mono Variable", monospace;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    background: var(--color-room);
+    color: var(--color-fg);
+    font: 400 14px / 1.5 var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* A faint scanline over the room, like a monitor wall. */
+  body {
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, #ffc23d14, transparent 70%),
+      repeating-linear-gradient(0deg, #ffffff05 0 1px, transparent 1px 3px);
+    min-height: 100vh;
+  }
+
+  button {
+    cursor: pointer;
+  }
+}
+
+@keyframes tally {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 10px #ff4d5e;
+  }
+  50% {
+    opacity: 0.45;
+    box-shadow: 0 0 2px #ff4d5e;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.tally {
+  animation: tally 1.6s ease-in-out infinite;
+}
+
+.rise {
+  animation: rise 0.45s ease-out both;
+}

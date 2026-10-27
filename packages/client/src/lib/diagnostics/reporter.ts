@@ -1,6 +1,6 @@
 import type { ClientMessage, DiagnosticReport, ServerMessage } from '@svoyak/protocol';
 import { onSoundChange, soundIsOn } from '@/lib/sound/soundBoard';
-import type { ConnectionState } from '@/net/connection';
+import type { ConnectionState } from '@/net/connectionState';
 
 /** How often this screen measures its round trip to the server. */
 export const RTT_EVERY_MS = 20_000;

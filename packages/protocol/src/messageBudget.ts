@@ -1,11 +1,8 @@
-/** What one socket may send the server: a burst of `burst` at once — a table's busiest
- *  moment is a handful, a client catching up a few dozen — and `perSecond` after that, for as
- *  long as it likes. A flood is somebody's loop: what passes the budget is dropped before
- *  anything reads it. */
-export const SOCKET_BUDGET = { burst: 300, perSecond: 100 };
-/** What one module's frame may send the game page — tighter than the socket's, so a module
- *  can never spend its screen's share of the server's. */
-export const FRAME_BUDGET = { burst: 60, perSecond: 30 };
+/** What one module's frame may send the game page. Its messages ride the screen's own
+ *  socket, which the server lets carry 30 a second (`SVOYAK_MESSAGES_PER_SECOND`, D-163): a
+ *  module never spends more than two thirds of it, so the player's own buzz always gets
+ *  through. */
+export const FRAME_BUDGET = { burst: 20, perSecond: 20 };
 
 /** One sender's allowance, refilled as time passes: true while a message is within it. */
 export function messageBudget(

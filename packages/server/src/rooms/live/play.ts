@@ -14,15 +14,8 @@ import {
 import { startRoundEnd, startShow } from '../game/show.ts';
 import { nextStep } from '../game/steps.ts';
 import { giveUpQuestion } from '../game/verdict.ts';
-import {
-  beginPlay,
-  note,
-  type RoomRecord,
-  restartGame,
-  seatName,
-  startGame,
-  takenSeats,
-} from '../room.ts';
+import { beginPlay, restartGame, startGame } from '../lifecycle.ts';
+import { note, type RoomRecord, seatName, takenSeats } from '../room.ts';
 import { closeRoundStats } from '../stats.ts';
 import { settleDecidedAppeal } from './appeal.ts';
 import { playNextFinalTheme, startFinalIfDue } from './final.ts';

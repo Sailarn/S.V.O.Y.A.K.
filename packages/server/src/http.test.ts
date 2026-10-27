@@ -2,13 +2,49 @@ import {
   DEFAULT_SOUND_MAP,
   NETWORK_PATH,
   type NetworkInfo,
+  PACKS_PATH,
   ROOMS_PATH,
   type RoomList,
 } from '@svoyak/protocol';
-import { describe, expect, it } from 'vitest';
-import { base, createRoom, useLiveServer } from './rooms/live/harness.ts';
+import { afterEach, describe, expect, it } from 'vitest';
+import { base, createRoom, packId, useLiveServer } from './rooms/live/harness.ts';
 
 useLiveServer();
+
+afterEach(() => {
+  // Back to how every test runs: no limits.
+  for (const name of ['SVOYAK_MAX_ROOMS', 'SVOYAK_ROOMS_PER_HOUR', 'SVOYAK_UPLOADS_PER_HOUR']) {
+    process.env[name] = '0';
+  }
+});
+
+function postRoom(pack: string): Promise<Response> {
+  return fetch(`${base}${ROOMS_PATH}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      name: 'X',
+      packId: pack,
+      players: 2,
+      rules: {
+        thinkSeconds: 25,
+        answerSeconds: 25,
+        falseStart: true,
+        falseStartSeconds: 3,
+        penalty: true,
+        automatic: false,
+        watchersOnlySound: false,
+        finalForEveryone: false,
+        autoPause: true,
+        soundMap: DEFAULT_SOUND_MAP,
+      },
+    }),
+  });
+}
+
+function postPack(): Promise<Response> {
+  return fetch(`${base}${PACKS_PATH}`, { method: 'POST', body: 'not a pack' });
+}
 
 describe('creating a room', () => {
   it('answers with a pin and a host key', async () => {
@@ -30,29 +66,36 @@ describe('creating a room', () => {
   });
 
   it('refuses a pack the server does not have', async () => {
-    const response = await fetch(`${base}${ROOMS_PATH}`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        name: 'X',
-        packId: '0'.repeat(64),
-        players: 2,
-        rules: {
-          thinkSeconds: 25,
-          answerSeconds: 25,
-          falseStart: true,
-          falseStartSeconds: 3,
-          penalty: true,
-          automatic: false,
-          watchersOnlySound: false,
-          finalForEveryone: false,
-          autoPause: true,
-          soundMap: DEFAULT_SOUND_MAP,
-        },
-      }),
-    });
+    const response = await postRoom('0'.repeat(64));
 
     expect(response.status).toBe(404);
+  });
+
+  it('refuses a room once the server holds as many as it may', async () => {
+    await createRoom();
+    process.env.SVOYAK_MAX_ROOMS = '1';
+
+    const response = await postRoom(packId);
+
+    expect(response.status).toBe(503);
+  });
+
+  it('refuses an address more rooms than its hourly allowance', async () => {
+    process.env.SVOYAK_ROOMS_PER_HOUR = '1';
+
+    const statuses = [(await postRoom(packId)).status, (await postRoom(packId)).status];
+
+    expect(statuses.at(-1)).toBe(429);
+  });
+});
+
+describe('uploading a pack', () => {
+  it('refuses an address more uploads than its hourly allowance', async () => {
+    process.env.SVOYAK_UPLOADS_PER_HOUR = '1';
+
+    const statuses = [(await postPack()).status, (await postPack()).status];
+
+    expect(statuses.at(-1)).toBe(429);
   });
 });
 

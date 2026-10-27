@@ -1,5 +1,7 @@
 import { DEFAULT_SOUND_MAP, type GameRules, type PackUploadResult } from '@svoyak/protocol';
 import { create } from 'zustand';
+import type { RulesPreset } from '@/lib/rulesPresetFile';
+import { ServerBusy } from '@/net/serverBusy';
 import { uploadPack } from '@/net/uploadPack';
 import { type RoomSettingsChange, voiceLinkProblem } from '@/screens/parts/settings/roomSettings';
 
@@ -23,10 +25,10 @@ export const DEFAULT_RULES: GameRules = {
 export const PLAYER_LIMITS = { min: 2, max: 10, default: 4 } as const;
 
 /** `uploading` and `reading` are the two halves of choosing a pack: the file going up,
- *  then the server making sense of it. */
-export type PackStatus = 'none' | 'uploading' | 'reading' | 'ready' | 'failed';
+ *  then the server making sense of it. `busy` is the server turning it away for now. */
+export type PackStatus = 'none' | 'uploading' | 'reading' | 'ready' | 'failed' | 'busy';
 
-export type CreationStatus = 'idle' | 'creating' | 'unavailable';
+export type CreationStatus = 'idle' | 'creating' | 'failed' | 'busy';
 
 interface NewGameState {
   name: string;
@@ -50,6 +52,10 @@ interface NewGameState {
   setPlayers: (players: number) => void;
   /** One of the room's settings, as the settings fields hand it over. */
   applySettings: (change: RoomSettingsChange) => void;
+  /** Every rule back to its default; the sounds stay the device's own. */
+  resetRules: () => void;
+  /** A preset from a file: the default rules with the preset's on top, and its players. */
+  applyPreset: (preset: RulesPreset) => void;
   choosePack: (file: File) => Promise<void>;
   clearPack: () => void;
   setStatus: (status: CreationStatus) => void;
@@ -76,6 +82,13 @@ export const useNewGame = create<NewGameState>((set) => ({
   setPlayers: (players) => set({ players }),
   applySettings: ({ rules, ...access }) =>
     set((state) => ({ ...access, rules: { ...state.rules, ...rules } })),
+  resetRules: () =>
+    set((state) => ({ rules: { ...DEFAULT_RULES, soundMap: state.rules.soundMap } })),
+  applyPreset: (preset) =>
+    set((state) => ({
+      players: preset.players ?? state.players,
+      rules: { ...DEFAULT_RULES, ...preset.rules, soundMap: state.rules.soundMap },
+    })),
 
   choosePack: async (file) => {
     set({ packStatus: 'uploading', packProgress: 0, pack: null, packError: '', status: 'idle' });
@@ -89,7 +102,7 @@ export const useNewGame = create<NewGameState>((set) => ({
       set({ pack, packStatus: 'ready', packProgress: 1 });
     } catch (error) {
       set({
-        packStatus: 'failed',
+        packStatus: error instanceof ServerBusy ? 'busy' : 'failed',
         packError: error instanceof Error ? error.message : '',
         pack: null,
       });
@@ -100,6 +113,15 @@ export const useNewGame = create<NewGameState>((set) => ({
   setStatus: (status) => set({ status }),
   reset: () => set(EMPTY),
 }));
+
+/** Whether every rule is at its default — the sounds aside, which are the device's own. */
+export function rulesAreDefault(rules: GameRules): boolean {
+  const { soundMap: _sounds, ...chosen } = rules;
+  const { soundMap: _defaultSounds, ...defaults } = DEFAULT_RULES;
+  return Object.entries(defaults).every(
+    ([rule, value]) => chosen[rule as keyof typeof chosen] === value,
+  );
+}
 
 /** Everything the server will need to open the room, once it can: a pack, a name, and a
  *  voice link it would accept, if there is one. */
