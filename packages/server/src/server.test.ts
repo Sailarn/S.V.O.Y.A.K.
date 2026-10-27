@@ -112,6 +112,15 @@ describe('server', () => {
     expect(replies.filter((raw) => parseServerMessage(raw)?.t === 'pong')).toHaveLength(1);
   });
 
+  it('closes a socket that sends a message too big to read, as a refusal rather than a fault', async () => {
+    const socket = await opened();
+    const closed = new Promise<number>((resolve) => socket.once('close', resolve));
+
+    socket.send('x'.repeat(300 * 1024));
+
+    expect(await closed).toBe(1009);
+  });
+
   it('refuses sockets on other paths', async () => {
     const socket = new WebSocket(`ws://${base}/elsewhere`);
     await new Promise<void>((resolve) => socket.once('error', () => resolve()));

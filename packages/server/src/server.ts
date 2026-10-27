@@ -113,6 +113,9 @@ export function createSvoyakServer(): SvoyakServer {
     });
 
     socket.on('close', () => handleDisconnect(socket));
+    // A frame too big or malformed is the browser's fault, not the server's: `ws` closes the
+    // socket itself, and the error is only how it says so.
+    socket.on('error', () => undefined);
   });
   const stopAnnouncing = announceService(sockets);
 
