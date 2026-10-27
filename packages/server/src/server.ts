@@ -9,6 +9,7 @@ import { clientAddress } from './limits/address.ts';
 import { ConnectionCount } from './limits/connections.ts';
 import { RateLimit } from './limits/rateLimit.ts';
 import { count, notePeak, noteSentBytes } from './metrics/days.ts';
+import { noteError } from './metrics/errors.ts';
 import { pruneHistory } from './metrics/history.ts';
 import { machineSentBytes } from './metrics/network.ts';
 import { startRecorder } from './metrics/recorder.ts';
@@ -126,18 +127,27 @@ export function createSvoyakServer(): SvoyakServer {
   // Rooms nobody has been in for a day go, then the packs no room points at any more
   // (D-162), then the sounds (D-103) and diagnostics logs no room holds. Hourly, and once at
   // startup.
-  const tidy = () => {
+  const housekeeping = [
     // The traffic out is read hourly too, so each day's share lands on its own day (D-164).
-    const sent = machineSentBytes();
-    if (sent !== null) noteSentBytes(sent);
-    expireVacantRooms();
-    expirePacks(packsInUse());
-    sweepSounds(roomIds());
-    sweepRoomLogs(roomIds());
-    try {
-      pruneHistory();
-    } catch {
-      // Pruning waits for the next hour.
+    () => {
+      const sent = machineSentBytes();
+      if (sent !== null) noteSentBytes(sent);
+    },
+    () => expireVacantRooms(),
+    () => expirePacks(packsInUse()),
+    () => sweepSounds(roomIds()),
+    () => sweepRoomLogs(roomIds()),
+    () => pruneHistory(),
+  ];
+  // Each step on its own: a disk that refuses one never skips the rest, nor stops the server
+  // starting. What failed waits for the next hour, and shows on the stats page.
+  const tidy = () => {
+    for (const step of housekeeping) {
+      try {
+        step();
+      } catch (error) {
+        noteError(error);
+      }
     }
   };
   tidy();
