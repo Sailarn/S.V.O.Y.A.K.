@@ -34,7 +34,9 @@ a map in memory (`rooms/store.ts`) and is the only state a game has.
   interleaved: a move reads the room, changes it, and is done before the next one starts.
   There are no locks because there is nothing to lock.
 - **Saved after every change**, as a JSON file of its own, written beside the old one and
-  moved over it, so a crash never leaves half a file (`rooms/roomFiles.ts`).
+  moved over it, so a crash never leaves half a file (`rooms/roomFiles.ts`). A disk that
+  refuses the write (full, read-only) never stops a game: it plays on from memory and the
+  error shows on the stats page.
 - **A removed room is gone for good.** The host closing it, the owner, or a day with nobody
   in it removes it; a timer it still had running (a clock, a show card, the automatic game)
   is cleared, and one that fires anyway changes nothing — the room is neither saved again

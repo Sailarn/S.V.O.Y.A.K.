@@ -1,4 +1,5 @@
 import { type CreateRoom, RoomGone, type RoomListing } from '@svoyak/protocol';
+import { noteError } from '../metrics/errors.ts';
 import { noteGameGone } from '../metrics/gameHistory.ts';
 import { forgetRoomSounds } from '../sounds/store.ts';
 import { roomTtlMs } from '../storage/retention.ts';
@@ -15,6 +16,16 @@ let loadedFrom: string | null = null;
 function trackVacancy(room: RoomRecord, now = Date.now()): void {
   if (room.members.some((member) => member.connected)) delete room.vacantSince;
   else room.vacantSince ??= now;
+}
+
+/** Writes the room out. A disk that refuses — full, or gone read-only — never stops the
+ *  game: it plays on from memory, told to everyone as usual, and the stats page says why. */
+function save(room: RoomRecord): void {
+  try {
+    saveRoom(room);
+  } catch (error) {
+    noteError(error);
+  }
 }
 
 /** Pauses the room's game if it is running; whether it did. */
@@ -52,7 +63,7 @@ function load(): void {
 export function pauseRunningGames(now = Date.now()): void {
   load();
   for (const room of rooms.values()) {
-    if (pausedIfRunning(room, now)) saveRoom(room);
+    if (pausedIfRunning(room, now)) save(room);
   }
 }
 
@@ -74,7 +85,7 @@ export function openRoom(request: CreateRoom, packName: string): RoomRecord {
   const room = createRoom(request, packName);
   trackVacancy(room);
   rooms.set(room.roomId, room);
-  saveRoom(room);
+  save(room);
   roomsChanged();
   return room;
 }
@@ -158,7 +169,7 @@ export function remember(room: RoomRecord): void {
   load();
   trackVacancy(room);
   rooms.set(room.roomId, room);
-  saveRoom(room);
+  save(room);
   roomsChanged();
 }
 

@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { RoomGone } from '@svoyak/protocol';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { recentErrors } from '../metrics/errors.ts';
 import { pack } from './game/fixture.ts';
 import { startGameRecord } from './game/record.ts';
 import type { RoomRecord } from './room.ts';
@@ -66,6 +67,19 @@ describe('saving a room', () => {
     remember(room);
 
     expect(readdirSync(roomsDir())).toEqual([`${room.roomId}.json`]);
+  });
+
+  it('keeps the game in memory, and notes why, when the disk refuses the save', () => {
+    const notAFolder = join(workspace, `file-${tests}`);
+    writeFileSync(notAFolder, '');
+    process.env.SVOYAK_DATA_DIR = notAFolder;
+    const room = running();
+    const errorsBefore = recentErrors().total;
+
+    remember(room);
+
+    expect(roomById(room.roomId)).toBe(room);
+    expect(recentErrors().total).toBe(errorsBefore + 1);
   });
 
   it('reads the rooms back past a half-written save left by a crash', () => {
