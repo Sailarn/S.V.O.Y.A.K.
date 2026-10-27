@@ -140,6 +140,19 @@ export function isRemoved(room: RoomRecord): boolean {
   return removedRooms.has(room);
 }
 
+/** Drops a room's entry from `held` once the room is removed, `release` first — a timer to
+ *  clear, say. For a map kept per room outside the store. */
+export function forgetWithRoom<Value>(
+  held: Map<string, Value>,
+  release: (value: Value) => void = () => undefined,
+): void {
+  onRoomRemoved((roomId) => {
+    const value = held.get(roomId);
+    if (value !== undefined) release(value);
+    held.delete(roomId);
+  });
+}
+
 export function remember(room: RoomRecord): void {
   if (isRemoved(room)) return;
   load();

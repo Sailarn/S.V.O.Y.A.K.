@@ -17,6 +17,7 @@ import type { RoomRecord } from './room.ts';
 import { member, roomWith } from './roomFixture.ts';
 import {
   expireVacantRooms,
+  forgetWithRoom,
   isRemoved,
   onRoomRemoved,
   pauseRunningGames,
@@ -187,5 +188,21 @@ describe('removing a room', () => {
     stop();
 
     expect(removed).toEqual([room.roomId]);
+  });
+
+  it('drops what a module keeps for the room, releasing it first', () => {
+    const room = running();
+    remember(room);
+    const kept = new Map([
+      [room.roomId, 'timer'],
+      ['other-room', 'its timer'],
+    ]);
+    const released: string[] = [];
+    forgetWithRoom(kept, (value) => released.push(value));
+
+    removeRoom(room.roomId, RoomGone.host);
+
+    expect([...kept.keys()]).toEqual(['other-room']);
+    expect(released).toEqual(['timer']);
   });
 });

@@ -5,7 +5,7 @@ import { noteRoomSent } from '../../metrics/perRoom.ts';
 import { readPack } from '../../packs/serve.ts';
 import type { Viewer } from '../game/privacy.ts';
 import { type RoomRecord, viewFor } from '../room.ts';
-import { isRemoved, onRoomRemoved, remember, roomById } from '../store.ts';
+import { forgetWithRoom, isRemoved, remember, roomById } from '../store.ts';
 import { noteUnscored } from '../unscored.ts';
 import { syncAutoClock } from './autoClock.ts';
 import { syncPickClock } from './pickClock.ts';
@@ -31,7 +31,7 @@ export function viewerOf(room: RoomRecord, presence: Presence): Viewer {
 
 /** Each room's feed lines as the last update carried them, by id: what the screens hold. */
 const feedSent = new Map<string, Map<string, string>>();
-onRoomRemoved((roomId) => feedSent.delete(roomId));
+forgetWithRoom(feedSent);
 
 /** The feed lines new or changed since the room's last update (D-133), and those lines
  *  remembered as sent. A screen that came in since then got the whole feed with `joined`. */

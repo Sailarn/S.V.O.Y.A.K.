@@ -4,16 +4,13 @@ import { clockNow } from '../game/pause.ts';
 import { startAnswerPlayback } from '../game/playback.ts';
 import { nextStep, startSteps, waitsForItsClip } from '../game/steps.ts';
 import type { RoomRecord } from '../room.ts';
-import { onRoomRemoved } from '../store.ts';
+import { forgetWithRoom } from '../store.ts';
 import { commit } from './session.ts';
 
 /** The one pending step change per room, and the moment it was set for. Never persisted:
  *  after a restart a timed step waits for the host's «Далі». */
 const stepTimers = new Map<string, { until: number; timer: NodeJS.Timeout }>();
-onRoomRemoved((roomId) => {
-  clearTimeout(stepTimers.get(roomId)?.timer);
-  stepTimers.delete(roomId);
-});
+forgetWithRoom(stepTimers, ({ timer }) => clearTimeout(timer));
 
 /** Keeps the question's steps in step with the room (D-80): the first one starts the moment
  *  the content is on screen — and the answer's own clip the moment the answer is (D-88) —
