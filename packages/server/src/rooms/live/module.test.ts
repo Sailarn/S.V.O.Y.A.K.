@@ -171,6 +171,8 @@ describe('a module cell in a live room', () => {
     );
     // Seen once the pause is, so after the media began.
     const unheard = await other.next('room', (message) => message.room.game?.pausedSince != null);
+    host.socket.send(JSON.stringify({ t: 'pause', paused: false }));
+    await picker.next('room', (message) => message.room.game?.pausedSince === null);
     out({ t: 'finish', scores: [], summary: '' });
     const finished = await picker.next(
       'room',
@@ -185,6 +187,42 @@ describe('a module cell in a live room', () => {
     expect(unheard.room.game?.open?.module).not.toHaveProperty('media');
     expect(paused.room.game?.open?.module?.media?.pausedAt).toBeGreaterThan(0);
     expect(finished.room.game?.open?.module).not.toHaveProperty('media');
+  });
+
+  it('stands still whole for a game pause: no press, tap, verdict, timer or result moves it, its state and views still kept', async () => {
+    const { host, picker, out } = await moduleTable();
+    out({ t: 'race', action: 'open', seats: [1] });
+    await picker.next('room', (message) => message.room.game?.open?.module?.race != null);
+    host.socket.send(JSON.stringify({ t: 'pause', paused: true }));
+    await host.next('module_in', (message) => message.message.t === 'pause');
+
+    picker.socket.send(JSON.stringify({ t: 'module_press' }));
+    picker.socket.send(JSON.stringify({ t: 'module_input', data: { tap: 1 } }));
+    host.socket.send(JSON.stringify({ t: 'module_use', control: 'wrong' }));
+    out({ t: 'timer', action: 'start', name: 'set', ms: 60_000 });
+    out({ t: 'finish', scores: [], summary: '' });
+    out({ t: 'save', state: { paused: true } });
+    out({ t: 'show', views: { all: { pauseScreen: true } } });
+
+    const shown = await picker.next(
+      'room',
+      (message) => message.room.game?.open?.module?.view != null,
+    );
+    const module = shown.room.game?.open?.module;
+    expect(module?.view).toEqual({ pauseScreen: true });
+    expect(module?.race).toEqual([1]);
+    expect(module?.timers).toEqual({});
+    expect(module?.proposal ?? null).toBeNull();
+    expect(shown.room.feed.some((entry) => entry.event === 'moduleJudged')).toBe(false);
+    host.socket.send(JSON.stringify({ t: 'pause', paused: false }));
+    picker.socket.send(JSON.stringify({ t: 'module_press' }));
+    expect(
+      (await host.next('module_in', (message) => message.message.t === 'race')).message,
+    ).toEqual({
+      t: 'race',
+      open: false,
+      winner: 1,
+    });
   });
 
   it("proposes nothing of a result beyond its module's own limit: the host scores by hand", async () => {

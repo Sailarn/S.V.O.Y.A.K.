@@ -1,4 +1,10 @@
-import { type ControlUse, controlAllowed, mediaPlayed, readFromModule } from '@svoyak/protocol';
+import {
+  type ControlUse,
+  controlAllowed,
+  type FromModule,
+  mediaPlayed,
+  readFromModule,
+} from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
 import { note, type RoomRecord, seatName, takenSeats } from '../room.ts';
 import { liveModule, moveTimer, toBrain } from './moduleClock.ts';
@@ -22,12 +28,17 @@ function senderFor(room: RoomRecord, presence: Presence): ControlUse['from'] {
 
 /** The brain's word: its state, its views, the game's controls, a timer, the buzzer, its
  *  result. Host only, and only while the module plays. */
+/** What a paused module's brain may still send (D-184): its state, and a pause screen of its
+ *  own from `onPause`. Its timers, buzzer, media, controls and result wait for the game. */
+const SENT_WHILE_PAUSED: ReadonlySet<FromModule['t']> = new Set(['save', 'show']);
+
 export function handleModuleOut(socket: WebSocket, raw: unknown): void {
   const sender = senderOf(socket, 'host');
   const room = sender?.room;
   const module = room ? liveModule(room) : null;
   const message = readFromModule(raw);
   if (!room || !module || !message || module.proposal) return;
+  if (room.game?.pausedSince != null && !SENT_WHILE_PAUSED.has(message.t)) return;
 
   switch (message.t) {
     case 'save':
