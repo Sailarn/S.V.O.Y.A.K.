@@ -77,7 +77,7 @@ A pnpm monorepo, TypeScript throughout.
 | `packages/e2e` | Playwright: seats a whole table (host, phones, TV) and plays through the real server and app |
 
 Also: `Dockerfile`, `compose.yaml` (the game in public) and `compose.dev.yaml` (development in
-containers), `deploy/` (server setup and release scripts), `.github/workflows/` (CI and deploy),
+containers), `deploy/` (server setup and release scripts), `.github/workflows/` (CI, deploy and release),
 `scripts/play.mjs` (a game night from a laptop), `fixtures/` (test packs).
 
 ## How it works, in short
@@ -118,6 +118,11 @@ Commits.
 
 CI (lint, typecheck, unit tests, e2e, and the image built and started) runs on every push
 to `main`. A push to `main` that passes CI deploys to the hosted server.
+
+Releases are cut by [semantic-release](https://semantic-release.gitbook.io) once CI passes
+on `main`: the commits since the last tag decide the version (`fix` a patch, `feat` a minor,
+a `BREAKING CHANGE:` footer a major), and it makes the tag and a GitHub release with the notes.
+It publishes nothing and commits nothing back; with nothing to release, it does nothing.
 
 ## Settings
 
