@@ -1,7 +1,7 @@
 name: CI
 
-# On main, and by hand (Actions → CI → Run workflow) for staging once a batch of work is in —
-# not on every push to staging, which comes many times an hour.
+# On every push to main and pull request into it, and by hand (Actions → CI → Run workflow)
+# for any other branch. A pass on main sets the release and the deploy off (release.yml).
 on:
   push:
     branches: [main]
