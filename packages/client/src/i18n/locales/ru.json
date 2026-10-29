@@ -539,6 +539,8 @@
     "seatsSwapped": "{{who}}: {{subject}} ⇄ {{other}} (места {{from}} и {{to}})",
     "seatMoved": "{{who}}: {{subject}} → место {{to}}",
     "verdict": "{{subject}} {{change}}",
+    "moduleRight": "{{subject}}: верно",
+    "moduleWrong": "{{subject}}: неверно",
     "roundStarted": "Раунд {{number}} «{{name}}» начался",
     "roundJumped": "{{who}} перешёл(-ла) к раунду {{number}} «{{name}}»",
     "mediaSoundOn": "{{who}}: звуки и медиа только у зрителей",

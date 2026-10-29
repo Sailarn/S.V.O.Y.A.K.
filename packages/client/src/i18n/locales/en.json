@@ -539,6 +539,8 @@
     "seatsSwapped": "{{who}}: {{subject}} ⇄ {{other}} (seats {{from}} and {{to}})",
     "seatMoved": "{{who}}: {{subject}} → seat {{to}}",
     "verdict": "{{subject}} {{change}}",
+    "moduleRight": "{{subject}}: right",
+    "moduleWrong": "{{subject}}: wrong",
     "roundStarted": "Round {{number}} «{{name}}» started",
     "roundJumped": "{{who}} moved to round {{number}} «{{name}}»",
     "mediaSoundOn": "{{who}}: sounds and media on watchers only",

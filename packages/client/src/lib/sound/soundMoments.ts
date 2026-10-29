@@ -90,6 +90,8 @@ export function soundMomentsBetween(before: SoundView, after: SoundView): SoundM
   for (const entry of fresh) {
     const detail = entry.detail;
     if (entry.event === 'themeStruck') moments.push('themeStruck');
+    // A module's right answer is applauded with its accepted result, below; a wrong one now.
+    if (detail?.kind === 'moduleJudged' && detail.outcome === 'wrong') moments.push('wrong');
     if (entry.event !== 'verdict' || detail?.kind !== 'verdict') continue;
     if (detail.outcome === 'wrong') moments.push('wrong');
     if (detail.outcome === 'right') {

@@ -10,11 +10,13 @@ import type { MediaPreference } from '@/state/mediaSound';
  *  plays it). */
 export type Blocked = 'none' | 'sound' | 'play';
 
-function soundOf(element: HTMLMediaElement): MediaPreference {
+/** How a media element sounds right now, as a device's preference is kept. */
+export function soundOf(element: HTMLMediaElement): MediaPreference {
   return { volume: Math.round(element.volume * 100), muted: element.muted };
 }
 
-function sameSound(left: MediaPreference, right: MediaPreference): boolean {
+/** Whether two ways of sounding are the same: a change the app made itself, not a choice. */
+export function sameSound(left: MediaPreference, right: MediaPreference): boolean {
   return left.volume === right.volume && left.muted === right.muted;
 }
 

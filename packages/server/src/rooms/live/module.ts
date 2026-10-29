@@ -1,9 +1,9 @@
 import { type ControlUse, controlAllowed, mediaPlayed, readFromModule } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
-import { type RoomRecord, takenSeats } from '../room.ts';
+import { note, type RoomRecord, seatName, takenSeats } from '../room.ts';
 import { liveModule, moveTimer, toBrain } from './moduleClock.ts';
 import { proposeResult } from './moduleResult.ts';
-import { commit, type Presence, seatOf, senderOf } from './session.ts';
+import { commit, nameOf, type Presence, seatOf, senderOf } from './session.ts';
 
 // A module cell in a live room (D-153, D-155). The host's copy is the brain: what it decides
 // arrives here (`module_out`) and is kept with the room, so a reload resumes it; the server
@@ -55,7 +55,7 @@ export function handleModuleOut(socket: WebSocket, raw: unknown): void {
       void proposeResult(room, module, message);
       return;
     default:
-      // `ready`, `input`: nothing for the server to keep.
+      // `ready`, `input`, `error`: nothing for the server to keep.
       return;
   }
   commit(room);
@@ -82,6 +82,18 @@ export function handleModuleUse(
   // A judged or passed answer is done with: the next one starts with nothing typed.
   if (use.control === 'right' || use.control === 'wrong' || use.control === 'pass') {
     module.answers = {};
+  }
+  // The room hears the verdict as on any question — the feed's line, and the wrong answer's
+  // sound; the points are the module's to give, with its result.
+  const judged = module.controls.answering;
+  if ((use.control === 'right' || use.control === 'wrong') && judged !== null) {
+    const subject = seatName(room, judged) ?? `#${judged}`;
+    note(room, {
+      kind: 'event',
+      who: nameOf(room, sender.presence),
+      event: 'moduleJudged',
+      detail: { kind: 'moduleJudged', subject, outcome: use.control },
+    });
   }
   toBrain(room, {
     t: 'control',

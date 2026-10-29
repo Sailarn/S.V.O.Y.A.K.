@@ -55,6 +55,11 @@ export function feedLine(entry: FeedEntry): LinePiece {
   const detail = entry.detail;
 
   switch (detail?.kind) {
+    case 'moduleJudged':
+      return {
+        key: detail.outcome === 'right' ? 'feed.moduleRight' : 'feed.moduleWrong',
+        params: { ...params, subject: detail.subject },
+      };
     case 'verdict':
       return {
         key: 'feed.verdict',

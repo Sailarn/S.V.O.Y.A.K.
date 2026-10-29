@@ -121,6 +121,23 @@ describe('soundMomentsBetween', () => {
     ]);
   });
 
+  it('boos a wrong answer the host judges inside a module, and keeps the applause for its result', () => {
+    const judged = (id: string, outcome: 'right' | 'wrong'): FeedEntry => ({
+      id,
+      at: 0,
+      kind: 'event',
+      who: 'Ведучий',
+      event: 'moduleJudged',
+      detail: { kind: 'moduleJudged', subject: 'Оксана', outcome },
+    });
+    const before = withOpen(question);
+
+    expect(soundMomentsBetween(before, withOpen(question, [judged('a', 'wrong')]))).toEqual([
+      'wrong',
+    ]);
+    expect(soundMomentsBetween(before, withOpen(question, [judged('b', 'right')]))).toEqual([]);
+  });
+
   it("applauds a module cell's accepted result, and says nobody got one that moved nothing", () => {
     const module = {
       ref: 'speed-round@0.1.0',
