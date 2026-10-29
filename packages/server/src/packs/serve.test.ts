@@ -9,7 +9,7 @@ import { SAMPLE_PACK_XML } from '@svoyak/siq/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createSvoyakServer, type SvoyakServer } from '../server.ts';
 import { importPack } from './import.ts';
-import { contentTypeFor, forgetPack, readPack } from './serve.ts';
+import { contentTypeFor, forgetPack, readPack, readPackFile } from './serve.ts';
 
 const workspace = mkdtempSync(join(tmpdir(), 'svoyak-serve-'));
 const PICTURE = 'a pretend jpeg';
@@ -88,6 +88,20 @@ describe('readPack', () => {
 
     expect(again).not.toBe(first);
     expect(again).toEqual(first);
+  });
+});
+
+describe('readPackFile', () => {
+  it('reads a small file of the pack whole', async () => {
+    const bytes = await readPackFile(packId, 'Images/i (1).jpg', 1024);
+
+    expect(bytes?.toString('utf8')).toBe(PICTURE);
+  });
+
+  it('reads nothing of a file that unpacks past the cap it is given', async () => {
+    const bytes = await readPackFile(packId, 'Video/film.mp4', 1024);
+
+    expect(bytes).toBeNull();
   });
 });
 

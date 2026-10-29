@@ -132,16 +132,26 @@ async function parseStoredPack(packId: string): Promise<Pack> {
   throw new PackNotFound(packId);
 }
 
-/** One file of a stored pack, whole — a small one, such as a module's manifest; null when the
- *  pack hasn't got it. */
-export async function readPackFile(packId: string, wanted: string): Promise<Buffer | null> {
+/** One small file of a stored pack, whole, such as a module's manifest; null when the pack
+ *  hasn't got it, or when it unpacks past `maxBytes` — whatever the archive claims its size is,
+ *  so a few kilobytes that unpack into gigabytes never reach memory. */
+export async function readPackFile(
+  packId: string,
+  wanted: string,
+  maxBytes: number,
+): Promise<Buffer | null> {
   const pack = await openedPack(packId).catch(() => null);
   const entry = pack?.files.get(nameKey(wanted));
-  if (!pack || !entry) return null;
+  if (!pack || !entry || entry.uncompressedSize > maxBytes) return null;
   pack.readers += 1;
   try {
     const chunks: Buffer[] = [];
-    for await (const chunk of await entry.openReadStream()) chunks.push(chunk as Buffer);
+    let total = 0;
+    for await (const chunk of await entry.openReadStream()) {
+      total += (chunk as Buffer).byteLength;
+      if (total > maxBytes) return null;
+      chunks.push(chunk as Buffer);
+    }
     return Buffer.concat(chunks);
   } finally {
     pack.readers -= 1;

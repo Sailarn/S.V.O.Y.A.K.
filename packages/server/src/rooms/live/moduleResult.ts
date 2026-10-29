@@ -23,6 +23,9 @@ const END_MS = 3_000;
 /** The most a seat may win or lose in a module cell, as a multiple of its price, for a module
  *  whose manifest can't be read: the most any manifest may say. */
 const MAX_SCORE_TIMES_PRICE = 100;
+/** Far past any real manifest — a few kilobytes of names and forms. A bigger one is a zip bomb,
+ *  and is read as no limits of its own. */
+const MAX_MANIFEST_BYTES = 1024 * 1024;
 
 /** The wait after «Завершити модуль», by room. */
 const endWatches = new Map<string, ReturnType<typeof setTimeout>>();
@@ -41,7 +44,11 @@ function priceOf(room: RoomRecord): number {
 /** The module's own limit on a seat's score (its manifest's `limits.maxScore`), read from the
  *  pack. */
 async function maxScoreOf(room: RoomRecord, ref: string): Promise<number> {
-  const bytes = await readPackFile(room.packId, `${moduleFolder(ref)}${MODULE_MANIFEST_FILE}`);
+  const bytes = await readPackFile(
+    room.packId,
+    `${moduleFolder(ref)}${MODULE_MANIFEST_FILE}`,
+    MAX_MANIFEST_BYTES,
+  );
   const checked = bytes ? checkManifest(bytes.toString('utf8')) : null;
   return checked?.ok ? checked.manifest.limits.maxScore : MAX_SCORE_TIMES_PRICE;
 }
