@@ -17,7 +17,8 @@ export type FrameOff = 'hung' | 'heavy';
 /** Watches a module's frame on this screen (D-154). While it runs, this tab says so, and asks
  *  it every two seconds whether its page still does; one silent too long is switched off —
  *  and so is one that keeps this page's own clock behind, tick after tick. One that was
- *  running when this tab's page last went is held, for the viewer to start again. */
+ *  running when this tab's page last went without a word — too stuck to say goodbye — is held,
+ *  for the viewer to start again. */
 export function useFrameWatch(
   frame: RefObject<HTMLIFrameElement | null>,
   { mark, loaded }: { mark: string; loaded: boolean },
@@ -43,8 +44,17 @@ export function useFrameWatch(
       else if (isStarving(late)) setOff('heavy');
       else postTo(frame.current, { t: 'ping' });
     }, PING_MS);
+    // A page that goes as it should — a reload, a link, the tab closed — had no hang: only one
+    // too stuck to say goodbye leaves the mark behind. One kept for «Back» is marked again
+    // when it is shown.
+    const leaving = () => markRunning(tabStorage(), null);
+    const back = () => markRunning(tabStorage(), mark);
+    window.addEventListener('pagehide', leaving);
+    window.addEventListener('pageshow', back);
     return () => {
       window.clearInterval(asking);
+      window.removeEventListener('pagehide', leaving);
+      window.removeEventListener('pageshow', back);
       markRunning(tabStorage(), null);
     };
   }, [running, mark, frame]);

@@ -4,7 +4,8 @@
 // process of its own, so the game outlives it, sees it stop answering, and switches it off.
 // Safari hangs with it; what is left there is the reload — and a mark, kept for this tab,
 // that the module was running when the page went, so it isn't started straight back into
-// the same hang.
+// the same hang. A page that goes as it should clears the mark on its way out; a hung one
+// can't, so only a hang leaves it.
 
 /** How often the game asks the frame whether its page still runs. */
 export const PING_MS = 2_000;
