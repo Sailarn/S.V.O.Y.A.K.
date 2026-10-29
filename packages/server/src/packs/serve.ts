@@ -1,5 +1,5 @@
 import type { ServerResponse } from 'node:http';
-import { CONTENT_ENTRY, type Pack, parsePackage } from '@svoyak/siq';
+import { CONTENT_ENTRY, MAX_MEDIA_FILE_BYTES, type Pack, parsePackage } from '@svoyak/siq';
 import yauzl, { type Entry, type Zip } from 'yauzl-promise';
 import { notePackServed } from '../metrics/perRoom.ts';
 import { packPath } from '../storage/paths.ts';
@@ -232,7 +232,10 @@ export async function serveMedia(
     throw new PackNotFound(packId);
   });
   const entry = pack.files.get(nameKey(wanted));
-  if (!entry) throw new PackNotFound(`${packId}/${wanted}`);
+  // A file over the hard cap is left out of the game (D-188): never sent, as if absent.
+  if (!entry || entry.uncompressedSize > MAX_MEDIA_FILE_BYTES) {
+    throw new PackNotFound(`${packId}/${wanted}`);
+  }
 
   pack.readers += 1;
   try {

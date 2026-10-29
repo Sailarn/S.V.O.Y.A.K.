@@ -224,7 +224,8 @@
       "misplacedType": "Тип «{{detail}}» не играется в финале",
       "missingLogo": "Нет логотипа {{detail}}",
       "unusedFile": "Файл {{detail}} нигде не используется",
-      "largeFile": "Файл {{detail}} слишком большой — игроки будут ждать"
+      "largeFile": "Файл {{detail}} слишком большой — игроки будут ждать",
+      "leftOutFile": "Файл {{detail}} больше 50 МБ — игра его не покажет"
     },
     "removedMark": "Будет убрано при сохранении: {{count}}",
     "panel": {
@@ -398,6 +399,7 @@
     "warnMissing": "Нет файла: {{path}}",
     "warnExternal": "Медиа из интернета: {{url}} — у кого-то может не открыться",
     "warnOversize": "Слишком большой файл: {{path}} — {{size}} МБ вместо {{limit}} МБ",
+    "warnLeftOut": "Файл больше 50 МБ, игра его пропустит: {{path}} — {{size}} МБ",
     "warnMore": "…и ещё {{count}}",
     "warningsAreNotBlocking": "Это предупреждение, а не запрет: пакет будет играться. Ведущий решает.",
     "special": {

@@ -30,8 +30,8 @@ export function Warnings({ report }: { report: ImportReport }) {
       text: t('newGame.warnFailed', { url: fileLabel(item.url, 36), reason: item.reason }),
     })),
     ...report.oversize.map((item) => ({
-      tone: 'warn' as const,
-      text: t('newGame.warnOversize', {
+      tone: item.leftOut ? ('reject' as const) : ('warn' as const),
+      text: t(item.leftOut ? 'newGame.warnLeftOut' : 'newGame.warnOversize', {
         path: fileLabel(item.entry),
         size: megabytes(item.bytes),
         limit: megabytes(item.limit),

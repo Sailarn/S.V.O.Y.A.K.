@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parsePackage } from './parse.ts';
-import { buildReport, hasWarnings, SIZE_LIMITS } from './report.ts';
+import { buildReport, hasWarnings, MAX_MEDIA_FILE_BYTES, SIZE_LIMITS } from './report.ts';
 import { SAMPLE_ENTRIES, SAMPLE_PACK_XML } from './testing/fixture.ts';
 
 const pack = parsePackage(SAMPLE_PACK_XML);
@@ -31,8 +31,17 @@ describe('buildReport', () => {
         entry: 'Images/i%20(1).jpg',
         bytes: SIZE_LIMITS.image + 1,
         limit: SIZE_LIMITS.image,
+        leftOut: false,
       },
     ]);
+  });
+
+  it('marks a file over the hard cap as left out of the game', () => {
+    const sizes = new Map([['Images/i%20(1).jpg', MAX_MEDIA_FILE_BYTES + 1]]);
+
+    const [item] = buildReport(pack, SAMPLE_ENTRIES, sizes).oversize;
+
+    expect(item?.leftOut).toBe(true);
   });
 
   it('stays quiet about files within the limits', () => {

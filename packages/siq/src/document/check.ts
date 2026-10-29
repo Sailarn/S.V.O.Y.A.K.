@@ -1,5 +1,5 @@
 import { normaliseName } from '../media.ts';
-import { SIZE_LIMITS } from '../report.ts';
+import { MAX_MEDIA_FILE_BYTES, SIZE_LIMITS } from '../report.ts';
 import { MODULE_ATTRIBUTE } from '../svoyak.ts';
 import { contentItemsAt, contentPlaces, itemView } from './content.ts';
 import { attributeValue, childElement, childElements, textOf } from './edit.ts';
@@ -17,7 +17,8 @@ export type WarningKind =
   | 'misplacedType'
   | 'missingLogo'
   | 'unusedFile'
-  | 'largeFile';
+  | 'largeFile'
+  | 'leftOutFile';
 
 export interface PackWarning {
   kind: WarningKind;
@@ -117,7 +118,9 @@ export function checkPack(document: XmlDocument, files: readonly PackFile[]): Pa
     if (!used.has(normaliseName(file.path))) {
       warnings.push({ kind: 'unusedFile', path: null, detail: file.path });
     }
-    if (file.size > SIZE_LIMITS[kind]) {
+    if (file.size > MAX_MEDIA_FILE_BYTES) {
+      warnings.push({ kind: 'leftOutFile', path: null, detail: file.path });
+    } else if (file.size > SIZE_LIMITS[kind]) {
       warnings.push({ kind: 'largeFile', path: null, detail: file.path });
     }
   }

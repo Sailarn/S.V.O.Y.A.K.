@@ -93,7 +93,8 @@ through a real server and real sockets (`rooms/live/harness.ts`).
   file uploaded twice is one pack. It is read with `packages/siq` into the board, the
   questions and their content; older formats go through a legacy layer.
 - **Media is served straight out of the `.siq` zip** (`packs/serve.ts`), with the open zip's
-  index and the parsed pack cached for the packs in use.
+  index and the parsed pack cached for the packs in use. A file over 50 MB is never served:
+  the game leaves it out, and the host is told when the pack is uploaded.
 - **Each round's media is preloaded** on every screen as the round starts
   (`client/src/lib/preloadRound.ts`), and every screen reports how far it has got, so the
   host sees who is ready. A question's clips then play from the browser's cache.
@@ -103,7 +104,10 @@ through a real server and real sockets (`rooms/live/harness.ts`).
 - **Links in a pack** (media on the web) are fetched by the server on request
   (`packs/fetchExternal.ts`), so the pack editor can turn them into files. They reach only
   the open internet — never the server's own machine or its network, unless
-  `SVOYAK_LINKS_PRIVATE=allow` — a few at a time, up to the pack's own size cap.
+  `SVOYAK_LINKS_PRIVATE=allow` — a few at a time, up to the pack's own size cap. For the
+  editor (`media/routes.ts`) only pictures, sound and video come through, streamed rather
+  than held, a few at a time per address, within hourly and daily allowances; its ffmpeg
+  converts one file at a time at the lowest priority.
 - **A pack's bytes are a stranger's.** Its files, and a fetched link's, are served with a
   sandboxing content policy and `nosniff` (`packs/serve.ts`): an `.html` or `.svg` opened
   directly can't run as the game. The game's own pages can't be framed by another site.
@@ -153,7 +157,7 @@ players will see it, and saves back a file SIGame still opens.
 
 | Folder | What it does |
 |---|---|
-| `limits/` | Per-address and total limits on rooms, uploads, connections and messages |
+| `limits/` | Per-address and total limits on rooms, uploads, sounds, the editor's media helper, connections and messages |
 | `control/` | Whether the server takes games (open, no new games, paused), the traffic brake, the budget |
 | `metrics/` | The minute history (SQLite), games, devices and places, the month view, SIGame's numbers |
 | `geo/` | Country and city of an address, from an on-disk table built from DB-IP |

@@ -224,7 +224,8 @@
       "misplacedType": "Тип «{{detail}}» не грається у фіналі",
       "missingLogo": "Немає логотипу {{detail}}",
       "unusedFile": "Файл {{detail}} ніде не використано",
-      "largeFile": "Файл {{detail}} завеликий — гравці чекатимуть"
+      "largeFile": "Файл {{detail}} завеликий — гравці чекатимуть",
+      "leftOutFile": "Файл {{detail}} більший за 50 МБ — гра його не покаже"
     },
     "removedMark": "Буде прибрано під час збереження: {{count}}",
     "panel": {
@@ -398,6 +399,7 @@
     "warnMissing": "Немає файлу: {{path}}",
     "warnExternal": "Медіа з інтернету: {{url}} — може не відкритися в декого",
     "warnOversize": "Завеликий файл: {{path}} — {{size}} МБ замість {{limit}} МБ",
+    "warnLeftOut": "Файл понад 50 МБ, гра його пропустить: {{path}} — {{size}} МБ",
     "warnMore": "…і ще {{count}}",
     "warningsAreNotBlocking": "Це попередження, а не заборона: пакет гратиметься. Ведучий вирішує.",
     "special": {

@@ -2,7 +2,13 @@ import { createHash } from 'node:crypto';
 import { request as httpRequest, type IncomingMessage } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { isIP } from 'node:net';
-import { externalMedia, folderFor, type MediaKind, type Pack } from '@svoyak/siq';
+import {
+  externalMedia,
+  folderFor,
+  MAX_MEDIA_FILE_BYTES,
+  type MediaKind,
+  type Pack,
+} from '@svoyak/siq';
 import { extensionFor } from './linkExtensions.ts';
 import { guardedLookup, isPrivateAddress, privateAllowed } from './linkGuard.ts';
 
@@ -11,8 +17,9 @@ export { isPrivateAddress, PRIVATE_LINKS_ENV } from './linkGuard.ts';
 /** A link is given this long to answer before the import moves on without it. A host
  *  waiting on a dead server is worse than a pack with one warning. */
 export const FETCH_TIMEOUT_MS = 30_000;
-/** No single linked file may be larger than this; packs themselves cap at 200 MB. */
-export const MAX_FETCH_BYTES = 50 * 1024 * 1024;
+/** No single linked file may be larger than a file inside a pack (D-188); packs themselves
+ *  cap at 200 MB. */
+export const MAX_FETCH_BYTES = MAX_MEDIA_FILE_BYTES;
 /** How many redirects a link may take before it counts as broken. */
 const MAX_REDIRECTS = 5;
 export interface FetchedFile {

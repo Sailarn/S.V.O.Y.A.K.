@@ -224,7 +224,8 @@
       "misplacedType": "Type “{{detail}}” doesn’t play in the final",
       "missingLogo": "No logo {{detail}}",
       "unusedFile": "File {{detail}} is used nowhere",
-      "largeFile": "File {{detail}} is too large — players will wait"
+      "largeFile": "File {{detail}} is too large — players will wait",
+      "leftOutFile": "File {{detail}} is over 50 MB — the game leaves it out"
     },
     "removedMark": "Left out on saving: {{count}}",
     "panel": {
@@ -398,6 +399,7 @@
     "warnMissing": "File is missing: {{path}}",
     "warnExternal": "Media from the internet: {{url}} — it may not open for everyone",
     "warnOversize": "File is large: {{path}} — {{size}} MB instead of {{limit}} MB",
+    "warnLeftOut": "File is over 50 MB, left out of the game: {{path}} — {{size}} MB",
     "warnMore": "…and {{count}} more",
     "warningsAreNotBlocking": "A warning, not a refusal: the pack will play. The host decides.",
     "special": {

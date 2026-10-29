@@ -106,4 +106,14 @@ describe('checkPack', () => {
       { kind: 'largeFile', path: null, detail: 'Video/huge.mp4' },
     ]);
   });
+
+  it('says a file over 50 MB is left out of the game, rather than only large', () => {
+    const document = parseXml(pack(`<question price="100">${ASKS}</question>`));
+
+    const warnings = checkPack(document, [{ path: 'Video/film.mp4', size: 50 * 1024 * 1024 + 1 }]);
+
+    expect(warnings.filter((warning) => warning.kind !== 'unusedFile')).toEqual([
+      { kind: 'leftOutFile', path: null, detail: 'Video/film.mp4' },
+    ]);
+  });
 });
