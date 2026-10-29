@@ -13,7 +13,11 @@ import { roomsRoute } from './rooms/routes.ts';
 export function handleHttp(req: IncomingMessage, res: ServerResponse): void {
   if (serviceRoute(req, res)) return;
   if (req.method === 'GET' && req.url === NETWORK_PATH) {
-    const body: NetworkInfo = networkInfo(process.env.SVOYAK_PUBLIC_URL, networkInterfaces());
+    const body: NetworkInfo = networkInfo(
+      process.env.SVOYAK_PUBLIC_URL,
+      networkInterfaces(),
+      process.env.SVOYAK_LAN_ADDRESSES,
+    );
     sendJson(res, 200, body);
     return;
   }
