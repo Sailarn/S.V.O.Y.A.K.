@@ -8,6 +8,7 @@ import { useEscapeKey } from '@/lib/useEscapeKey';
 import { useItem, usePack } from '@/screens/editor/packEditing';
 import { usePackModule } from '@/screens/editor/usePackModule';
 import { ModuleTable } from '@/screens/modules/ModuleTable';
+import { TableEvents, useTableEvents } from '@/screens/modules/TableEvents';
 
 /** One play of the cell: its module cell and price as they stand now. */
 function runOf(question: XmlElement | undefined, id: number) {
@@ -31,6 +32,8 @@ export function ModulePreviewDialog({ path, onClose }: { path: ItemPath; onClose
   const question = useItem(path);
   const [run, setRun] = useState(() => runOf(question, 0));
   const read = usePackModule(packId, run.cell?.ref ?? null);
+  // What the table says — the module's own errors among it — for the author to take to the chat.
+  const { events, add: addEvent, clear: clearEvents } = useTableEvents();
   useEscapeKey(onClose);
 
   return (
@@ -46,7 +49,10 @@ export function ModulePreviewDialog({ path, onClose }: { path: ItemPath; onClose
         <Button
           size="sm"
           icon="refresh-cw"
-          onClick={() => setRun((earlier) => runOf(question, earlier.id + 1))}
+          onClick={() => {
+            clearEvents();
+            setRun((earlier) => runOf(question, earlier.id + 1));
+          }}
         >
           {t('editor.preview.restart')}
         </Button>
@@ -72,10 +78,11 @@ export function ModulePreviewDialog({ path, onClose }: { path: ItemPath; onClose
             content={run.cell.content}
             settings={run.cell.settings}
             price={run.price}
-            onEvent={() => undefined}
+            onEvent={addEvent}
             packAudio={packAudio}
           />
         ) : null}
+        <TableEvents events={events} />
       </div>
     </div>
   );

@@ -36,7 +36,9 @@ export function ModuleCellFields({ path }: { path: ItemPath }) {
       change(withModuleCell(document, path, null));
       return;
     }
-    const chosen = await packModule(pack, ref);
+    // The pack as it is now: a module added a moment ago is not in the one this render saw.
+    const current = useEditor.getState().packs.find((each) => each.id === packId) ?? pack;
+    const chosen = await packModule(current, ref);
     if (!chosen.ok) return;
     const { manifest } = chosen.bundle;
     change(

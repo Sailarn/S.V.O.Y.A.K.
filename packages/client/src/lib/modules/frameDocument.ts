@@ -1,3 +1,5 @@
+import { SCRIPT_LINES_SLOT } from '@/lib/modules/bridgeScript';
+
 // A module's page as its frame gets it (docs/03-modules.md §7, §10): the game's own pieces
 // first — the content policy, WebRTC and beacons switched off, the theme, the bridge — then
 // the module's HTML, its own scripts and styles inlined. Nothing the module writes comes before the
@@ -27,6 +29,27 @@ const SEALED = `(() => {
 })();`;
 
 const escapeAttribute = (value: string) => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
+const unescapeAttribute = (value: string) =>
+  value.replaceAll('&quot;', '"').replaceAll('&amp;', '&');
+
+/** The attribute naming which of the module's files an inlined script is. */
+const MODULE_FILE_ATTRIBUTE = 'data-module-file';
+
+/** Where each of the module's inlined scripts sits in the finished page — the line its code
+ *  starts on, and how many it takes — for the bridge to turn a line of the page, which is all
+ *  WebKit reports, back into a line of the module's file. */
+export function scriptLines(page: string): { file: string; line: number; lines: number }[] {
+  const opening = new RegExp(`<script ${MODULE_FILE_ATTRIBUTE}="([^"]*)">`, 'g');
+  return [...page.matchAll(opening)].map((match) => {
+    const start = match.index + match[0].length;
+    const code = page.slice(start, page.indexOf('</script>', start));
+    return {
+      file: unescapeAttribute(match[1] ?? ''),
+      line: page.slice(0, match.index).split('\n').length,
+      lines: code.split('\n').length,
+    };
+  });
+}
 
 /** Code inside an inline `<script>` or `<style>` can't close its own element early. */
 const inlined = (code: string, tag: 'script' | 'style') =>
@@ -43,7 +66,10 @@ export function inlineBundle(html: string, code: Record<string, string>): string
       /<script\b[^>]*?\bsrc\s*=\s*["']([^"']+)["'][^>]*>\s*<\/script>/gi,
       (_whole, path: string) => {
         const source = local(path);
-        return source === undefined ? '' : `<script>${inlined(source, 'script')}</script>`;
+        if (source === undefined) return '';
+        // Named, so an error in it says which file and line (`scriptLines`, the bridge).
+        const file = path.replace(/^\.\//, '');
+        return `<script ${MODULE_FILE_ATTRIBUTE}="${escapeAttribute(file)}">${inlined(source, 'script')}\n//# sourceURL=${file.replace(/\s/g, '')}</script>`;
       },
     )
     .replace(/<link\b[^>]*?\bhref\s*=\s*["']([^"']+)["'][^>]*>/gi, (whole, path: string) => {
@@ -77,5 +103,8 @@ export function frameDocument(page: {
     .replace(/<!doctype[^>]*>/i, '')
     .replace(/<\/?html[^>]*>/gi, '')
     .replace(/<meta\b[^>]*http-equiv\s*=\s*["']?content-security-policy["']?[^>]*>/gi, '');
-  return `<!doctype html>\n<html>\n<head>\n${head}\n</head>\n${body}\n</html>`;
+  const framePage = `<!doctype html>\n<html>\n<head>\n${head}\n</head>\n${body}\n</html>`;
+  // One line in, one line out: filling the slot moves no script to another line.
+  const lines = JSON.stringify(scriptLines(framePage)).replaceAll('<', '\\u003c');
+  return framePage.replace(SCRIPT_LINES_SLOT, () => lines);
 }

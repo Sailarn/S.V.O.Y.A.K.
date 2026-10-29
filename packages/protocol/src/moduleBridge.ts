@@ -12,6 +12,8 @@ export const MODULE_VIEW_MAX_BYTES = 32 * 1024;
 export const MODULE_STATE_MAX_BYTES = 256 * 1024;
 /** The most one input may weigh: an answer, a tap. */
 export const MODULE_INPUT_MAX_BYTES = 4 * 1024;
+/** The longest error the bridge reports, and where it happened: a line, not a stack. */
+export const MODULE_ERROR_MAX_CHARS = 300;
 
 /** Any JSON value — a view, a state, an input — whose size is checked separately. */
 const Json: z.ZodType<unknown> = z.unknown();
@@ -89,6 +91,13 @@ export const FromModule = z.discriminatedUnion('t', [
   // Every copy that may send (a seated player, the host): a tap or a drag inside the stage the
   // module painted — the only input a module draws itself (D-155).
   z.object({ t: z.literal('input'), data: Json }),
+  // The bridge itself, from any copy: the module's own code threw — what, and where in which of
+  // its files, for the test table to tell the author. A game ignores it.
+  z.object({
+    t: z.literal('error'),
+    message: z.string().max(MODULE_ERROR_MAX_CHARS),
+    at: z.string().max(MODULE_ERROR_MAX_CHARS).optional(),
+  }),
 ]);
 export type FromModule = z.infer<typeof FromModule>;
 
@@ -171,18 +180,60 @@ export function jsonBytes(value: unknown): number {
   return new TextEncoder().encode(JSON.stringify(value ?? null)).length;
 }
 
-/** Reads one message a frame sent, as the game will: its shape, then its weight. Null for
- *  anything the game does not take — dropped, never acted on. */
-export function readFromModule(raw: unknown): FromModule | null {
+/** The `game.*` call each message comes from, for telling the author which one was refused. */
+const CALL_OF: Record<string, string> = {
+  ready: 'svoyak.ready()',
+  save: 'game.save(…)',
+  show: 'game.show(…)',
+  timer: 'game.timer',
+  race: 'game.race',
+  media: 'game.media',
+  finish: 'game.finish(…)',
+  controls: 'game.controls(…)',
+  input: 'game.input(…)',
+};
+
+const KILOBYTE = 1024;
+
+/** One message a frame sent, as the game takes it — or why it won't, said for the chat that
+ *  wrote the module. */
+export type ModuleMessageRead = { ok: true; message: FromModule } | { ok: false; refusal: string };
+
+/** Checks one message a frame sent, as the game will: its shape, then its weight. */
+export function checkFromModule(raw: unknown): ModuleMessageRead {
+  const refused = (refusal: string): ModuleMessageRead => ({ ok: false, refusal });
   const parsed = FromModule.safeParse(raw);
-  if (!parsed.success) return null;
+  if (!parsed.success) {
+    const type = (raw as { t?: unknown } | null)?.t;
+    const call = (typeof type === 'string' && CALL_OF[type]) || 'a call';
+    const [issue] = parsed.error.issues;
+    const field = issue?.path.join('.');
+    return refused(
+      `${call} was refused: ${field ? `${field} — ` : ''}${issue?.message ?? 'not what the API takes'}. Call it exactly as the API in the prompt shows.`,
+    );
+  }
   const message = parsed.data;
-  if (message.t === 'save' && jsonBytes(message.state) > MODULE_STATE_MAX_BYTES) return null;
-  if (message.t === 'input' && jsonBytes(message.data) > MODULE_INPUT_MAX_BYTES) return null;
+  const tooBig = (what: string, limit: number) =>
+    `${what} is over ${limit / KILOBYTE} KB and was refused. Keep it smaller: only what the screen needs.`;
+  if (message.t === 'save' && jsonBytes(message.state) > MODULE_STATE_MAX_BYTES) {
+    return refused(tooBig('The state given to game.save(…)', MODULE_STATE_MAX_BYTES));
+  }
+  if (message.t === 'input' && jsonBytes(message.data) > MODULE_INPUT_MAX_BYTES) {
+    return refused(tooBig('An input given to game.input(…)', MODULE_INPUT_MAX_BYTES));
+  }
   if (message.t === 'show') {
     const { host, all, seats = {} } = message.views;
     const views = [host, all, ...Object.values(seats)];
-    if (views.some((view) => jsonBytes(view) > MODULE_VIEW_MAX_BYTES)) return null;
+    if (views.some((view) => jsonBytes(view) > MODULE_VIEW_MAX_BYTES)) {
+      return refused(tooBig('A view given to game.show(…)', MODULE_VIEW_MAX_BYTES));
+    }
   }
-  return message;
+  return { ok: true, message };
+}
+
+/** Reads one message a frame sent, as the game will: its shape, then its weight. Null for
+ *  anything the game does not take (`checkFromModule` says why) — dropped, never acted on. */
+export function readFromModule(raw: unknown): FromModule | null {
+  const read = checkFromModule(raw);
+  return read.ok ? read.message : null;
 }

@@ -5,11 +5,10 @@ import { IconButton } from '@/components/core/IconButton';
 import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
 import { type ModuleBundle, readBundle } from '@/lib/modules/bundle';
 import { MODULE_PROMPT } from '@/lib/modules/modulePrompt';
-import type { TableEvent } from '@/lib/modules/tableTypes';
 import { useCopy } from '@/lib/useCopy';
 import { ModuleDrop } from '@/screens/modules/ModuleDrop';
 import { ModuleTable } from '@/screens/modules/ModuleTable';
-import { TEST_PLAYERS } from '@/screens/modules/testTablePlayers';
+import { TableEvents, useTableEvents } from '@/screens/modules/TableEvents';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
 
 /** The cell's price at the test table. */
@@ -23,16 +22,6 @@ function defaultsOf(schema: Record<string, unknown>): Record<string, unknown> {
       field.default === undefined ? [] : [[name, field.default]],
     ),
   );
-}
-
-/** A result's points, seat by seat: «Оксана +100, Петро -50». */
-function scoresLine(result: Extract<TableEvent, { kind: 'result' }>): string {
-  return result.scores
-    .map((score) => {
-      const name = TEST_PLAYERS.find((player) => player.seat === score.seat)?.name ?? score.seat;
-      return `${name} ${score.delta > 0 ? '+' : ''}${score.delta}`;
-    })
-    .join(', ');
 }
 
 function parsed(text: string): { value: unknown } | null {
@@ -55,12 +44,12 @@ export function ModuleTestScreen({ onClose }: { onClose: () => void }) {
   const [settings, setSettings] = useState('{}');
   // A run is its content and settings as they stood when it was started.
   const [run, setRun] = useState<{ id: number; content: unknown; settings: unknown } | null>(null);
-  const [events, setEvents] = useState<{ id: number; event: TableEvent }[]>([]);
+  const { events, add: addEvent, clear: clearEvents } = useTableEvents();
 
   const load = async (files: Promise<Map<string, Uint8Array>>) => {
     const read = readBundle(await files);
     setRun(null);
-    setEvents([]);
+    clearEvents();
     if (!read.ok) {
       setBundle(null);
       setProblems(read.problems);
@@ -158,7 +147,7 @@ export function ModuleTestScreen({ onClose }: { onClose: () => void }) {
                 disabled={!cellContent || !cellSettings}
                 onClick={() => {
                   if (!cellContent || !cellSettings) return;
-                  setEvents([]);
+                  clearEvents();
                   setRun((earlier) => ({
                     id: (earlier?.id ?? 0) + 1,
                     content: cellContent.value,
@@ -179,21 +168,11 @@ export function ModuleTestScreen({ onClose }: { onClose: () => void }) {
             content={run.content}
             settings={run.settings}
             price={TEST_PRICE}
-            onEvent={(event) => setEvents((earlier) => [...earlier, { id: earlier.length, event }])}
+            onEvent={addEvent}
           />
         ) : null}
 
-        {events.length > 0 ? (
-          <ul className="flex flex-col gap-1 text-sm">
-            {events.map(({ id, event }) => (
-              <li key={id} className={event.kind === 'result' ? 'text-green-300' : 'text-red-300'}>
-                {event.kind === 'result'
-                  ? t('moduleTest.result', { summary: event.summary, scores: scoresLine(event) })
-                  : t('moduleTest.refused', { copy: event.copy, reason: event.reason })}
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        <TableEvents events={events} />
       </div>
     </Screen>
   );

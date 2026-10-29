@@ -46,4 +46,6 @@ export interface TableScreen {
 
 export type TableEvent =
   | ({ kind: 'result' } & ModuleProposal)
-  | { kind: 'refused'; copy: string; reason: string };
+  | { kind: 'refused'; copy: string; reason: string }
+  /** The module's own code threw: the author is told what, and where, to take to the chat. */
+  | { kind: 'threw'; copy: string; reason: string };

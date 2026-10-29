@@ -1011,6 +1011,7 @@
     "reload": "Перезавантажити",
     "result": "Результат: {{summary}} — {{scores}}",
     "refused": "Не прийнято від «{{copy}}»: {{reason}}",
+    "threw": "Помилка в «{{copy}}»: {{reason}}",
     "drop": "Перетягніть сюди теку модуля або її .zip",
     "pickFolder": "Вибрати теку",
     "pickZip": "Вибрати .zip",

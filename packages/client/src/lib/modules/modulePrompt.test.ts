@@ -29,4 +29,9 @@ describe('MODULE_PROMPT', () => {
       expect(MODULE_PROMPT).toContain(`game.${call}`);
     }
   });
+
+  it('has the model check its own work, and ask how points move, before it answers', () => {
+    expect(MODULE_PROMPT).toContain('## Before you answer, check');
+    expect(MODULE_PROMPT).toContain('how points are won and lost');
+  });
 });

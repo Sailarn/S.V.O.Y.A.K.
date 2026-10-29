@@ -91,3 +91,16 @@ test("the prompt's own example, closest number, plays: everyone guesses in the g
     page.getByText(t('moduleTest.result', { summary: 'Closest: 61', scores: 'Оксана +100' })),
   ).toBeVisible();
 });
+
+const BROKEN = fileURLToPath(new URL('../fixtures/broken-module', import.meta.url));
+
+test('a module whose code throws: the author is told which file and line, ready to take to the chat', async ({
+  browser,
+}) => {
+  const { page } = await person(browser, 'Автор', 'desktop');
+  await page.goto('/editor/module-test');
+  await page.getByLabel(t('moduleTest.folder')).setInputFiles(BROKEN);
+  await page.getByRole('button', { name: t('moduleTest.run') }).click();
+
+  await expect(page.getByText(/play\.js, line 6, threw/).first()).toBeVisible();
+});

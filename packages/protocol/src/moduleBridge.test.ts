@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { MODULE_INPUT_MAX_BYTES, MODULE_VIEW_MAX_BYTES, readFromModule } from './moduleBridge.ts';
+import {
+  checkFromModule,
+  MODULE_INPUT_MAX_BYTES,
+  MODULE_VIEW_MAX_BYTES,
+  readFromModule,
+} from './moduleBridge.ts';
 
 describe('readFromModule', () => {
   it("takes the brain's views, a player's input, a timer and a result as the spec writes them", () => {
@@ -43,5 +48,36 @@ describe('readFromModule', () => {
     ).toBeNull();
     const many = Array.from({ length: 21 }, (_, seat) => ({ seat, delta: 1 }));
     expect(readFromModule({ t: 'finish', scores: many, summary: '' })).toBeNull();
+  });
+});
+
+describe('checkFromModule', () => {
+  it('says which call was refused, which field, and why — for the chat that wrote it', () => {
+    const read = checkFromModule({ t: 'controls', controls: { answering: 2, host: 'verdict' } });
+
+    expect(read).toEqual({
+      ok: false,
+      refusal: expect.stringMatching(/^game\.controls\(…\) was refused: controls\.host — /),
+    });
+  });
+
+  it('says a view is too big, and by what limit', () => {
+    const read = checkFromModule({
+      t: 'show',
+      views: { all: 'x'.repeat(MODULE_VIEW_MAX_BYTES) },
+    });
+
+    expect(read).toEqual({
+      ok: false,
+      refusal:
+        'A view given to game.show(…) is over 32 KB and was refused. Keep it smaller: only what the screen needs.',
+    });
+  });
+
+  it('hands back a message it takes', () => {
+    expect(checkFromModule({ t: 'controls', controls: { host: ['next'] } })).toMatchObject({
+      ok: true,
+      message: { t: 'controls' },
+    });
   });
 });

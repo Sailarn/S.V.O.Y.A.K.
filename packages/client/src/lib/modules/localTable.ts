@@ -1,6 +1,7 @@
 import {
   BRAIN_ONLY_MESSAGES,
   type ControlUse,
+  checkFromModule,
   controlAllowed,
   FRAME_BUDGET,
   type FromModule,
@@ -8,7 +9,6 @@ import {
   type ModuleViewer,
   mediaPlayed,
   messageBudget,
-  readFromModule,
   resultProblem,
   type ToModule,
 } from '@svoyak/protocol';
@@ -43,6 +43,8 @@ export class LocalTable {
   private readonly ready = new Set<string>();
   /** The copies told they sent too much: each is told once. */
   private readonly flooded = new Set<string>();
+  /** The errors the author has been told of: each once, whichever copy threw it. */
+  private readonly thrown = new Set<string>();
   private shown = false;
   private finished = false;
   private readonly watches: ReturnType<typeof setTimeout>[] = [];
@@ -110,7 +112,7 @@ export class LocalTable {
     this.copies.delete(id);
   }
 
-  /** What one copy sent, checked as the game will (`readFromModule`) and acted on only when
+  /** What one copy sent, checked as the game will (`checkFromModule`) and acted on only when
    *  that copy may send it — and only within its budget, past which the author is told once. */
   receive(id: string, raw: unknown): void {
     const copy = this.copies.get(id);
@@ -120,11 +122,12 @@ export class LocalTable {
       this.flooded.add(id);
       return;
     }
-    const message = readFromModule(raw);
-    if (!message) {
-      this.problem(id, TABLE_PROBLEMS.unreadable);
+    const read = checkFromModule(raw);
+    if (!read.ok) {
+      this.problem(id, read.refusal);
       return;
     }
+    const { message } = read;
     if (!copy.viewer.brain && BRAIN_ONLY_MESSAGES.has(message.t)) {
       this.problem(id, TABLE_PROBLEMS.brainOnly(message.t));
       return;
@@ -186,6 +189,14 @@ export class LocalTable {
     media: (_id, _copy, message) =>
       this.setScreen({ media: mediaPlayed(message, this.now()) ?? null }),
     finish: (_id, _copy, message) => this.finish(message),
+    // Every copy runs the same code, so one slip usually throws in all of them: the author is
+    // told it once.
+    error: (id, _copy, message) => {
+      const reason = TABLE_PROBLEMS.threw(message);
+      if (this.thrown.has(reason)) return;
+      this.thrown.add(reason);
+      this.onEvent({ kind: 'threw', copy: id, reason });
+    },
   };
 
   private watch(ms: number, check: () => void): void {

@@ -1011,6 +1011,7 @@
     "reload": "Перезагрузить",
     "result": "Результат: {{summary}} — {{scores}}",
     "refused": "Не принято от «{{copy}}»: {{reason}}",
+    "threw": "Ошибка в «{{copy}}»: {{reason}}",
     "drop": "Перетащите сюда папку модуля или её .zip",
     "pickFolder": "Выбрать папку",
     "pickZip": "Выбрать .zip",

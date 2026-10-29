@@ -92,6 +92,29 @@ describe('LocalTable', () => {
     ]);
   });
 
+  it("tells the author what any copy's code threw, where, and to take the fix back — once", () => {
+    const { local, events } = table();
+
+    local.receive('tv', { t: 'error', message: 'TypeError: card is null', at: 'play.js:121' });
+    local.receive('oksana', { t: 'error', message: 'TypeError: card is null', at: 'play.js:121' });
+    local.receive('host', { t: 'error', message: 'Script error.' });
+
+    expect(events).toEqual([
+      {
+        kind: 'threw',
+        copy: 'tv',
+        reason:
+          'play.js, line 121, threw "TypeError: card is null". Fix it there, and send back the whole changed file.',
+      },
+      {
+        kind: 'threw',
+        copy: 'host',
+        reason:
+          'the module threw an error this browser hides the details of. Run the test in Chrome to see which line, and send that to the chat.',
+      },
+    ]);
+  });
+
   it('starts a reloaded brain from its last saved state', () => {
     const { local, inbox } = table();
     local.receive('host', { t: 'save', state: { index: 4 } });
