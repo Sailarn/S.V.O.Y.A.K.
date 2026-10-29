@@ -67,13 +67,13 @@ async function readCapped(response: IncomingMessage, limit: number): Promise<Buf
   return Buffer.concat(chunks);
 }
 
-/** A link's bytes and what its server says they are: within the time and size limits,
- *  following redirects — each one checked as the link was, so none leads inside. Throws,
- *  with a reason a person can read, when it won't come. Shared by the game's import and the
- *  editor's helper (D-122). */
-export async function downloadLink(
+/** A link's answer, its body still to be read, and what its server says it is: following
+ *  redirects — each one checked as the link was, so none leads inside — within the time limit,
+ *  which runs on through the reading. Throws, with a reason a person can read, when it won't
+ *  come. */
+export async function openLink(
   link: string,
-): Promise<{ bytes: Buffer; contentType: string | null }> {
+): Promise<{ response: IncomingMessage; contentType: string | null }> {
   const signal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
   let url = new URL(link);
   for (let redirects = 0; ; redirects += 1) {
@@ -90,11 +90,17 @@ export async function downloadLink(
       response.resume();
       throw new Error(`the server answered ${status}`);
     }
-    return {
-      bytes: await readCapped(response, MAX_FETCH_BYTES),
-      contentType: response.headers['content-type'] ?? null,
-    };
+    return { response, contentType: response.headers['content-type'] ?? null };
   }
+}
+
+/** A link's bytes and what its server says they are, within the time and size limits. Shared
+ *  by the game's import and the editor's helper (D-122). */
+export async function downloadLink(
+  link: string,
+): Promise<{ bytes: Buffer; contentType: string | null }> {
+  const { response, contentType } = await openLink(link);
+  return { bytes: await readCapped(response, MAX_FETCH_BYTES), contentType };
 }
 
 async function fetchOne(url: string, kind: MediaKind): Promise<FetchedFile> {

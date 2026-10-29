@@ -19,9 +19,12 @@ export function fail(res: ServerResponse, status: number, message: string): void
   sendJson(res, status, body);
 }
 
-/** Answers a refused request (D-163). Whatever the browser was still sending is drained
+/** Answers a refused request (D-163), saying when to ask again if it is only busy. Whatever the browser was still sending is drained
  *  rather than read, so it does not land on the disk. */
 export function refuse(req: IncomingMessage, res: ServerResponse, refusal: Refusal): void {
   req.resume();
+  if (refusal.retryAfterSeconds !== undefined && !res.headersSent) {
+    res.setHeader('retry-after', String(refusal.retryAfterSeconds));
+  }
   fail(res, refusal.status, refusal.message);
 }

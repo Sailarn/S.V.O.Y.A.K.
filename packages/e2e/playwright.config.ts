@@ -49,6 +49,8 @@ export default defineConfig({
         SVOYAK_ROOMS_PER_HOUR: '0',
         SVOYAK_UPLOADS_PER_HOUR: '0',
         SVOYAK_SOUNDS_PER_HOUR: '0',
+        SVOYAK_MEDIA_FETCHES_PER_HOUR: '0',
+        SVOYAK_CONVERTS_PER_HOUR: '0',
         SVOYAK_CONNECTIONS_PER_ADDRESS: '0',
       },
     },

@@ -52,4 +52,15 @@ describe('RateLimit', () => {
 
     expect(spend(limit, 'a', 11).filter(Boolean)).toHaveLength(10);
   });
+
+  it('counts an amount spent once it is known, and refuses once it passes the allowance', () => {
+    process.env.SVOYAK_ROOMS_PER_HOUR = '100';
+    const limit = new RateLimit('SVOYAK_ROOMS_PER_HOUR', HOUR_MS);
+
+    limit.spend('a', 60, NOW);
+    const before = limit.has('a', NOW);
+    limit.spend('a', 45, NOW);
+
+    expect([before, limit.has('a', NOW), limit.has('b', NOW)]).toEqual([true, false, true]);
+  });
 });

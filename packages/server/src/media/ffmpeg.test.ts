@@ -7,17 +7,15 @@ import { convert, hasFfmpeg, probe } from './ffmpeg.ts';
 
 const available = await hasFfmpeg();
 
-/** A short sample made by ffmpeg itself, so the tests carry no media of their own. */
-function sample(name: string, ...input: string[]): Buffer {
+/** A short sample made by ffmpeg itself, so the tests carry no media of their own: its path. */
+function sample(name: string, ...input: string[]): string {
   const path = join(mkdtempSync(join(tmpdir(), 'svoyak-sample-')), name);
   execFileSync('ffmpeg', ['-v', 'error', '-y', ...input, path]);
-  return readFileSync(path);
+  return path;
 }
 
-async function streamsOf(bytes: Buffer) {
-  const path = join(mkdtempSync(join(tmpdir(), 'svoyak-probe-')), 'file');
-  writeFileSync(path, bytes);
-  return probe(path);
+async function streamsOf(path: string | null) {
+  return path === null ? null : probe(path);
 }
 
 describe.skipIf(!available)('converting with ffmpeg (needs ffmpeg)', () => {
@@ -39,7 +37,7 @@ describe.skipIf(!available)('converting with ffmpeg (needs ffmpeg)', () => {
 
     const converted = await convert(avi, 'mp4', false);
 
-    expect(converted && (await streamsOf(converted))).toEqual({ video: 'h264', audio: 'aac' });
+    expect(await streamsOf(converted)).toEqual({ video: 'h264', audio: 'aac' });
   });
 
   it('leaves an MP4 that is already H.264 alone, when asked only if needed', async () => {
@@ -63,7 +61,7 @@ describe.skipIf(!available)('converting with ffmpeg (needs ffmpeg)', () => {
 
     const converted = await convert(wav, 'mp3', false);
 
-    expect(converted && (await streamsOf(converted))).toEqual({ video: null, audio: 'mp3' });
+    expect(await streamsOf(converted)).toEqual({ video: null, audio: 'mp3' });
   });
 
   it('turns an odd picture into PNG', async () => {
@@ -71,10 +69,15 @@ describe.skipIf(!available)('converting with ffmpeg (needs ffmpeg)', () => {
 
     const converted = await convert(bmp, 'png', false);
 
-    expect(converted?.subarray(0, 8)).toEqual(Buffer.from('89504e470d0a1a0a', 'hex'));
+    expect(converted && readFileSync(converted).subarray(0, 8)).toEqual(
+      Buffer.from('89504e470d0a1a0a', 'hex'),
+    );
   });
 
   it('refuses what isn’t media', async () => {
-    await expect(convert(Buffer.from('not a video'), 'mp4', false)).rejects.toThrow();
+    const path = join(mkdtempSync(join(tmpdir(), 'svoyak-sample-')), 'note.txt');
+    writeFileSync(path, 'not a video');
+
+    await expect(convert(path, 'mp4', false)).rejects.toThrow();
   });
 });

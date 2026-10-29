@@ -155,6 +155,10 @@ All optional, as environment variables for the server.
 | `SVOYAK_ROOMS_PER_HOUR` | `10` | Rooms one address opens an hour |
 | `SVOYAK_UPLOADS_PER_HOUR` | `20` | Packs one address uploads an hour |
 | `SVOYAK_SOUNDS_PER_HOUR` | `200` | Sounds one address uploads an hour |
+| `SVOYAK_MEDIA_FETCHES_PER_HOUR` | `1000` | Links one address has the editor's helper download an hour |
+| `SVOYAK_MEDIA_FETCH_MB_PER_HOUR` | `1024` | Megabytes those downloads come to an hour, per address |
+| `SVOYAK_MEDIA_FETCH_MB_PER_DAY` | `20480` | Megabytes the helper downloads a day, for everyone together |
+| `SVOYAK_CONVERTS_PER_HOUR` | `120` | Files one address has the helper convert an hour |
 | `SVOYAK_MAX_ROOMS` | `200` | Rooms on the server at once |
 | `SVOYAK_MIN_FREE_DISK_MB` | `3072` | Free disk kept in reserve; uploads stop below it |
 | `SVOYAK_CONNECTIONS_PER_ADDRESS` | `40` | Connections from one address |
