@@ -8,7 +8,7 @@ import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
 import { ROUTES } from '@/routes';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
 
-/** The editor's bar: back, its title, and the way to «Тест модуля». */
+/** The editor's bar: back, its title, and the ways to the media editor and «Тест модуля». */
 export function Bar({ onClose, children }: { onClose: () => void; children?: ReactNode }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -25,6 +25,14 @@ export function Bar({ onClose, children }: { onClose: () => void; children?: Rea
       <span className="font-semibold text-fg-secondary text-sm">{t('editor.title')}</span>
       {children}
       <BarSpacer />
+      <Button
+        size="sm"
+        variant="ghost"
+        icon="scissors"
+        onClick={() => void navigate(ROUTES.mediaEditor)}
+      >
+        {t('mediaEditor.title')}
+      </Button>
       <Button
         size="sm"
         variant="ghost"

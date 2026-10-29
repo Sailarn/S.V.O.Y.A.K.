@@ -151,7 +151,11 @@ An editor laid out like SIGame's SIQuester, in Chrome on a computer. It opens `.
 from disk (File System Access API), keeps a working copy in the browser's private file
 system while it edits, checks the pack, normalizes its media (links into files, formats
 every device plays — the server's ffmpeg when there is one), previews a question as the
-players will see it, and saves back a file SIGame still opens.
+players will see it, and saves back a file SIGame still opens. Its media editor
+(`screens/mediaEditor/`) cuts a sound or a video into parts, mutes it, takes a video's sound out
+and crops it, on the server's ffmpeg (`media/editPlan.ts`): a copy where nothing else is asked,
+re-encoding only what a crop or a muted stretch needs, under the converter's one-at-a-time
+turn.
 
 ## The server's other parts
 

@@ -7,6 +7,9 @@ import { join } from 'node:path';
 import {
   MEDIA_ABILITIES_PATH,
   MEDIA_CONVERT_PATH,
+  MEDIA_EDIT_PARAM,
+  MEDIA_EDIT_PATH,
+  MEDIA_EXTENSION_HEADER,
   MEDIA_FETCH_PATH,
   type MediaAbilities,
 } from '@svoyak/protocol';
@@ -146,5 +149,77 @@ describe.skipIf(!(await hasFfmpeg()))('converting through the helper (needs ffmp
     });
 
     expect(response.status).toBe(415);
+  });
+});
+
+describe.skipIf(!(await hasFfmpeg()))('the media editor through the helper (needs ffmpeg)', () => {
+  function clip(...input: string[]): Buffer {
+    const path = join(mkdtempSync(join(tmpdir(), 'svoyak-route-')), 'clip.mp4');
+    execFileSync('ffmpeg', [
+      '-v',
+      'error',
+      '-y',
+      ...input,
+      '-c:v',
+      'libx264',
+      '-pix_fmt',
+      'yuv420p',
+      path,
+    ]);
+    return readFileSync(path);
+  }
+  const TALKING = [
+    '-f',
+    'lavfi',
+    '-i',
+    'testsrc=duration=3:size=64x48:rate=5',
+    '-f',
+    'lavfi',
+    '-i',
+    'sine=duration=3',
+    '-shortest',
+  ];
+  const SILENT = ['-f', 'lavfi', '-i', 'testsrc=duration=3:size=64x48:rate=5'];
+
+  function editing(file: Buffer, edit: Record<string, unknown>) {
+    const query = new URLSearchParams({
+      [MEDIA_EDIT_PARAM]: JSON.stringify({
+        part: { fromMs: 1000, toMs: 2000 },
+        video: true,
+        extension: 'mp4',
+        ...edit,
+      }),
+    });
+    return fetch(`${base}${MEDIA_EDIT_PATH}?${query}`, {
+      method: 'POST',
+      body: new Uint8Array(file),
+    });
+  }
+
+  it('cuts a part of a video and hands it back in the original’s format', async () => {
+    const response = await editing(clip(...TALKING), {});
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get(MEDIA_EXTENSION_HEADER)).toBe('mp4');
+    expect((await response.arrayBuffer()).byteLength).toBeGreaterThan(0);
+  });
+
+  it('takes a video’s sound out as a file of its own', async () => {
+    const response = await editing(clip(...TALKING), { soundOnly: true });
+
+    expect([response.status, response.headers.get(MEDIA_EXTENSION_HEADER)]).toEqual([200, 'm4a']);
+    expect(response.headers.get('content-type')).toBe('audio/mp4');
+  });
+
+  it('says a silent video has no sound to take out', async () => {
+    const response = await editing(clip(...SILENT), { soundOnly: true });
+
+    expect(response.status).toBe(422);
+  });
+
+  it('refuses an edit that isn’t one it makes', async () => {
+    const response = await editing(clip(...SILENT), { part: { fromMs: 5, toMs: 1 } });
+
+    expect(response.status).toBe(400);
   });
 });

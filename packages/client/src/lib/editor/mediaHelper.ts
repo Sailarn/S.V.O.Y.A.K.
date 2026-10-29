@@ -58,7 +58,7 @@ export async function whenFree(
 }
 
 /** The server's own words for why it failed, or its status. */
-async function failureOf(response: Response): Promise<Error> {
+export async function failureOf(response: Response): Promise<Error> {
   try {
     const body = (await response.json()) as { error?: string };
     return new Error(body.error ?? `status ${response.status}`);

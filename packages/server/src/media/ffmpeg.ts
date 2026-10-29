@@ -81,6 +81,13 @@ function giveWay(pid: number | undefined): void {
   }
 }
 
+/** ffmpeg with `args`, at the lowest priority and within the time limit; throws when it fails. */
+export async function runFfmpeg(args: readonly string[]): Promise<void> {
+  const job = run('ffmpeg', ['-v', 'error', '-y', ...args], { timeout: CONVERT_TIMEOUT_MS });
+  giveWay(job.child.pid);
+  await job;
+}
+
 /** The file at `source` converted to `target`, written beside it: its path, or null when
  *  `ifNeeded` and an MP4 already plays everywhere. Throws when ffmpeg can't read it. */
 export async function convert(
@@ -90,14 +97,6 @@ export async function convert(
 ): Promise<string | null> {
   if (ifNeeded && target === 'mp4' && playsEverywhere(await probe(source))) return null;
   const output = join(dirname(source), `converted.${target}`);
-  const job = run(
-    'ffmpeg',
-    ['-v', 'error', '-y', '-i', source, ...OUTPUT_ARGUMENTS[target], output],
-    {
-      timeout: CONVERT_TIMEOUT_MS,
-    },
-  );
-  giveWay(job.child.pid);
-  await job;
+  await runFfmpeg(['-i', source, ...OUTPUT_ARGUMENTS[target], output]);
   return output;
 }

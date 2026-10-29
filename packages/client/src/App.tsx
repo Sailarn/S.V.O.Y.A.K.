@@ -30,6 +30,9 @@ const Editor = lazyScreen(() =>
 const ModuleTest = lazyScreen(() =>
   import('@/screens/editor/ModuleTestScreen').then((part) => part.ModuleTestScreen),
 );
+const MediaEditor = lazyScreen(() =>
+  import('@/screens/mediaEditor/MediaEditorScreen').then((part) => part.MediaEditorScreen),
+);
 
 function ProfileRoute({ mode }: { mode: 'first' | 'edit' }) {
   const navigate = useNavigate();
@@ -65,6 +68,11 @@ function EditorRoute() {
 function ModuleTestRoute() {
   const navigate = useNavigate();
   return <ModuleTest.Screen onClose={() => void navigate(ROUTES.editor)} />;
+}
+
+function MediaEditorRoute() {
+  const navigate = useNavigate();
+  return <MediaEditor.Screen onClose={() => void navigate(ROUTES.editor)} />;
 }
 
 /** The inspector opens from New game and from a room, so it goes back to whichever one
@@ -187,6 +195,7 @@ export function App() {
         <Route path={ROUTES.pack} element={<PackRoute />} />
         <Route path={ROUTES.editor} element={<EditorRoute />} />
         <Route path={ROUTES.moduleTest} element={<ModuleTestRoute />} />
+        <Route path={ROUTES.mediaEditor} element={<MediaEditorRoute />} />
         <Route path={ROUTES.join} element={<JoinRoute />} />
         <Route path={ROUTES.room} element={<RoomRoute />} />
         <Route path={ROUTES.settings} element={<SettingsRoute />} />

@@ -15,6 +15,8 @@ const CONTENT_TYPES: Record<string, string> = {
   ogg: 'audio/ogg',
   wav: 'audio/wav',
   opus: 'audio/ogg',
+  m4a: 'audio/mp4',
+  flac: 'audio/flac',
   mp4: 'video/mp4',
   webm: 'video/webm',
   mov: 'video/quicktime',

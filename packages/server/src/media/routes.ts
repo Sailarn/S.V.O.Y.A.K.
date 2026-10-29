@@ -11,6 +11,7 @@ import {
   type ConvertTarget,
   MEDIA_ABILITIES_PATH,
   MEDIA_CONVERT_PATH,
+  MEDIA_EDIT_PATH,
   MEDIA_FETCH_PATH,
   type MediaAbilities,
   MediaFetchRequest,
@@ -21,6 +22,7 @@ import { MAX_FETCH_BYTES, openLink, reasonOf } from '../packs/fetchExternal.ts';
 import { contentTypeFor, STRANGERS_BYTES_HEADERS } from '../packs/serve.ts';
 import { fail, refuse, sendJson } from '../reply.ts';
 import { ByteCap, jsonBodyOf, saveBody } from '../requestBody.ts';
+import { editRoute } from './editRoute.ts';
 import { convert, hasFfmpeg } from './ffmpeg.ts';
 
 /** The largest file the helper takes to convert. */
@@ -176,6 +178,10 @@ export function mediaRoute(req: IncomingMessage, res: ServerResponse, url: URL):
   }
   if (req.method === 'POST' && url.pathname === MEDIA_FETCH_PATH) {
     void fetchRoute(req, res);
+    return true;
+  }
+  if (req.method === 'POST' && url.pathname === MEDIA_EDIT_PATH) {
+    void editRoute(req, res, url);
     return true;
   }
   if (req.method === 'POST' && url.pathname === MEDIA_CONVERT_PATH) {

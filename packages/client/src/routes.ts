@@ -14,6 +14,8 @@ export const ROUTES = {
   editor: '/editor',
   /** «Тест модуля» (D-153): a module played as every role at once. */
   moduleTest: '/editor/module-test',
+  /** The media editor (D-186): a pack's sound or video cut, muted, cropped. */
+  mediaEditor: '/editor/media',
   join: '/join',
   /** A room, by its id. The link a host shares. */
   room: '/room/:roomId',
