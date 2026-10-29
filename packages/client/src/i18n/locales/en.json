@@ -225,7 +225,9 @@
       "missingLogo": "No logo {{detail}}",
       "unusedFile": "File {{detail}} is used nowhere",
       "largeFile": "File {{detail}} is too large — players will wait",
-      "leftOutFile": "File {{detail}} is over 50 MB — the game leaves it out"
+      "leftOutFile": "File {{detail}} is over 50 MB — the game leaves it out",
+      "largeVideo": "Video {{detail}} is above 1080p — older phones may not play it",
+      "largePicture": "Picture {{detail}} is over 2560 px — slower to reach every screen"
     },
     "removedMark": "Left out on saving: {{count}}",
     "panel": {

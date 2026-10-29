@@ -1,7 +1,7 @@
 import { normaliseName } from '../media.ts';
-import { MAX_MEDIA_FILE_BYTES, SIZE_LIMITS } from '../report.ts';
+import { MAX_MEDIA_FILE_BYTES, MAX_PICTURE_SIDE, MAX_VIDEO_SIDES, SIZE_LIMITS } from '../report.ts';
 import { MODULE_ATTRIBUTE } from '../svoyak.ts';
-import { contentItemsAt, contentPlaces, itemView } from './content.ts';
+import { contentItemsAt, contentPlaces, itemView, type MediaItemKind } from './content.ts';
 import { attributeValue, childElement, childElements, textOf } from './edit.ts';
 import { kindOfPath, mediaPath, usedMedia } from './manifest.ts';
 import { isFinalRound } from './outline.ts';
@@ -18,7 +18,9 @@ export type WarningKind =
   | 'missingLogo'
   | 'unusedFile'
   | 'largeFile'
-  | 'leftOutFile';
+  | 'leftOutFile'
+  | 'largeVideo'
+  | 'largePicture';
 
 export interface PackWarning {
   kind: WarningKind;
@@ -28,11 +30,31 @@ export interface PackWarning {
   detail: string;
 }
 
-/** A file in the pack, by its path and size. */
+/** A picture's or a video's width and height. */
+export interface Pixels {
+  width: number;
+  height: number;
+}
+
+/** A file in the pack, by its path and size; a picture's or a video's pixels once known. */
 export interface PackFile {
   path: string;
   size: number;
+  pixels?: Pixels;
 }
+
+/** Whether a file shows more than any screen at the table needs (D-188). */
+function tooManyPixels(kind: MediaItemKind, { width, height }: Pixels): boolean {
+  const long = Math.max(width, height);
+  if (kind === 'video')
+    return long > MAX_VIDEO_SIDES.long || Math.min(width, height) > MAX_VIDEO_SIDES.short;
+  return kind === 'image' && long > MAX_PICTURE_SIDE;
+}
+
+const PIXELS_WARNING: Partial<Record<MediaItemKind, WarningKind>> = {
+  video: 'largeVideo',
+  image: 'largePicture',
+};
 
 function listOf(parent: XmlElement, container: string, item: string): XmlElement[] {
   const holder = childElement(parent, container);
@@ -122,6 +144,10 @@ export function checkPack(document: XmlDocument, files: readonly PackFile[]): Pa
       warnings.push({ kind: 'leftOutFile', path: null, detail: file.path });
     } else if (file.size > SIZE_LIMITS[kind]) {
       warnings.push({ kind: 'largeFile', path: null, detail: file.path });
+    }
+    const pixelsWarning = PIXELS_WARNING[kind];
+    if (pixelsWarning && file.pixels && tooManyPixels(kind, file.pixels)) {
+      warnings.push({ kind: pixelsWarning, path: null, detail: file.path });
     }
   }
   return warnings;

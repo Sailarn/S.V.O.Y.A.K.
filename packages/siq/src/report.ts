@@ -16,6 +16,12 @@ export const SIZE_LIMITS: Record<MediaKind, number> = {
  *  it to anyone — and the question plays without it. A linked file is held to the same. */
 export const MAX_MEDIA_FILE_BYTES = 50 * 1024 * 1024;
 
+/** The most a video may show and still play on any phone, and a TV needs no more (D-188):
+ *  1080p, either way round. Above it the editor warns. */
+export const MAX_VIDEO_SIDES = { long: 1920, short: 1080 } as const;
+/** A picture's longest side that is sharp on any TV (D-112); above it the editor warns. */
+export const MAX_PICTURE_SIDE = 2560;
+
 export interface ExternalMedia {
   kind: MediaKind;
   url: string;

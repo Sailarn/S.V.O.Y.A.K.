@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/core/Icon';
 import { placeLabel } from '@/screens/editor/place';
+import { usePackPixels } from '@/screens/editor/usePackPixels';
 import { type EditorPack, packFiles, useEditor } from '@/state/editor';
 
 /** SIQuester's warnings, as a strip along the bottom (D-121): collapsed to a count, open to
@@ -12,7 +13,11 @@ export function CheckStrip({ pack }: { pack: EditorPack }) {
   const revealItem = useEditor((state) => state.revealItem);
   const [open, setOpen] = useState(false);
   const document = pack.history.present;
-  const warnings = useMemo(() => checkPack(document, packFiles(pack)), [document, pack]);
+  const files = usePackPixels(
+    pack,
+    useMemo(() => packFiles(pack), [pack]),
+  );
+  const warnings = useMemo(() => checkPack(document, files), [document, files]);
   const outline = useMemo(() => outlineOf(document), [document]);
   const words = {
     pack: t('editor.check.pack'),

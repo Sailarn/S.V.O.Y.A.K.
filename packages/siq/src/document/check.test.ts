@@ -116,4 +116,27 @@ describe('checkPack', () => {
       { kind: 'leftOutFile', path: null, detail: 'Video/film.mp4' },
     ]);
   });
+
+  it('warns of a video above 1080p and a picture over 2560 px, either way round', () => {
+    const document = parseXml(pack(`<question price="100">${ASKS}</question>`));
+    const file = (path: string, width: number, height: number) => ({
+      path,
+      size: 10,
+      pixels: { width, height },
+    });
+
+    const warnings = checkPack(document, [
+      file('Video/wide.mp4', 3840, 2160),
+      file('Video/tall.mp4', 1080, 1920),
+      file('Video/upright4k.mp4', 1440, 2560),
+      file('Images/big.jpg', 2561, 100),
+      file('Images/fine.jpg', 2560, 2560),
+    ]);
+
+    expect(warnings.filter((warning) => warning.kind !== 'unusedFile')).toEqual([
+      { kind: 'largeVideo', path: null, detail: 'Video/wide.mp4' },
+      { kind: 'largeVideo', path: null, detail: 'Video/upright4k.mp4' },
+      { kind: 'largePicture', path: null, detail: 'Images/big.jpg' },
+    ]);
+  });
 });

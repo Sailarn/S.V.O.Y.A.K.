@@ -1,8 +1,5 @@
-import { SIZE_LIMITS } from '@svoyak/siq';
+import { MAX_PICTURE_SIDE, SIZE_LIMITS } from '@svoyak/siq';
 import type { ShrunkPicture } from '@/lib/editor/normalize';
-
-/** The longest side a picture keeps after normalizing (D-112): sharp on any TV. */
-export const MAX_PICTURE_SIDE = 2560;
 
 /** The longest sides tried, largest first, until the picture fits SIGame's limit. */
 const SMALLER_SIDES = [1920, 1600, 1280];
