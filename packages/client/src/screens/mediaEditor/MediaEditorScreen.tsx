@@ -21,7 +21,6 @@ import { SaveParts } from '@/screens/mediaEditor/SaveParts';
 import { SoundOptions } from '@/screens/mediaEditor/SoundOptions';
 import { SourcePicker } from '@/screens/mediaEditor/SourcePicker';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
-import { useEditor } from '@/state/editor';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -53,12 +52,11 @@ function useObjectUrl(file: Blob | null): string | null {
   return file ? url : null;
 }
 
-/** The media editor (D-186): one sound or video of the pack, or from the disk, cut into parts,
- *  muted whole or over stretches, its sound taken out, its picture cropped — each part saved
- *  into the open pack as a file of its own, the original left as it was. */
+/** The media editor (D-186): any sound or video from the disk, cut into parts, muted whole or
+ *  over stretches, its sound taken out, its picture cropped — each part saved back to the disk
+ *  as a file of its own, the original left as it was. No pack is needed. */
 export function MediaEditorScreen({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
-  const pack = useEditor((state) => state.packs.find((each) => each.id === state.activeId));
   const [ffmpeg, setFfmpeg] = useState(true);
   const [source, setSource] = useState<MediaSource | null>(null);
   const [draft, setDraft] = useState<MediaDraft>(EMPTY_DRAFT);
@@ -81,16 +79,13 @@ export function MediaEditorScreen({ onClose }: { onClose: () => void }) {
   }, [source, draft, durationMs]);
   const croppable = Boolean(source?.video && size && !draft.soundOnly);
 
-  const body = !pack ? (
-    <Message text={t('mediaEditor.noPack')} />
-  ) : !ffmpeg ? (
+  const body = !ffmpeg ? (
     <Message text={t('mediaEditor.noFfmpeg')} />
   ) : (
     <div className="grid min-h-0 flex-1 gap-3 overflow-y-auto p-3 desk:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div className="flex flex-col gap-3">
         <Section title={t('mediaEditor.source')}>
           <SourcePicker
-            pack={pack}
             chosen={source?.name ?? null}
             onPick={(picked) => {
               setSource(picked);
@@ -145,7 +140,7 @@ export function MediaEditorScreen({ onClose }: { onClose: () => void }) {
             </Section>
           ) : null}
           <span className="text-fg-muted text-xs">{t('mediaEditor.keyframeHint')}</span>
-          <SaveParts packId={pack.id} source={source} edits={edits} />
+          <SaveParts source={source} edits={edits} />
         </div>
       ) : null}
     </div>

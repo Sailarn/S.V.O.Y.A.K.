@@ -2,7 +2,7 @@ import type { CropRect, MediaEdit, TimeRange } from '@svoyak/protocol';
 
 /** The file being edited: where it came from, and whether it is a video. */
 export interface MediaSource {
-  /** Its path in the pack, or its name from the disk: what the parts are named after. */
+  /** Its name on the disk: what the parts are named after. */
   name: string;
   file: Blob;
   video: boolean;

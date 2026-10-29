@@ -2,6 +2,7 @@ import { SOUND_MOMENTS } from '@svoyak/protocol';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/core/IconButton';
+import { Select } from '@/components/forms/Select';
 import { type PlayingSound, playSound } from '@/lib/sound/soundBoard';
 import { OwnSounds } from '@/screens/parts/OwnSounds';
 import { useSettings } from '@/state/settings';
@@ -32,11 +33,11 @@ function SoundRow({
   return (
     <li className="flex min-w-0 items-center gap-2">
       <span className="min-w-0 flex-1 truncate text-sm">{label}</span>
-      <select
+      <Select
         value={chosen?.id ?? NO_SOUND}
         aria-label={label}
         onChange={(event) => onChoose(event.target.value === NO_SOUND ? null : event.target.value)}
-        className="w-44 min-w-0 shrink rounded-sm border border-line bg-surface-2 px-2 py-1.5 text-sm text-fg phone:w-36"
+        className="w-48 shrink phone:w-40"
       >
         <option value={NO_SOUND}>{t('sounds.none')}</option>
         {sounds.map((sound) => (
@@ -44,7 +45,7 @@ function SoundRow({
             {sound.name}
           </option>
         ))}
-      </select>
+      </Select>
       <IconButton
         icon={previewing ? 'square' : 'play'}
         label={previewing ? t('sounds.stop') : t('sounds.preview')}

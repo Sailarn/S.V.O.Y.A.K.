@@ -28,7 +28,7 @@ export function parseTime(text: string): number | null {
   );
 }
 
-/** The name a part is added to the pack under: the original's, numbered. */
+/** The name a part is saved under: the original's, numbered. */
 export function partName(original: string, index: number, extension: string): string {
   const file = original.slice(original.lastIndexOf('/') + 1);
   const dot = file.lastIndexOf('.');

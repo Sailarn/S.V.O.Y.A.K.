@@ -82,9 +82,10 @@ On a computer, in Chrome, the **pack editor** is laid out like SIGame's SIQueste
 `.siq` files, edit every question type, move rounds, themes and questions between packs,
 check the pack, convert its media into formats every device plays, preview a question as
 the players will see it, and save a file SIGame still opens. Its **media editor** (the
-«Медіаредактор» button at the top) cuts a sound or a video into parts, mutes it whole or over
-stretches, takes a video's sound out and crops its picture — each part saved into the pack as
-a file of its own, the original left as it was.
+«Медіаредактор» button at the top) takes any sound or video from your disk — no pack needs to
+be open — cuts it into parts, mutes it whole or over stretches, takes a video's sound out and
+crops its picture. Each part is saved back to your disk as a file of its own; the original is
+left as it was.
 
 ## Good to know
 

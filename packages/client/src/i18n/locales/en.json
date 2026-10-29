@@ -1112,7 +1112,7 @@
     },
     "packs": {
       "title": "Making packs",
-      "editor": "On a computer, in Chrome, the <b>pack editor</b> opens .siq files: edit every kind of question, move rounds, themes and questions between packs, check the pack, convert its media into formats every device plays, preview a question as players will see it, and save a file SIGame still opens. Its <b>media editor</b> cuts a sound or a video into parts, mutes it whole or over stretches, takes a video's sound out and crops its picture — each part saved into the pack."
+      "editor": "On a computer, in Chrome, the <b>pack editor</b> opens .siq files: edit every kind of question, move rounds, themes and questions between packs, check the pack, convert its media into formats every device plays, preview a question as players will see it, and save a file SIGame still opens. Its <b>media editor</b> takes any sound or video from your disk, no pack needed: it cuts it into parts, mutes it whole or over stretches, takes a video's sound out and crops its picture — each part saved back to your disk."
     },
     "good": {
       "title": "Good to know",
@@ -1147,12 +1147,11 @@
   },
   "mediaEditor": {
     "title": "Media editor",
-    "noPack": "Open a pack in the editor first: the parts are saved into it.",
     "noFfmpeg": "This server has no ffmpeg, so the media editor can't work here.",
     "source": "File",
-    "fromPack": "From the pack",
-    "choose": "Choose a sound or a video",
-    "fromDisk": "From disk",
+    "choose": "No file chosen",
+    "fromDisk": "Choose a sound or a video",
+    "another": "Another file",
     "parts": "Parts",
     "partsHint": "With no parts, the whole file is saved.",
     "addPart": "Add a part",
@@ -1172,9 +1171,10 @@
     "cropReset": "Reset",
     "cropSize": "{{width}}×{{height}} px",
     "keyframeHint": "A part with no crop and no muted stretch is an exact copy; a video's then starts at the key frame just before the mark.",
-    "save": "Save to the pack ({{count}})",
-    "saving": "Saving {{done}} of {{count}}…",
-    "saved": "Added to the pack: {{name}}",
+    "save": "Save to disk ({{count}})",
+    "saving": "Making {{done}} of {{count}}…",
+    "saved": "Saved: {{name}}",
+    "saveAgain": "Save again",
     "failed": "Not saved: {{reason}}",
     "badRange": "A part or a stretch ends before it starts"
   }

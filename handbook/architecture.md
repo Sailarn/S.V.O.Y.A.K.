@@ -152,8 +152,9 @@ from disk (File System Access API), keeps a working copy in the browser's privat
 system while it edits, checks the pack, normalizes its media (links into files, formats
 every device plays — the server's ffmpeg when there is one), previews a question as the
 players will see it, and saves back a file SIGame still opens. Its media editor
-(`screens/mediaEditor/`) cuts a sound or a video into parts, mutes it, takes a video's sound out
-and crops it, on the server's ffmpeg (`media/editPlan.ts`): a copy where nothing else is asked,
+(`screens/mediaEditor/`) takes a sound or a video from the disk, with no pack involved, cuts it
+into parts, mutes it, takes a video's sound out and crops it, and hands each part back as a
+download; the work is done on the server's ffmpeg (`media/editPlan.ts`): a copy where nothing else is asked,
 re-encoding only what a crop or a muted stretch needs, under the converter's one-at-a-time
 turn.
 
