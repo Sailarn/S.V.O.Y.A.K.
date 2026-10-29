@@ -149,6 +149,13 @@ game costs scales with its moves. Memory scales with screens: ~0.32 MB each over
 ~375 MB; Azure's free 100 GB is ~270 such games a month, and one busy evening of 80 games
 is ~30 GB. A host with terabytes of included traffic removes that limit.
 
+**The editor's media helper** (downloading a pack's links, converting with ffmpeg) runs on
+the same machine, so it gives way to the games: two downloads at once per address and four in
+all, passed straight through rather than held in memory; one conversion at a time for the
+whole server, written to disk and run at the lowest CPU priority. Past that it answers «busy»
+and the editor tries again by itself; the hourly and daily allowances are in the README's
+limits.
+
 **Against SIGame:** about 7,000 games a day, ~220 at once on average and several hundred at
 an evening peak. That is past one process: at that scale the rooms would be split across
 several processes or machines by room, which the design allows (a room is self-contained),

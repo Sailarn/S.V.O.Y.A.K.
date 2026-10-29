@@ -22,6 +22,16 @@ describe('networkInfo', () => {
     expect(info).toEqual({ publicUrl: null, lanAddresses: ['192.168.1.20'] });
   });
 
+  it("takes the machine's addresses it is given, in place of a container's own", () => {
+    const info = networkInfo(
+      undefined,
+      { eth0: [address('172.18.0.2', 'IPv4')] },
+      ' 192.168.50.159, 10.0.0.4 ',
+    );
+
+    expect(info.lanAddresses).toEqual(['192.168.50.159', '10.0.0.4']);
+  });
+
   it('gives the published address, without a trailing slash, when there is one', () => {
     expect(networkInfo('https://svoyak.example/', {}).publicUrl).toBe('https://svoyak.example');
     expect(networkInfo('  ', {}).publicUrl).toBeNull();

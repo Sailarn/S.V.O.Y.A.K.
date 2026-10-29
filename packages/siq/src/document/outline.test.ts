@@ -43,6 +43,17 @@ describe('outlineOf', () => {
     ]);
   });
 
+  it('takes a module cell as filled, its module for its preview', () => {
+    const xml =
+      '<package name="P" version="5" xmlns:svoyak="https://github.com/Sailarn/S.V.O.Y.A.K."><rounds><round name="R"><themes><theme name="T"><questions>' +
+      '<question price="100" svoyak:module="speed-round@0.1.0"><svoyak:content>{}</svoyak:content></question>' +
+      '</questions></theme></themes></round></rounds></package>';
+
+    const question = outlineOf(parseXml(xml)).rounds[0]?.themes[0]?.questions[0];
+
+    expect(question).toEqual({ price: 100, preview: 'speed-round@0.1.0', filled: true });
+  });
+
   it('reads a pack with no rounds', () => {
     const outline = outlineOf(parseXml('<package name="Empty" version="5" />'));
 

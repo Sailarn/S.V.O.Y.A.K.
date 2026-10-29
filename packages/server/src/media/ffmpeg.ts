@@ -1,14 +1,13 @@
 import { execFile } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { constants, setPriority } from 'node:os';
+import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 import type { ConvertTarget } from '@svoyak/protocol';
 
 const run = promisify(execFile);
 
 /** A conversion longer than this is given up: a pack's clip, not a film. */
-export const CONVERT_TIMEOUT_MS = 10 * 60_000;
+export const CONVERT_TIMEOUT_MS = 5 * 60_000;
 
 /** What ffmpeg is asked to write, per target (D-122): video every browser and phone plays,
  *  sound as MP3, a picture as PNG. */
@@ -71,24 +70,33 @@ function playsEverywhere(streams: { video: string | null; audio: string | null }
   return streams.video === 'h264' && (streams.audio === null || streams.audio === 'aac');
 }
 
-/** The file converted to `target`; null when `ifNeeded` and an MP4 already plays everywhere.
- *  Works in a temporary folder, removed whatever happens. Throws when ffmpeg can't read it. */
+/** A conversion runs below everything else on the machine: a game's turn never waits on it
+ *  (D-187). A machine that won't lower it still converts. */
+function giveWay(pid: number | undefined): void {
+  if (pid === undefined) return;
+  try {
+    setPriority(pid, constants.priority.PRIORITY_LOW);
+  } catch {
+    // Lowering one's own child is allowed everywhere it matters; elsewhere it runs as it is.
+  }
+}
+
+/** ffmpeg with `args`, at the lowest priority and within the time limit; throws when it fails. */
+export async function runFfmpeg(args: readonly string[]): Promise<void> {
+  const job = run('ffmpeg', ['-v', 'error', '-y', ...args], { timeout: CONVERT_TIMEOUT_MS });
+  giveWay(job.child.pid);
+  await job;
+}
+
+/** The file at `source` converted to `target`, written beside it: its path, or null when
+ *  `ifNeeded` and an MP4 already plays everywhere. Throws when ffmpeg can't read it. */
 export async function convert(
-  input: Buffer,
+  source: string,
   target: ConvertTarget,
   ifNeeded: boolean,
-): Promise<Buffer | null> {
-  const folder = await mkdtemp(join(tmpdir(), 'svoyak-media-'));
-  try {
-    const source = join(folder, 'source');
-    await writeFile(source, input);
-    if (ifNeeded && target === 'mp4' && playsEverywhere(await probe(source))) return null;
-    const output = join(folder, `converted.${target}`);
-    await run('ffmpeg', ['-v', 'error', '-y', '-i', source, ...OUTPUT_ARGUMENTS[target], output], {
-      timeout: CONVERT_TIMEOUT_MS,
-    });
-    return await readFile(output);
-  } finally {
-    await rm(folder, { recursive: true, force: true });
-  }
+): Promise<string | null> {
+  if (ifNeeded && target === 'mp4' && playsEverywhere(await probe(source))) return null;
+  const output = join(dirname(source), `converted.${target}`);
+  await runFfmpeg(['-i', source, ...OUTPUT_ARGUMENTS[target], output]);
+  return output;
 }

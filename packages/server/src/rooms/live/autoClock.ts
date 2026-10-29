@@ -61,6 +61,8 @@ export function dueMove(room: RoomRecord, now: number): AutoMove | null {
 
   const open = game.open;
   if (!open) return null;
+  // A module cell runs itself; the automatic game only moves on once its answer is shown.
+  if (open.module && !open.reveal && !open.announcing) return null;
   const cell = `${game.roundIndex}:${open.themeIndex}:${open.questionIndex}`;
 
   if (open.reveal) {

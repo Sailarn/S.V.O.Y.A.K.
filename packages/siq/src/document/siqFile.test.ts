@@ -132,6 +132,22 @@ describe('saving added files', () => {
     );
     expect(entry && (await readZipEntry(saved, entry))).toEqual(PICTURE);
   });
+  it('replaces a saved file the added one has the path of — one entry, the new bytes', async () => {
+    const file = await openSiq(packOf(EVERYTHING_XML));
+    const newer = new Uint8Array([1, 2, 3]);
+
+    const saved = await saveSiq(
+      file,
+      file.document,
+      new Map([['Images/picture.png', new Blob([newer])]]),
+    );
+
+    const entries = (await readZipIndex(saved)).filter(
+      (each) => each.name === 'Images/picture.png',
+    );
+    expect(entries).toHaveLength(1);
+    expect(entries[0] && (await readZipEntry(saved, entries[0]))).toEqual(newer);
+  });
 });
 
 describe('saving with files removed', () => {

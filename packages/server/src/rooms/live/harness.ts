@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { Readable } from 'node:stream';
 import {
   type CreatedRoom,
@@ -31,10 +31,17 @@ export let base: string;
 /** The sample pack, imported once per test file. */
 export let packId: string;
 
-function buildArchive(xml: string): Buffer {
+/** A pack's archive: its `content.xml` and any other files, by their path in it. */
+function buildArchive(xml: string, files: Record<string, string> = {}): Buffer {
   const build = mkdtempSync(join(tmpdir(), 'svoyak-build-'));
   writeFileSync(join(build, 'content.xml'), xml);
-  execFileSync('zip', ['-q', '-r', join(build, 'pack.siq'), 'content.xml'], { cwd: build });
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(build, path)), { recursive: true });
+    writeFileSync(join(build, path), text);
+  }
+  execFileSync('zip', ['-q', '-r', join(build, 'pack.siq'), 'content.xml', ...Object.keys(files)], {
+    cwd: build,
+  });
   return readFileSync(join(build, 'pack.siq'));
 }
 
@@ -436,8 +443,11 @@ export async function playCellCorrectly(
 
 /** Imports a pack of a test's own, written out as `content.xml`, and hands back its id —
  *  for what the sample pack does not carry. Call once the server is up. */
-export async function importXmlPack(xml: string): Promise<string> {
-  const imported = await importPack('extra.siq', Readable.from(buildArchive(xml)));
+export async function importXmlPack(
+  xml: string,
+  files: Record<string, string> = {},
+): Promise<string> {
+  const imported = await importPack('extra.siq', Readable.from(buildArchive(xml, files)));
   return imported.packId;
 }
 

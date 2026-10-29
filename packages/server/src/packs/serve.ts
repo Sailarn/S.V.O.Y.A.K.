@@ -1,5 +1,5 @@
 import type { ServerResponse } from 'node:http';
-import { type Pack, parsePackage } from '@svoyak/siq';
+import { CONTENT_ENTRY, MAX_MEDIA_FILE_BYTES, type Pack, parsePackage } from '@svoyak/siq';
 import yauzl, { type Entry, type Zip } from 'yauzl-promise';
 import { notePackServed } from '../metrics/perRoom.ts';
 import { packPath } from '../storage/paths.ts';
@@ -15,6 +15,8 @@ const CONTENT_TYPES: Record<string, string> = {
   ogg: 'audio/ogg',
   wav: 'audio/wav',
   opus: 'audio/ogg',
+  m4a: 'audio/mp4',
+  flac: 'audio/flac',
   mp4: 'video/mp4',
   webm: 'video/webm',
   mov: 'video/quicktime',
@@ -119,7 +121,7 @@ async function parseStoredPack(packId: string): Promise<Pack> {
   });
   try {
     for await (const entry of zip) {
-      if (entry.filename.toLowerCase() !== 'content.xml') continue;
+      if (entry.filename.toLowerCase() !== CONTENT_ENTRY) continue;
       const chunks: Buffer[] = [];
       for await (const chunk of await entry.openReadStream()) chunks.push(chunk as Buffer);
       return parsePackage(Buffer.concat(chunks).toString('utf8'));
@@ -128,6 +130,33 @@ async function parseStoredPack(packId: string): Promise<Pack> {
     await zip.close();
   }
   throw new PackNotFound(packId);
+}
+
+/** One small file of a stored pack, whole, such as a module's manifest; null when the pack
+ *  hasn't got it, or when it unpacks past `maxBytes` — whatever the archive claims its size is,
+ *  so a few kilobytes that unpack into gigabytes never reach memory. */
+export async function readPackFile(
+  packId: string,
+  wanted: string,
+  maxBytes: number,
+): Promise<Buffer | null> {
+  const pack = await openedPack(packId).catch(() => null);
+  const entry = pack?.files.get(nameKey(wanted));
+  if (!pack || !entry || entry.uncompressedSize > maxBytes) return null;
+  pack.readers += 1;
+  try {
+    const chunks: Buffer[] = [];
+    let total = 0;
+    for await (const chunk of await entry.openReadStream()) {
+      total += (chunk as Buffer).byteLength;
+      if (total > maxBytes) return null;
+      chunks.push(chunk as Buffer);
+    }
+    return Buffer.concat(chunks);
+  } finally {
+    pack.readers -= 1;
+    closeIfDone(pack);
+  }
 }
 
 /** A deleted pack is no longer kept parsed or open (D-162). */
@@ -215,7 +244,10 @@ export async function serveMedia(
     throw new PackNotFound(packId);
   });
   const entry = pack.files.get(nameKey(wanted));
-  if (!entry) throw new PackNotFound(`${packId}/${wanted}`);
+  // A file over the hard cap is left out of the game (D-188): never sent, as if absent.
+  if (!entry || entry.uncompressedSize > MAX_MEDIA_FILE_BYTES) {
+    throw new PackNotFound(`${packId}/${wanted}`);
+  }
 
   pack.readers += 1;
   try {

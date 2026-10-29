@@ -19,15 +19,21 @@ export class RateLimit {
 
   /** Counts one more for `key`; whether it is still within the allowance. */
   take(key: string, now = Date.now()): boolean {
+    if (!this.has(key, now)) return false;
+
+    this.spend(key, 1, now);
+    return true;
+  }
+
+  /** Counts `amount` more for `key` without asking: what is known only once it is done, as
+   *  the megabytes a download came to. */
+  spend(key: string, amount: number, now = Date.now()): void {
     this.forgetEnded(now);
     const current = this.windows.get(key);
     const window =
       current && now - current.startedAt < this.windowMs ? current : { startedAt: now, count: 0 };
+    window.count += amount;
     this.windows.set(key, window);
-    if (window.count >= limitOf(this.setting)) return false;
-
-    window.count += 1;
-    return true;
   }
 
   /** Whether `key` has any of its allowance left, without spending it. */

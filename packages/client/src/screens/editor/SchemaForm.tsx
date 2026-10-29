@@ -1,0 +1,179 @@
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/core/Button';
+import { IconButton } from '@/components/core/IconButton';
+import { Switch } from '@/components/forms/Switch';
+import { CommitField, decimalNumber, SelectField, wholeNumber } from '@/screens/editor/fields';
+import {
+  emptyOf,
+  type FormSchema,
+  isRecord,
+  type JsonObject,
+  PACK_AUDIO_FORMAT,
+  SCHEMA_TYPES,
+} from '@/screens/editor/formSchema';
+import { JsonField, PackAudioField } from '@/screens/editor/SchemaLeafFields';
+
+// The form a module's cell is edited with (docs/03-modules.md §8): drawn by the editor from the
+// JSON Schema the module gives for its content and settings, with the editor's own fields. The
+// module's code never runs while editing. What the schema says beyond this small part of JSON
+// Schema is edited as JSON.
+function ObjectFields({
+  schema,
+  value,
+  onChange,
+}: {
+  schema: FormSchema;
+  value: unknown;
+  onChange: (value: JsonObject) => void;
+}) {
+  const current = isRecord(value) ? value : {};
+  return (
+    <div className="flex flex-col gap-3">
+      {Object.entries(schema.properties ?? {}).map(([name, field]) => (
+        <SchemaField
+          key={name}
+          label={field.title ?? name}
+          schema={field}
+          value={current[name]}
+          onChange={(next) => onChange({ ...current, [name]: next })}
+        />
+      ))}
+    </div>
+  );
+}
+
+function ListFields({
+  label,
+  schema,
+  value,
+  onChange,
+}: {
+  label: string;
+  schema: FormSchema;
+  value: unknown;
+  onChange: (value: unknown[]) => void;
+}) {
+  const { t } = useTranslation();
+  const items = Array.isArray(value) ? value : [];
+  const itemSchema = schema.items ?? {};
+
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="font-semibold font-ui text-fg-secondary text-xs/[1.2]">{label}</span>
+      {items.map((item, index) => (
+        <div
+          // A list's items have no identity of their own but their place.
+          // biome-ignore lint/suspicious/noArrayIndexKey: the place is the identity here.
+          key={index}
+          className="flex items-start gap-2 rounded-md border border-line-subtle bg-surface-1 p-2"
+        >
+          <span className="min-w-6 pt-2 text-fg-muted text-sm tabular-nums">{index + 1}.</span>
+          <div className="min-w-0 flex-1">
+            <SchemaField
+              label=""
+              schema={itemSchema}
+              value={item}
+              onChange={(next) => onChange(items.map((each, at) => (at === index ? next : each)))}
+            />
+          </div>
+          <IconButton
+            icon="trash"
+            label={t('editor.module.removeItem')}
+            variant="quiet"
+            size="sm"
+            onClick={() => onChange(items.filter((_, at) => at !== index))}
+          />
+        </div>
+      ))}
+      <Button size="sm" icon="plus" onClick={() => onChange([...items, emptyOf(itemSchema)])}>
+        {t('editor.module.addItem')}
+      </Button>
+    </div>
+  );
+}
+
+/** One value, with the field its schema calls for, and what it means under it. */
+export function SchemaField(props: {
+  label: string;
+  schema: FormSchema;
+  value: unknown;
+  onChange: (value: unknown) => void;
+}) {
+  const { description } = props.schema;
+  if (!description) return <BareField {...props} />;
+  return (
+    <div className="flex flex-col gap-1">
+      <BareField {...props} />
+      <p className="text-fg-muted text-xs">{description}</p>
+    </div>
+  );
+}
+
+function BareField({
+  label,
+  schema,
+  value,
+  onChange,
+}: {
+  label: string;
+  schema: FormSchema;
+  value: unknown;
+  onChange: (value: unknown) => void;
+}) {
+  const { t } = useTranslation();
+  if (schema.type === SCHEMA_TYPES.object)
+    return <ObjectFields schema={schema} value={value} onChange={onChange} />;
+  if (schema.type === SCHEMA_TYPES.array) {
+    return <ListFields label={label} schema={schema} value={value} onChange={onChange} />;
+  }
+  if (schema.enum) {
+    const options = schema.enum.map((option, index) => ({
+      value: String(option),
+      label: schema.enumNames?.[index] ?? String(option),
+    }));
+    return (
+      <SelectField
+        label={label}
+        value={String(value ?? schema.enum[0] ?? '')}
+        options={options}
+        onChange={(chosen) => onChange(schema.enum?.find((option) => String(option) === chosen))}
+      />
+    );
+  }
+  if (schema.type === SCHEMA_TYPES.string && schema.format === PACK_AUDIO_FORMAT) {
+    return <PackAudioField label={label} value={value} onChange={onChange} />;
+  }
+  if (schema.type === SCHEMA_TYPES.string) {
+    const text = typeof value === 'string' ? value : '';
+    return <CommitField key={text} label={label} value={text} onCommit={onChange} />;
+  }
+  if (schema.type === SCHEMA_TYPES.integer || schema.type === SCHEMA_TYPES.number) {
+    const text = typeof value === 'number' ? String(value) : '';
+    return (
+      <CommitField
+        key={text}
+        label={label}
+        value={text}
+        inputMode="numeric"
+        className="w-48"
+        accept={schema.type === SCHEMA_TYPES.integer ? wholeNumber : decimalNumber}
+        onCommit={(accepted) => onChange(Number(accepted))}
+      />
+    );
+  }
+  if (schema.type === SCHEMA_TYPES.boolean) {
+    const on = value === true;
+    return (
+      <div className="flex items-center justify-between gap-3">
+        <span className="font-semibold font-ui text-fg-secondary text-xs/[1.2]">{label}</span>
+        <Switch
+          checked={on}
+          label={on ? t('newGame.on') : t('newGame.off')}
+          name={label}
+          onChange={onChange}
+        />
+      </div>
+    );
+  }
+  return <JsonField label={label} value={value} onChange={onChange} />;
+}

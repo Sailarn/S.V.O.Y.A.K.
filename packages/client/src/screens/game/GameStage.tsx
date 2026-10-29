@@ -1,21 +1,12 @@
-import { answererPrice, type RoomView, stepsRemain } from '@svoyak/protocol';
-import { SECRET_KINDS } from '@svoyak/siq';
+import type { RoomView } from '@svoyak/protocol';
 import { useEffect } from 'react';
-import { armsAfterMedia } from '@/screens/game/armAfterMedia';
 import { BoardEditor } from '@/screens/game/BoardEditor';
 import { BoardStage, type CellAction } from '@/screens/game/BoardStage';
-import { CellAnnounce } from '@/screens/game/CellAnnounce';
 import { EndScreen } from '@/screens/game/EndScreen';
 import { FinalStage } from '@/screens/game/FinalStage';
-import { GiftCard } from '@/screens/game/GiftCard';
-import { KindCard } from '@/screens/game/KindCard';
 import { LobbyStage } from '@/screens/game/LobbyStage';
-import { QuestionStage } from '@/screens/game/QuestionStage';
-import { SecretHandoff } from '@/screens/game/SecretHandoff';
-import { SecretPricePick } from '@/screens/game/SecretPricePick';
+import { OpenQuestionStage } from '@/screens/game/OpenQuestionStage';
 import { ShowStage } from '@/screens/game/ShowStage';
-import { StakeAllStaking } from '@/screens/game/StakeAllStaking';
-import { StakeAuction } from '@/screens/game/StakeAuction';
 import { useHostEditing } from '@/state/hostEditing';
 import { useRoom } from '@/state/room';
 
@@ -29,20 +20,6 @@ export function GameStage({ room }: { room: RoomView }) {
   const role = useRoom((state) => state.role);
   const mySeat = useRoom((state) => state.seat);
   const pick = useRoom((state) => state.pick);
-  const buzz = useRoom((state) => state.buzz);
-  const passQuestion = useRoom((state) => state.passQuestion);
-  const appeal = useRoom((state) => state.appeal);
-  const selectAnswer = useRoom((state) => state.selectAnswer);
-  const pointAnswer = useRoom((state) => state.pointAnswer);
-  const submitAnswer = useRoom((state) => state.submitAnswer);
-  const chooseAnswerer = useRoom((state) => state.chooseAnswerer);
-  const choosePrice = useRoom((state) => state.choosePrice);
-  const placeBid = useRoom((state) => state.placeBid);
-  const passBid = useRoom((state) => state.passBid);
-  const setStake = useRoom((state) => state.setStake);
-  const armBuzzers = useRoom((state) => state.armBuzzers);
-  const nextStep = useRoom((state) => state.nextStep);
-  const controlMedia = useRoom((state) => state.controlMedia);
   const strikeTheme = useRoom((state) => state.strikeTheme);
   const chooseStriker = useRoom((state) => state.chooseStriker);
   const chooseFirst = useRoom((state) => state.chooseFirst);
@@ -128,107 +105,13 @@ export function GameStage({ room }: { room: RoomView }) {
     return <BoardStage game={game} cellAction={cellAction} />;
   }
 
-  if (open.announcing && open.kindAnnounced) return <KindCard kind={open.kind} />;
-  if (open.announcing) {
-    return (
-      <CellAnnounce
-        theme={openTheme.name}
-        {...(openTheme.comment ? { comment: openTheme.comment } : {})}
-        price={openQuestion.price}
-      />
-    );
-  }
-
-  // A cat with no question has nothing to show but who got what (D-85).
-  if (open.kind === 'secretNoQuestion' && open.reveal && open.race?.winnerSeat != null) {
-    const receiver = open.race.winnerSeat;
-    return (
-      <GiftCard
-        name={room.seats.find((seat) => seat.seat === receiver)?.name ?? ''}
-        amount={answererPrice(open, openQuestion.price)}
-      />
-    );
-  }
-
-  const undecided = open.reveal === null;
-  const answerer = open.race?.winnerSeat ?? null;
-
-  if (undecided && SECRET_KINDS.includes(open.kind) && open.race === null) {
-    return (
-      <SecretHandoff
-        open={open}
-        pickerSeat={game.pickerSeat}
-        seats={room.seats}
-        canChoose={isHost || isPicker}
-        onChoose={chooseAnswerer}
-      />
-    );
-  }
-
-  if (undecided && open.secretPrice?.chosen === null && answerer !== null) {
-    return (
-      <SecretPricePick
-        price={open.secretPrice}
-        answererName={room.seats.find((seat) => seat.seat === answerer)?.name ?? ''}
-        canChoose={isHost || (actingSeat !== null && actingSeat === answerer)}
-        onChoose={choosePrice}
-      />
-    );
-  }
-
-  if (undecided && open.stake && open.race === null) {
-    return (
-      <StakeAuction
-        seats={room.seats}
-        stake={open.stake}
-        mySeat={actingSeat}
-        isHost={isHost}
-        onBid={placeBid}
-        onPass={passBid}
-      />
-    );
-  }
-
-  if (undecided && open.stakeAll && open.stakeAll.pending.length > 0) {
-    return (
-      <StakeAllStaking
-        seats={room.seats}
-        stakeAll={open.stakeAll}
-        mySeat={actingSeat}
-        onStake={setStake}
-      />
-    );
-  }
-
   return (
-    <QuestionStage
-      // A new question starts on its own screen, never on the last one's answer view.
-      key={`${game.roundIndex}:${open.themeIndex}:${open.questionIndex}`}
-      packId={room.packId}
-      category={open.secretTheme ?? openTheme.name}
-      value={answererPrice(open, openQuestion.price)}
+    <OpenQuestionStage
+      room={room}
       open={open}
-      paused={frozen}
-      falseStart={{ on: room.rules.falseStart, ms: room.rules.falseStartSeconds * 1000 }}
-      mySeat={mySeat}
-      onBuzz={buzz}
-      onPass={passQuestion}
-      onAppeal={appeal}
-      pausedSince={game.pausedSince ?? null}
-      {...(isHost ? { onControlMedia: controlMedia } : {})}
-      onSelectAnswer={selectAnswer}
-      onPointAnswer={pointAnswer}
-      seatNames={Object.fromEntries(room.seats.map((seat) => [seat.seat, seat.name]))}
-      onSubmitAnswer={submitAnswer}
-      {...(isHost
-        ? {
-            onMediaEnded: () => {
-              if (game.pausedSince != null) return;
-              if (stepsRemain(open)) nextStep();
-              else if (armsAfterMedia({ open, paused: false })) armBuzzers();
-            },
-          }
-        : {})}
+      openTheme={openTheme}
+      openQuestion={openQuestion}
+      seat={{ isHost, isPicker, mySeat, actingSeat, frozen }}
     />
   );
 }

@@ -40,6 +40,10 @@ mounted, the dependencies are built for Linux in volumes of their own. The admin
 the development server runs with is stated in `compose.dev.yaml`. If edits don't reach the
 containers, start it with `SVOYAK_DEV_POLLING=true`. `pnpm docker:dev:down` stops it (`-v`
 also empties its rooms and dependencies).
+Phones on the same Wi-Fi get a link and QR code they can open from `pnpm docker:dev`, which
+hands the server this machine's address; inside its container the server sees only the
+container's. With plain `docker compose`, set `SVOYAK_LAN_ADDRESSES` yourself, or open the
+game by this machine's network address rather than `localhost`.
 
 **Running it for real:** the `Dockerfile` builds the whole game — server, app, admin — as
 one image, and `compose.yaml` runs it behind Caddy for HTTPS:
@@ -73,7 +77,7 @@ A pnpm monorepo, TypeScript throughout.
 | `packages/e2e` | Playwright: seats a whole table (host, phones, TV) and plays through the real server and app |
 
 Also: `Dockerfile`, `compose.yaml` (the game in public) and `compose.dev.yaml` (development in
-containers), `deploy/` (server setup and release scripts), `.github/workflows/` (CI and deploy),
+containers), `deploy/` (server setup and release scripts), `.github/workflows/` (CI, deploy and release),
 `scripts/play.mjs` (a game night from a laptop), `fixtures/` (test packs).
 
 ## How it works, in short
@@ -115,6 +119,11 @@ Commits.
 CI (lint, typecheck, unit tests, e2e, and the image built and started) runs on every push
 to `main`. A push to `main` that passes CI deploys to the hosted server.
 
+Releases are cut by [semantic-release](https://semantic-release.gitbook.io) once CI passes
+on `main`: the commits since the last tag decide the version (`fix` a patch, `feat` a minor,
+a `BREAKING CHANGE:` footer a major), and it makes the tag and a GitHub release with the notes.
+It publishes nothing and commits nothing back; with nothing to release, it does nothing.
+
 ## Settings
 
 All optional, as environment variables for the server.
@@ -129,6 +138,7 @@ All optional, as environment variables for the server.
 | `SVOYAK_CLIENT_DIR` | — | A built players' app to serve |
 | `SVOYAK_ADMIN_DIR` | — | A built admin to serve at `/admin` |
 | `SVOYAK_PUBLIC_URL` | — | The address links and QR codes use, instead of this machine's |
+| `SVOYAK_LAN_ADDRESSES` | — | This machine's addresses on its network, comma-separated, when the server runs in a container and sees only the container's; `pnpm docker:dev` sets it |
 | `SVOYAK_TRUST_PROXY` | — | `1` behind a reverse proxy: the client's address is read from `X-Forwarded-For` |
 | `SVOYAK_DIAGNOSTICS` | — | `1` keeps a per-room log of every screen's connection, round trips and media |
 | `SVOYAK_RELEASE` | — | The release's name, for Sentry and the admin; the image sets it |
@@ -150,6 +160,10 @@ All optional, as environment variables for the server.
 | `SVOYAK_ROOMS_PER_HOUR` | `10` | Rooms one address opens an hour |
 | `SVOYAK_UPLOADS_PER_HOUR` | `20` | Packs one address uploads an hour |
 | `SVOYAK_SOUNDS_PER_HOUR` | `200` | Sounds one address uploads an hour |
+| `SVOYAK_MEDIA_FETCHES_PER_HOUR` | `1000` | Links one address has the editor's helper download an hour |
+| `SVOYAK_MEDIA_FETCH_MB_PER_HOUR` | `1024` | Megabytes those downloads come to an hour, per address |
+| `SVOYAK_MEDIA_FETCH_MB_PER_DAY` | `20480` | Megabytes the helper downloads a day, for everyone together |
+| `SVOYAK_CONVERTS_PER_HOUR` | `120` | Files one address has the helper convert an hour |
 | `SVOYAK_MAX_ROOMS` | `200` | Rooms on the server at once |
 | `SVOYAK_MIN_FREE_DISK_MB` | `3072` | Free disk kept in reserve; uploads stop below it |
 | `SVOYAK_CONNECTIONS_PER_ADDRESS` | `40` | Connections from one address |

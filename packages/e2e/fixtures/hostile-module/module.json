@@ -1,0 +1,11 @@
+{
+  "id": "hostile",
+  "version": "0.0.1",
+  "api": 1,
+  "name": { "uk": "Ворожий модуль", "ru": "Враждебный модуль", "en": "Hostile module" },
+  "players": { "min": 1 },
+  "content": { "type": "object" },
+  "settings": { "type": "object" },
+  "limits": { "maxScore": 1 },
+  "assets": []
+}

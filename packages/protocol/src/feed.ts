@@ -39,6 +39,8 @@ export type FeedEvent =
   | 'appealRightChanged'
   | 'pickerChanged'
   | 'verdictChanged'
+  /** The host judged an answer inside a module (D-155): the module scores it itself. */
+  | 'moduleJudged'
   | 'unscored'
   | 'nameAccepted'
   | 'preloaded';
@@ -117,6 +119,9 @@ export type FeedDetail =
   /** `subject` moved from seat `from` to seat `to`; `other`, when somebody sat there,
    *  went the other way. */
   | { kind: 'seats'; subject: string; other: string | null; from: number; to: number }
+  /** The host's verdict on `subject`'s answer inside a module: no score yet — the module's
+   *  result, once accepted, moves the scores (D-153). */
+  | { kind: 'moduleJudged'; subject: string; outcome: 'right' | 'wrong' }
   /** A seat the host added or removed; `subject` is who sat in a removed one, if anybody. */
   | { kind: 'seat'; seat: number; subject: string | null }
   /** Somebody's screen has loaded a round's media (D-134): the round, counted from 1, and

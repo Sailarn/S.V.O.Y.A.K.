@@ -79,6 +79,15 @@ describe('usedMedia', () => {
 });
 
 describe('a piece’s media', () => {
+  it('names the audio a module cell’s form chose, and nothing else it holds', () => {
+    const xml =
+      '<package name="P" version="5" xmlns:svoyak="https://github.com/Sailarn/S.V.O.Y.A.K."><rounds><round name="R"><themes><theme name="T"><questions>' +
+      '<question price="100" svoyak:module="speed-round@0.1.0"><svoyak:content>{"questions":[{"text":"Столиця?","answer":"Лісабон"}]}</svoyak:content><svoyak:settings>{"music":"set.mp3","who":"picker"}</svoyak:settings></question>' +
+      '</questions></theme></themes></round></rounds></package>';
+
+    expect(usedMedia(parseXml(xml))).toEqual(new Set(['Audio/set.mp3']));
+  });
+
   it('names the files one question uses', () => {
     const question = itemAt(parseXml(EVERYTHING_XML), [0, 0, 0]);
     if (!question) throw new Error('no question');

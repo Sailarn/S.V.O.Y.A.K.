@@ -94,6 +94,19 @@ describe('feedLine', () => {
     });
   });
 
+  it("reads the host's verdict inside a module as the answerer and right or wrong", () => {
+    const entry: FeedEntry = {
+      ...base,
+      event: 'moduleJudged',
+      detail: { kind: 'moduleJudged', subject: 'Оксана', outcome: 'wrong' },
+    };
+
+    expect(feedLine(entry)).toEqual({
+      key: 'feed.moduleWrong',
+      params: { who: 'Богдан', subject: 'Оксана' },
+    });
+  });
+
   it('reads a verdict as the answerer and the signed change', () => {
     const verdict = (delta: number): FeedEntry => ({
       ...base,

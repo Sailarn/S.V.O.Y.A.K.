@@ -1,10 +1,5 @@
-import {
-  type ContentItem,
-  type ContentKind,
-  type MediaKind,
-  type Pack,
-  packContent,
-} from './model.ts';
+import type { ContentItem, ContentKind, MediaKind, Pack } from './model.ts';
+import { packContent } from './summary.ts';
 
 /** Where a pack keeps each kind of asset. The reference never names the folder — the
  *  item's type does. */
@@ -37,8 +32,11 @@ export interface MediaResolution {
   unused: string[];
 }
 
+/** The entry every pack keeps its questions in. */
+export const CONTENT_ENTRY = 'content.xml';
+
 /** SIGame writes these itself; they are not assets and are never "unused". */
-const BOOKKEEPING = new Set(['content.xml', 'quality.marker', '[content_types].xml']);
+const BOOKKEEPING = new Set([CONTENT_ENTRY, 'quality.marker', '[content_types].xml']);
 
 export function isBookkeeping(entry: string): boolean {
   return BOOKKEEPING.has(normaliseName(entry));

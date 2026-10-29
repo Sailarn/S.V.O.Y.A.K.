@@ -1,3 +1,4 @@
+import { QUESTION_KINDS, type QuestionKind, SECRET_KINDS } from '../model.ts';
 import { elementOf } from './children.ts';
 import { attributeValue, childElement, childElements, textOf } from './edit.ts';
 import { hostCommentOf, withOptionalAttribute } from './info.ts';
@@ -7,18 +8,9 @@ import type { XmlElement } from './xmlTree.ts';
 // A question's answers and lettered options, edited on their own.
 export * from './answers.ts';
 
-/** Every question type SIGame plays (D-120). `simple` is written as no type at all. */
-export const QUESTION_TYPES = [
-  'simple',
-  'secret',
-  'secretPublicPrice',
-  'secretNoQuestion',
-  'stake',
-  'stakeAll',
-  'noRisk',
-  'forAll',
-] as const;
-export type QuestionType = (typeof QUESTION_TYPES)[number];
+/** Every question type SIGame plays (D-120), as the editor names them. */
+export const QUESTION_TYPES = QUESTION_KINDS;
+export type QuestionType = QuestionKind;
 
 /** How a question is answered: in words, by a lettered option, or by a spot on a picture.
  *  SIGame's `number` is not offered: the game can't play it (D-120). */
@@ -51,7 +43,7 @@ export interface QuestionSettings {
 }
 
 /** The cats: a question given away, not answered by its picker. */
-export const SECRET_TYPES: readonly string[] = ['secret', 'secretPublicPrice', 'secretNoQuestion'];
+export const SECRET_TYPES: readonly string[] = SECRET_KINDS;
 /** The types whose price is picked from a range. */
 export const RANGED_TYPES: readonly string[] = [...SECRET_TYPES, 'stake', 'stakeAll'];
 

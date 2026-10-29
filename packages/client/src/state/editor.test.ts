@@ -430,6 +430,55 @@ function questionCount(store: ReturnType<typeof createEditorStore>, index: numbe
   return pack ? outlineOf(pack.history.present).total : -1;
 }
 
+/** A module's files, as a folder drop gives them: a manifest, a page, and `extra`. */
+function moduleDrop(version: string, extra: Record<string, string>): Map<string, Uint8Array> {
+  const manifest = {
+    id: 'demo',
+    version,
+    api: 1,
+    name: { uk: 'Демо', ru: 'Демо', en: 'Demo' },
+    players: { min: 1 },
+    content: { type: 'object' },
+    settings: { type: 'object' },
+    limits: { maxScore: 1 },
+  };
+  return new Map(
+    Object.entries({
+      'demo/module.json': JSON.stringify(manifest),
+      'demo/index.html': '<main></main>',
+      ...Object.fromEntries(Object.entries(extra).map(([path, text]) => [`demo/${path}`, text])),
+    }).map(([path, text]) => [path, strToU8(text)]),
+  );
+}
+
+describe('modules', () => {
+  it('replaces the same version brought in again: one copy of each file, the old ones gone', async () => {
+    const { store, file, id } = await openedWith(packWithQuestion(false));
+    await store.getState().addModule(id, moduleDrop('1.0.0', { 'old.js': 'old' }));
+    const pack = store.getState().packs[0];
+    if (!pack) throw new Error('no pack');
+    store.getState().edit(
+      id,
+      updateItem(pack.history.present, [0, 0, 0], (question) =>
+        withAttribute(question, 'svoyak:module', 'demo@1.0.0'),
+      ),
+    );
+    await store.getState().save(id);
+
+    await store.getState().addModule(id, moduleDrop('1.0.0', { 'new.js': 'new' }));
+    await store.getState().save(id);
+
+    const names = (await readZipIndex(file.written.at(-1) ?? new Blob())).map(
+      (entry) => entry.name,
+    );
+    expect(names.filter((name) => name.startsWith('modules/')).sort()).toEqual([
+      'modules/demo@1.0.0/index.html',
+      'modules/demo@1.0.0/module.json',
+      'modules/demo@1.0.0/new.js',
+    ]);
+  });
+});
+
 describe('across packs', () => {
   it('copies a question with its picture into another pack', async () => {
     const { store, into, from, to } = await twoPacks(packWithFiles('Target', false, {}));

@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "pnpm --parallel --filter @svoyak/server --filter @svoyak/client dev",
-    "docker:dev": "docker compose -f compose.dev.yaml up --build",
+    "docker:dev": "SVOYAK_LAN_ADDRESSES=$(node scripts/lanAddresses.mjs) docker compose -f compose.dev.yaml up --build",
     "docker:dev:down": "docker compose -f compose.dev.yaml down",
     "play": "node scripts/play.mjs",
     "build": "pnpm -r build",
@@ -22,6 +22,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.3",
+    "semantic-release": "25.0.9",
     "typescript": "7.0.2"
   }
 }

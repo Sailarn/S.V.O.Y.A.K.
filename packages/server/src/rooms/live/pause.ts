@@ -114,11 +114,23 @@ const HOST_FLOW_MOVES: ReadonlySet<string> = new Set([
   'control_media',
 ]);
 
-/** Whether this move is one the pause holds back: a player's own move, or the host moving
- *  the game on, sent while the game is paused. */
+/** Everything that moves a module on, from anyone (D-184): a pause stands the module still
+ *  whole — the players' presses and taps, the host's verdict in it, ending it and accepting its
+ *  result — until the game runs again. What its brain sends is held in `handleModuleOut`. */
+const MODULE_MOVES: ReadonlySet<string> = new Set([
+  'module_use',
+  'module_press',
+  'module_input',
+  'module_end',
+  'module_settle',
+]);
+
+/** Whether this move is one the pause holds back: a player's own move, the host moving the
+ *  game on, or any move in a module, sent while the game is paused. */
 export function isFrozenMove(socket: WebSocket, move: string): boolean {
-  if (!PLAYER_MOVES.has(move) && !HOST_FLOW_MOVES.has(move)) return false;
+  const everyones = HOST_FLOW_MOVES.has(move) || MODULE_MOVES.has(move);
+  if (!everyones && !PLAYER_MOVES.has(move)) return false;
   const sender = senderOf(socket);
   if (sender?.room.game?.pausedSince == null) return false;
-  return HOST_FLOW_MOVES.has(move) || sender.presence.role !== 'host';
+  return everyones || sender.presence.role !== 'host';
 }

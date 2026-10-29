@@ -4,11 +4,12 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
+import { MAX_MEDIA_FILE_BYTES } from '@svoyak/siq';
 import { SAMPLE_PACK_XML } from '@svoyak/siq/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createSvoyakServer, type SvoyakServer } from '../server.ts';
 import { importPack } from './import.ts';
-import { contentTypeFor, forgetPack, readPack } from './serve.ts';
+import { contentTypeFor, forgetPack, readPack, readPackFile } from './serve.ts';
 
 const workspace = mkdtempSync(join(tmpdir(), 'svoyak-serve-'));
 const PICTURE = 'a pretend jpeg';
@@ -22,7 +23,10 @@ function buildArchive(): Buffer {
   writeFileSync(join(build, 'content.xml'), SAMPLE_PACK_XML);
   execFileSync('mkdir', ['-p', join(build, 'Images')]);
   writeFileSync(join(build, 'Images', 'i (1).jpg'), PICTURE);
-  execFileSync('zip', ['-q', '-r', join(build, 'pack.siq'), 'content.xml', 'Images'], {
+  execFileSync('mkdir', ['-p', join(build, 'Video')]);
+  // Over the hard cap once unpacked, a few kilobytes zipped.
+  writeFileSync(join(build, 'Video', 'film.mp4'), Buffer.alloc(MAX_MEDIA_FILE_BYTES + 1));
+  execFileSync('zip', ['-q', '-r', join(build, 'pack.siq'), 'content.xml', 'Images', 'Video'], {
     cwd: build,
   });
   return readFileSync(join(build, 'pack.siq'));
@@ -87,6 +91,20 @@ describe('readPack', () => {
   });
 });
 
+describe('readPackFile', () => {
+  it('reads a small file of the pack whole', async () => {
+    const bytes = await readPackFile(packId, 'Images/i (1).jpg', 1024);
+
+    expect(bytes?.toString('utf8')).toBe(PICTURE);
+  });
+
+  it('reads nothing of a file that unpacks past the cap it is given', async () => {
+    const bytes = await readPackFile(packId, 'Video/film.mp4', 1024);
+
+    expect(bytes).toBeNull();
+  });
+});
+
 describe('GET /api/packs/:id/media/:entry', () => {
   it('serves a file out of the archive, matching the name in the question', async () => {
     const response = await fetch(`${base}/api/packs/${packId}/media/Images/i%20(1).jpg`);
@@ -94,6 +112,12 @@ describe('GET /api/packs/:id/media/:entry', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toBe('image/jpeg');
     expect(await response.text()).toBe(PICTURE);
+  });
+
+  it('leaves out a file over the hard cap, as if the pack had none', async () => {
+    const response = await fetch(`${base}/api/packs/${packId}/media/Video/film.mp4`);
+
+    expect(response.status).toBe(404);
   });
 
   it('serves many screens at once from the one open archive', async () => {

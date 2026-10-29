@@ -1,12 +1,14 @@
+import { MODULE_ATTRIBUTE } from '../svoyak.ts';
 import { attributeValue, childElement, childElements, textOf } from './edit.ts';
 import { isSequentialTheme } from './themeSettings.ts';
 import { rootOf, type XmlDocument, type XmlElement } from './xmlTree.ts';
 
 export interface QuestionOutline {
   price: number;
-  /** The first text of its question, for a row in the tree; '' when it has none. */
+  /** The first text of its question, for a row in the tree — a module cell's module; '' when
+   *  it has neither. */
   preview: string;
-  /** Whether it asks something: SIQuester's filled question. */
+  /** Whether it asks something: SIQuester's filled question, or a cell a module plays. */
   filled: boolean;
 }
 
@@ -60,11 +62,25 @@ function questionTexts(question: XmlElement): string[] {
     .map((item) => textOf(item).trim());
 }
 
+/** A round's `type` when it is the final round. */
+export const FINAL_ROUND_TYPE = 'final';
+
+export function isFinalRound(round: XmlElement): boolean {
+  return attributeValue(round, 'type') === FINAL_ROUND_TYPE;
+}
+
+/** A question's price as a number; 0 when it has none. */
+export function priceOf(question: XmlElement): number {
+  return Number(attributeValue(question, 'price') ?? 0) || 0;
+}
+
 function questionOutline(question: XmlElement): QuestionOutline {
+  const module = attributeValue(question, MODULE_ATTRIBUTE) ?? '';
+  const text = questionTexts(question).find((each) => each !== '') ?? module;
   return {
-    price: Number(attributeValue(question, 'price') ?? 0) || 0,
-    preview: (questionTexts(question).find((text) => text !== '') ?? '').slice(0, PREVIEW_LENGTH),
-    filled: contentItems(question).some((item) => textOf(item).trim() !== ''),
+    price: priceOf(question),
+    preview: text.slice(0, PREVIEW_LENGTH),
+    filled: module !== '' || contentItems(question).some((item) => textOf(item).trim() !== ''),
   };
 }
 
@@ -72,7 +88,7 @@ export function outlineOf(document: XmlDocument): PackOutline {
   const root = rootOf(document);
   const rounds = listOf(root, 'rounds', 'round').map((round) => ({
     name: nameOf(round),
-    final: attributeValue(round, 'type') === 'final',
+    final: isFinalRound(round),
     themes: listOf(round, 'themes', 'theme').map((theme) => ({
       name: nameOf(theme),
       sequential: isSequentialTheme(theme),

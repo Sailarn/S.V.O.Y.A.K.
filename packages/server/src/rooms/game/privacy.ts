@@ -1,4 +1,5 @@
 import type { OpenQuestion } from '@svoyak/protocol';
+import { withModuleFor } from './module.ts';
 
 /** Who is looking: the host, or a seat (null for a watcher). */
 export interface Viewer {
@@ -29,6 +30,9 @@ function visibleEntries<Value>(
  *  answer as the host reads it (D-97) and the host's silent marks (D-132) go to the host
  *  alone. A question with nothing private is handed back as it is. */
 export function privateTo(open: OpenQuestion, viewer: Viewer): OpenQuestion {
+  if (open.module && open.module.views !== undefined) {
+    return privateTo(withModuleFor(open, viewer), viewer);
+  }
   if (!viewer.host && (open.hostNote !== undefined || open.hostAnswer !== undefined)) {
     const { hostNote: _hostNote, hostAnswer: _hostAnswer, ...shared } = open;
     return privateTo(shared, viewer);

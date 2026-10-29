@@ -1,6 +1,8 @@
 /** Chrome's access to files on disk (D-109): pick packs to open, pick where to save,
  *  write. Only Chromium browsers have it; elsewhere the editor says so. */
 
+import { PACK_EXTENSIONS, PACK_FILE_EXTENSIONS } from '@/lib/packExtensions';
+
 /** The parts of a file handle the editor uses. Chrome's `FileSystemFileHandle` has them;
  *  the two permission calls are Chrome's own and not in TypeScript's DOM types. */
 export interface PackHandle extends FileSystemHandle {
@@ -28,8 +30,20 @@ declare global {
   }
 }
 
-const SIQ_TYPES: PickerType[] = [
-  { description: 'SIGame pack', accept: { 'application/x-zip-compressed': ['.siq'] } },
+/** The type a pack's zip is offered under. */
+const PACK_MIME = 'application/x-zip-compressed';
+
+const SIQ_TYPE: PickerType = {
+  description: 'SIGame pack',
+  accept: { [PACK_MIME]: [PACK_EXTENSIONS.siq] },
+};
+/** S.V.O.Y.A.K's own pack: a `.siq` that carries modules (D-153). */
+const SVO_TYPE: PickerType = {
+  description: 'S.V.O.Y.A.K pack',
+  accept: { [PACK_MIME]: [PACK_EXTENSIONS.svo] },
+};
+const PACK_TYPES: PickerType[] = [
+  { description: 'Pack', accept: { [PACK_MIME]: PACK_FILE_EXTENSIONS } },
 ];
 
 export class PermissionDeniedError extends Error {}
@@ -51,17 +65,19 @@ function cancelled(error: unknown): boolean {
 /** The packs the person picked; none when they closed the picker. */
 export async function pickPacks(): Promise<PackHandle[]> {
   try {
-    return (await window.showOpenFilePicker?.({ multiple: true, types: SIQ_TYPES })) ?? [];
+    return (await window.showOpenFilePicker?.({ multiple: true, types: PACK_TYPES })) ?? [];
   } catch (error) {
     if (cancelled(error)) return [];
     throw error;
   }
 }
 
-/** Where the person wants a pack saved; null when they closed the picker. */
+/** Where the person wants a pack saved, as the kind its suggested name ends in; null when
+ *  they closed the picker. */
 export async function pickSaveTarget(suggestedName: string): Promise<PackHandle | null> {
+  const types = [/\.svo$/i.test(suggestedName) ? SVO_TYPE : SIQ_TYPE];
   try {
-    return (await window.showSaveFilePicker?.({ suggestedName, types: SIQ_TYPES })) ?? null;
+    return (await window.showSaveFilePicker?.({ suggestedName, types })) ?? null;
   } catch (error) {
     if (cancelled(error)) return null;
     throw error;

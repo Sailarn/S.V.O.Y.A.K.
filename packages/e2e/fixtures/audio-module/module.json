@@ -1,0 +1,14 @@
+{
+  "id": "one-song",
+  "version": "1.0.0",
+  "api": 1,
+  "name": { "uk": "Одна пісня", "ru": "Одна песня", "en": "One song" },
+  "players": { "min": 2 },
+  "content": {
+    "type": "object",
+    "properties": { "song": { "type": "string", "format": "pack-audio", "title": "Пісня" } }
+  },
+  "settings": { "type": "object", "properties": {} },
+  "limits": { "maxScore": 1 },
+  "assets": []
+}

@@ -1,15 +1,18 @@
 /** The internal pack model. SIGame's XML is one importer's input, never the shape the
  *  rest of the product works with — the model has room for things `.siq` cannot say. */
 
-export type QuestionKind =
-  | 'simple'
-  | 'secret'
-  | 'secretPublicPrice'
-  | 'secretNoQuestion'
-  | 'stake'
-  | 'stakeAll'
-  | 'noRisk'
-  | 'forAll';
+/** Every question type SIGame plays. `simple` is written as no type at all. */
+export const QUESTION_KINDS = [
+  'simple',
+  'secret',
+  'secretPublicPrice',
+  'secretNoQuestion',
+  'stake',
+  'stakeAll',
+  'noRisk',
+  'forAll',
+] as const;
+export type QuestionKind = (typeof QUESTION_KINDS)[number];
 
 /** The cat in the bag and its variants: handed to someone else rather than raced for. */
 export const SECRET_KINDS: readonly QuestionKind[] = [
@@ -18,13 +21,15 @@ export const SECRET_KINDS: readonly QuestionKind[] = [
   'secretNoQuestion',
 ];
 
-export type ContentKind = 'text' | 'image' | 'audio' | 'video' | 'html';
+export const CONTENT_KINDS = ['text', 'image', 'audio', 'video', 'html'] as const;
+export type ContentKind = (typeof CONTENT_KINDS)[number];
 
 /** Content kinds that are files rather than text. */
 export type MediaKind = Exclude<ContentKind, 'text'>;
 
 /** `background` plays behind the question; `replic` is a line the host reads aloud. */
-export type Placement = 'screen' | 'background' | 'replic';
+export const PLACEMENTS = ['screen', 'background', 'replic'] as const;
+export type Placement = (typeof PLACEMENTS)[number];
 
 /** Where a content item's value comes from. `url` is the reliability problem: the file
  *  lives on someone else's server, so it can be reachable for one player and not another
@@ -117,6 +122,17 @@ export interface Question {
   };
   /** `stake` only, when the pack narrows the allowed bids. */
   stake?: PriceRange;
+  /** A module cell (D-153): the module that plays it, and what the pack's author gave it. */
+  module?: ModuleCell;
+}
+
+/** A question a module plays: which module, at which version, and the cell's own content and
+ *  settings, as the module's forms describe them. */
+export interface ModuleCell {
+  /** `<id>@<version>`, the folder its files sit under in the pack. */
+  ref: string;
+  content: unknown;
+  settings: unknown;
 }
 
 export interface Theme {
@@ -156,75 +172,4 @@ export interface Pack {
   logo?: ContentItem;
   rounds: Round[];
   files: ManifestFile[];
-}
-
-export interface RoundSummary {
-  name: string;
-  kind: Round['kind'];
-  themes: number;
-  questions: number;
-}
-
-/** What the host is shown before creating a game. */
-export interface PackSummary {
-  name: string;
-  authors: string[];
-  language?: string;
-  difficulty?: number;
-  questions: number;
-  rounds: RoundSummary[];
-  /** How many questions use each special type; `simple` is left out. */
-  specials: Partial<Record<QuestionKind, number>>;
-  media: Record<'image' | 'audio' | 'video', number>;
-}
-
-export function summarise(pack: Pack): PackSummary {
-  const specials: Partial<Record<QuestionKind, number>> = {};
-  const media: PackSummary['media'] = { image: 0, audio: 0, video: 0 };
-  let questions = 0;
-
-  for (const question of everyQuestion(pack)) {
-    questions += 1;
-    if (question.kind !== 'simple') specials[question.kind] = (specials[question.kind] ?? 0) + 1;
-    for (const item of [...question.prompt, ...question.answerContent]) {
-      if (item.kind === 'image' || item.kind === 'audio' || item.kind === 'video') {
-        media[item.kind] += 1;
-      }
-    }
-  }
-
-  return {
-    name: pack.name,
-    authors: pack.authors,
-    language: pack.language,
-    difficulty: pack.difficulty,
-    questions,
-    rounds: pack.rounds.map((round) => ({
-      name: round.name,
-      kind: round.kind,
-      themes: round.themes.length,
-      questions: round.themes.reduce((total, theme) => total + theme.questions.length, 0),
-    })),
-    specials,
-    media,
-  };
-}
-
-/** Every content item the pack uses, in pack order: its logo, then each question's prompt,
- *  answer and lettered options. */
-export function packContent(pack: Pack): ContentItem[] {
-  const items: ContentItem[] = pack.logo ? [pack.logo] : [];
-  for (const question of everyQuestion(pack)) {
-    items.push(...question.prompt, ...question.answerContent);
-    for (const option of question.options ?? []) items.push(...option.content);
-  }
-  return items;
-}
-
-export function* everyQuestion(pack: Pack): Generator<Question> {
-  for (const round of pack.rounds) {
-    for (const theme of round.themes) {
-      yield* theme.questions;
-    }
-  }
 }

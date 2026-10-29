@@ -1,12 +1,12 @@
 import { upgradeLegacyXml } from '../legacy/upgradeXml.ts';
+import { CONTENT_ENTRY } from '../media.ts';
 import { PackParseError, SUPPORTED_FORMAT } from '../parse.ts';
 import { readZipEntry, readZipIndex, type ZipEntry } from '../zip/readZip.ts';
 import { writeZip, type ZipPart } from '../zip/writeZip.ts';
 import { entryNameOf, pathOfEntry } from './manifest.ts';
 import { parseXml, rootOf, serializeXml, type XmlDocument } from './xmlTree.ts';
 
-/** The entry every pack keeps its questions in. */
-export const CONTENT_ENTRY = 'content.xml';
+export { CONTENT_ENTRY };
 
 /** A pack written by a newer SIGame than the editor reads. */
 export class PackTooNewError extends PackParseError {}
@@ -70,8 +70,9 @@ export async function saveSiq(
 ): Promise<Blob> {
   const rewrite = file.upgraded || document !== file.document;
   const xml = `${file.byteOrderMark ? BYTE_ORDER_MARK : ''}${serializeXml(document)}`;
+  // An added file at a saved one's path replaces it: one entry each, or a reader takes the old.
   const kept = file.entries
-    .filter((entry) => !removed.has(pathOfEntry(entry.name)))
+    .filter((entry) => !removed.has(pathOfEntry(entry.name)) && !added.has(pathOfEntry(entry.name)))
     .map(
       (entry): ZipPart =>
         entry.name === CONTENT_ENTRY && rewrite

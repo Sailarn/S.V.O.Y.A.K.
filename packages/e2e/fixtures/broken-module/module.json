@@ -1,0 +1,11 @@
+{
+  "id": "broken-stage",
+  "version": "1.0.0",
+  "api": 1,
+  "name": { "uk": "Зламана сцена", "ru": "Сломанная сцена", "en": "Broken stage" },
+  "players": { "min": 2 },
+  "content": { "type": "object", "properties": {} },
+  "settings": { "type": "object", "properties": {} },
+  "limits": { "maxScore": 1 },
+  "assets": []
+}

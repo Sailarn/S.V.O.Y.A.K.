@@ -224,7 +224,10 @@
       "misplacedType": "Type “{{detail}}” doesn’t play in the final",
       "missingLogo": "No logo {{detail}}",
       "unusedFile": "File {{detail}} is used nowhere",
-      "largeFile": "File {{detail}} is too large — players will wait"
+      "largeFile": "File {{detail}} is too large — players will wait",
+      "leftOutFile": "File {{detail}} is over 50 MB — the game leaves it out",
+      "largeVideo": "Video {{detail}} is above 1080p — older phones may not play it",
+      "largePicture": "Picture {{detail}} is over 2560 px — slower to reach every screen"
     },
     "removedMark": "Left out on saving: {{count}}",
     "panel": {
@@ -281,7 +284,8 @@
       "timer": "Time to answer: {{seconds}} s",
       "timerRules": "Time to answer — as the game’s rules say",
       "inert": "Buttons here are only for show",
-      "loading": "Loading…"
+      "loading": "Loading…",
+      "restart": "Start over"
     },
     "tabsMenu": {
       "label": "New pack or open one",
@@ -294,8 +298,22 @@
       "answer": "Answer",
       "wrong": "Do not accept",
       "spot": "Spot {{x}}, {{y}} · tolerance {{deviation}}",
-      "fromTheme": "from the theme"
-    }
+      "fromTheme": "from the theme",
+      "module": "Module",
+      "screenshot": "What the module looks like"
+    },
+    "module": {
+      "playedBy": "Played by",
+      "ordinary": "An ordinary question",
+      "add": "Add a module to the pack",
+      "broken": "The pack's module {{ref}} doesn't pass the checks — add it again",
+      "content": "Content",
+      "settings": "Settings",
+      "addItem": "Add",
+      "removeItem": "Remove",
+      "noAudio": "No sound"
+    },
+    "exportSiq": "Save as .siq without modules"
   },
   "continue": {
     "title": "Your last game",
@@ -383,6 +401,7 @@
     "warnMissing": "File is missing: {{path}}",
     "warnExternal": "Media from the internet: {{url}} — it may not open for everyone",
     "warnOversize": "File is large: {{path}} — {{size}} MB instead of {{limit}} MB",
+    "warnLeftOut": "File is over 50 MB, left out of the game: {{path}} — {{size}} MB",
     "warnMore": "…and {{count}} more",
     "warningsAreNotBlocking": "A warning, not a refusal: the pack will play. The host decides.",
     "special": {
@@ -524,6 +543,8 @@
     "seatsSwapped": "{{who}}: {{subject}} ⇄ {{other}} (seats {{from}} and {{to}})",
     "seatMoved": "{{who}}: {{subject}} → seat {{to}}",
     "verdict": "{{subject}} {{change}}",
+    "moduleRight": "{{subject}}: right",
+    "moduleWrong": "{{subject}}: wrong",
     "roundStarted": "Round {{number}} «{{name}}» started",
     "roundJumped": "{{who}} moved to round {{number}} «{{name}}»",
     "mediaSoundOn": "{{who}}: sounds and media on watchers only",
@@ -977,6 +998,45 @@
     "accept": "Accept the appeal",
     "reject": "Turn it down"
   },
+  "moduleTest": {
+    "create": "Make a module",
+    "createHint": "Copy the prompt, paste it into any AI chat and describe your idea. Bring the folder it makes here — and any problems back to the same chat.",
+    "copyPrompt": "Copy the prompt for the chat",
+    "title": "Module test",
+    "folder": "Module folder",
+    "zip": "Module as .zip",
+    "problems": "What is wrong — paste this into the chat that made the module:",
+    "copyForChat": "Copy for the chat",
+    "ready": "{{name}} {{version}}: checks passed",
+    "content": "The cell's content (JSON)",
+    "settings": "The cell's settings (JSON)",
+    "run": "Run",
+    "end": "End the module",
+    "host": "Host (the module's brain)",
+    "tv": "TV",
+    "reload": "Reload",
+    "result": "Result: {{summary}} — {{scores}}",
+    "refused": "Refused from “{{copy}}”: {{reason}}",
+    "threw": "Error in “{{copy}}”: {{reason}}",
+    "drop": "Drag the module's folder or its .zip here",
+    "pickFolder": "Choose a folder",
+    "pickZip": "Choose a .zip",
+    "lookAs": "Look as"
+  },
+  "module": {
+    "choose": "Who plays it?",
+    "proposal": "The module proposes",
+    "nothingProposed": "Nothing — the host changes the score by hand",
+    "accept": "Accept",
+    "decline": "Decline",
+    "accepted": "Result accepted",
+    "declined": "Result declined — the score didn't change",
+    "broken": "The module {{ref}} didn't load from the pack — end it, and the host scores by hand",
+    "hung": "The module stopped responding and has been switched off on this screen. The host can end the module and score it by hand.",
+    "heavy": "The module was overloading this device and has been switched off on this screen. The host can end the module and score it by hand.",
+    "held": "The page reloaded while this module was playing. If it froze the page, don't start it again — the host can end the module.",
+    "startAgain": "Start the module again"
+  },
   "service": {
     "noNewGames": "The server is not taking new games for now. Games already on play to their end.",
     "paused": "The server is paused for now. Every game waits where it was."
@@ -1052,7 +1112,7 @@
     },
     "packs": {
       "title": "Making packs",
-      "editor": "On a computer, in Chrome, the <b>pack editor</b> opens .siq files: edit every kind of question, move rounds, themes and questions between packs, check the pack, convert its media into formats every device plays, preview a question as players will see it, and save a file SIGame still opens."
+      "editor": "On a computer, in Chrome, the <b>pack editor</b> opens .siq files: edit every kind of question, move rounds, themes and questions between packs, check the pack, convert its media into formats every device plays, preview a question as players will see it, and save a file SIGame still opens. Its <b>media editor</b> takes any sound or video from your disk, no pack needed: it cuts it into parts, mutes it whole or over stretches, takes a video's sound out and crops its picture — each part saved back to your disk."
     },
     "good": {
       "title": "Good to know",
@@ -1084,5 +1144,38 @@
       "wrong": "Wrong answer (host)",
       "pause": "Pause (host)"
     }
+  },
+  "mediaEditor": {
+    "title": "Media editor",
+    "noFfmpeg": "This server has no ffmpeg, so the media editor can't work here.",
+    "source": "File",
+    "choose": "No file chosen",
+    "fromDisk": "Choose a sound or a video",
+    "another": "Another file",
+    "parts": "Parts",
+    "partsHint": "With no parts, the whole file is saved.",
+    "addPart": "Add a part",
+    "from": "From",
+    "to": "To",
+    "markHere": "The moment now",
+    "playRange": "Listen",
+    "remove": "Remove",
+    "sound": "Sound",
+    "keepSound": "Keep",
+    "muteAll": "Mute all",
+    "muteStretches": "Mute stretches",
+    "addStretch": "Add a stretch",
+    "soundOnly": "Sound only — save as audio",
+    "crop": "Crop the picture",
+    "cropHint": "Draw on the video what to keep.",
+    "cropReset": "Reset",
+    "cropSize": "{{width}}×{{height}} px",
+    "keyframeHint": "A part with no crop and no muted stretch is an exact copy; a video's then starts at the key frame just before the mark.",
+    "save": "Save to disk ({{count}})",
+    "saving": "Making {{done}} of {{count}}…",
+    "saved": "Saved: {{name}}",
+    "saveAgain": "Save again",
+    "failed": "Not saved: {{reason}}",
+    "badRange": "A part or a stretch ends before it starts"
   }
 }

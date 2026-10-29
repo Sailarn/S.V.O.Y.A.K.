@@ -1,130 +1,10 @@
-import {
-  type BoardRound,
-  type HostAnswer,
-  isCellLocked,
-  type OpenQuestion,
-  parseRightPoint,
-  pointTolerance,
-  type SecretPriceState,
-} from '@svoyak/protocol';
-import {
-  type ContentItem,
-  type Pack,
-  type PriceRange,
-  type Question,
-  type QuestionKind,
-  SECRET_KINDS,
-} from '@svoyak/siq';
+import { isCellLocked } from '@svoyak/protocol';
+import { type Pack, type QuestionKind, SECRET_KINDS } from '@svoyak/siq';
+import { biddingOrder, secretPriceFrom, stakeRange } from './cellPrices.ts';
+import { openModule } from './module.ts';
+import { hostAnswerOf, pointOf } from './questionOpening.ts';
+
 import { boardCellOf, type Cell, type GameRecord, packQuestionOf } from './record.ts';
-
-/** The picker first, then the rest of the seated seats in ascending order, wrapping — a
- *  `stake` auction's own turn order (D-52), and where a `pickerSeat` outside `seatedSeats`
- *  (nobody left in that seat) simply falls back to seat order as it stands. */
-function biddingOrder(seatedSeats: number[], pickerSeat: number | null): number[] {
-  const sorted = [...seatedSeats].sort((left, right) => left - right);
-  const pickerIndex = pickerSeat === null ? -1 : sorted.indexOf(pickerSeat);
-  if (pickerIndex === -1) return sorted;
-  return [...sorted.slice(pickerIndex), ...sorted.slice(0, pickerIndex)];
-}
-
-/** SIGame's bid step for a round (`GameController.StakeStep`, D-86): the largest power of
- *  ten no bigger than the round's lowest price — 100 for a 100–500 round, 10 for 10–50. */
-function roundBidStep(round: BoardRound | undefined, boardPrice: number): number {
-  const prices = (round?.themes ?? [])
-    .flatMap((theme) => theme.questions.map((question) => question.price))
-    .filter((price) => price > 0);
-  const lowest = Math.max(1, prices.length > 0 ? Math.min(...prices) : boardPrice);
-  return 10 ** Math.floor(Math.log10(lowest));
-}
-
-/** The auction's bid range (D-52, D-86): the pack's own, when it sets one; otherwise
- *  SIGame's — the cell's price to open, any amount above it in the round's bid step, as
- *  high as the bidder can afford. `maximum` is `null` for no ceiling — never `Infinity`,
- *  which crosses the wire to the client as JSON. */
-function stakeRange(
-  range: PriceRange | undefined,
-  round: BoardRound | undefined,
-  boardPrice: number,
-): { minimum: number; maximum: number | null; step: number } {
-  return {
-    minimum: range && range.minimum > 0 ? range.minimum : boardPrice,
-    maximum: range && range.maximum > 0 ? range.maximum : null,
-    step: range && range.step > 0 ? range.step : roundBidStep(round, boardPrice),
-  };
-}
-
-function fixedPrice(price: number): SecretPriceState {
-  return { minimum: price, maximum: price, step: 0, chosen: price };
-}
-
-/** A `secret` question's price, read exactly the way SIGame reads it (D-58). A maximum of
- *  0 means "the round's own lowest or highest positive price" — a range whose step is the
- *  whole distance between them, so only the two ends are allowed. A pack that names no
- *  price keeps the board's own. */
-function secretPriceFrom(
-  range: PriceRange | undefined,
-  round: BoardRound | undefined,
-  boardPrice: number,
-): SecretPriceState {
-  if (!range) return fixedPrice(boardPrice);
-
-  if (range.maximum === 0) {
-    const prices = (round?.themes ?? [])
-      .flatMap((theme) => theme.questions.map((question) => question.price))
-      .filter((price) => price > 0);
-    if (prices.length === 0) return fixedPrice(boardPrice);
-    const lowest = Math.min(...prices);
-    const highest = Math.max(...prices);
-    if (lowest === highest) return fixedPrice(lowest);
-    return { minimum: lowest, maximum: highest, step: highest - lowest, chosen: null };
-  }
-
-  if (range.minimum === range.maximum) return fixedPrice(range.minimum);
-  return { minimum: range.minimum, maximum: range.maximum, step: range.step, chosen: null };
-}
-
-function wordsOf(content: ContentItem[]): string {
-  return content
-    .filter((item) => item.kind === 'text')
-    .map((item) => item.value.trim())
-    .join(' ');
-}
-
-/** The answer as the host reads it while the question is on (D-97): to accept, the short
- *  right answers — for lettered choices, each right letter with its own words — then the
- *  detailed answer's words, each said once; not to accept, the pack's wrong answers.
- *  Pictures, clips and sounds are left out. */
-export function hostAnswerOf(question: Question): HostAnswer {
-  // A picture-point question's right answer is a spot, not words to read out (D-106).
-  const said = question.point ? [] : question.right;
-  const right = said.map((answer) => {
-    const option = question.options?.find((choice) => choice.label === answer);
-    const words = option ? wordsOf(option.content) : '';
-    return words ? `${answer} — ${words}` : answer;
-  });
-  const detailed = question.answerContent
-    .filter((item) => item.kind === 'text')
-    .map((item) => item.value.trim());
-  return {
-    right: [...new Set([...right, ...detailed].filter((line) => line !== ''))],
-    wrong: [...new Set(question.wrong.map((answer) => answer.trim()))].filter(
-      (answer) => answer !== '',
-    ),
-  };
-}
-
-/** A picture-point question as it opens (D-106): its tolerance, its picture's ratio, no taps
- *  yet — or, when its pack broke it (no picture, a right answer that is no spot), flagged to
- *  play as a plain one, the host told. Nothing for any other question. */
-function pointOf(question: Question): Pick<OpenQuestion, 'point' | 'pointBroken'> {
-  if (!question.point) return {};
-  const right = parseRightPoint(question.right[0]);
-  const hasPicture = question.prompt.some((item) => item.kind === 'image');
-  if (!right || !hasPicture) return { pointBroken: true };
-  return {
-    point: { tolerance: pointTolerance(question.point.deviation), ratio: right.ratio, taps: [] },
-  };
-}
 
 /** The special questions that get a card of their own before the question (D-84). The
  *  cat's variants do not: their hand-over screen already says what they are. */
@@ -181,6 +61,7 @@ export function pickQuestion(
 
   game.open = {
     ...cell,
+    ...(question.module ? { module: openModule(question.module) } : {}),
     kind,
     ...(turn ? { turn: true as const } : {}),
     prompt: question.prompt,

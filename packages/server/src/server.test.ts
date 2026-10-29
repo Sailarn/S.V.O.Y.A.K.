@@ -6,7 +6,7 @@ import { pack } from './rooms/game/fixture.ts';
 import { startGameRecord } from './rooms/game/record.ts';
 import { roomWith } from './rooms/roomFixture.ts';
 import { remember, resetRooms, roomById } from './rooms/store.ts';
-import { createSvoyakServer, type SvoyakServer } from './server.ts';
+import { createSvoyakServer, MAX_MESSAGE_BYTES, type SvoyakServer } from './server.ts';
 
 describe('server', () => {
   let server: SvoyakServer;
@@ -116,7 +116,7 @@ describe('server', () => {
     const socket = await opened();
     const closed = new Promise<number>((resolve) => socket.once('close', resolve));
 
-    socket.send('x'.repeat(300 * 1024));
+    socket.send('x'.repeat(MAX_MESSAGE_BYTES + 1));
 
     expect(await closed).toBe(1009);
   });

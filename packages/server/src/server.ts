@@ -32,9 +32,9 @@ const SWEEP_MS = 60 * 60 * 1000;
 /** Messages smaller than this go as they are: compressing a buzz saves nothing. A room
  *  update — tens of kilobytes of JSON — shrinks five- to tenfold. */
 const COMPRESS_FROM_BYTES = 1024;
-/** The largest message a browser may send (D-163): every one of them is a few hundred bytes
- *  of JSON, and the library's own limit is 100 MB. */
-const MAX_MESSAGE_BYTES = 256 * 1024;
+/** The largest message a browser may send (D-163): a few hundred bytes of JSON, a module's
+ *  views a few tens of kilobytes — and the library's own limit is 100 MB. */
+export const MAX_MESSAGE_BYTES = 256 * 1024;
 const SECOND_MS = 1000;
 /** The one key a connection's own message allowance is counted under. */
 const OWN_MESSAGES = 'messages';

@@ -1,5 +1,6 @@
 import { XMLBuilder, XMLParser } from 'fast-xml-parser';
-import { everyQuestion, type Pack } from './model.ts';
+import type { Pack } from './model.ts';
+import { everyQuestion } from './summary.ts';
 
 const PARSER_OPTIONS = {
   ignoreAttributes: false,

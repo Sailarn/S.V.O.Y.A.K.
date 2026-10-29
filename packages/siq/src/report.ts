@@ -1,5 +1,6 @@
 import { isMediaKind, type MediaResolution, resolveMedia } from './media.ts';
-import { type MediaKind, type Pack, packContent } from './model.ts';
+import type { MediaKind, Pack } from './model.ts';
+import { packContent } from './summary.ts';
 
 /** SIGame's own quality limits (`SIPackages/Models/Quality.cs`). They are warnings and
  *  never rejections: a pack that breaks them still plays, it just takes longer to reach
@@ -11,6 +12,16 @@ export const SIZE_LIMITS: Record<MediaKind, number> = {
   html: 10 * 1024 * 1024,
 };
 
+/** The one hard cap on a file (D-188): over it, the game leaves the file out — it never sends
+ *  it to anyone — and the question plays without it. A linked file is held to the same. */
+export const MAX_MEDIA_FILE_BYTES = 50 * 1024 * 1024;
+
+/** The most a video may show and still play on any phone, and a TV needs no more (D-188):
+ *  1080p, either way round. Above it the editor warns. */
+export const MAX_VIDEO_SIDES = { long: 1920, short: 1080 } as const;
+/** A picture's longest side that is sharp on any TV (D-112); above it the editor warns. */
+export const MAX_PICTURE_SIDE = 2560;
+
 export interface ExternalMedia {
   kind: MediaKind;
   url: string;
@@ -21,6 +32,8 @@ export interface OversizeMedia {
   entry: string;
   bytes: number;
   limit: number;
+  /** Over the hard cap: the game leaves it out. */
+  leftOut: boolean;
 }
 
 /** A link that was downloaded into the pack, and one that refused to come. */
@@ -43,7 +56,8 @@ export interface ImportReport {
   /** Media that lives on somebody else's server. It may load for one player and not
    *  another, so the host is told before the game rather than during it. */
   external: ExternalMedia[];
-  /** Over SIGame's limits: a warning about how long it takes to reach players. */
+  /** Over SIGame's limits: a warning about how long it takes to reach players; over the hard
+   *  cap, left out. */
   oversize: OversizeMedia[];
   /** Links pulled into the pack during import, so the game never depends on them (D-46). */
   fetched: FetchedLink[];
@@ -70,7 +84,13 @@ function oversizeMedia(resolution: MediaResolution, sizes: ReadonlyMap<string, n
     const bytes = sizes.get(entry);
     const limit = SIZE_LIMITS[reference.kind];
     if (bytes !== undefined && bytes > limit) {
-      oversize.push({ kind: reference.kind, entry, bytes, limit });
+      oversize.push({
+        kind: reference.kind,
+        entry,
+        bytes,
+        limit,
+        leftOut: bytes > MAX_MEDIA_FILE_BYTES,
+      });
     }
   }
   return oversize;

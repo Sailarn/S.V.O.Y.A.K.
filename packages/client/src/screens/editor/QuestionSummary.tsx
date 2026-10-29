@@ -1,22 +1,25 @@
 import {
-  type ContentPlace,
   checkPack,
   contentItemsAt,
-  DEFAULT_DEVIATION,
   type ItemPath,
   itemView,
-  optionLabels,
+  moduleCellOf,
   QUESTION_TYPES,
-  type QuestionSettings,
   questionSettings,
   themeQuestionOf,
   type XmlElement,
 } from '@svoyak/siq/document';
-import { type ReactNode, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/core/Icon';
-import { LinkedMedia, MediaPreview } from '@/screens/editor/media';
 import { samePath, useItem, usePack } from '@/screens/editor/packEditing';
+import {
+  ContentView,
+  Lines,
+  ModuleSummary,
+  RightAnswer,
+  Section,
+} from '@/screens/editor/SummaryParts';
 import { packFiles, useEditor } from '@/state/editor';
 
 /** Whether a question asks anything yet: an empty one has nothing to check. */
@@ -33,95 +36,6 @@ function onlyMedia(question: XmlElement): boolean {
     views.some((view) => view.kind !== 'text') &&
     !views.some((view) => view.kind === 'text' && view.value.trim() !== '')
   );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-2">
-      <h3 className="font-semibold font-ui text-fg-secondary text-xs">{title}</h3>
-      {children}
-    </section>
-  );
-}
-
-/** A place's content as it reads: texts, pictures, sounds and videos in order. */
-function ContentView({ question, place }: { question: XmlElement; place: ContentPlace }) {
-  const { t } = useTranslation();
-  return (
-    <>
-      {contentItemsAt(question, place)
-        .map(itemView)
-        .map((view, index) => {
-          // An item is its place in the content; two may read the same.
-          const key = index;
-          if (view.kind === 'text') {
-            return (
-              <p key={key} className="whitespace-pre-wrap text-fg">
-                {view.value}
-              </p>
-            );
-          }
-          if (!view.inPack) {
-            return (
-              <div key={key} className="flex flex-col gap-2">
-                <p className="break-all text-amber-300 text-sm">
-                  {t('editor.question.link', { url: view.value })}
-                </p>
-                <LinkedMedia kind={view.kind} url={view.value} />
-              </div>
-            );
-          }
-          return <MediaPreview key={key} kind={view.kind} name={view.value} zoomable />;
-        })}
-    </>
-  );
-}
-
-function Lines({ lines, className }: { lines: string[]; className: string }) {
-  return (
-    <ul className="flex flex-col gap-1">
-      {lines.map((line, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: two answers may read the same
-        <li key={index} className={className}>
-          {line}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** The right answer, as the question is answered: in words, by an option, or by a spot. */
-function RightAnswer({ question, settings }: { question: XmlElement; settings: QuestionSettings }) {
-  const { t } = useTranslation();
-  if (settings.answerType === 'select') {
-    return (
-      <ul className="flex flex-col gap-2">
-        {optionLabels(question).map((label) => {
-          const right = settings.right.includes(label);
-          return (
-            <li key={label} className="flex items-start gap-3">
-              <span className={right ? 'font-bold text-green-400' : 'text-fg-muted'}>
-                {label}
-                {right ? <Icon name="check" size={14} className="ml-1 inline" /> : null}
-              </span>
-              <div className="flex min-w-0 flex-col gap-1">
-                <ContentView question={question} place={['answerOptions', label]} />
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    );
-  }
-  if (settings.answerType === 'point') {
-    const [x = '0.5', y = '0.5'] = (settings.right[0] ?? '').split(',').map((part) => part.trim());
-    return (
-      <p className="text-fg">
-        {t('editor.summary.spot', { x, y, deviation: settings.deviation ?? DEFAULT_DEVIATION })}
-      </p>
-    );
-  }
-  return <Lines lines={settings.right} className="font-semibold text-green-400" />;
 }
 
 /** This question's warnings from the pack check. A missing file is left out: its own
@@ -152,6 +66,7 @@ export function QuestionSummary({ path }: { path: ItemPath }) {
   const answerShown = contentItemsAt(question, ['answer']).length > 0;
   const themeLine = onlyMedia(question) && theme ? themeQuestionOf(theme) : '';
   const inWords = settings.answerType !== 'select' && settings.answerType !== 'point';
+  const cell = moduleCellOf(question);
 
   return (
     <div className="flex flex-col gap-5">
@@ -173,6 +88,7 @@ export function QuestionSummary({ path }: { path: ItemPath }) {
           ))}
         </ul>
       ) : null}
+      {cell ? <ModuleSummary moduleRef={cell.ref} /> : null}
       {asksSomething(question) ? (
         <Section title={t('editor.question.questionContent')}>
           {themeLine ? (

@@ -32,6 +32,14 @@ import {
   handleReady,
   handleRemoveRoom,
 } from './membership.ts';
+import {
+  handleModuleEnd,
+  handleModuleInput,
+  handleModuleOut,
+  handleModulePress,
+  handleModuleSettle,
+  handleModuleUse,
+} from './module.ts';
 import { handlePause, isFrozenMove } from './pause.ts';
 import {
   handleContinue,
@@ -129,6 +137,12 @@ const HANDLERS: { [Type in ClientMessage['t']]: Handler<Type> } = {
   vote_appeal: (socket, message) => handleVoteAppeal(socket, message.right),
   settle_appeal: (socket, message) => handleSettleAppeal(socket, message.accept),
   set_appeal_right: (socket, message) => handleSetAppealRight(socket, message),
+  module_out: (socket, message) => handleModuleOut(socket, message.message),
+  module_use: (socket, message) => handleModuleUse(socket, message),
+  module_press: (socket) => handleModulePress(socket),
+  module_input: (socket, message) => handleModuleInput(socket, message.data),
+  module_end: (socket) => handleModuleEnd(socket),
+  module_settle: (socket, message) => void handleModuleSettle(socket, message.accept),
   set_cell: (socket, { themeIndex, questionIndex, played }) =>
     handleSetCell(socket, { themeIndex, questionIndex }, played),
 };

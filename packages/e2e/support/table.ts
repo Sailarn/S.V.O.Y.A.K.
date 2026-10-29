@@ -8,8 +8,8 @@ import {
 import { TEST_PACK } from './globalSetup.ts';
 import { t } from './i18n.ts';
 
-/** New game's pack input — the form has another, for a rules file. */
-export const PACK_INPUT = 'input[type="file"][accept=".siq"]';
+/** New game's pack input, taking `.siq` and `.svo` — the form has another, for a rules file. */
+export const PACK_INPUT = 'input[type="file"][accept*=".siq"]';
 
 /** How each person holds the game: the host and the TV at a desk, players on phones. */
 const DEVICES = {

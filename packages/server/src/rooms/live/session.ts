@@ -8,6 +8,7 @@ import { type RoomRecord, viewFor } from '../room.ts';
 import { forgetWithRoom, isRemoved, remember, roomById } from '../store.ts';
 import { noteUnscored } from '../unscored.ts';
 import { syncAutoClock } from './autoClock.ts';
+import { syncModulePause } from './moduleClock.ts';
 import { syncPickClock } from './pickClock.ts';
 import { syncStepClock } from './stepClock.ts';
 
@@ -75,6 +76,7 @@ export function commit(room: RoomRecord): void {
   syncStepClock(room);
   syncPickClock(room);
   syncAutoClock(room);
+  syncModulePause(room);
   remember(room);
   broadcast(room);
 }

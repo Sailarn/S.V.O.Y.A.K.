@@ -55,7 +55,13 @@ services:
       SVOYAK_ROOMS_PER_HOUR: 0
       SVOYAK_UPLOADS_PER_HOUR: 0
       SVOYAK_SOUNDS_PER_HOUR: 0
+      SVOYAK_MEDIA_FETCHES_PER_HOUR: 0
+      SVOYAK_MEDIA_FETCH_MB_PER_HOUR: 0
+      SVOYAK_CONVERTS_PER_HOUR: 0
       SVOYAK_CONNECTIONS_PER_ADDRESS: 0
+      # The Mac's or PC's own addresses, found by `pnpm docker:dev`: inside the container the
+      # server sees only the container's, and a phone given that link or QR code can't reach it.
+      SVOYAK_LAN_ADDRESSES: ${SVOYAK_LAN_ADDRESSES:-}
 
   client:
     <<: *workspace

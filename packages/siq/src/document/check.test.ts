@@ -44,6 +44,18 @@ describe('checkPack', () => {
     ]);
   });
 
+  it('asks nothing of a module cell, whose module asks and answers', () => {
+    const document = parseXml(
+      pack(
+        '<question price="100" svoyak:module="speed-round@0.1.0"><svoyak:content>{}</svoyak:content></question>',
+        '',
+        ' xmlns:svoyak="https://github.com/Sailarn/S.V.O.Y.A.K."',
+      ),
+    );
+
+    expect(checkPack(document, [])).toEqual([]);
+  });
+
   it('takes an answer shown on screen as an answer', () => {
     const document = parseXml(
       pack(
@@ -92,6 +104,39 @@ describe('checkPack', () => {
       { kind: 'unusedFile', path: null, detail: 'Images/unused.png' },
       { kind: 'unusedFile', path: null, detail: 'Video/huge.mp4' },
       { kind: 'largeFile', path: null, detail: 'Video/huge.mp4' },
+    ]);
+  });
+
+  it('says a file over 50 MB is left out of the game, rather than only large', () => {
+    const document = parseXml(pack(`<question price="100">${ASKS}</question>`));
+
+    const warnings = checkPack(document, [{ path: 'Video/film.mp4', size: 50 * 1024 * 1024 + 1 }]);
+
+    expect(warnings.filter((warning) => warning.kind !== 'unusedFile')).toEqual([
+      { kind: 'leftOutFile', path: null, detail: 'Video/film.mp4' },
+    ]);
+  });
+
+  it('warns of a video above 1080p and a picture over 2560 px, either way round', () => {
+    const document = parseXml(pack(`<question price="100">${ASKS}</question>`));
+    const file = (path: string, width: number, height: number) => ({
+      path,
+      size: 10,
+      pixels: { width, height },
+    });
+
+    const warnings = checkPack(document, [
+      file('Video/wide.mp4', 3840, 2160),
+      file('Video/tall.mp4', 1080, 1920),
+      file('Video/upright4k.mp4', 1440, 2560),
+      file('Images/big.jpg', 2561, 100),
+      file('Images/fine.jpg', 2560, 2560),
+    ]);
+
+    expect(warnings.filter((warning) => warning.kind !== 'unusedFile')).toEqual([
+      { kind: 'largeVideo', path: null, detail: 'Video/wide.mp4' },
+      { kind: 'largeVideo', path: null, detail: 'Video/upright4k.mp4' },
+      { kind: 'largePicture', path: null, detail: 'Images/big.jpg' },
     ]);
   });
 });
