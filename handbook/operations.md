@@ -128,6 +128,20 @@ so these figures are a stress well beyond a real evening.
 | 50 | 600 | no | 81% | 334 MB | 7 ms | 89 ms | 316 ms |
 | 10 | 120 | yes — 1.6 GB in 160 s | 29% | 229 MB | 7–8 ms | 125 ms | 291 ms |
 
+**v2.0, on 2026-10-29** (the same machine, the test server held to 300 MB and the bots to 250 MB
+beside the live game; a smaller pack, so a game took the bots ~55 s):
+
+| Games at once | Screens | Media | Test server CPU (one core) | Test server memory | Round trip, 95% | Buzz settled, 95% |
+|---|---|---|---|---|---|---|
+| 5 | 60 | no | ~52% at the start, then ~12% | ~100 MB | 3 ms | 257 ms |
+| 10 | 120 | no | ~50% at the start, then ~20% | ~115 MB | 6 ms | 262 ms |
+| 5 | 60 | yes — 900 files, 23 MB | ~16% | ~100 MB | 3 ms | 255 ms |
+
+Every game played to its end, every file arrived, and the live server beside it stayed at
+~0.3% CPU and ~120–150 MB, with ≥ 290 MB of the machine still free. Module cells aren't in the
+bots' game — a module's brain runs in the host's browser, and the server only carries its
+messages — so these are the server's own figures under v2.
+
 A buzz is settled over a 250 ms window, so ~255 ms is the floor; the server added a few
 milliseconds at 10 and 25 games, ~60 at 50 — where the bots and the server were fighting
 for the same two cores. Nothing failed at any step: every game played to its end, every
