@@ -1,4 +1,5 @@
 import { MODULE_ERROR_MAX_CHARS } from '@svoyak/protocol';
+import { FRAME_CLOCK_SCRIPT } from '@/lib/modules/frameClock';
 
 // The script the game puts into every module's frame, before the module's own code
 // (docs/03-modules.md §6): it gives the module `svoyak.ready()` and, from it, the `game` the
@@ -17,6 +18,7 @@ export const SCRIPT_LINES_SLOT = '[/* the module scripts, by line */]';
 const MOST_ERRORS = 5;
 
 export const BRIDGE_SCRIPT = `(() => {
+  const clock = (${FRAME_CLOCK_SCRIPT})(window);
   const listeners = { view: [], input: [], control: [], timeUp: [], race: [], pause: [], endRequested: [], mediaEnd: [] };
   const timers = {};
   let init = null;
@@ -98,7 +100,7 @@ export const BRIDGE_SCRIPT = `(() => {
       if (lastView !== undefined) listener(lastView);
     },
     input: (data) => send({ t: 'input', data }),
-    now: () => Date.now() + offsetMs,
+    now: () => clock.realNow() + offsetMs,
     timer: {
       start: (name, ms) => send({ t: 'timer', action: 'start', name, ms }),
       pause: (name) => send({ t: 'timer', action: 'pause', name }),
@@ -150,7 +152,9 @@ export const BRIDGE_SCRIPT = `(() => {
     pause: (message) => tell('pause', message.paused),
     endRequested: () => tell('endRequested'),
     mediaEnd: () => tell('mediaEnd'),
-    clock: (message) => { offsetMs = message.now - Date.now(); },
+    clock: (message) => { offsetMs = message.now - clock.realNow(); },
+    // The game's pause: the frame's own time stands still until it runs again (D-184).
+    freeze: (message) => (message.frozen ? clock.freeze() : clock.thaw()),
     // The game checking the page still runs: a page stuck in a loop never answers.
     ping: () => send({ t: 'pong' }),
   };

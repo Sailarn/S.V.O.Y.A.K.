@@ -165,6 +165,8 @@ export const ToModule = z.discriminatedUnion('t', [
   z.object({ t: z.literal('timeUp'), name: TimerName }),
   z.object({ t: z.literal('race'), open: z.boolean(), winner: z.number().int().nullable() }),
   z.object({ t: z.literal('pause'), paused: z.boolean() }),
+  /** The game is paused, or runs again: every copy's own time stops, or carries on (D-184). */
+  z.object({ t: z.literal('freeze'), frozen: z.boolean() }),
   z.object({ t: z.literal('endRequested') }),
   /** What the module played, once only, has reached its end — to the brain. */
   z.object({ t: z.literal('mediaEnd') }),

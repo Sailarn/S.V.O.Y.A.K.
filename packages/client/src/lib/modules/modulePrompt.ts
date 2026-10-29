@@ -80,7 +80,7 @@ game.onView((view) => …)                 // called with the current view, then
 game.input(data)                         // a tap inside your stage; players and host only
 game.timer.get(name)                     // { remainingMs, running } for drawing a countdown
 game.media.url(name)                     // an asset as a URL for <img>/<video>
-game.onPause((paused) => …)
+game.onPause((paused) => …)              // optional: a pause stands your page's own time still by itself
 game.now()                               // the room's clock
 
 ## Look

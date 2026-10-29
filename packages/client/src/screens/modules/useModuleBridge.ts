@@ -78,8 +78,10 @@ export function useModuleBridge(
       if (!withinBudget()) return;
       const message = readFromModule(event.data);
       if (!message) return;
-      if (message.t === 'ready') post(initFor());
-      else if (message.t === 'input') connection.send({ t: 'module_input', data: message.data });
+      if (message.t === 'ready') {
+        post(initFor());
+        if (latest.current.room.game?.pausedSince != null) post({ t: 'freeze', frozen: true });
+      } else if (message.t === 'input') connection.send({ t: 'module_input', data: message.data });
       else if (brain && BRAIN_ONLY_MESSAGES.has(message.t)) {
         connection.send({ t: 'module_out', message });
       }
@@ -95,6 +97,11 @@ export function useModuleBridge(
       stopHearing();
     };
   }, [read, brain, role, mySeat, i18n.language, frame, heardAt]);
+
+  const paused = side.room.game?.pausedSince != null;
+  useEffect(() => {
+    postTo(frame.current, { t: 'freeze', frozen: paused });
+  }, [paused, frame]);
 
   const viewKey = JSON.stringify(module.view ?? null);
   const timersKey = JSON.stringify(module.timers);
