@@ -31,11 +31,13 @@ line in the Deploy workflow; another host without Ubuntu needs only Docker and
 
 ## Deploying
 
-A push to `main` runs CI (lint, typecheck, unit tests, e2e). When it passes, the Deploy
-workflow:
+A push to `main` runs CI (lint, typecheck, unit tests, e2e). When it passes, the Release
+workflow cuts a version if the commits call for one (a tag and a GitHub release, by
+semantic-release), then runs the Deploy workflow — even if the release failed. Deploy:
 
 1. names the release `<date>-<time>-<commit>` — the same name the server, the players'
-   screens and the admin report to Sentry;
+   screens and the admin report to Sentry — and reads the version off the last tag, which
+   the app shows in the corner of its first screen (`v2.0.0 · 487f617`);
 2. builds the image for Arm (the runner is x86: the apps are built natively, only the
    server's runtime under emulation), uploading the apps' source maps to Sentry and leaving
    them out of the image, so the site never serves the source;

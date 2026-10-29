@@ -1,12 +1,10 @@
 name: Deploy
 
-# Every push to main that passes CI goes live on the hosted server (docs/hosting/), and by
-# hand (Actions → Deploy → Run workflow) to put main back up as it is.
+# Every push to main that passes CI goes live on the hosted server (docs/hosting/): the
+# Release workflow calls this once its release is cut, so the app names the version just
+# released. By hand (Actions → Deploy → Run workflow) it puts main back up as it is.
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
-    branches: [main]
+  workflow_call:
   workflow_dispatch:
 
 # One deploy at a time, and a newer one waits rather than cutting an older one off midway.
@@ -23,7 +21,6 @@ env:
 jobs:
   deploy:
     name: Deploy
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -31,11 +28,17 @@ jobs:
         with:
           # What CI passed, not whatever main has moved on to since.
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          # The tags too: the version is the last one.
+          fetch-depth: 0
 
       # One name for this release everywhere: the image, and the release Sentry files every
       # error under — the server's, players' screens' and the admin's alike (D-168).
       - name: Name the release
         run: echo "RELEASE=$(date -u +%Y%m%d-%H%M%S)-$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+
+      # The released version the app names in its corner: the last tag this commit has.
+      - name: Name the version
+        run: echo "VERSION=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null)" >> "$GITHUB_ENV"
 
       # The runner is x86: the server's runtime is built for Arm under emulation, the apps
       # natively (the Dockerfile says which is which).
@@ -53,6 +56,7 @@ jobs:
           tags: svoyak:${{ env.RELEASE }}
           build-args: |
             RELEASE=${{ env.RELEASE }}
+            VERSION=${{ env.VERSION }}
             SENTRY_DSN=${{ secrets.SENTRY_DSN }}
           secrets: |
             sentry_token=${{ secrets.SENTRY_AUTH_TOKEN }}

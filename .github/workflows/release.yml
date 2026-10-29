@@ -3,7 +3,8 @@ name: Release
 # Every push to main that passes CI is looked over by semantic-release (D-185): its
 # conventional commits since the last tag decide the next version, if any — a tag and a
 # GitHub release with the notes. Nothing is published and nothing is committed back, so a
-# release never sets CI or the deploy off again; a failed one never holds the deploy back.
+# release never sets CI off again. Then the deploy, with that tag to name the version by; a
+# failed release never holds it back.
 on:
   workflow_run:
     workflows: [CI]
@@ -48,3 +49,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: pnpm exec semantic-release
+
+  deploy:
+    name: Deploy
+    needs: release
+    if: ${{ !cancelled() && github.event.workflow_run.conclusion == 'success' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit

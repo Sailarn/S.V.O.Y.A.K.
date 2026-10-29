@@ -32,9 +32,11 @@ COPY . .
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --offline --frozen-lockfile --filter @svoyak/client... --filter @svoyak/admin...
 ARG RELEASE=local
+# The released version the app names in its corner: the deploy's last tag.
+ARG VERSION=
 # Only says where the browsers' errors go, so a build argument rather than a secret (D-168).
 ARG SENTRY_DSN=
-RUN VITE_RELEASE="$RELEASE" VITE_SENTRY_DSN="$SENTRY_DSN" \
+RUN VITE_RELEASE="$RELEASE" VITE_VERSION="$VERSION" VITE_SENTRY_DSN="$SENTRY_DSN" \
     pnpm --filter @svoyak/client --filter @svoyak/admin build
 # The maps go to Sentry, so a browser's error points at its line in the source; then they are
 # dropped, so the site never hands the source out. Without the token they are only dropped.

@@ -123,6 +123,7 @@ Releases are cut by [semantic-release](https://semantic-release.gitbook.io) once
 on `main`: the commits since the last tag decide the version (`fix` a patch, `feat` a minor,
 a `BREAKING CHANGE:` footer a major), and it makes the tag and a GitHub release with the notes.
 It publishes nothing and commits nothing back; with nothing to release, it does nothing.
+The deploy runs after it, so the app's first screen names the version just released.
 
 ## Settings
 
