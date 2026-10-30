@@ -1,4 +1,4 @@
-import { type ControlUse, seatControls } from '@svoyak/protocol';
+import { type ControlChoice, seatControls } from '@svoyak/protocol';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
@@ -9,7 +9,7 @@ import { BuzzButton } from '@/screens/game/BuzzButton';
 const MAX_ANSWER = 200;
 
 /** How a screen uses one of the game's controls a module switched on. */
-export type ControlUser = (control: ControlUse['control'], value?: string | number) => void;
+export type ControlUser = (choice: ControlChoice) => void;
 
 /** A player's typed answer, sent to the module's brain; again, if they change their mind. */
 function AnswerField({ onUse }: { onUse: ControlUser }) {
@@ -22,7 +22,7 @@ function AnswerField({ onUse }: { onUse: ControlUser }) {
       onSubmit={(event) => {
         event.preventDefault();
         if (draft.trim() === '') return;
-        onUse('answer', draft.trim());
+        onUse({ control: 'answer', value: draft.trim() });
         setDraft('');
       }}
     >
@@ -69,7 +69,10 @@ export function PlayerModuleControls({
           <span className="text-fg-secondary text-sm">{t('module.choose')}</span>
           <div className="flex flex-wrap justify-center gap-2">
             {players.map((player) => (
-              <Button key={player.seat} onClick={() => onUse('choose', player.seat)}>
+              <Button
+                key={player.seat}
+                onClick={() => onUse({ control: 'choose', value: player.seat })}
+              >
                 {player.name}
               </Button>
             ))}
@@ -79,7 +82,7 @@ export function PlayerModuleControls({
       {on.includes('answer') ? <AnswerField onUse={onUse} /> : null}
       {racing ? <BuzzButton state="armed" onPress={onPress} /> : null}
       {on.includes('pass') ? (
-        <Button variant="secondary" block onClick={() => onUse('pass')}>
+        <Button variant="secondary" block onClick={() => onUse({ control: 'pass' })}>
           {t('board.buzz.pass')}
         </Button>
       ) : null}

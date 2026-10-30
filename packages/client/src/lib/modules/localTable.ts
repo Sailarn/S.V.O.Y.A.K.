@@ -1,8 +1,10 @@
 import {
   BRAIN_ONLY_MESSAGES,
+  type ControlChoice,
   type ControlUse,
   checkFromModule,
   controlAllowed,
+  controlMessage,
   cuePlayed,
   FRAME_BUDGET,
   type FromModule,
@@ -89,7 +91,8 @@ export class LocalTable {
 
   /** A player's or the host's use of one of the game's controls, carried to the brain only
    *  when the brain has that control switched on for them. */
-  use(from: ControlUse['from'], control: ControlUse['control'], value?: string | number): void {
+  use(from: ControlUse['from'], choice: ControlChoice): void {
+    const { control, value } = choice;
     if (!controlAllowed(this.screen.controls, from, control) || this.finished) return;
     if (control === 'answer' && from.seat !== null && typeof value === 'string') {
       this.setScreen({ answers: { ...this.screen.answers, [from.seat]: value } });
@@ -98,7 +101,7 @@ export class LocalTable {
     if (control === 'right' || control === 'wrong' || control === 'pass') {
       this.setScreen({ answers: {} });
     }
-    this.toBrain({ t: 'control', from, control, ...(value === undefined ? {} : { value }) });
+    this.toBrain(controlMessage(this.screen.controls, from, choice));
   }
 
   /** A player's buzzer. In the test the first press wins: every copy is in this one browser,

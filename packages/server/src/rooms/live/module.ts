@@ -1,6 +1,8 @@
 import {
+  type ControlChoice,
   type ControlUse,
   controlAllowed,
+  controlMessage,
   cuePlayed,
   type FromModule,
   mediaPlayed,
@@ -80,10 +82,7 @@ export function handleModuleOut(socket: WebSocket, raw: unknown): void {
 
 /** A player or the host uses one of the game's controls — carried to the brain only when it
  *  has that control on for them (D-155). */
-export function handleModuleUse(
-  socket: WebSocket,
-  use: { control: ControlUse['control']; value?: string | number | undefined },
-): void {
+export function handleModuleUse(socket: WebSocket, use: ControlChoice): void {
   const sender = senderOf(socket);
   const room = sender?.room;
   const module = room ? liveModule(room) : null;
@@ -117,12 +116,7 @@ export function handleModuleUse(
       },
     });
   }
-  toBrain(room, {
-    t: 'control',
-    from,
-    control: use.control,
-    ...(use.value === undefined ? {} : { value: use.value }),
-  });
+  toBrain(room, controlMessage(module.controls, from, use));
   commit(room);
 }
 

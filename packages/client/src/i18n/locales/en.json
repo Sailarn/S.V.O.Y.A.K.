@@ -311,7 +311,10 @@
       "settings": "Settings",
       "addItem": "Add",
       "removeItem": "Remove",
-      "noAudio": "No sound"
+      "noAudio": "No sound",
+      "startHere": "Start here",
+      "listenFromStart": "Listen from the start",
+      "chooseSongFirst": "Choose a song first — then you can find the start by ear."
     },
     "exportSiq": "Save as .siq without modules"
   },

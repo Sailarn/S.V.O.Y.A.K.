@@ -13,6 +13,15 @@ export const SCHEMA_TYPES = {
 /** A string naming one of the pack's audio files, chosen from them (D-158). */
 export const PACK_AUDIO_FORMAT = 'pack-audio';
 
+/** Fields about the song a `pack-audio` field beside them names: where in it the module starts
+ *  playing (a number of seconds, picked by ear), and its artist and title — filled from the
+ *  file's tag or name whenever another song is chosen. */
+export const SONG_FORMATS = {
+  start: 'pack-audio-start',
+  artist: 'pack-audio-artist',
+  title: 'pack-audio-title',
+} as const;
+
 /** The part of JSON Schema the editor draws as fields. */
 export interface FormSchema {
   type?: string;
@@ -25,7 +34,8 @@ export interface FormSchema {
   /** What the field means, shown under it. */
   description?: string;
   default?: unknown;
-  /** `pack-audio` (`PACK_AUDIO_FORMAT`): a string naming one of the pack's audio files, chosen from them (D-158). */
+  /** `pack-audio` (`PACK_AUDIO_FORMAT`): a string naming one of the pack's audio files, chosen
+   *  from them (D-158); `SONG_FORMATS`: a field about that song. */
   format?: string;
 }
 

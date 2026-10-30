@@ -156,9 +156,7 @@ export function HostControls({
           screen={moduleScreen(room.game.open.module)}
           players={room.seats.map(({ seat, name, pic }) => ({ seat, name, pic }))}
           settled={null}
-          onUse={(control, value) =>
-            connection.send({ t: 'module_use', control, ...(value === undefined ? {} : { value }) })
-          }
+          onUse={(choice) => connection.send({ t: 'module_use', ...choice })}
           onEnd={() => connection.send({ t: 'module_end' })}
           onSettle={(accept) => connection.send({ t: 'module_settle', accept })}
         />

@@ -3,6 +3,7 @@ import { Button } from '@/components/core/Button';
 import type { TablePlayer, TableScreen } from '@/lib/modules/tableTypes';
 import { PanelTier } from '@/screens/game/PanelTier';
 import type { ControlUser } from '@/screens/modules/ModuleControls';
+import { ModuleVerdict } from '@/screens/modules/ModuleVerdict';
 
 /** The module's proposed result, for the host to accept or decline (§2): the scores move only
  *  once it is accepted. */
@@ -92,24 +93,12 @@ export function HostModulePanel({
       {controls.host.length > 0 ? (
         <PanelTier>
           {controls.host.includes('verdict') ? (
-            <>
-              {who ? (
-                <div className="flex min-w-0 flex-col">
-                  <span className="truncate font-semibold">{who}</span>
-                  <span className={said ? 'break-words text-fg' : 'text-fg-muted text-sm'}>
-                    {said ? `«${said}»` : t('board.judge.aloud')}
-                  </span>
-                </div>
-              ) : null}
-              <div className="flex gap-2">
-                <Button variant="accept" icon="check" block onClick={() => onUse('right')}>
-                  {t('board.judge.accept')}
-                </Button>
-                <Button variant="reject" icon="x" block onClick={() => onUse('wrong')}>
-                  {t('board.judge.reject')}
-                </Button>
-              </div>
-            </>
+            <ModuleVerdict
+              key={answering ?? 'nobody'}
+              answer={{ who, said }}
+              multiplied={controls.host.includes('multiplier')}
+              onUse={onUse}
+            />
           ) : null}
           {controls.host.includes('next') ? (
             <Button
@@ -117,7 +106,7 @@ export function HostModulePanel({
               size="lg"
               icon="arrow-right"
               block
-              onClick={() => onUse('next')}
+              onClick={() => onUse({ control: 'next' })}
             >
               {t('board.next')}
             </Button>

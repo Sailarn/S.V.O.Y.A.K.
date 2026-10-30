@@ -1,12 +1,19 @@
-import { type ItemPath, kindOfPath, moduleCellOf, withModuleCell } from '@svoyak/siq/document';
+import {
+  type ItemPath,
+  kindOfPath,
+  mediaPath,
+  moduleCellOf,
+  withModuleCell,
+} from '@svoyak/siq/document';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
+import { detailsOfFileName, readSongDetails } from '@/lib/media/songDetails';
 import { SelectField } from '@/screens/editor/fields';
 import { emptyOf, type FormSchema } from '@/screens/editor/formSchema';
 import { useItem, usePack } from '@/screens/editor/packEditing';
 import { SchemaField } from '@/screens/editor/SchemaForm';
-import { PackAudioFiles } from '@/screens/editor/SchemaLeafFields';
+import { type PackAudio, PackAudioContext } from '@/screens/editor/songFields';
 import { usePackModule } from '@/screens/editor/usePackModule';
 import { ModuleDrop } from '@/screens/modules/ModuleDrop';
 import { packFiles, packModule, packModules, useEditor } from '@/state/editor';
@@ -16,7 +23,7 @@ import { packFiles, packModule, packModules, useEditor } from '@/state/editor';
  *  forms, drawn from its schema (§8). */
 export function ModuleCellFields({ path }: { path: ItemPath }) {
   const { t } = useTranslation();
-  const { document, change, packId } = usePack();
+  const { document, change, packId, media } = usePack();
   const pack = useEditor((state) => state.packs.find((each) => each.id === packId));
   const addModule = useEditor((state) => state.addModule);
   const question = useItem(path);
@@ -26,9 +33,15 @@ export function ModuleCellFields({ path }: { path: ItemPath }) {
   const [problems, setProblems] = useState<string[]>([]);
   if (!pack) return null;
   const refs = packModules(pack);
-  const audio = packFiles(pack)
-    .filter((file) => kindOfPath(file.path) === 'audio')
-    .map((file) => file.path.slice(file.path.indexOf('/') + 1));
+  const audio: PackAudio = {
+    names: packFiles(pack)
+      .filter((file) => kindOfPath(file.path) === 'audio')
+      .map((file) => file.path.slice(file.path.indexOf('/') + 1)),
+    details: async (name) => {
+      const file = await media.file(mediaPath('audio', name));
+      return file ? readSongDetails(file, name) : detailsOfFileName(name);
+    },
+  };
 
   /** The question played by `ref`, filled with the module's example and its defaults. */
   const choose = async (ref: string) => {
@@ -91,7 +104,7 @@ export function ModuleCellFields({ path }: { path: ItemPath }) {
         <p className="text-amber-300 text-sm">{t('editor.module.broken', { ref: cell.ref })}</p>
       ) : null}
       {cell && read?.ok ? (
-        <PackAudioFiles.Provider value={audio}>
+        <PackAudioContext.Provider value={audio}>
           <span className="sv-label">{t('editor.module.content')}</span>
           <SchemaField
             label={t('editor.module.content')}
@@ -106,7 +119,7 @@ export function ModuleCellFields({ path }: { path: ItemPath }) {
             value={cell.settings}
             onChange={(settings) => change(withModuleCell(document, path, { ...cell, settings }))}
           />
-        </PackAudioFiles.Provider>
+        </PackAudioContext.Provider>
       ) : null}
     </div>
   );

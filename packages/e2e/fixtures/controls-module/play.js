@@ -1,7 +1,7 @@
 // The game's own e2e fixture, not a module to ship: every control the game draws for a module,
 // in one question. The host's «Далі» opens the buzzer; the winner answers (typed or aloud) or
 // passes; a wrong answer or a pass locks that seat out and reopens the buzzer for the rest; the
-// host's verdict ends it with a proposal.
+// host's verdict, at the multiplier they chose, ends it with a proposal.
 
 const screen = document.getElementById('screen');
 
@@ -23,7 +23,7 @@ svoyak.ready().then((game) => {
     return {
       answering: state.answering,
       hostAnswer: game.content?.answer ?? null,
-      host: ['verdict'],
+      host: ['verdict', 'multiplier'],
       seats: { [state.answering]: ['answer', 'pass'] },
     };
   }
@@ -36,12 +36,12 @@ svoyak.ready().then((game) => {
     draw(shown.all);
   }
 
-  function finish(winner) {
+  function finish(winner, multiplier = 1) {
     game.race.close();
     state = { ...state, stage: 'done', answering: null, winner };
     commit();
     game.finish({
-      scores: winner === null ? [] : [{ seat: winner, delta: game.price }],
+      scores: winner === null ? [] : [{ seat: winner, delta: Math.round(game.price * multiplier) }],
       summary: winner === null ? 'nobody' : `${nameOf(winner)} +${game.price}`,
     });
   }
@@ -64,14 +64,14 @@ svoyak.ready().then((game) => {
   }
 
   if (game.me.brain) {
-    game.onControl((_from, control) => {
+    game.onControl((_from, control, _value, multiplier) => {
       if (control === 'next' && state.stage === 'intro') {
         state = { ...state, stage: 'racing' };
         game.race.open();
         commit();
       }
       if (state.stage !== 'racing' || state.answering === null) return;
-      if (control === 'right') finish(state.answering);
+      if (control === 'right') finish(state.answering, multiplier ?? 1);
       if (control === 'wrong' || control === 'pass') lockOut();
     });
     game.onRace((seat) => {

@@ -1,4 +1,4 @@
-import { type ControlUse, hearsMedia, type SeatView } from '@svoyak/protocol';
+import { type ControlChoice, hearsMedia, type SeatView } from '@svoyak/protocol';
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
@@ -67,12 +67,8 @@ export function TestTable({
       ? screen.cue
       : null;
   const cueUrl = cue ? bundle.assets[cue.asset] : undefined;
-  const use = (control: ControlUse['control'], value?: string | number) =>
-    table.use(
-      { role: viewer.role === 'host' ? 'host' : 'player', seat: viewer.seat },
-      control,
-      value,
-    );
+  const use = (choice: ControlChoice) =>
+    table.use({ role: viewer.role === 'host' ? 'host' : 'player', seat: viewer.seat }, choice);
 
   return (
     <div className="flex flex-col gap-3">

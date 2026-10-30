@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { ControlUse } from './moduleBridge.ts';
+import type { ControlChoice } from './moduleCell.ts';
 
 // The game's own controls a module switches on and off (D-155): who may use what, checked
 // before the brain hears of any use.
@@ -9,9 +10,10 @@ import type { ControlUse } from './moduleBridge.ts';
 export const PlayerControl = z.enum(['answer', 'pass', 'choose']);
 export type PlayerControl = z.infer<typeof PlayerControl>;
 
-/** The game's own controls a module may switch on for the host: the verdict (✓ / ✗) and
- *  «Далі». «Завершити модуль» is always there. */
-export const HostControl = z.enum(['verdict', 'next']);
+/** The game's own controls a module may switch on for the host: the verdict (✓ / ✗), the
+ *  verdict's multiplier (0.5× / 1× / 2×, as on any question) and «Далі». «Завершити модуль» is
+ *  always there. */
+export const HostControl = z.enum(['verdict', 'multiplier', 'next']);
 export type HostControl = z.infer<typeof HostControl>;
 
 /** Which of the game's controls are on, and who holds the floor (D-155): the module paints
@@ -35,6 +37,8 @@ export type ModuleControls = z.infer<typeof ModuleControls>;
 /** Which host control each use belongs to. */
 const HOST_USES: Record<HostControl, ControlUse['control'][]> = {
   verdict: ['right', 'wrong'],
+  // Not a use of its own: it rides on the verdict's.
+  multiplier: [],
   next: ['next'],
 };
 
@@ -52,4 +56,23 @@ export function controlAllowed(
 ): boolean {
   if (from.role === 'host') return controls.host.some((on) => HOST_USES[on].includes(control));
   return from.seat !== null && seatControls(controls, from.seat).some((on) => on === control);
+}
+
+/** What the brain hears of an allowed use: the control, its value, and the host's multiplier
+ *  only on a verdict, and only when the module offers the choice. */
+export function controlMessage(
+  controls: ModuleControls,
+  from: ControlUse['from'],
+  use: ControlChoice,
+): ControlUse {
+  const { control, value, multiplier } = use;
+  const verdict = control === 'right' || control === 'wrong';
+  const multiplied = verdict && multiplier !== undefined && controls.host.includes('multiplier');
+  return {
+    t: 'control',
+    from,
+    control,
+    ...(value === undefined ? {} : { value }),
+    ...(multiplied ? { multiplier } : {}),
+  };
 }

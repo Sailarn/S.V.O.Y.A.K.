@@ -10,8 +10,11 @@ import {
   type JsonObject,
   PACK_AUDIO_FORMAT,
   SCHEMA_TYPES,
+  SONG_FORMATS,
 } from '@/screens/editor/formSchema';
 import { JsonField, PackAudioField } from '@/screens/editor/SchemaLeafFields';
+import { SongStartField } from '@/screens/editor/SongStartField';
+import { ChosenSong, useSongFields } from '@/screens/editor/songFields';
 
 // The form a module's cell is edited with (docs/03-modules.md §8): drawn by the editor from the
 // JSON Schema the module gives for its content and settings, with the editor's own fields. The
@@ -27,18 +30,21 @@ function ObjectFields({
   onChange: (value: JsonObject) => void;
 }) {
   const current = isRecord(value) ? value : {};
+  const { song, change } = useSongFields(schema, current, onChange);
   return (
-    <div className="flex flex-col gap-3">
-      {Object.entries(schema.properties ?? {}).map(([name, field]) => (
-        <SchemaField
-          key={name}
-          label={field.title ?? name}
-          schema={field}
-          value={current[name]}
-          onChange={(next) => onChange({ ...current, [name]: next })}
-        />
-      ))}
-    </div>
+    <ChosenSong.Provider value={song}>
+      <div className="flex flex-col gap-3">
+        {Object.entries(schema.properties ?? {}).map(([name, field]) => (
+          <SchemaField
+            key={name}
+            label={field.title ?? name}
+            schema={field}
+            value={current[name]}
+            onChange={(next) => change(name, next)}
+          />
+        ))}
+      </div>
+    </ChosenSong.Provider>
   );
 }
 
@@ -142,6 +148,9 @@ function BareField({
   }
   if (schema.type === SCHEMA_TYPES.string && schema.format === PACK_AUDIO_FORMAT) {
     return <PackAudioField label={label} value={value} onChange={onChange} />;
+  }
+  if (schema.format === SONG_FORMATS.start) {
+    return <SongStartField label={label} value={value} onChange={onChange} />;
   }
   if (schema.type === SCHEMA_TYPES.string) {
     const text = typeof value === 'string' ? value : '';

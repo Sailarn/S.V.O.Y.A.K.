@@ -29,6 +29,8 @@ A song, picture or clip that changes from question to question is the PACK's, no
   "content": { "type": "object", "properties": { … } },   // JSON Schema of what the pack author types in
   "settings": { "type": "object", "properties": { … } },  // JSON Schema, with "default" on each
   // a string field with "format": "pack-audio" lets the pack author choose one of the pack's audio files (music, a sound)
+  // beside it: a number field with "format": "pack-audio-start" — where to start playing it, in seconds, found by ear;
+  // string fields with "format": "pack-audio-artist" / "pack-audio-title" — filled from the file's tag or name when a song is chosen
   "limits": { "maxScore": 1 },       // most points a seat can win or lose, × the cell's price
   "assets": [{ "name": "intro", "file": "assets/intro.mp4", "type": "video" }]
 }
@@ -58,12 +60,14 @@ game.show({ host, all, seats: { 2: … } }) // views; a seat without its own get
 game.controls({ answering, hostAnswer, host, all, seats: { 2: … } })  // the game's controls now (each call replaces the last; leave out what is off)
 //   answering: the seat answering now, marked on the seats (or null)
 //   hostAnswer: the right answer, shown in the host's own panel beside the verdict (or null)
-//   host: a LIST of 'verdict' (right/wrong) and/or 'next' («Next»: the host moves the module on — a longer clip, the next round)
+//   host: a LIST of 'verdict' (right/wrong), 'multiplier' (with the verdict: the host may give 0.5×, 1× or 2×, as on any question)
+//         and/or 'next' («Next»: the host moves the module on — a longer clip, the next round)
 //   all / seats: LISTS of 'answer' (a text field), 'pass', 'choose' (pick a player) — a seat without its own gets all
 //   verdictSound: false — the game's own right/wrong sounds stay off; your module sounds its verdicts with media.cue
 //   e.g. while someone answers: game.controls({ answering: 2, hostAnswer: 'Queen', host: ['verdict'] })
 //        while waiting:         game.controls({ host: ['next'] })
-game.onControl((from, control, value) => …)  // control: 'answer' (value: the text), 'pass', 'choose' (value: a seat), 'right', 'wrong', 'next'
+game.onControl((from, control, value, multiplier) => …)  // control: 'answer' (value: the text), 'pass', 'choose' (value: a seat), 'right', 'wrong', 'next'
+//   multiplier: on 'right' and 'wrong' when 'multiplier' is on — 0.5, 1 or 2; multiply the points you give or take by it
 game.onInput((from, data) => …)          // a tap inside a stage; from: { role, seat }
 game.timer.start(name, ms) / .pause(name) / .resume(name) / .stop(name)
 game.onTimer((name) => …)                // a timer ran out
@@ -71,7 +75,7 @@ game.race.open({ seats })                // the game's buzzer for these seats (a
 game.race.close()
 game.onRace((seat) => …)                 // who won the buzzer
 game.media.play(name, { fromMs, toMs, loop, for: 'all'|'host'|seat })  // an asset; everyone hears it in sync — a video covers the stage, no controls
-game.media.playFile(file, { …the same })  // one of the pack's audio files, named by a "pack-audio" field
+game.media.playFile(file, { …the same })  // one of the pack's audio files, named by a "pack-audio" field; fromMs from its "pack-audio-start" field
 game.media.cue(name, { for })           // a short asset of yours (a ding), once, over whatever plays — it doesn't stop it
 game.media.stop()                        // also how the host skips a video: give them "next" while it plays
 game.media.onEnd(() => …)                // brain: what it played, once only, reached its end (or could not play)

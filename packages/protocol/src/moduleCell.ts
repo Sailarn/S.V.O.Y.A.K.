@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { FromModule, ToModule } from './moduleBridge.ts';
 import type { ModuleControls } from './moduleControls.ts';
+import { JudgeMultiplierStep } from './playMessages.ts';
 
 // A module cell in a real game (D-153, D-155): the server holds what the host's copy — the
 // brain — decides, carries it to everyone else, runs the timers and the buzzer, and checks
@@ -144,6 +145,8 @@ export const ModuleUse = z.object({
   t: z.literal('module_use'),
   control: z.enum(['answer', 'pass', 'choose', 'right', 'wrong', 'next']),
   value: z.union([z.string().max(200), z.number().int()]).optional(),
+  /** The host's multiplier on a verdict, where the module switched the choice on. */
+  multiplier: JudgeMultiplierStep.optional(),
 });
 
 /** A player's press of the game's buzzer, during a module's race. */
@@ -164,6 +167,8 @@ export const ModuleIn = z.object({ t: z.literal('module_in'), message: ToModule 
 
 export type ModuleOut = z.infer<typeof ModuleOut>;
 export type ModuleUse = z.infer<typeof ModuleUse>;
+/** One use of a control, as a screen makes it: the message without its tag. */
+export type ControlChoice = Omit<ModuleUse, 't'>;
 export type ModulePress = z.infer<typeof ModulePress>;
 export type ModuleInput = z.infer<typeof ModuleInput>;
 export type ModuleEnd = z.infer<typeof ModuleEnd>;

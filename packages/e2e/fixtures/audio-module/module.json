@@ -6,7 +6,12 @@
   "players": { "min": 2 },
   "content": {
     "type": "object",
-    "properties": { "song": { "type": "string", "format": "pack-audio", "title": "Пісня" } }
+    "properties": {
+      "song": { "type": "string", "format": "pack-audio", "title": "Пісня" },
+      "start": { "type": "number", "format": "pack-audio-start", "title": "Початок" },
+      "artist": { "type": "string", "format": "pack-audio-artist", "title": "Виконавець" },
+      "title": { "type": "string", "format": "pack-audio-title", "title": "Назва" }
+    }
   },
   "settings": { "type": "object", "properties": {} },
   "limits": { "maxScore": 1 },

@@ -8,7 +8,7 @@ import { usePack } from '@/screens/editor/packEditing';
 export { MediaMenu } from '@/screens/editor/MediaMenu';
 
 /** A pack file as a page address while it is shown; null while loading or when missing. */
-function usePackFileUrl(path: string): { url: string | null; missing: boolean } {
+export function usePackFileUrl(path: string): { url: string | null; missing: boolean } {
   const { media } = usePack();
   const [state, setState] = useState<{ url: string | null; missing: boolean }>({
     url: null,

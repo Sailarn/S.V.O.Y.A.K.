@@ -96,11 +96,19 @@ describe('the bridge in a module frame', () => {
     const used: unknown[] = [];
     game.onControl((...args) => used.push(args));
 
-    game.controls({ answering: 1, host: ['verdict'] });
-    fromParent({ t: 'control', from: { role: 'host', seat: null }, control: 'right' });
+    game.controls({ answering: 1, host: ['verdict', 'multiplier'] });
+    fromParent({
+      t: 'control',
+      from: { role: 'host', seat: null },
+      control: 'right',
+      multiplier: 0.5,
+    });
 
-    expect(posted.at(-1)).toEqual({ t: 'controls', controls: { answering: 1, host: ['verdict'] } });
-    expect(used).toEqual([[{ role: 'host', seat: null }, 'right', undefined]]);
+    expect(posted.at(-1)).toEqual({
+      t: 'controls',
+      controls: { answering: 1, host: ['verdict', 'multiplier'] },
+    });
+    expect(used).toEqual([[{ role: 'host', seat: null }, 'right', undefined, 0.5]]);
   });
 
   it('cannot have its `svoyak` swapped by the module', () => {

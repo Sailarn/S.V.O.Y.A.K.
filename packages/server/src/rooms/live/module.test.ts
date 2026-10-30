@@ -100,6 +100,25 @@ describe('a module cell in a live room', () => {
     });
   });
 
+  it("carries the host's multiplier on a verdict to the brain when the module offers it", async () => {
+    const { host, picker, out } = await moduleTable();
+    out({ t: 'controls', controls: { answering: 1, host: ['verdict', 'multiplier'] } });
+    await picker.next(
+      'room',
+      (message) => message.room.game?.open?.module?.controls.answering === 1,
+    );
+
+    host.socket.send(JSON.stringify({ t: 'module_use', control: 'right', multiplier: 0.5 }));
+
+    const heard = await host.next('module_in');
+    expect(heard.message).toEqual({
+      t: 'control',
+      from: { role: 'host', seat: null },
+      control: 'right',
+      multiplier: 0.5,
+    });
+  });
+
   it("tells the room the host's verdict on an answer inside the module, the points left to it", async () => {
     const { host, picker, out } = await moduleTable();
     out({ t: 'controls', controls: { answering: 1, host: ['verdict'] } });

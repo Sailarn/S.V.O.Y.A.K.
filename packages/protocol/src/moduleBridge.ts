@@ -165,6 +165,9 @@ export const ToModule = z.discriminatedUnion('t', [
     control: z.enum(['answer', 'pass', 'choose', 'right', 'wrong', 'next']),
     /** The answer typed, or the seat chosen. */
     value: z.union([z.string(), z.number()]).optional(),
+    /** The host's multiplier on a verdict — 0.5, 1 or 2 — where the module switched the
+     *  choice on (`host: ['verdict', 'multiplier']`). */
+    multiplier: z.number().optional(),
   }),
   z.object({ t: z.literal('timeUp'), name: TimerName }),
   z.object({ t: z.literal('race'), open: z.boolean(), winner: z.number().int().nullable() }),

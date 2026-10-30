@@ -50,7 +50,7 @@ test("a module paints the stage and the game's own controls run it: the buzzer, 
   await expect(tv.getByText('Лісабон')).toHaveCount(0);
 });
 
-test("the host accepts a finished module's proposal, and only then the seats' points move", async ({
+test("the host gives a module's verdict at half, and accepts its proposal: only then the seats' points move", async ({
   browser,
 }) => {
   const { page } = await person(browser, 'Автор', 'desktop');
@@ -61,9 +61,12 @@ test("the host accepts a finished module's proposal, and only then the seats' po
   await lookAs(page, 'Петро');
   await page.getByRole('button', { name: t('board.buzz.armed') }).click();
   await lookAs(page, t('moduleTest.host'));
+  await page.getByRole('button', { name: '0.5×' }).click();
   await page.getByRole('button', { name: t('board.judge.accept'), exact: true }).click();
 
+  // Half an answer, half the price: the multiplier reached the module.
   await expect(page.locator('aside').getByText(t('module.proposal'))).toBeVisible();
+  await expect(page.locator('aside').getByText('+50')).toBeVisible();
   await page.getByRole('button', { name: t('module.accept') }).click();
   await expect(page.getByText(t('module.accepted'))).toBeVisible();
 });

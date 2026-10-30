@@ -144,7 +144,7 @@ export const BRIDGE_SCRIPT = `(() => {
       tell('view', message.view);
     },
     input: (message) => tell('input', message.from, message.data),
-    control: (message) => tell('control', message.from, message.control, message.value),
+    control: (message) => tell('control', message.from, message.control, message.value, message.multiplier),
     timer: (message) => {
       timers[message.name] = { remainingMs: message.remainingMs, running: message.running, at: Date.now() };
     },

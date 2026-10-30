@@ -98,9 +98,7 @@ export function ModuleStage({
           seat={mySeat}
           screen={moduleScreen(module)}
           players={players}
-          onUse={(control, value) =>
-            connection.send({ t: 'module_use', control, ...(value === undefined ? {} : { value }) })
-          }
+          onUse={(choice) => connection.send({ t: 'module_use', ...choice })}
           onPress={() => connection.send({ t: 'module_press' })}
         />
       ) : null}

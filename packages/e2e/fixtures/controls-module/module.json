@@ -10,7 +10,7 @@
     "properties": { "question": { "type": "string" }, "answer": { "type": "string" } }
   },
   "settings": { "type": "object", "properties": {} },
-  "limits": { "maxScore": 1 },
+  "limits": { "maxScore": 2 },
   "assets": [],
   "example": { "question": "Столиця Португалії?", "answer": "Лісабон" }
 }

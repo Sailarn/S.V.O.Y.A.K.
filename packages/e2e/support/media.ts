@@ -2,8 +2,8 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-/** A WAV of silence, `seconds` long, on disk: a song for the pack author to add. */
-export function songOnDisk(seconds = 1): string {
+/** A WAV of silence, `seconds` long, on disk under `name`: a song for the pack author to add. */
+export function songOnDisk(seconds = 1, name = 'song.wav'): string {
   const rate = 8000;
   const samples = rate * seconds;
   const header = new DataView(new ArrayBuffer(44));
@@ -28,7 +28,7 @@ export function songOnDisk(seconds = 1): string {
     ...new Uint8Array(header.buffer),
     ...new Uint8Array(samples).fill(128),
   ]);
-  const path = join(mkdtempSync(join(tmpdir(), 'svoyak-song-')), 'song.wav');
+  const path = join(mkdtempSync(join(tmpdir(), 'svoyak-song-')), name);
   writeFileSync(path, bytes);
   return path;
 }

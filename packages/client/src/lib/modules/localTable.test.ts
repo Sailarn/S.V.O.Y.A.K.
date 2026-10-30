@@ -209,15 +209,15 @@ describe('a flood of messages', () => {
 describe("the game's controls", () => {
   it('shows what the brain switches on, and carries a use to it only when it is on for them', () => {
     const { local, inbox } = table();
-    local.use({ role: 'player', seat: 1 }, 'pass');
+    local.use({ role: 'player', seat: 1 }, { control: 'pass' });
 
     local.receive('host', {
       t: 'controls',
       controls: { answering: 1, host: ['verdict'], all: [], seats: { '1': ['answer', 'pass'] } },
     });
-    local.use({ role: 'player', seat: 1 }, 'answer', 'Лісабон');
-    local.use({ role: 'host', seat: null }, 'next');
-    local.use({ role: 'host', seat: null }, 'right');
+    local.use({ role: 'player', seat: 1 }, { control: 'answer', value: 'Лісабон' });
+    local.use({ role: 'host', seat: null }, { control: 'next' });
+    local.use({ role: 'host', seat: null }, { control: 'right' });
 
     expect(local.currentScreen().controls).toMatchObject({ answering: 1, host: ['verdict'] });
     expect(inbox.host?.filter((message) => message.t === 'control')).toEqual([

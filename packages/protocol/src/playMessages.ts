@@ -9,10 +9,12 @@ import { VERDICT_OUTCOMES } from './game.ts';
 export const JUDGE_MULTIPLIERS = [0.5, 1, 2] as const;
 export type JudgeMultiplier = (typeof JUDGE_MULTIPLIERS)[number];
 
-const JudgeMultiplier = z
+/** One of the multiplier's steps, with no default: for where giving one is optional. */
+export const JudgeMultiplierStep = z
   .number()
-  .refine((value) => (JUDGE_MULTIPLIERS as readonly number[]).includes(value))
-  .default(1);
+  .refine((value) => (JUDGE_MULTIPLIERS as readonly number[]).includes(value));
+
+const JudgeMultiplier = JudgeMultiplierStep.default(1);
 
 export const StartGame = z.object({ t: z.literal('start') });
 

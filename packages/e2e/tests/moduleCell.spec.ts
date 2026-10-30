@@ -6,7 +6,7 @@ import { expect, test } from '../support/test.ts';
 
 const AUDIO_MODULE = fileURLToPath(new URL('../fixtures/audio-module', import.meta.url));
 
-test("a module cell's song is added to the pack from the cell's own form, and chosen there", async ({
+test("a module cell's song is added to the pack from the cell's own form, chosen there, and fills the fields about it", async ({
   browser,
 }) => {
   const { page } = await person(browser, 'Автор', 'desktop');
@@ -34,7 +34,16 @@ test("a module cell's song is added to the pack from the cell's own form, and ch
     .click();
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: t('editor.question.fromDisk') }).click();
-  await (await chooser).setFiles(songOnDisk());
+  await (await chooser).setFiles(songOnDisk(3, 'The Band - Our Song.wav'));
 
-  await expect(song).toHaveValue('song.wav');
+  // Chosen, the song names its artist and title, and plays from where the author sets it.
+  await expect(song).toHaveValue('The Band - Our Song.wav');
+  await expect(page.getByLabel('Виконавець')).toHaveValue('The Band');
+  await expect(page.getByLabel('Назва')).toHaveValue('Our Song');
+  const start = page.getByLabel('Початок');
+  await expect(start).toHaveValue('0');
+  await expect(page.getByRole('button', { name: t('editor.module.startHere') })).toBeVisible();
+  await start.fill('1,5');
+  await start.press('Enter');
+  await expect(start).toHaveValue('1.5');
 });
