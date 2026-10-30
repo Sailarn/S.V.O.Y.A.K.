@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { hearsMedia, type ModuleMedia, mediaPlayed, moduleMediaPosition } from './moduleCell.ts';
+import {
+  cuePlayed,
+  hearsMedia,
+  type ModuleMedia,
+  mediaPlayed,
+  moduleMediaPosition,
+} from './moduleCell.ts';
 
 const MUSIC: ModuleMedia = {
   source: { file: 'set.mp3' },
@@ -41,6 +47,18 @@ describe('mediaPlayed', () => {
       asset: 'intro',
     });
     expect(mediaPlayed({ t: 'media', action: 'stop' }, 5)).toBeUndefined();
+  });
+});
+
+describe('cuePlayed', () => {
+  it('sounds the asset the brain names, for everyone unless it says whom, marked with now', () => {
+    expect(cuePlayed({ t: 'cue', name: 'right' }, 5)).toEqual({
+      asset: 'right',
+      for: 'all',
+      at: 5,
+    });
+    expect(cuePlayed({ t: 'cue', name: 'right', for: 'host' }, 5)?.for).toBe('host');
+    expect(cuePlayed({ t: 'media', action: 'stop' }, 5)).toBeUndefined();
   });
 });
 

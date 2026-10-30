@@ -59,6 +59,7 @@ export function endModule(room: RoomRecord, module: OpenModule, proposal: Module
   module.controls = NO_MODULE_CONTROLS;
   module.race = null;
   delete module.media;
+  delete module.cue;
   clearTimers(room.roomId);
 }
 

@@ -3,6 +3,7 @@ import {
   type ControlUse,
   checkFromModule,
   controlAllowed,
+  cuePlayed,
   FRAME_BUDGET,
   type FromModule,
   type ModuleProposal,
@@ -188,6 +189,7 @@ export class LocalTable {
     pong: () => {},
     media: (_id, _copy, message) =>
       this.setScreen({ media: mediaPlayed(message, this.now()) ?? null }),
+    cue: (_id, _copy, message) => this.setScreen({ cue: cuePlayed(message, this.now()) ?? null }),
     finish: (_id, _copy, message) => this.finish(message),
     // Every copy runs the same code, so one slip usually throws in all of them: the author is
     // told it once.

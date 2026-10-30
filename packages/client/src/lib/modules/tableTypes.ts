@@ -1,5 +1,6 @@
 import type {
   ModuleControls,
+  ModuleCue,
   ModuleManifest,
   ModuleMedia,
   ModuleProposal,
@@ -42,6 +43,8 @@ export interface TableScreen {
   proposal: ModuleProposal | null;
   /** What the module is playing; null when nothing is. */
   media: ModuleMedia | null;
+  /** The module's last short sound; null before its first. */
+  cue: ModuleCue | null;
 }
 
 export type TableEvent =

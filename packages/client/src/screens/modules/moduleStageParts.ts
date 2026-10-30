@@ -16,6 +16,7 @@ export function moduleScreen(module: OpenModule): TableScreen {
     answers: module.answers ?? {},
     proposal: module.proposal,
     media: module.media ?? null,
+    cue: module.cue ?? null,
   };
 }
 

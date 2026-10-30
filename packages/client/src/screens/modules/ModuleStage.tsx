@@ -6,6 +6,7 @@ import { cellMark } from '@/lib/modules/frameWatch';
 import { modulePage } from '@/lib/modules/modulePage';
 import { connection } from '@/net/connection';
 import { PlayerModuleControls } from '@/screens/modules/ModuleControls';
+import { ModuleCuePlayer } from '@/screens/modules/ModuleCuePlayer';
 import { ModuleMediaPlayer, mediaKind } from '@/screens/modules/ModuleMediaPlayer';
 import {
   mediaSource,
@@ -54,6 +55,7 @@ export function ModuleStage({
     read?.ok && module.media
       ? mediaSource(module.media, room.packId, read.bundle.assets)
       : undefined;
+  const cueUrl = read?.ok && module.cue ? read.bundle.assets[module.cue.asset] : undefined;
   const stopped = watch.off ?? (watch.held ? 'held' : null);
 
   return (
@@ -68,6 +70,7 @@ export function ModuleStage({
             onEnd={brain ? () => postTo(frame.current, { t: 'mediaEnd' }) : undefined}
           />
         ) : null}
+        {module.cue && cueUrl ? <ModuleCuePlayer cue={module.cue} url={cueUrl} /> : null}
         {read && !read.ok ? (
           <p className="text-amber-300 text-sm">{t('module.broken', { ref: module.ref })}</p>
         ) : null}

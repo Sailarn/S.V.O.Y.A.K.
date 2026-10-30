@@ -60,6 +60,7 @@ game.controls({ answering, hostAnswer, host, all, seats: { 2: … } })  // the g
 //   hostAnswer: the right answer, shown in the host's own panel beside the verdict (or null)
 //   host: a LIST of 'verdict' (right/wrong) and/or 'next' («Next»: the host moves the module on — a longer clip, the next round)
 //   all / seats: LISTS of 'answer' (a text field), 'pass', 'choose' (pick a player) — a seat without its own gets all
+//   verdictSound: false — the game's own right/wrong sounds stay off; your module sounds its verdicts with media.cue
 //   e.g. while someone answers: game.controls({ answering: 2, hostAnswer: 'Queen', host: ['verdict'] })
 //        while waiting:         game.controls({ host: ['next'] })
 game.onControl((from, control, value) => …)  // control: 'answer' (value: the text), 'pass', 'choose' (value: a seat), 'right', 'wrong', 'next'
@@ -71,6 +72,7 @@ game.race.close()
 game.onRace((seat) => …)                 // who won the buzzer
 game.media.play(name, { fromMs, toMs, loop, for: 'all'|'host'|seat })  // an asset; everyone hears it in sync — a video covers the stage, no controls
 game.media.playFile(file, { …the same })  // one of the pack's audio files, named by a "pack-audio" field
+game.media.cue(name, { for })           // a short asset of yours (a ding), once, over whatever plays — it doesn't stop it
 game.media.stop()                        // also how the host skips a video: give them "next" while it plays
 game.media.onEnd(() => …)                // brain: what it played, once only, reached its end (or could not play)
 game.onEndRequested(() => …)             // the host pressed «end»: finish within 3 seconds
@@ -90,7 +92,7 @@ The game gives you its colours as CSS variables: --sv-surface-2, --sv-fg, --sv-f
 - No fetch, XMLHttpRequest, WebSocket, sendBeacon, WebRTC, localStorage, cookies, window.open, parent or top: they are blocked.
 - No <script src> or <link> to anything outside the folder.
 - No buttons or fields of your own for answering, buzzing, passing or judging: those are game.controls.
-- Only the brain calls save, show, controls, timer, race.open/close, media.play, finish.
+- Only the brain calls save, show, controls, timer, race.open/close, media.play, media.cue, finish.
 - Keep a view under 32 KB and the state under 256 KB.
 - Points: whole numbers, within limits.maxScore × the price.
 - Short: a minute or two of play.

@@ -1,6 +1,7 @@
 import {
   type ControlUse,
   controlAllowed,
+  cuePlayed,
   type FromModule,
   mediaPlayed,
   readFromModule,
@@ -62,6 +63,11 @@ export function handleModuleOut(socket: WebSocket, raw: unknown): void {
       else delete module.media;
       break;
     }
+    case 'cue': {
+      const cue = cuePlayed(message, Date.now());
+      if (cue) module.cue = cue;
+      break;
+    }
     case 'finish':
       void proposeResult(room, module, message);
       return;
@@ -95,7 +101,7 @@ export function handleModuleUse(
     module.answers = {};
   }
   // The room hears the verdict as on any question — the feed's line, and the wrong answer's
-  // sound; the points are the module's to give, with its result.
+  // sound unless the module sounds its own; the points are the module's to give, with its result.
   const judged = module.controls.answering;
   if ((use.control === 'right' || use.control === 'wrong') && judged !== null) {
     const subject = seatName(room, judged) ?? `#${judged}`;
@@ -103,7 +109,12 @@ export function handleModuleUse(
       kind: 'event',
       who: nameOf(room, sender.presence),
       event: 'moduleJudged',
-      detail: { kind: 'moduleJudged', subject, outcome: use.control },
+      detail: {
+        kind: 'moduleJudged',
+        subject,
+        outcome: use.control,
+        ...(module.controls.verdictSound ? {} : { quiet: true }),
+      },
     });
   }
   toBrain(room, {

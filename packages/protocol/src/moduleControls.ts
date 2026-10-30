@@ -26,6 +26,9 @@ export const ModuleControls = z.object({
   /** Every player's controls, unless their seat has its own in `seats`. */
   all: z.array(PlayerControl).default([]),
   seats: z.record(z.string().regex(/^\d+$/), z.array(PlayerControl)).default({}),
+  /** Whether the host's ✓ / ✗ sounds as on any question; off for a module that sounds its own
+   *  verdicts with `media.cue`. */
+  verdictSound: z.boolean().default(true),
 });
 export type ModuleControls = z.infer<typeof ModuleControls>;
 

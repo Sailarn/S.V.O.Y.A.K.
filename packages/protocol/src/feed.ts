@@ -120,8 +120,9 @@ export type FeedDetail =
    *  went the other way. */
   | { kind: 'seats'; subject: string; other: string | null; from: number; to: number }
   /** The host's verdict on `subject`'s answer inside a module: no score yet — the module's
-   *  result, once accepted, moves the scores (D-153). */
-  | { kind: 'moduleJudged'; subject: string; outcome: 'right' | 'wrong' }
+   *  result, once accepted, moves the scores (D-153). `quiet` when the module sounds its own
+   *  verdicts. */
+  | { kind: 'moduleJudged'; subject: string; outcome: 'right' | 'wrong'; quiet?: boolean }
   /** A seat the host added or removed; `subject` is who sat in a removed one, if anybody. */
   | { kind: 'seat'; seat: number; subject: string | null }
   /** Somebody's screen has loaded a round's media (D-134): the round, counted from 1, and

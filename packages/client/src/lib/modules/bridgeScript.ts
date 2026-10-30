@@ -124,6 +124,7 @@ export const BRIDGE_SCRIPT = `(() => {
       play: (name, options = {}) => send({ t: 'media', action: 'play', name, ...options }),
       playFile: (file, options = {}) => send({ t: 'media', action: 'play', file, ...options }),
       stop: () => send({ t: 'media', action: 'stop' }),
+      cue: (name, options = {}) => send({ t: 'cue', name, ...options }),
       onEnd: (listener) => { listeners.mediaEnd.push(listener); },
     },
     onPause: (listener) => { listeners.pause.push(listener); },

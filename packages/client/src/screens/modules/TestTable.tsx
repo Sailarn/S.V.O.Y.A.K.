@@ -8,6 +8,7 @@ import type { LocalTable } from '@/lib/modules/localTable';
 import { PlayersStrip } from '@/screens/game/PlayersStrip';
 import { HostModulePanel } from '@/screens/modules/HostModulePanel';
 import { PlayerModuleControls } from '@/screens/modules/ModuleControls';
+import { ModuleCuePlayer } from '@/screens/modules/ModuleCuePlayer';
 import { ModuleFrame } from '@/screens/modules/ModuleFrame';
 import { ModuleMediaPlayer, mediaKind } from '@/screens/modules/ModuleMediaPlayer';
 import { COPIES, TEST_PLAYERS } from '@/screens/modules/testTablePlayers';
@@ -61,6 +62,11 @@ export function TestTable({
     screen.media && hearsMedia(screen.media, { host: viewer.role === 'host', seat: viewer.seat })
       ? screen.media
       : null;
+  const cue =
+    screen.cue && hearsMedia(screen.cue, { host: viewer.role === 'host', seat: viewer.seat })
+      ? screen.cue
+      : null;
+  const cueUrl = cue ? bundle.assets[cue.asset] : undefined;
   const use = (control: ControlUse['control'], value?: string | number) =>
     table.use(
       { role: viewer.role === 'host' ? 'host' : 'player', seat: viewer.seat },
@@ -114,6 +120,7 @@ export function TestTable({
                   onEnd={() => table.mediaEnded()}
                 />
               ) : null}
+              {cue && cueUrl ? <ModuleCuePlayer cue={cue} url={cueUrl} /> : null}
               {COPIES.map((copy) => (
                 <ModuleFrame
                   key={copy.id}

@@ -13,6 +13,7 @@ export const NO_MODULE_CONTROLS: ModuleControls = {
   host: [],
   all: [],
   seats: {},
+  verdictSound: true,
 };
 
 /** A module's proposed result, for the host to accept or decline. */
@@ -44,6 +45,20 @@ export interface ModuleMedia {
   pausedAt: number | null;
 }
 
+/** A module's short sound (`media.cue`), played once over its media on the screens it is for.
+ *  `at`, the server time it was asked for, tells one cue from the next. */
+export interface ModuleCue {
+  asset: string;
+  for: 'all' | 'host' | number;
+  at: number;
+}
+
+/** The brain's `cue` message as the screens get it. */
+export function cuePlayed(message: FromModule, now: number): ModuleCue | undefined {
+  if (message.t !== 'cue') return undefined;
+  return { asset: message.name, for: message.for ?? 'all', at: now };
+}
+
 /** What the brain's `media` message plays from `now`: the asset or pack file it names — or
  *  nothing, for a stop or a play that names neither. */
 export function mediaPlayed(message: FromModule, now: number): ModuleMedia | undefined {
@@ -65,10 +80,10 @@ export function mediaPlayed(message: FromModule, now: number): ModuleMedia | und
   };
 }
 
-/** Whether a screen hears the module's media: everyone does what is for all; the host what is
+/** Whether a screen hears the module's media or cue: everyone does what is for all; the host what is
  *  for the host; a seat what is for it. */
 export function hearsMedia(
-  media: ModuleMedia,
+  media: Pick<ModuleMedia, 'for'>,
   viewer: { host: boolean; seat: number | null },
 ): boolean {
   if (media.for === 'all') return true;
@@ -114,6 +129,8 @@ export interface OpenModule {
   timers: Record<string, ModuleTimer>;
   /** What the module is playing, for the screens it is for; absent when nothing is. */
   media?: ModuleMedia;
+  /** The module's last short sound, for the screens it is for. */
+  cue?: ModuleCue;
   /** Once the module has finished: its result, for the host to accept or decline. */
   proposal: ModuleProposal | null;
 }

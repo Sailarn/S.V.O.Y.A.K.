@@ -2,7 +2,12 @@ import { NO_MODULE_CONTROLS } from '@svoyak/protocol';
 import type { TableScreen } from '@/lib/modules/tableTypes';
 
 /** The screen once the module is over: nothing to use, nothing open, nothing playing. */
-export const ENDED_SCREEN = { controls: NO_MODULE_CONTROLS, race: null, media: null } as const;
+export const ENDED_SCREEN = {
+  controls: NO_MODULE_CONTROLS,
+  race: null,
+  media: null,
+  cue: null,
+} as const;
 
 /** What the game draws around the module's stage, for React to subscribe to: the same object
  *  until it changes. */

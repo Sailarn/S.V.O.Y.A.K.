@@ -74,6 +74,9 @@ export const FromModule = z.discriminatedUnion('t', [
     loop: z.boolean().optional(),
     for: Audience.optional(),
   }),
+  // A short sound of its own, once, over whatever it plays: a right answer's ding under a set's
+  // music. Not kept in step — heard as it comes, on the screens it is for.
+  z.object({ t: z.literal('cue'), name: AssetName, for: Audience.optional() }),
   z.object({
     t: z.literal('finish'),
     scores: z
@@ -108,6 +111,7 @@ export const BRAIN_ONLY_MESSAGES: ReadonlySet<FromModule['t']> = new Set([
   'timer',
   'race',
   'media',
+  'cue',
   'controls',
   'finish',
 ]);

@@ -121,6 +121,35 @@ describe('a module cell in a live room', () => {
     expect(told.room.seats.find((seat) => seat.seat === 1)?.score).toBe(0);
   });
 
+  it('marks the verdict quiet when the module sounds its own, and sends its cue to the screens it is for', async () => {
+    const { host, picker, other, out } = await moduleTable();
+    out({ t: 'controls', controls: { answering: 1, host: ['verdict'], verdictSound: false } });
+    await picker.next(
+      'room',
+      (message) => message.room.game?.open?.module?.controls.answering === 1,
+    );
+
+    // The cue first: a screen that sees the verdict after it has seen the cue, if it was sent.
+    out({ t: 'cue', name: 'right', for: 1 });
+    host.socket.send(JSON.stringify({ t: 'module_use', control: 'right' }));
+
+    const told = await picker.next('room', (message) =>
+      Boolean(
+        message.room.game?.open?.module?.cue &&
+          message.room.feed.some((entry) => entry.event === 'moduleJudged'),
+      ),
+    );
+    const unheard = await other.next('room', (message) =>
+      message.room.feed.some((entry) => entry.event === 'moduleJudged'),
+    );
+    expect(told.room.feed.find((entry) => entry.event === 'moduleJudged')?.detail).toMatchObject({
+      outcome: 'right',
+      quiet: true,
+    });
+    expect(told.room.game?.open?.module?.cue).toMatchObject({ asset: 'right', for: 1 });
+    expect(unheard.room.game?.open?.module).not.toHaveProperty('cue');
+  });
+
   it("runs the game's buzzer: the first press of a seat it is open for wins, and the brain is told", async () => {
     const { host, picker, other, out } = await moduleTable();
     out({ t: 'race', action: 'open', seats: [2] });

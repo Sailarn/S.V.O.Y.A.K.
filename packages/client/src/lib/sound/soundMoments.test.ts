@@ -1,4 +1,4 @@
-import type { FeedEntry, OpenQuestion } from '@svoyak/protocol';
+import { type FeedEntry, NO_MODULE_CONTROLS, type OpenQuestion } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
 import {
   gameSoundsPlayHere,
@@ -138,11 +138,24 @@ describe('soundMomentsBetween', () => {
     expect(soundMomentsBetween(before, withOpen(question, [judged('b', 'right')]))).toEqual([]);
   });
 
+  it('stays quiet on a wrong answer inside a module that sounds its own verdicts', () => {
+    const quiet: FeedEntry = {
+      id: 'q',
+      at: 0,
+      kind: 'event',
+      who: 'Ведучий',
+      event: 'moduleJudged',
+      detail: { kind: 'moduleJudged', subject: 'Оксана', outcome: 'wrong', quiet: true },
+    };
+
+    expect(soundMomentsBetween(withOpen(question), withOpen(question, [quiet]))).toEqual([]);
+  });
+
   it("applauds a module cell's accepted result, and says nobody got one that moved nothing", () => {
     const module = {
       ref: 'speed-round@0.1.0',
       settings: {},
-      controls: { answering: null, hostAnswer: null, host: [], all: [], seats: {} },
+      controls: NO_MODULE_CONTROLS,
       race: null,
       timers: {},
       proposal: { scores: [{ seat: 1, delta: 700 }], summary: '7 / 10' },
