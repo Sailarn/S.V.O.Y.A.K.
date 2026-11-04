@@ -9,10 +9,11 @@ import {
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
+import { cn } from '@/lib/cn';
 import { AnswerInput } from '@/screens/game/AnswerInput';
 import { AppealButtons } from '@/screens/game/Appeal';
 import { racesForAnAnswerer } from '@/screens/game/buzzState';
-import { EarlierSlides } from '@/screens/game/EarlierSlides';
+import { EarlierSlides, offersEarlier } from '@/screens/game/EarlierSlides';
 import { LivePrompt } from '@/screens/game/LivePrompt';
 import { MyBuzzer } from '@/screens/game/MyBuzzer';
 import { PointAnswering } from '@/screens/game/PointAnswering';
@@ -127,7 +128,8 @@ export function QuestionStage({
         </span>
         <span className="font-mono font-bold text-2xl text-gold-400 tabular-nums">{value}</span>
       </div>
-      <div className="relative flex min-h-0 flex-1 flex-col">
+      {/* Room under the stage for the earlier slides' button, so it never covers the question. */}
+      <div className={cn('relative flex min-h-0 flex-1 flex-col', offersEarlier(open) && 'pb-12')}>
         {answerUp ? (
           <div className="flex min-h-0 flex-1 overflow-y-auto p-2 pb-12">
             <RevealedAnswer

@@ -55,7 +55,9 @@ export function Carousel({
         />
         <div
           key={index}
-          className="flex h-full min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-3"
+          // A slide taller than the space scrolls within it, from its top: centred only while
+          // it fits, so a long text never spills over what sits around the carousel.
+          className="flex h-full min-h-0 min-w-0 flex-1 flex-col items-center justify-center-safe gap-3 overflow-y-auto"
         >
           {children(index)}
         </div>
