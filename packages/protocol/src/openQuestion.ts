@@ -43,6 +43,8 @@ export interface OpenQuestion {
   answerSeconds?: number;
   /** Which step of the content is on screen (D-80), counted from 0. */
   step: number;
+  /** The host let everyone go back to the steps before the one on screen (D-194). */
+  lookBack?: true;
   /** Server time that step came up; null until the content is first on screen. Media in it
    *  syncs against this. */
   stepStartedAt: number | null;

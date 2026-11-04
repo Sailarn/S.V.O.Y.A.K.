@@ -78,6 +78,8 @@ export interface HostCommands {
   setPicker: (seat: number) => void;
   /** Moves the question's content on to its next step (D-80). */
   nextStep: () => void;
+  /** Lets everyone go back to the open question's earlier steps (D-194). */
+  openLookBack: () => void;
   /** Plays, pauses or seeks a part's shared clip for everyone (D-88). */
   controlMedia: (part: PlaybackPart, action: PlaybackAction, position: number) => void;
 }
@@ -126,6 +128,7 @@ export function hostCommands(isHost: () => boolean): HostCommands {
     showQuestion: () => send({ t: 'show_question' }),
     setPicker: (seat) => send({ t: 'set_picker', seat }),
     nextStep: () => send({ t: 'next_step' }),
+    openLookBack: () => send({ t: 'open_look_back' }),
     controlMedia: (part, action, position) => send({ t: 'control_media', part, action, position }),
   };
 }

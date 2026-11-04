@@ -54,7 +54,7 @@ export const GUIDE_PAGE: DocPage = {
       id: 'table',
       points: ['seats', 'fair', 'pass', 'typed', 'appeals', 'turns', 'dropped', 'voice', 'private'],
     },
-    { id: 'host', points: ['charge', 'fix', 'ready', 'sounds', 'presets', 'share'] },
+    { id: 'host', points: ['charge', 'fix', 'lookBack', 'ready', 'sounds', 'presets', 'share'] },
     { id: 'packs', text: ['editor'] },
     { id: 'good', points: ['games', 'languages', 'keys', 'privacy'] },
     { id: 'faq', points: ['pack', 'cities', 'sound', 'opens'] },

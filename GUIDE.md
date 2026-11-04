@@ -69,6 +69,8 @@ On a phone it can be added to the home screen and opens like an app.
 - **Fix anything:** change a verdict after the fact from the chat, give a question nobody
   answered to someone after all, correct any score, choose who picks next, move players
   between seats, add or remove seats mid-game, jump to another round.
+- **Earlier slides:** on a question of several slides, let everyone go back to the earlier
+  ones when the last one asks about something shown before.
 - **Who's ready:** before each round you see how far every screen has loaded its media.
 - **Sounds of your own:** no sounds come with the game — add your own for each moment
   (a correct answer, the timer, the round's start), kept on your device and shared as one

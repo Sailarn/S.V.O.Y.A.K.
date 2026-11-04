@@ -4,6 +4,7 @@ import { clockNow } from '../game/pause.ts';
 import { pickQuestion, showQuestion } from '../game/pick.ts';
 import { setPicker } from '../game/pickClock.ts';
 import { controlPlayback } from '../game/playback.ts';
+import { liveQuestion } from '../game/record.ts';
 import {
   closeQuestion,
   gameEnded,
@@ -130,6 +131,16 @@ export async function giveUpIn(room: RoomRecord): Promise<boolean> {
   if (!pack || !room.game || !giveUpQuestion(room.game, pack)) return false;
   commit(room);
   return true;
+}
+
+/** The host lets everyone go back to the open question's earlier steps (D-194): only while it
+ *  is live and past its first step, when there is something to go back to. */
+export function handleOpenLookBack(socket: WebSocket): void {
+  const sender = senderOf(socket, 'host');
+  const open = sender?.room.game ? liveQuestion(sender.room.game) : null;
+  if (!sender || !open || open.step === 0 || open.lookBack) return;
+  open.lookBack = true;
+  commit(sender.room);
 }
 
 /** The host moves the board to another round, straight to it with no show. Never once the

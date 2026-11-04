@@ -12,6 +12,7 @@ import { Button } from '@/components/core/Button';
 import { AnswerInput } from '@/screens/game/AnswerInput';
 import { AppealButtons } from '@/screens/game/Appeal';
 import { racesForAnAnswerer } from '@/screens/game/buzzState';
+import { EarlierSlides } from '@/screens/game/EarlierSlides';
 import { LivePrompt } from '@/screens/game/LivePrompt';
 import { MyBuzzer } from '@/screens/game/MyBuzzer';
 import { PointAnswering } from '@/screens/game/PointAnswering';
@@ -170,6 +171,7 @@ export function QuestionStage({
             />
           </div>
         ) : null}
+        <EarlierSlides packId={packId} open={open} />
         {reveal ? (
           <Button
             variant="secondary"

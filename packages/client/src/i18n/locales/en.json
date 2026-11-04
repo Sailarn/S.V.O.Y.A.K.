@@ -748,6 +748,12 @@
     "soundOff": "Turn sound on",
     "amount": {
       "range": "From {{lowest}} to {{highest}}"
+    },
+    "lookBack": {
+      "open": "Let everyone see the earlier slides",
+      "opened": "Everyone can go back to the earlier slides",
+      "earlier": "Earlier slides",
+      "back": "Back to the question"
     }
   },
   "end": {
@@ -1118,6 +1124,7 @@
       "title": "For the host",
       "charge": "<b>Every step is yours:</b> nothing moves on by itself unless you choose the automatic game. Pause at any time.",
       "fix": "<b>Fix anything:</b> change a verdict later from the chat, give a question nobody took to someone after all, correct any score, choose who picks next, move players between seats, add or remove seats mid-game, jump to another round.",
+      "lookBack": "<b>Earlier slides:</b> on a question of several slides, let everyone go back to the earlier ones when the last one asks about something shown before.",
       "ready": "<b>Who's ready:</b> before each round you see how far every screen has loaded its media.",
       "sounds": "<b>Your own sounds:</b> add a sound for each moment — a right answer, the timer, a round's start. They stay on your device and can be passed to another host as one file.",
       "presets": "<b>Rules in a file:</b> under the rules in «New game», save the players and rules you like to a file, load them next time or pass them to another host. Anything the game doesn't know is left out.",

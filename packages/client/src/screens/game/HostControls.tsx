@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { connection } from '@/net/connection';
 import { GameFlowTier } from '@/screens/game/GameFlowTier';
+import { LookBackTier } from '@/screens/game/LookBackTier';
 import { PanelTier } from '@/screens/game/PanelTier';
 import { HostToolsSheet } from '@/screens/game/tools/HostToolsSheet';
 import { HostModulePanel } from '@/screens/modules/HostModulePanel';
@@ -41,6 +42,7 @@ export interface HostActions {
   onSetPicker: (seat: number) => void;
   /** Moves the question's content on to its next step (D-80). */
   onNextStep: () => void;
+  onOpenLookBack: () => void;
   /** Switches sound between every device and watchers' screens only (D-57). */
   onWatchersOnlySound: (on: boolean) => void;
   /** Pauses the game for the players, or lets it run again. */
@@ -161,7 +163,10 @@ export function HostControls({
           onSettle={(accept) => connection.send({ t: 'module_settle', accept })}
         />
       ) : room.game ? (
-        <GameFlowTier room={room} actions={actions} />
+        <>
+          <GameFlowTier room={room} actions={actions} />
+          <LookBackTier room={room} onOpen={actions.onOpenLookBack} />
+        </>
       ) : (
         <StartTier room={room} ready={ready} onStart={actions.onStart} />
       )}

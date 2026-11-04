@@ -184,6 +184,10 @@ export const ContinueGame = z.object({ t: z.literal('continue') });
  *  the answer without crediting anyone; refused once the question is already decided. */
 export const GiveUp = z.object({ t: z.literal('give_up') });
 
+/** The host lets everyone go back to the open question's earlier steps (D-194): a question
+ *  whose first slide holds what the last one asks about. */
+export const OpenLookBack = z.object({ t: z.literal('open_look_back') });
+
 export type PickQuestion = z.infer<typeof PickQuestion>;
 export type ChooseAnswerer = z.infer<typeof ChooseAnswerer>;
 export type ChoosePrice = z.infer<typeof ChoosePrice>;
@@ -205,5 +209,6 @@ export type ChangeVerdict = z.infer<typeof ChangeVerdict>;
 export type AwardQuestion = z.infer<typeof AwardQuestion>;
 export type ContinueGame = z.infer<typeof ContinueGame>;
 export type GiveUp = z.infer<typeof GiveUp>;
+export type OpenLookBack = z.infer<typeof OpenLookBack>;
 export type EndWriting = z.infer<typeof EndWriting>;
 export type FinishAnswers = z.infer<typeof FinishAnswers>;

@@ -21,6 +21,7 @@ export function hostActionsOf(room: RoomState, onOpenPack: () => void): HostActi
     onShowQuestion: room.showQuestion,
     onSetPicker: room.setPicker,
     onNextStep: room.nextStep,
+    onOpenLookBack: room.openLookBack,
     onWatchersOnlySound: (on) => room.setLiveRules({ watchersOnlySound: on }),
     onPause: room.setPaused,
     onJumpToRound: room.jumpToRound,
