@@ -63,6 +63,7 @@ failures an hour from all addresses):
 - **Server:** open, «No new games» or «Pause everything», and the traffic brake.
 - **Tiles:** games on air, people by role, traffic this month against the free part,
   memory, the server's delay, disk, errors.
+- **Every number and chart says what it is** on hovering it (a ⓘ by a block's label).
 - **Charts** for the last hour, day, week or month: people in games by role, games,
   traffic in and out, CPU and memory, the server's delay.
 - **The chosen span:** rooms opened, games started and finished, average length and

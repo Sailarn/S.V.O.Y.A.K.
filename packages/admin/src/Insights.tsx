@@ -57,7 +57,11 @@ export function Insights({
   devicesNow: Devices | null;
 }) {
   return (
-    <Panel title={`The last ${range}`} delay={270}>
+    <Panel
+      title={`The last ${range}`}
+      delay={270}
+      hint="Over the chosen span: rooms opened, games started and finished (finish rate = finished ÷ started), the average game's length and players, how games ended, the packs played most, and the devices and places people came from."
+    >
       {summary ? (
         <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
           <section>

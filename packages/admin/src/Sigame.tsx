@@ -19,6 +19,7 @@ export function Sigame({ stats }: { stats: SigameStats | null }) {
     <Panel
       title="SIGame beside us · 14 days"
       delay={420}
+      hint="SIGame's own public numbers over the last 14 days — games a day and its average game — beside ours, fetched from its server now and then."
       aside={
         stats?.fetchedAt ? (
           <span className="font-mono text-[11px] text-muted">fetched {ago(stats.fetchedAt)}</span>

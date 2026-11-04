@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { SignedOut } from '@/api';
 
 /** Asks `load` now and every `everyMs` after, while the page is open — what the dashboard
- *  shows stays live. A signed-out answer goes to `onSignedOut`; any other failure keeps the
- *  last good value and says so. */
+ *  shows stays live. A new `load` (another range) asks at once, and what the last one gave is
+ *  dropped meanwhile, never shown under the new one's labels. A signed-out answer goes to
+ *  `onSignedOut`; any other failure keeps the last good value and says so. */
 export function usePoll<T>(
   load: () => Promise<T>,
   everyMs: number,
@@ -27,11 +28,13 @@ export function usePoll<T>(
       });
   }, []);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `load` changing is the cue to ask again.
   useEffect(() => {
+    setValue(null);
     reload();
     const timer = window.setInterval(reload, everyMs);
     return () => window.clearInterval(timer);
-  }, [reload, everyMs]);
+  }, [reload, everyMs, load]);
 
   return { value, failed, reload };
 }

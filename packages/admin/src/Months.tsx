@@ -32,7 +32,11 @@ const ROWS: Row[] = [
 /** This month beside the last (D-169): what a host must carry, to weigh one against another. */
 export function Months({ months }: { months: MonthSummary[] }) {
   return (
-    <Panel title="Months" delay={350}>
+    <Panel
+      title="Months"
+      delay={350}
+      hint="This calendar month (UTC) beside the last: traffic out and in, the most people, connections and games at once, rooms opened, and games started and finished."
+    >
       <div className="overflow-x-auto">
         <table className="w-full text-left font-mono text-xs">
           <thead className="text-muted">

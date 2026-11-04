@@ -16,7 +16,11 @@ export function LiveConnections({
   onOpen: (roomId: string) => void;
 }) {
   return (
-    <Panel title={`Connected now · ${connections.length}`} delay={390}>
+    <Panel
+      title={`Connected now · ${connections.length}`}
+      delay={390}
+      hint="Every open connection right now: its address, the place the address is in (DB-IP), the device, and the game and role it is in, if any."
+    >
       {connections.length === 0 ? (
         <p className="text-sm text-muted">Nobody right now.</p>
       ) : (

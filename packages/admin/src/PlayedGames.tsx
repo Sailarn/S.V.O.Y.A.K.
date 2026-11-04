@@ -35,7 +35,11 @@ export function PlayedGames({
   onOpen: (roomId: string) => void;
 }) {
   return (
-    <Panel title={`Played · ${games.length}`} delay={360}>
+    <Panel
+      title={`Played · ${games.length}`}
+      delay={360}
+      hint="Games played on this server, newest first: when it was opened, its pack, the most players and screens at once, and how far it got (round reached of all). Open one for its diagnostics."
+    >
       <div className="overflow-x-auto">
         <table className="w-full text-left font-mono text-xs">
           <thead className="text-muted">

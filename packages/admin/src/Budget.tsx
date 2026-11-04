@@ -34,7 +34,11 @@ export function Budget({
   const over = projectedGb !== null && projectedGb > budget.freeTrafficGb;
   return (
     <div className="grid gap-3 lg:grid-cols-2">
-      <Panel title="Hosting budget" delay={330}>
+      <Panel
+        title="Hosting budget"
+        delay={330}
+        hint="This month's outbound traffic, where it heads at today's pace, the free allowance and what traffic past it would cost, the brake that stops new games before that, how long the free hosting lasts, and what the data folder holds on disk."
+      >
         <Line
           label="Traffic out this month"
           value={budget.monthBytesOut === null ? '—' : bytes(budget.monthBytesOut)}
@@ -63,7 +67,11 @@ export function Budget({
           <Line key={part.name} label={part.name} value={bytes(part.count)} />
         ))}
       </Panel>
-      <Panel title="Limits" delay={360}>
+      <Panel
+        title="Limits"
+        delay={360}
+        hint="The caps the server holds to: each one's value and how close to it things are now; past a cap, new rooms, uploads or connections are turned away."
+      >
         {limits.map((limit) => (
           <Line
             key={limit.name}

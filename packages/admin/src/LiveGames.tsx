@@ -87,6 +87,7 @@ export function LiveGames({
     <Panel
       title={`Games on the server · ${games.length}`}
       delay={300}
+      hint="Every game the server keeps now, empty ones included until they expire, with how many screens are in each; close one, or every empty one at once."
       aside={
         empty > 0 ? <CloseButton label={`Close ${empty} empty`} onClose={onCloseEmpty} /> : null
       }

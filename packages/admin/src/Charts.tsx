@@ -14,6 +14,21 @@ import { tick } from '@/format';
 import { Panel } from '@/Panel';
 
 const MB = 1024 * 1024;
+
+/** What each chart shows and how it is counted, for its tooltip. Each point is the busiest
+ *  minute of its bucket (traffic: the bucket's sum). */
+const HINTS = {
+  people:
+    'Screens in games at each point, by role: players, hosts, watchers. The dashed line is every open screen, in a game or not. Each point is the busiest minute of its bucket.',
+  games:
+    'Games the server keeps (open rooms), those with someone in them, and those being played. Busiest minute of each bucket.',
+  traffic:
+    'Megabytes the server sent out (what the free 100 GB a month counts) and took in, summed over each bucket.',
+  cpuMemory:
+    "The game server's own memory in MB (left scale) and its CPU use in percent of one core (right scale). Highest in each bucket.",
+  delay:
+    'How long the server kept messages waiting, minute by minute: 99% waited less than the yellow line, the red is the worst. Under ~50 ms nobody notices.',
+} as const;
 const PEOPLE_STACK = 'people';
 
 /** The history, charted (D-165): who was on, what went out, how hard the server worked. */
@@ -28,7 +43,7 @@ export function Charts({ samples, range }: { samples: Sample[]; range: HistoryRa
 
   return (
     <div className="grid gap-3 lg:grid-cols-2">
-      <Panel title="People in games" delay={60} className="lg:col-span-2">
+      <Panel title="People in games" delay={60} className="lg:col-span-2" hint={HINTS.people}>
         <Frame>
           <ResponsiveContainer>
             <ComposedChart data={points}>
@@ -64,7 +79,7 @@ export function Charts({ samples, range }: { samples: Sample[]; range: HistoryRa
           </ResponsiveContainer>
         </Frame>
       </Panel>
-      <Panel title="Games" delay={90}>
+      <Panel title="Games" delay={90} hint={HINTS.games}>
         <Frame>
           <ResponsiveContainer>
             <ComposedChart data={points}>
@@ -91,7 +106,7 @@ export function Charts({ samples, range }: { samples: Sample[]; range: HistoryRa
           </ResponsiveContainer>
         </Frame>
       </Panel>
-      <Panel title="Traffic, MB" delay={120}>
+      <Panel title="Traffic, MB" delay={120} hint={HINTS.traffic}>
         <Frame>
           <ResponsiveContainer>
             <BarChart data={points}>
@@ -105,15 +120,18 @@ export function Charts({ samples, range }: { samples: Sample[]; range: HistoryRa
           </ResponsiveContainer>
         </Frame>
       </Panel>
-      <Panel title="CPU % · memory MB" delay={180}>
+      <Panel title="CPU % · memory MB" delay={180} hint={HINTS.cpuMemory}>
         <Frame>
           <ResponsiveContainer>
             <ComposedChart data={points}>
               {grid()}
               {timeAxis()}
-              <YAxis {...AXIS} width={40} />
+              {/* Each on its own scale: megabytes on the left, percent on the right. */}
+              <YAxis {...AXIS} yAxisId="mb" width={40} />
+              <YAxis {...AXIS} yAxisId="cpu" orientation="right" domain={[0, 100]} width={32} />
               <Tooltip {...TOOLTIP} />
               <Area
+                yAxisId="mb"
                 dataKey="serverMb"
                 name="memory MB"
                 stroke={COLOR.violet}
@@ -122,6 +140,7 @@ export function Charts({ samples, range }: { samples: Sample[]; range: HistoryRa
                 type="monotone"
               />
               <Line
+                yAxisId="cpu"
                 dataKey="cpuPercent"
                 name="CPU %"
                 stroke={COLOR.good}
@@ -132,7 +151,7 @@ export function Charts({ samples, range }: { samples: Sample[]; range: HistoryRa
           </ResponsiveContainer>
         </Frame>
       </Panel>
-      <Panel title="Server delay, ms" delay={240}>
+      <Panel title="Server delay, ms" delay={240} hint={HINTS.delay}>
         <Frame>
           <ResponsiveContainer>
             <ComposedChart data={points}>

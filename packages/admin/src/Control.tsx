@@ -70,7 +70,11 @@ export function Control({
   onBrake: (gb: number) => void;
 }) {
   return (
-    <Panel title="Server" delay={30}>
+    <Panel
+      title="Server"
+      delay={30}
+      hint="Whether the server takes new games and players: open, «No new games» (games under way go on), or «Pause everything». The traffic brake goes to «No new games» by itself past that many GB this month; 0 turns it off."
+    >
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className={`font-mono text-2xl font-semibold ${MODE_TONE[state.mode]}`}>
