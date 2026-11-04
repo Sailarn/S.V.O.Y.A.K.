@@ -91,6 +91,16 @@ describe('soundMomentsBetween', () => {
     expect(soundMomentsBetween(show('round'), show('roundThemes'))).toEqual(['roundThemes']);
   });
 
+  it("plays the themes' music while the whole game's themes are presented too", () => {
+    const show = (step: 'package' | 'gameThemes') => ({
+      ...board,
+      game: { show: { step, startedAt: 0, until: 1, candidates: [] }, open: null, final: null },
+    });
+
+    expect(soundMomentsBetween(show('package'), show('gameThemes'))).toEqual(['roundThemes']);
+    expect(presenting(show('gameThemes'))).toBe(true);
+  });
+
   it("plays a special question's card once, when it comes up", () => {
     const card = { ...question, kind: 'noRisk' as const, announcing: true, kindAnnounced: true };
     const before = withOpen({ ...card, kindAnnounced: false });

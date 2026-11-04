@@ -36,10 +36,13 @@ export interface SoundView {
  *  ends with the presentation — a round's card may be shorter than its sound. */
 export const PRESENTATION_MOMENTS: readonly SoundMoment[] = ['roundBegins', 'roundThemes'];
 
-/** Whether the room is showing a round's card or its themes. */
+/** The opening's steps that present themes: the whole game's, and each round's (D-197). */
+const THEME_STEPS: ReadonlySet<string> = new Set(['gameThemes', 'roundThemes']);
+
+/** Whether the room is showing a round's card, or themes being presented. */
 export function presenting(view: SoundView): boolean {
   const step = view.game?.show?.step;
-  return step === 'round' || step === 'roundThemes';
+  return step === 'round' || (step !== undefined && THEME_STEPS.has(step));
 }
 
 const KIND_MOMENTS: Partial<Record<OpenQuestion['kind'], SoundMoment>> = {
@@ -65,7 +68,8 @@ export function soundMomentsBetween(before: SoundView, after: SoundView): SoundM
   const step = now?.show?.step;
   if (step !== was?.show?.step) {
     if (step === 'round') moments.push('roundBegins');
-    if (step === 'roundThemes') moments.push('roundThemes');
+    // The themes' music plays for the whole game's themes too, not only each round's (D-197).
+    if (step !== undefined && THEME_STEPS.has(step)) moments.push('roundThemes');
   }
 
   const open = now?.open;
