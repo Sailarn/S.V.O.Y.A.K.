@@ -36,6 +36,22 @@ describe('roundFiles', () => {
     expect(urls.every((url) => url.startsWith(`/api/packs/${PACK_ID}/media/`))).toBe(true);
   });
 
+  it("lists a module cell's song, named in its content, with the round's other files", () => {
+    const withSong = structuredClone(pack);
+    const cell = withSong.rounds[0]?.themes[0]?.questions[0];
+    if (!cell) throw new Error('the sample pack has no first cell');
+    cell.module = {
+      ref: 'guess-the-song@1.6.0',
+      content: { song: 'Joji - Glimpse.mp3', start: 12, artist: 'Joji', title: 'Glimpse' },
+      settings: {},
+    };
+
+    const urls = roundFiles(withSong, PACK_ID, 0).map((each) => each.url);
+
+    expect(urls).toContain(mediaUrl(PACK_ID, 'Audio/Joji - Glimpse.mp3'));
+    expect(urls).not.toContain(mediaUrl(PACK_ID, 'Audio/Joji'));
+  });
+
   it('is empty for a round the pack does not have', () => {
     expect(roundFiles(pack, PACK_ID, 9)).toEqual([]);
   });

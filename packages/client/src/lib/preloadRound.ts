@@ -1,5 +1,5 @@
 import type { BoardRound, RoomView } from '@svoyak/protocol';
-import type { Pack } from '@svoyak/siq';
+import { folderFor, type Pack, type Question } from '@svoyak/siq';
 import { useEffect, useRef } from 'react';
 import { forgetOtherPacks, keepMedia } from '@/lib/offline/mediaCache';
 import { fetchPack, mediaUrl, packEntryOf } from '@/net/packs';
@@ -16,8 +16,21 @@ export interface RoundFile {
   cells: Cell[];
 }
 
-/** Every pack file a round shows — prompts, lettered options and answers — once each, in the
- *  board's order. */
+/** What a pack's audio file is called: a module's content names its song by the file. */
+const AUDIO_FILE = /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac|weba)$/i;
+
+/** The pack's audio files a module cell's content names — the song of a `pack-audio` field —
+ *  so a module's music is on each screen before its cell opens, as a question's is. */
+function moduleSongs(question: Question): string[] {
+  const content = question.module?.content;
+  if (typeof content !== 'object' || content === null) return [];
+  return Object.values(content)
+    .filter((value): value is string => typeof value === 'string' && AUDIO_FILE.test(value))
+    .map((name) => `${folderFor('audio')}/${name}`);
+}
+
+/** Every pack file a round shows — prompts, lettered options, answers and a module cell's
+ *  songs — once each, in the board's order. */
 export function roundFiles(pack: Pack, packId: string, roundIndex: number): RoundFile[] {
   const files = new Map<string, RoundFile>();
   pack.rounds[roundIndex]?.themes.forEach((theme, themeIndex) => {
@@ -27,8 +40,8 @@ export function roundFiles(pack: Pack, packId: string, roundIndex: number): Roun
         ...(question.options ?? []).flatMap((option) => option.content),
         ...question.answerContent,
       ];
-      for (const item of items) {
-        const entry = packEntryOf(item);
+      const entries = [...items.map(packEntryOf), ...moduleSongs(question)];
+      for (const entry of entries) {
         if (entry === null) continue;
         const url = mediaUrl(packId, entry);
         const file = files.get(url) ?? { url, cells: [] };
