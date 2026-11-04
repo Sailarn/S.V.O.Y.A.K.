@@ -48,19 +48,23 @@ export function MyBuzzer({
     onBuzz();
   };
 
-  // «Пас» stands left of the buzzer while this seat may still race for the question —
-  // never on a question with its own way in, nor for the seat holding the floor (D-82).
-  const mayPass = racesForAnAnswerer(open.kind) && !open.reveal && PASSABLE.has(state) && !paused;
+  // «Пас» stands left of the buzzer on any question this seat races for — never on one with
+  // its own way in (D-82). Its place stays while the question is open, greyed out whenever
+  // passing isn't possible (holding the floor, already out, a pause), so the buzzer beside
+  // it never changes width.
+  const passRow = racesForAnAnswerer(open.kind);
+  const mayPass = passRow && !open.reveal && PASSABLE.has(state) && !paused;
 
   return (
     // Pass and buzzer share the row 30/70; alone, the buzzer takes all of it.
-    <div className="flex shrink-0 gap-2">
-      {mayPass ? (
+    <div className="flex h-16 shrink-0 gap-2">
+      {passRow ? (
         <Button
           variant="secondary"
           size="lg"
           shortcut="pass"
-          className="min-h-16 min-w-0 flex-3 basis-0 px-2"
+          disabled={!mayPass}
+          className="h-16 min-w-0 flex-3 basis-0 whitespace-nowrap px-2"
           onClick={onPass}
         >
           {t('board.buzz.pass')}

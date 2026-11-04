@@ -41,9 +41,43 @@ function AnswerField({ onUse }: { onUse: ControlUser }) {
   );
 }
 
+/** «Пас» and the buzzer on one row, as on any question: «Пас» greyed out while the module
+ *  doesn't offer it, the buzzer locked while no race is open for this seat, so neither ever
+ *  moves the other. */
+function BuzzRow({
+  racing,
+  mayPass,
+  onUse,
+  onPress,
+}: {
+  racing: boolean;
+  mayPass: boolean;
+  onUse: ControlUser;
+  onPress: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex h-16 shrink-0 gap-2">
+      <Button
+        variant="secondary"
+        size="lg"
+        shortcut="pass"
+        disabled={!mayPass}
+        className="h-16 min-w-0 flex-3 basis-0 whitespace-nowrap px-2"
+        onClick={() => onUse({ control: 'pass' })}
+      >
+        {t('board.buzz.pass')}
+      </Button>
+      <div className="min-w-0 flex-7 basis-0">
+        <BuzzButton state={racing ? 'armed' : 'locked'} onPress={onPress} />
+      </div>
+    </div>
+  );
+}
+
 /** A player's controls, at the foot of the stage where a question puts its buzzer and answer
- *  field (D-155): the buzzer while a race is open for them, the answer field, «Пас», choosing a
- *  player — whatever the module switched on for this seat. */
+ *  field (D-155): the buzzer and «Пас», the answer field, choosing a player — whatever the
+ *  module switched on for this seat. */
 export function PlayerModuleControls({
   seat,
   screen,
@@ -60,7 +94,12 @@ export function PlayerModuleControls({
   const { t } = useTranslation();
   const on = seatControls(screen.controls, seat);
   const racing = screen.race?.includes(seat) ?? false;
-  if (!racing && on.length === 0) return null;
+  const mayPass = on.includes('pass');
+  // Once the module has used the buzzer row, it stays for the rest of the cell: a row that
+  // came and went with each clip would push everything around it.
+  const [buzzRow, setBuzzRow] = useState(false);
+  if ((racing || mayPass) && !buzzRow) setBuzzRow(true);
+  if (!buzzRow && on.length === 0) return null;
 
   return (
     <div className="flex w-full shrink-0 flex-col gap-2">
@@ -80,11 +119,8 @@ export function PlayerModuleControls({
         </div>
       ) : null}
       {on.includes('answer') ? <AnswerField onUse={onUse} /> : null}
-      {racing ? <BuzzButton state="armed" onPress={onPress} /> : null}
-      {on.includes('pass') ? (
-        <Button variant="secondary" block onClick={() => onUse({ control: 'pass' })}>
-          {t('board.buzz.pass')}
-        </Button>
+      {buzzRow ? (
+        <BuzzRow racing={racing} mayPass={mayPass} onUse={onUse} onPress={onPress} />
       ) : null}
     </div>
   );

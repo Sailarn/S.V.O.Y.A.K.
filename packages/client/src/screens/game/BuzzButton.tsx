@@ -22,9 +22,10 @@ const TONE: Record<BuzzState, string> = {
   // Not open yet, but the room plays with false starts: SIGame's plain button, looking and
   // reading exactly as when it is open — the signal is the stage's frame, not the button,
   // and pressing before it is the false start (D-152).
-  early: 'bg-gold-400 text-ink-1000 cursor-pointer hover:bg-gold-300 active:translate-y-1',
-  armed: 'bg-gold-400 text-ink-1000 cursor-pointer hover:bg-gold-300 active:translate-y-1',
-  pressed: 'translate-y-1 cursor-default bg-(--gold-600) text-ink-1000',
+  early: 'bg-gold-400 text-ink-1000 cursor-pointer hover:bg-gold-300 active:bg-(--gold-600)',
+  armed: 'bg-gold-400 text-ink-1000 cursor-pointer hover:bg-gold-300 active:bg-(--gold-600)',
+  // A press darkens the button and never moves it: the row stays exactly where it is.
+  pressed: 'cursor-default bg-(--gold-600) text-ink-1000',
   // Won the race, the host has not judged yet — a holding state, neither win nor loss.
   thinking: 'cursor-default bg-(--gold-600) text-ink-1000',
   won: 'cursor-default bg-(--cyan-400) text-ink-1000',
@@ -119,14 +120,15 @@ export function BuzzButton({
         if (event.detail === 0) onPress();
       }}
       className={cn(
-        'relative flex min-h-16 w-full shrink-0 items-center justify-center gap-2 overflow-hidden rounded-lg font-ui font-bold text-md shadow-2 transition-transform',
+        // One height in every state, and the label on one line, so nothing on the row moves.
+        'relative flex h-16 w-full shrink-0 items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-lg px-2 font-ui font-bold text-md shadow-2 transition-colors',
         TONE[state],
       )}
     >
       {lock ? <LockCover until={lock.until} totalMs={lock.totalMs} /> : null}
-      <span className="relative flex items-center gap-2">
+      <span className="relative flex min-w-0 items-center gap-2">
         <Icon name={ICON[state]} size={20} />
-        {label}
+        <span className="truncate">{label}</span>
       </span>
     </button>
   );
