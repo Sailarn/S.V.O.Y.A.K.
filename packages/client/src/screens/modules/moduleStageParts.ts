@@ -1,4 +1,11 @@
-import type { ModuleMedia, OpenModule, OpenQuestion, RoomView, ToModule } from '@svoyak/protocol';
+import {
+  answererPrice,
+  type ModuleMedia,
+  type OpenModule,
+  type OpenQuestion,
+  type RoomView,
+  type ToModule,
+} from '@svoyak/protocol';
 import { folderFor } from '@svoyak/siq';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -37,13 +44,14 @@ export function postTo(frame: HTMLIFrameElement | null, message: ToModule): void
   frame?.contentWindow?.postMessage(message, '*');
 }
 
-/** The open cell's price on the board. */
+/** What the open cell plays for: its price on the board, or the bid or the cat's price its
+ *  question type settled on (D-193). */
 export function priceOf(room: RoomView, open: OpenQuestion): number {
   const game = room.game;
-  return (
+  const board =
     game?.rounds[game.roundIndex]?.themes[open.themeIndex]?.questions[open.questionIndex]?.price ??
-    0
-  );
+    0;
+  return answererPrice(open, board);
 }
 
 /** The pack's module `ref`, read and checked; null while it is read, or with no module. */

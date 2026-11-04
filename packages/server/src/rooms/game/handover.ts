@@ -32,10 +32,12 @@ const GIVEN_FLOOR_KINDS: readonly OpenQuestion['kind'][] = [...SECRET_KINDS, 'st
 
 /** Whether the seat given the floor is due its answer clock (D-95): the question asks it
  *  something, its price is settled, and the question has been presented in full — its
- *  content played through, every choice up. SIGame asks for the answer only then. */
+ *  content played through, every choice up. SIGame asks for the answer only then. A module
+ *  cell keeps its own time (D-193). */
 export function floorClockDue(open: OpenQuestion): boolean {
   return (
     GIVEN_FLOOR_KINDS.includes(open.kind) &&
+    !open.module &&
     asksAQuestion(open) &&
     open.race?.winnerSeat != null &&
     open.answerDeadline === null &&

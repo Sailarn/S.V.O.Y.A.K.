@@ -23,7 +23,7 @@ import { ModuleCellFields } from '@/screens/editor/ModuleCellFields';
 import { OptionFields } from '@/screens/editor/OptionFields';
 import { PointFields } from '@/screens/editor/PointFields';
 import { useItem, usePack } from '@/screens/editor/packEditing';
-import { TypeFields } from '@/screens/editor/QuestionTypeFields';
+import { MODULE_CELL_TYPES, TypeFields } from '@/screens/editor/QuestionTypeFields';
 import type { QuestionChange } from '@/screens/editor/questionChange';
 
 function AnsweringFields({
@@ -86,11 +86,13 @@ export function QuestionEditor({ path }: { path: ItemPath }) {
   const change: QuestionChange = (edit) => changeItem(path, edit);
   const answerSeconds = settings.answerSeconds === null ? '' : String(settings.answerSeconds);
 
-  // A module cell is its module's: its forms say everything there is to say (D-153).
+  // A module cell is its module's: its forms say everything there is to say (D-153), but for
+  // the question type it plays as, which runs its own steps before the module starts (D-193).
   if (moduleCellOf(question)) {
     return (
       <div className="flex flex-col gap-3">
         <ModuleCellFields path={path} />
+        <TypeFields settings={settings} change={change} types={MODULE_CELL_TYPES} />
       </div>
     );
   }

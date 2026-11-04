@@ -48,8 +48,8 @@ Every device runs its own copy. The HOST's copy is the BRAIN: only it gets the c
 const game = await svoyak.ready();
 game.me          // { role: 'host'|'player'|'watcher', seat: number|null, brain: boolean }
 game.players     // [{ seat, name, pic }]
-game.picker      // seat that picked the cell
-game.price       // the cell's price
+game.picker      // seat that plays the cell: whoever picked it, or a cat's receiver / an auction's winner
+game.price       // what the cell plays for: its price, or the bid / the cat's price
 game.settings    // settings, defaults filled in
 game.language    // 'uk'|'ru'|'en'
 // brain only:

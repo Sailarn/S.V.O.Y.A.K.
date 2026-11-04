@@ -1,6 +1,7 @@
 import {
   answererPrice,
   type BoardTheme,
+  moduleUnderway,
   type OpenQuestion,
   type RoomView,
   stepsRemain,
@@ -88,9 +89,9 @@ export function OpenQuestionStage({
     );
   }
 
-  // A module cell paints its own stage, from the question's start to the host's «Далі» after
-  // it (D-153).
-  if (open.module) {
+  // A module cell paints its own stage, from the question's start — once its type's own steps
+  // are done (D-193) — to the host's «Далі» after it (D-153).
+  if (open.module && (open.reveal !== null || moduleUnderway(open))) {
     return (
       <ModuleStage
         room={room}

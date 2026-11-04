@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { OpenQuestion } from './game.ts';
 import {
   contentOnScreen,
+  moduleUnderway,
   optionsShown,
   presentationSteps,
   questionClocks,
@@ -52,6 +53,32 @@ const lettered = {
     { label: 'B', content: [text('Румыния')] },
   ],
 };
+
+describe('moduleUnderway', () => {
+  const moduleCell = {
+    ...plain,
+    reveal: null,
+    module: { ref: 'speed-round@0.1.0' },
+  } as unknown as OpenQuestion;
+
+  it('starts an ordinary module cell as soon as it is up', () => {
+    expect(moduleUnderway(moduleCell)).toBe(true);
+  });
+
+  it("waits for a cat's hand-over before its module starts", () => {
+    const cat = { ...moduleCell, kind: 'secretPublicPrice', secretPrice: { chosen: 200 } };
+
+    expect(moduleUnderway(cat as OpenQuestion)).toBe(false);
+    expect(moduleUnderway({ ...cat, race: { winnerSeat: 2 } } as OpenQuestion)).toBe(true);
+  });
+
+  it('is never under way for a cell that is not a module, nor once decided', () => {
+    expect(moduleUnderway({ ...plain, reveal: null } as unknown as OpenQuestion)).toBe(false);
+    expect(
+      moduleUnderway({ ...moduleCell, reveal: { right: [] } } as unknown as OpenQuestion),
+    ).toBe(false);
+  });
+});
 
 describe('stepsRemain', () => {
   it('is true until the last step is up', () => {

@@ -32,9 +32,19 @@ const MANIFEST = JSON.stringify({
   limits: { maxScore: 1 },
 });
 
+// The same module in a cat: handed over before it plays (D-193).
+const CAT_MODULE_XML = MODULE_XML.replace(
+  '<question price="100" svoyak:module',
+  '<question price="100" type="secretPublicPrice" svoyak:module',
+);
+
 let modulePackId: string;
+let catModulePackId: string;
 beforeAll(async () => {
   modulePackId = await importXmlPack(MODULE_XML, {
+    'modules/speed-round@0.1.0/module.json': MANIFEST,
+  });
+  catModulePackId = await importXmlPack(CAT_MODULE_XML, {
     'modules/speed-round@0.1.0/module.json': MANIFEST,
   });
 });
@@ -323,6 +333,32 @@ describe('a module cell in a live room', () => {
       .map((entry) => (entry.detail?.kind === 'score' ? entry.detail.reason : undefined));
     expect(reasons).toEqual(['Не та пісня', 'Вгадано за 2 с']);
     expect(settled.room.game?.pickerSeat).toBe(2);
+  });
+
+  it("plays a cat's steps first: handed over, no answer clock, and the result scored as any", async () => {
+    const players = await playingRoom({ packId: catModulePackId });
+    const { host, picker, other } = players;
+    picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 0, questionIndex: 0 }));
+    await showPicked(host, { themeIndex: 0, questionIndex: 0 });
+
+    picker.socket.send(JSON.stringify({ t: 'choose_answerer', seat: 2 }));
+    const handed = await other.next(
+      'room',
+      (message) => message.room.game?.open?.race?.winnerSeat === 2,
+    );
+    host.socket.send(
+      JSON.stringify({
+        t: 'module_out',
+        message: { t: 'finish', scores: [{ seat: 2, delta: 100 }], summary: 'Тарас: 1 / 1' },
+      }),
+    );
+    await picker.next('room', (message) => message.room.game?.open?.module?.proposal != null);
+    host.socket.send(JSON.stringify({ t: 'module_settle', accept: true }));
+    const settled = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
+
+    expect(handed.room.game?.open?.kind).toBe('secretPublicPrice');
+    expect(handed.room.game?.open?.answerDeadline).toBeNull();
+    expect(settled.room.seats.find((seat) => seat.seat === 2)?.score).toBe(100);
   });
 
   it('leaves the pick where it was when nobody won anything', async () => {

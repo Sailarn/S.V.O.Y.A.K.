@@ -1,9 +1,10 @@
-import type {
-  LiveRules,
-  OpenQuestion,
-  RoomView,
-  SetAccess,
-  VerdictOutcome,
+import {
+  type LiveRules,
+  moduleUnderway,
+  type OpenQuestion,
+  type RoomView,
+  type SetAccess,
+  type VerdictOutcome,
 } from '@svoyak/protocol';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -153,7 +154,7 @@ export function HostControls({
           <p className="whitespace-pre-line text-fg-secondary text-sm">{room.game.open.hostNote}</p>
         </PanelTier>
       ) : null}
-      {room.game?.open?.module && !room.game.open.announcing && !room.game.open.reveal ? (
+      {room.game?.open && moduleUnderway(room.game.open) && room.game.open.module ? (
         <HostModulePanel
           screen={moduleScreen(room.game.open.module)}
           players={room.seats.map(({ seat, name, pic }) => ({ seat, name, pic }))}

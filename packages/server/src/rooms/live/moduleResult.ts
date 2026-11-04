@@ -1,4 +1,5 @@
 import {
+  answererPrice,
   checkManifest,
   type FromModule,
   MODULE_MANIFEST_FILE,
@@ -31,14 +32,16 @@ const MAX_MANIFEST_BYTES = 1024 * 1024;
 const endWatches = new Map<string, ReturnType<typeof setTimeout>>();
 forgetWithRoom(endWatches, clearTimeout);
 
-/** The open cell's price on the board. */
+/** What the open cell plays for: its price on the board, or the bid or the cat's price its
+ *  question type settled on before the module began (D-193). */
 function priceOf(room: RoomRecord): number {
   const game = room.game;
   const open = game?.open;
   if (!game || !open) return 0;
-  return (
-    game.rounds[game.roundIndex]?.themes[open.themeIndex]?.questions[open.questionIndex]?.price ?? 0
-  );
+  const board =
+    game.rounds[game.roundIndex]?.themes[open.themeIndex]?.questions[open.questionIndex]?.price ??
+    0;
+  return answererPrice(open, board);
 }
 
 /** The module's own limit on a seat's score (its manifest's `limits.maxScore`), read from the

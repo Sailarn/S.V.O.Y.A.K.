@@ -60,7 +60,8 @@ export function useModuleBridge(
         api: MODULE_API,
         me: viewer,
         players: room.seats.map(({ seat, name, pic }) => ({ seat, name, pic })),
-        picker: room.game?.pickerSeat ?? null,
+        // Whoever plays the cell: a cat's receiver or an auction's winner, else the picker.
+        picker: open.race?.winnerSeat ?? room.game?.pickerSeat ?? null,
         price: priceOf(room, open),
         settings: cell.settings,
         language: detectLanguage([i18n.language]),

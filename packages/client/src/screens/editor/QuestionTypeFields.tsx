@@ -16,17 +16,30 @@ import { Switch } from '@/components/forms/Switch';
 import { CommitField, SelectField, wholeNumber } from '@/screens/editor/fields';
 import type { QuestionChange } from '@/screens/editor/questionChange';
 
+/** The types a module cell may play as (D-193): one player's, settled before the module
+ *  starts — never everyone's at once, nor a cat that asks nothing. */
+export const MODULE_CELL_TYPES: readonly QuestionType[] = [
+  'simple',
+  'secret',
+  'secretPublicPrice',
+  'stake',
+  'noRisk',
+];
+
 /** A question's type, and what its type asks for: a secret's theme, a stake's range. */
 export function TypeFields({
   settings,
   change,
+  types = QUESTION_TYPES,
 }: {
   settings: QuestionSettings;
   change: QuestionChange;
+  /** The types offered; every one by default. */
+  types?: readonly QuestionType[];
 }) {
   const { t } = useTranslation();
   const type = settings.type === '' ? 'simple' : settings.type;
-  const known = QUESTION_TYPES.find((each) => each === type);
+  const known = types.find((each) => each === type);
   return (
     <>
       {known ? null : (
@@ -37,7 +50,7 @@ export function TypeFields({
         value={known ?? ''}
         options={[
           ...(known ? [] : [{ value: '' as const, label: '—' }]),
-          ...QUESTION_TYPES.map((each) => ({
+          ...types.map((each) => ({
             value: each,
             label: t(`editor.question.types.${each}`),
           })),

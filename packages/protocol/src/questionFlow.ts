@@ -19,6 +19,13 @@ export function contentOnScreen(open: Flow): boolean {
   return !open.stakeAll || open.stakeAll.pending.length === 0;
 }
 
+/** Whether a module cell's module is under way (D-193): its cell played as the question type
+ *  the author chose, the module starts once that type's own steps are done — a cat handed
+ *  over and priced, an auction won — and runs until its result is settled. */
+export function moduleUnderway(open: OpenQuestion): boolean {
+  return open.module !== undefined && open.reveal === null && contentOnScreen(open);
+}
+
 type Presented = Pick<OpenQuestion, 'prompt' | 'step' | 'options'>;
 
 /** How many steps the question presents (D-93), SIGame's way: its content's own (D-80),
