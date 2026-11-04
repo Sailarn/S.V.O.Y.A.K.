@@ -34,7 +34,8 @@
     "newGame": "New game",
     "joinByPin": "Join with PIN",
     "editor": "Pack editor",
-    "guide": "How to play"
+    "guide": "How to play",
+    "myGames": "My games · {{count}}"
   },
   "editor": {
     "title": "Editor",
@@ -1103,7 +1104,7 @@
       "typed": "<b>Typed answers:</b> on questions for everyone each player writes their own; the host marks them, and they are shown together.",
       "appeals": "<b>Appeals:</b> a player who thinks the host judged wrongly can appeal, the table votes, and a won appeal puts the scores right. The host can switch appeals off.",
       "turns": "<b>Turn by turn:</b> instead of the right answer taking the turn, the turn can go around the table.",
-      "dropped": "<b>Lost your connection?</b> Come back to the same link: your seat, name and score are waiting. The game can pause until a dropped player returns.",
+      "dropped": "<b>Lost your connection?</b> Come back to the same link: your seat, name and score are waiting. The game can pause until a dropped player returns. Lost the link? <b>My games</b> in the menu lists every game this browser was in that the server still keeps.",
       "voice": "<b>A voice chat link</b> (Discord, Meet, Telegram…) can be shown to everyone.",
       "private": "<b>Private by default:</b> a game is reached only by its link or PIN. The host can list it among the open games and give it a password."
     },

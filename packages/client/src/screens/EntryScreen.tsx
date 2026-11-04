@@ -1,4 +1,5 @@
 import { ServiceMode } from '@svoyak/protocol';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { Avatar } from '@/components/core/Avatar';
@@ -19,6 +20,7 @@ import { ScreenTools } from '@/screens/parts/ScreenTools';
 import { ServiceNotice } from '@/screens/parts/ServiceNotice';
 import { useAccount } from '@/state/account';
 import { useConnection } from '@/state/connection';
+import { useMyGames } from '@/state/myGames';
 import { useServiceState } from '@/state/service';
 
 /** The front door: a new game, joining one, and — on a computer — the pack editor (D-117).
@@ -34,6 +36,9 @@ export function EntryScreen() {
   // A stopped server (D-169) starts no game and takes nobody new into one.
   const closed = offline || service.mode !== ServiceMode.open;
   const desk = useLayout() === 'd';
+  const myGames = useMyGames();
+  const [gamesOpen, setGamesOpen] = useState(false);
+  const hasGames = !offline && myGames.games.length > 0;
 
   return (
     <Screen>
@@ -91,6 +96,16 @@ export function EntryScreen() {
           <MenuButton icon="book-open" onClick={() => void navigate(ROUTES.guide)}>
             {t('menu.guide')}
           </MenuButton>
+          {/* Only when this browser has a game the server still keeps. */}
+          {hasGames ? (
+            <MenuButton
+              icon="bookmark"
+              aria-expanded={gamesOpen}
+              onClick={() => setGamesOpen((open) => !open)}
+            >
+              {t('menu.myGames', { count: myGames.games.length })}
+            </MenuButton>
+          ) : null}
           {/* Not held back offline: the editor needs no server (D-109). */}
           {desk ? (
             <MenuButton icon="pencil" onClick={() => void navigate(ROUTES.editor)}>
@@ -99,7 +114,7 @@ export function EntryScreen() {
           ) : null}
         </Menu>
 
-        {offline ? null : <MyGames />}
+        {hasGames && gamesOpen ? <MyGames games={myGames.games} onForget={myGames.forget} /> : null}
 
         {offline ? (
           <Button icon="refresh-cw" onClick={() => connection.retryNow()}>

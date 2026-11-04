@@ -54,7 +54,8 @@ On a phone it can be added to the home screen and opens like an app.
 - **Turn-taking:** instead of the right answer taking the turn, the turn passes around the
   table — SIGame's own mode.
 - **Dropped connection?** Come back to the same link: you get your seat, name and score
-  back. If a player drops mid-game, the game can pause until they return.
+  back. Lost the link? «My games» in the menu lists every game this browser was in that the
+  server still keeps. If a player drops mid-game, the game can pause until they return.
 - **A voice chat link** (Discord, Meet, Telegram…) can be shown to everyone.
 - **Private by default:** a game is reached by its link or PIN only; the host can list it
   among the open games, and give it a password.
