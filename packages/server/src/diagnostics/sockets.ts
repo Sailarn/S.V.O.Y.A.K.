@@ -157,7 +157,13 @@ export function watchSockets(sockets: WebSocketServer, logs: RoomLogs): Set<Scre
 
       const noteMessage = (message: unknown, receivedAt: number) => {
         if (!screen.roomId || typeof message !== 'object' || message === null) return;
-        const { t, at } = message as { t?: unknown; at?: unknown };
+        const { t, at, hidden } = message as { t?: unknown; at?: unknown; hidden?: unknown };
+        // A pass, and an app going to the background and back: whether a press reached the
+        // server at all is the first question about one that "did nothing".
+        if (t === 'pass_question') logs.note(screen.roomId, { kind: 'pass', ...screen.who });
+        if (t === 'presence' && typeof hidden === 'boolean') {
+          logs.note(screen.roomId, { kind: 'presence', hidden, ...screen.who });
+        }
         if (t === 'buzz' && typeof at === 'number') {
           logs.note(screen.roomId, {
             kind: 'buzz',

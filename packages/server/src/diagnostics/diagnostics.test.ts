@@ -4,6 +4,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import {
   base,
   connect,
+  openQuestion,
   packId,
   playingRoom,
   racedWonByOther,
@@ -82,6 +83,22 @@ describe('the diagnostics log', () => {
 
     const buzz = lines.find((line) => line.kind === 'buzz');
     expect(buzz).toEqual(expect.objectContaining({ role: 'player', lagMs: expect.any(Number) }));
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('notes a pass, and an app going to the background', async () => {
+    const { room, host, picker, other } = await openQuestion();
+
+    picker.socket.send(JSON.stringify({ t: 'pass_question' }));
+    other.socket.send(JSON.stringify({ t: 'presence', hidden: true }));
+    const lines = await logOf(room.roomId);
+
+    expect(lines).toContainEqual(expect.objectContaining({ kind: 'pass', seat: 1 }));
+    expect(lines).toContainEqual(
+      expect.objectContaining({ kind: 'presence', hidden: true, seat: 2 }),
+    );
     host.close();
     picker.close();
     other.close();
