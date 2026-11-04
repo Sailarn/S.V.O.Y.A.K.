@@ -23,6 +23,31 @@ function seatViews(room: RoomRecord): SeatView[] {
     });
 }
 
+/** A finished game's seats whose players have gone: they keep their place in the standings,
+ *  under the name they played with, as an empty seat — the end screen is the game's record. */
+function goneSeats(room: RoomRecord, shown: SeatView[]): SeatView[] {
+  if (room.endedAt === null) return [];
+  const seated = new Set(shown.map((seat) => seat.seat));
+  return Object.entries(room.bound)
+    .map(([seat, name]) => ({ seat: Number(seat), name }))
+    .filter(({ seat }) => !seated.has(seat))
+    .map(({ seat, name }) => ({
+      seat,
+      name,
+      pic: null,
+      score: room.scores[seat] ?? 0,
+      away: true,
+      boundName: null,
+      ready: false,
+    }));
+}
+
+/** Everyone seated, and in a finished game the seats of those who left. */
+function standingSeats(room: RoomRecord): SeatView[] {
+  const shown = seatViews(room);
+  return [...shown, ...goneSeats(room, shown)].sort((left, right) => left.seat - right.seat);
+}
+
 export function viewOf(room: RoomRecord): RoomView {
   const host = holderOf(room, 'host');
   return {
@@ -33,7 +58,7 @@ export function viewOf(room: RoomRecord): RoomView {
     packName: room.packName,
     rules: room.rules,
     seatCount: room.seats,
-    seats: seatViews(room),
+    seats: standingSeats(room),
     host: host ? { name: host.name, pic: host.pic } : null,
     watchers: room.members.filter((member) => member.role === 'watcher' && member.connected).length,
     phase: phaseOf(room),
