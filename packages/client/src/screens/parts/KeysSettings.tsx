@@ -60,7 +60,7 @@ export function KeysSettings() {
   }, [waiting, bind]);
 
   return (
-    <section className="flex flex-col gap-3 border-line border-t pt-3">
+    <section className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
         <h2 className="flex-1 font-semibold text-sm">{t('keys.title')}</h2>
         <Button variant="ghost" size="sm" icon="undo" onClick={resetKeys}>

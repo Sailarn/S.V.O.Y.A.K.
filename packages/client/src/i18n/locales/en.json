@@ -350,7 +350,11 @@
     "music": "Menu music",
     "musicHint": "in the menus and in a room before the game starts",
     "gameSounds": "Game sounds",
-    "gameSoundsHint": "the cat in the bag, the auction, applause and the rest; the volume is the general one above"
+    "gameSoundsHint": "the cat in the bag, the auction, applause and the rest; the volume is the general one above",
+    "tabs": {
+      "main": "Main",
+      "keys": "Keys"
+    }
   },
   "newGame": {
     "title": "New game",
