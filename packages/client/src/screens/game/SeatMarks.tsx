@@ -7,14 +7,15 @@ import { useEscapeKey } from '@/lib/useEscapeKey';
 /** One small badge in a seat's corner: its glyph, its colour, and what it means. */
 export interface SeatMark {
   icon: IconName;
-  tone: 'picking' | 'ready' | 'away';
+  tone: 'picking' | 'ready' | 'away' | 'passed';
   label: string;
 }
 
 const TONES: Record<SeatMark['tone'], string> = {
   picking: 'bg-gold-400 text-ink-1000',
   ready: 'bg-green-400 text-ink-1000',
-  away: 'bg-ink-600 text-ink-100',
+  away: 'bg-red-500 text-[#FFF0F2]',
+  passed: 'bg-ink-600 text-ink-100',
 };
 
 /** A seat's badges, in its top-right corner — only the glyph, so the card stays a face, a
@@ -34,7 +35,7 @@ export function SeatMarks({ marks }: { marks: SeatMark[] }) {
       <div className="absolute top-1 right-1 z-10 flex gap-1">
         {marks.map((mark, index) => (
           <button
-            key={mark.tone}
+            key={`${mark.tone}:${mark.icon}`}
             type="button"
             aria-label={mark.label}
             aria-expanded={shown === index}

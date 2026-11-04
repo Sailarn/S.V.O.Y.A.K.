@@ -14,14 +14,22 @@ import type { SeatAnswer } from '@/screens/game/seatAnswers';
 
 /** Every seat is the same box whether somebody sits in it or not: the strip is a row of
  *  places, and a free one must not be a smaller, quieter thing than a taken one. */
+/** How a seat's player stands right now (D-195): not in the game — dropped, or in another
+ *  app — in a dark red that outranks the rest; passed on the open question, greyed. */
+type TileState = 'gone' | 'passed' | null;
+
+const TILE_STATES: Record<NonNullable<TileState>, string> = {
+  gone: 'border-[#F2445C59] opacity-80 after:pointer-events-none after:absolute after:inset-0 after:bg-[#F2445C24]',
+  passed: 'opacity-60 grayscale',
+};
+
 function Tile({
   empty = false,
-  faded = false,
+  state = null,
   children,
 }: {
   empty?: boolean;
-  /** Nobody is here right now: the seat is kept, greyed. */
-  faded?: boolean;
+  state?: TileState;
   children: ReactNode;
 }) {
   return (
@@ -31,7 +39,7 @@ function Tile({
         empty
           ? 'border border-dashed border-line bg-surface-1/40 text-fg-muted'
           : 'border border-line bg-(image:--player-bg) shadow-2',
-        faded && 'opacity-60 grayscale',
+        state && TILE_STATES[state],
       )}
     >
       {children}
@@ -95,7 +103,7 @@ export function SeatCard({
   answer?: SeatAnswer;
   /** The final is on and this seat is not in it (D-73): still here, greyed and labelled. */
   sittingOut?: boolean;
-  /** Passed on the open question (D-82): greyed, with no mark of its own. */
+  /** Passed on the open question (D-82): greyed, with the pass mark. */
   passed?: boolean;
   /** Holds the floor on the open question: ringed for everyone to see. */
   answering?: boolean;
@@ -109,10 +117,13 @@ export function SeatCard({
     ...(picking ? [{ icon: 'hand', tone: 'picking', label: t('seat.picking') } as const] : []),
     ...(seat.ready ? [{ icon: 'check', tone: 'ready', label: t('seat.ready') } as const] : []),
     ...(seat.away ? [{ icon: 'wifi-off', tone: 'away', label: t('seat.away') } as const] : []),
+    ...(seat.hidden ? [{ icon: 'eye', tone: 'away', label: t('seat.hidden') } as const] : []),
+    ...(passed ? [{ icon: 'circle-slash', tone: 'passed', label: t('seat.passed') } as const] : []),
   ];
+  const gone = seat.away || seat.hidden;
 
   return (
-    <Tile faded={seat.away || passed}>
+    <Tile state={gone ? 'gone' : passed ? 'passed' : null}>
       {pickClock?.deadline != null ? <PickRing clock={pickClock} /> : null}
       {answering ? <AnsweringRing /> : null}
       {appealing ? <AppealRing /> : null}

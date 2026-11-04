@@ -8,6 +8,7 @@ import {
   handleSettleAppeal,
   handleVoteAppeal,
 } from './appeal.ts';
+import { handlePresence } from './autoPass.ts';
 import { handleSetCell } from './board.ts';
 import { handleArmBuzzers, handleBuzz, handlePassQuestion } from './buzzer.ts';
 import {
@@ -101,6 +102,7 @@ const HANDLERS: { [Type in ClientMessage['t']]: Handler<Type> } = {
   arm_buzzers: (socket) => handleArmBuzzers(socket),
   buzz: (socket, message) => handleBuzz(socket, message.at),
   pass_question: (socket) => void handlePassQuestion(socket),
+  presence: (socket, message) => handlePresence(socket, message.hidden),
   submit_answer: (socket, message) => handleSubmitAnswer(socket, message.text),
   strike_theme: (socket, message) => void handleStrikeTheme(socket, message.themeIndex),
   choose_striker: (socket, message) => handleChooseStriker(socket, message.seat),

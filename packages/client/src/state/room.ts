@@ -5,6 +5,7 @@ import { useAccount } from '@/state/account';
 import { type HostCommands, hostCommands } from '@/state/hostCommands';
 import { type JoinRequest, joinMemory } from '@/state/joinMemory';
 import { type PlayCommands, playCommands } from '@/state/playCommands';
+import { reportPresence } from '@/state/presenceReport';
 import { rememberedRoom, rememberGame } from '@/state/roomMemory';
 import { followServer } from '@/state/roomSync';
 import type { SeatPreloads } from '@/state/seatPreload';
@@ -123,3 +124,4 @@ export const useRoom = create<RoomState>((set, get) => ({
 }));
 
 followServer(useRoom);
+reportPresence(useRoom);

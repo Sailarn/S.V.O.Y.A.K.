@@ -30,6 +30,8 @@ export interface Member {
   /** When they dropped, while they are away: the place is held for them only so long
    *  (D-107). */
   awaySince?: number;
+  /** When their app went to the background, while it is there (D-195). */
+  hiddenSince?: number;
 }
 
 export interface RoomRecord {

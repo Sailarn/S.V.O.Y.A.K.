@@ -9,6 +9,7 @@ function seat(overrides: Partial<SeatView>): SeatView {
     pic: null,
     score: 0,
     away: false,
+    hidden: false,
     boundName: null,
     ready: false,
     ...overrides,

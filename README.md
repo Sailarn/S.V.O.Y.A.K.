@@ -149,6 +149,7 @@ All optional, as environment variables for the server.
 | Variable | Default | What it does |
 |---|---|---|
 | `SVOYAK_AWAY_GRACE_SECONDS` | `60` | How long a dropped player has before the game pauses for them |
+| `SVOYAK_PASS_GRACE_SECONDS` | `5` | How long a player may be out of the game (dropped, or in another app) before they pass on an open question |
 | `SVOYAK_SEAT_HOLD_SECONDS` | `180` | How long a dropped player stays on their seat; a newcomer may take it sooner |
 | `SVOYAK_LINKS_PRIVATE` | — | `allow` lets a pack's links reach this machine and its local network; off, they reach only the open internet |
 | `SVOYAK_ROOM_TTL_HOURS` | `24` | How long an empty room is kept |

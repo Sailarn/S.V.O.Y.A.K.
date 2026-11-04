@@ -16,6 +16,7 @@ function seatViews(room: RoomRecord): SeatView[] {
         pic: member.pic,
         score: room.scores[member.seat] ?? 0,
         away: !member.connected,
+        hidden: member.connected && member.hiddenSince !== undefined,
         // Both names are shown when they differ, and the host decides what to do (D-28).
         boundName: bound !== null && bound !== member.name ? bound : null,
         ready: member.ready,
@@ -37,6 +38,7 @@ function goneSeats(room: RoomRecord, shown: SeatView[]): SeatView[] {
       pic: null,
       score: room.scores[seat] ?? 0,
       away: true,
+      hidden: false,
       boundName: null,
       ready: false,
     }));

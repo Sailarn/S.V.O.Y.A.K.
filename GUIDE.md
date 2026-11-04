@@ -46,7 +46,9 @@ On a phone it can be added to the home screen and opens like an app.
   network doesn't lose you the race. Pressing too early can lock your button for a moment —
   the host's choice. A «random» mode picks among everyone who pressed almost together, as
   in SIGame.
-- **Pass** when you don't know: the question ends once everyone has passed.
+- **Pass** when you don't know: the question ends once everyone has passed. A player who
+  isn't in the game — dropped, or in another app — passes by themselves after a few seconds.
+  On the seats, a player who passed is grey; one who isn't here is dark red.
 - **Typed answers:** on questions for everyone each player writes their own; the host
   marks them, and they are revealed together.
 - **Appeals:** a player who thinks the host judged wrongly can appeal; the table votes,

@@ -72,14 +72,20 @@ export function passQuestion(
   seatedSeats: number[],
 ): 'passed' | 'nobodyLeft' | null {
   const open = liveQuestion(game);
-  if (!open || NO_RACE_KINDS.has(open.kind)) return null;
-  if (open.passed.includes(seat) || open.lockedOut.includes(seat)) return null;
-  if (open.race?.winnerSeat === seat) return null;
+  if (!open || !mayPass(open, seat)) return null;
 
   open.passed.push(seat);
   const out = (other: number) => open.passed.includes(other) || open.lockedOut.includes(other);
   const nobodyLeft = seatedSeats.every(out) && open.race?.winnerSeat == null;
   return nobodyLeft ? 'nobodyLeft' : 'passed';
+}
+
+/** Whether a seat may still pass on this question: one that races for its answerer, the seat
+ *  not out already and not holding the floor. */
+export function mayPass(open: OpenQuestion, seat: number): boolean {
+  if (NO_RACE_KINDS.has(open.kind)) return false;
+  if (open.passed.includes(seat) || open.lockedOut.includes(seat)) return false;
+  return open.race?.winnerSeat !== seat;
 }
 
 /** Where a buzz's own claimed timestamp lands once it cannot be trusted outright: never

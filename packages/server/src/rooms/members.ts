@@ -28,6 +28,7 @@ export function admit(
     returning.pic = person.pic;
     returning.connected = true;
     delete returning.awaySince;
+    delete returning.hiddenSince;
     if (wasAway) note(room, { kind: 'event', who: returning.name, event: 'back' });
     remember(room);
     return { member: returning, room };

@@ -81,6 +81,8 @@ export interface SeatView {
   score: number;
   /** Away means the seat is theirs but they are not connected (D-28). */
   away: boolean;
+  /** Connected, but with the game's app in the background (D-195): not in the game either. */
+  hidden: boolean;
   /** The name bound to this seat when the game began, when it differs from the current
    *  one — the host reconciles it (D-28). */
   boundName: string | null;

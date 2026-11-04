@@ -20,6 +20,7 @@ function seatViews(scores: Record<number, number>): SeatView[] {
     ...player,
     score: scores[player.seat] ?? 0,
     away: false,
+    hidden: false,
     boundName: null,
     ready: false,
   }));
