@@ -302,4 +302,37 @@ describe('a module cell in a live room', () => {
     const settled = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
     expect(settled.room.seats.find((seat) => seat.seat === 1)?.score).toBe(100);
   });
+
+  it("gives each score its own note as the feed's reason, and the next pick to the one who won", async () => {
+    const { host, picker, out } = await moduleTable();
+
+    out({
+      t: 'finish',
+      scores: [
+        { seat: 1, delta: -100, note: 'Не та пісня' },
+        { seat: 2, delta: 100, note: 'Вгадано за 2 с' },
+      ],
+      summary: 'Вгадано: Joji — Glimpse of Us',
+    });
+    await picker.next('room', (message) => message.room.game?.open?.module?.proposal != null);
+    host.socket.send(JSON.stringify({ t: 'module_settle', accept: true }));
+
+    const settled = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
+    const reasons = settled.room.feed
+      .filter((entry) => entry.event === 'scoreChanged')
+      .map((entry) => (entry.detail?.kind === 'score' ? entry.detail.reason : undefined));
+    expect(reasons).toEqual(['Не та пісня', 'Вгадано за 2 с']);
+    expect(settled.room.game?.pickerSeat).toBe(2);
+  });
+
+  it('leaves the pick where it was when nobody won anything', async () => {
+    const { host, picker, out } = await moduleTable();
+
+    out({ t: 'finish', scores: [{ seat: 2, delta: -100 }], summary: 'Ніхто не вгадав' });
+    await picker.next('room', (message) => message.room.game?.open?.module?.proposal != null);
+    host.socket.send(JSON.stringify({ t: 'module_settle', accept: true }));
+
+    const settled = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
+    expect(settled.room.game?.pickerSeat).toBe(1);
+  });
 });

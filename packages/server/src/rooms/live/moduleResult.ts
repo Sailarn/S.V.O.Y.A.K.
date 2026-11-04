@@ -97,9 +97,18 @@ export function handleModuleEnd(socket: WebSocket): void {
   endWatches.set(room.roomId, watch);
 }
 
-/** The host accepts the module's proposal — the scores move, the feed says so — or declines
- *  it; either way the cell is spent and the answer shown, for «Далі» to go back to the
- *  board. */
+/** The seat that won the most in a module's result; none when nobody won anything. */
+function winnerOf(scores: { seat: number; delta: number }[]): number | null {
+  const best = scores.reduce<{ seat: number; delta: number } | null>(
+    (top, score) => (score.delta > (top?.delta ?? 0) ? score : top),
+    null,
+  );
+  return best?.seat ?? null;
+}
+
+/** The host accepts the module's proposal — the scores move, the feed says so with each
+ *  score's own note, and whoever won picks next — or declines it; either way the cell is spent
+ *  and the answer shown, for «Далі» to go back to the board. */
 export async function handleModuleSettle(socket: WebSocket, accept: boolean): Promise<void> {
   const sender = senderOf(socket, 'host');
   const room = sender?.room;
@@ -110,7 +119,7 @@ export async function handleModuleSettle(socket: WebSocket, accept: boolean): Pr
 
   const who = nameOf(room, sender.presence);
   const { scores, summary } = module.proposal;
-  for (const { seat, delta } of accept ? scores : []) {
+  for (const { seat, delta, note: scoreNote } of accept ? scores : []) {
     const from = room.scores[seat] ?? 0;
     addScore(room, seat, delta);
     note(room, {
@@ -122,10 +131,13 @@ export async function handleModuleSettle(socket: WebSocket, accept: boolean): Pr
         subject: seatName(room, seat) ?? '',
         from,
         to: from + delta,
-        ...(summary ? { reason: summary } : {}),
+        ...((scoreNote ?? summary) ? { reason: scoreNote ?? summary } : {}),
       },
     });
   }
+  const winner = accept ? winnerOf(scores) : null;
+  // Whoever won the cell picks next, as on any question (D-192).
+  if (winner !== null && !room.game.turnTaking) room.game.pickerSeat = winner;
   giveUpQuestion(room.game, pack);
   commit(room);
 }
