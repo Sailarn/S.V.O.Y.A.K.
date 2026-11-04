@@ -215,6 +215,27 @@ describe('passing on a question', () => {
     other.close();
   });
 
+  it('ignores a press from a seat that passed: the race stays open for the others', async () => {
+    const { host, picker, other } = await openQuestion();
+    host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
+    picker.socket.send(JSON.stringify({ t: 'pass_question' }));
+    await other.next('room', (message) => message.room.game?.open?.passed.includes(1) === true);
+
+    picker.socket.send(JSON.stringify({ t: 'buzz', at: Date.now() }));
+    // Past the collection window a counted press would have opened.
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    host.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
+    const view = await other.next('room', (message) =>
+      message.room.feed.some((entry) => entry.text === 'settled'),
+    );
+
+    expect(view.room.game?.open?.race).not.toBeNull();
+    expect(view.room.game?.open?.race?.winnerSeat).toBeNull();
+    host.close();
+    picker.close();
+    other.close();
+  });
+
   it('ignores a watcher or the host passing', async () => {
     const { host, picker, other } = await openQuestion();
 

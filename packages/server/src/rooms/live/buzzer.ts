@@ -126,7 +126,14 @@ export function handleBuzz(socket: WebSocket, at: number): void {
     return;
   }
 
-  if (open.race.winnerSeat !== null || open.lockedOut.includes(seat)) return;
+  // A seat that passed is out of the race: its press would only close it on nobody.
+  if (
+    open.race.winnerSeat !== null ||
+    open.lockedOut.includes(seat) ||
+    open.passed.includes(seat)
+  ) {
+    return;
+  }
   // Still held by an early press: this one does not count either.
   if (isFalseStartLocked(open, seat, now)) return;
 

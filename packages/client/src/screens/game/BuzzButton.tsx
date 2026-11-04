@@ -111,13 +111,14 @@ export function BuzzButton({
       {...(state === 'early' ? { 'aria-label': t('board.buzz.early') } : {})}
       // The finger touching is the press: the release a click waits for comes later, and is
       // a later moment to stamp the buzz with. The click that follows a touch is ignored;
-      // a keyboard press has no touch before it (`detail` 0) and is the press itself.
+      // a keyboard press has no touch before it (`detail` 0) and is the press itself. A
+      // disabled button still hears the touch, so the press checks for itself.
       onPointerDown={(event) => {
-        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        if (!pressable || (event.pointerType === 'mouse' && event.button !== 0)) return;
         onPress();
       }}
       onClick={(event) => {
-        if (event.detail === 0) onPress();
+        if (pressable && event.detail === 0) onPress();
       }}
       className={cn(
         // One height in every state, and the label on one line, so nothing on the row moves.
