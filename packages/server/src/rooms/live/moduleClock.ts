@@ -12,7 +12,8 @@ import { commit, present, send } from './session.ts';
 
 // A live module cell's clock (D-153, D-154): the timers its brain runs, and the game's pause
 // that stops them. Kept in memory only — after a restart the brain's reload starts what it
-// needs again.
+// needs again. A timer that ran out stays in the cell at 0 (D-200): a brain that was away when
+// it was told — a hidden tab, a reload — still finds it, and its screen tells it again.
 
 /** The module timers running in each room, by name. */
 const timerHandles = new Map<string, Map<string, ReturnType<typeof setTimeout>>>();
@@ -71,7 +72,7 @@ function scheduleTimer(room: RoomRecord, name: string, ms: number): void {
     handles.delete(name);
     const module = liveModule(room);
     if (!module?.timers[name]) return;
-    delete module.timers[name];
+    module.timers[name] = { remainingMs: 0, runningSince: null };
     toBrain(room, { t: 'timeUp', name });
     commit(room);
   }, ms);

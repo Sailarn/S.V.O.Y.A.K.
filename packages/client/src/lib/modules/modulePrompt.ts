@@ -71,7 +71,7 @@ game.onControl((from, control, value, multiplier) => …)  // control: 'answer' 
 //   multiplier: on 'right' and 'wrong' when 'multiplier' is on — 0.5, 1 or 2; multiply the points you give or take by it
 game.onInput((from, data) => …)          // a tap inside a stage; from: { role, seat }
 game.timer.start(name, ms) / .pause(name) / .resume(name) / .stop(name)
-game.onTimer((name) => …)                // a timer ran out
+game.onTimer((name) => …)                // a timer ran out — told again after a reload: act only if your state still waits for it
 game.race.open({ seats })                // the game's buzzer for these seats (all by default)
 game.race.close()
 game.onRace((seat) => …)                 // who won the buzzer

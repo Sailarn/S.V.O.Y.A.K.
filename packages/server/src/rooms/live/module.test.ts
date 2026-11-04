@@ -214,6 +214,23 @@ describe('a module cell in a live room', () => {
     );
   });
 
+  it('tells the brain a timer ran out, and keeps it at 0 for a brain that was away then', async () => {
+    const { host, picker, out } = await moduleTable();
+
+    out({ t: 'timer', action: 'start', name: 'set', ms: 20 });
+    const told = await host.next('module_in', (message) => message.message.t === 'timeUp');
+    const kept = await picker.next(
+      'room',
+      (message) => message.room.game?.open?.module?.timers.set?.remainingMs === 0,
+    );
+
+    expect(told.message).toEqual({ t: 'timeUp', name: 'set' });
+    expect(kept.room.game?.open?.module?.timers.set).toEqual({
+      remainingMs: 0,
+      runningSince: null,
+    });
+  });
+
   it('plays its media for the screens it is for, stands it still for a pause, and stops it at the end', async () => {
     const { host, picker, other, out } = await moduleTable();
 

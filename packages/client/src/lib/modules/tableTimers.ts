@@ -34,7 +34,9 @@ export class TableTimers {
     const timer: Timer = { remainingMs, runningSince: running ? now : null, handle: null };
     if (running) {
       timer.handle = setTimeout(() => {
-        this.timers.delete(name);
+        // It stays at 0, as the game's own server keeps it (D-200).
+        this.timers.set(name, { remainingMs: 0, runningSince: null, handle: null });
+        this.events.changed(name, 0, false);
         this.events.ranOut(name);
       }, remainingMs);
     }

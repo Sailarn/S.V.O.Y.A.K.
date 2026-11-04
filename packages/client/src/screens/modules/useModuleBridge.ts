@@ -2,6 +2,7 @@ import {
   BRAIN_ONLY_MESSAGES,
   FRAME_BUDGET,
   MODULE_API,
+  type ModuleTimer,
   type ModuleViewer,
   messageBudget,
   type OpenModule,
@@ -15,6 +16,7 @@ import { type RefObject, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { detectLanguage } from '@/i18n';
 import type { BundleRead } from '@/lib/modules/bundle';
+import { RanOutTimers } from '@/lib/modules/ranOutTimers';
 import { connection, serverNow } from '@/net/connection';
 import { postTo, priceOf } from '@/screens/modules/moduleStageParts';
 
@@ -25,6 +27,17 @@ interface BridgeSide {
   module: OpenModule;
   role: Role;
   mySeat: number | null;
+}
+
+/** Every one of the module's timers, as it stands now, for a frame to draw. */
+function postTimers(frame: HTMLIFrameElement | null, timers: Record<string, ModuleTimer>): void {
+  for (const [name, timer] of Object.entries(timers)) {
+    const running = timer.runningSince !== null;
+    const remainingMs = running
+      ? Math.max(0, timer.remainingMs - (serverNow() - (timer.runningSince ?? 0)))
+      : timer.remainingMs;
+    postTo(frame, { t: 'timer', name, remainingMs, running });
+  }
 }
 
 /** The game's side of the bridge on this screen (D-153, D-155): the frame's start, its words
@@ -43,6 +56,7 @@ export function useModuleBridge(
   // The frame's messages are answered from the room as it stands when they arrive.
   const latest = useRef(side);
   latest.current = side;
+  const ranOut = useRef(new RanOutTimers());
 
   useEffect(() => {
     if (!read?.ok) return;
@@ -82,6 +96,15 @@ export function useModuleBridge(
       if (message.t === 'ready') {
         post(initFor());
         if (latest.current.room.game?.pausedSince != null) post({ t: 'freeze', frozen: true });
+        // A frame loaded after the timers last moved still draws them, and a brain still
+        // hears of the ones that ran out while it was away (D-200).
+        postTimers(frame.current, latest.current.module.timers);
+        if (brain) {
+          ranOut.current.forget();
+          for (const name of ranOut.current.untold(latest.current.module.timers)) {
+            post({ t: 'timeUp', name });
+          }
+        }
       } else if (message.t === 'input') connection.send({ t: 'module_input', data: message.data });
       else if (brain && BRAIN_ONLY_MESSAGES.has(message.t)) {
         connection.send({ t: 'module_out', message });
@@ -90,7 +113,10 @@ export function useModuleBridge(
     window.addEventListener('message', onMessage);
     const stopHearing = brain
       ? connection.onMessage((message) => {
-          if (message.t === 'module_in') post(message.message);
+          if (message.t !== 'module_in') return;
+          const { message: toModule } = message;
+          if (toModule.t === 'timeUp' && !ranOut.current.claim(toModule.name)) return;
+          post(toModule);
         })
       : () => {};
     return () => {
@@ -113,12 +139,11 @@ export function useModuleBridge(
   }, [viewKey, brain]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: posted when the timers change, not their object.
   useEffect(() => {
-    for (const [name, timer] of Object.entries(module.timers)) {
-      const running = timer.runningSince !== null;
-      const remainingMs = running
-        ? Math.max(0, timer.remainingMs - (serverNow() - (timer.runningSince ?? 0)))
-        : timer.remainingMs;
-      postTo(frame.current, { t: 'timer', name, remainingMs, running });
+    postTimers(frame.current, module.timers);
+    // The server's word that a timer ran out is lost on a connection that was down then.
+    if (!brain) return;
+    for (const name of ranOut.current.untold(module.timers)) {
+      postTo(frame.current, { t: 'timeUp', name });
     }
-  }, [timersKey]);
+  }, [timersKey, brain]);
 }
