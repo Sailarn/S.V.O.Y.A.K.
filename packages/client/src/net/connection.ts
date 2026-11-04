@@ -43,6 +43,11 @@ export class ServerConnection {
   private probeTimer: ReturnType<typeof setTimeout> | null = null;
   /** Running while a new socket has not said hello yet. */
   private helloTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Whether a dropped socket may be reopened at once rather than on the countdown: once
+   *  after each time the server said hello. A phone on a patchy network drops a live socket
+   *  every few minutes, and the countdown would leave it deaf for 5 s each time; a server that
+   *  is really gone fails the one quick try and is then waited on. */
+  private retryAtOnce = false;
   /** Running while the connection is up (D-135). */
   private readonly heartbeat = new Heartbeat(
     (at) => this.send({ t: 'ping', at }),
@@ -101,6 +106,7 @@ export class ServerConnection {
       if (!message) return;
       if (message.t === 'welcome') {
         this.clearHello();
+        this.retryAtOnce = true;
         this.update({
           status: 'online',
           retryIn: 0,
@@ -123,6 +129,11 @@ export class ServerConnection {
       this.clock.stop();
       this.heartbeat.stop();
       this.update({ status: 'offline' });
+      if (this.retryAtOnce) {
+        this.retryAtOnce = false;
+        this.connect();
+        return;
+      }
       this.startCountdown();
     });
 

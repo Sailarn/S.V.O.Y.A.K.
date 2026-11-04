@@ -123,6 +123,21 @@ describe('ServerConnection.checkNow', () => {
     expect(FakeSocket.made).toHaveLength(2);
   });
 
+  it('reconnects at once when a socket that was online drops, and counts down only after that fails', () => {
+    const { socket } = connectedOnFakeSocket();
+    socket.receive({ t: 'welcome', serverTime: 1 });
+
+    socket.close();
+    const atOnce = FakeSocket.made.length;
+    FakeSocket.made[1]?.close();
+    const afterSecondDrop = FakeSocket.made.length;
+    vi.advanceTimersByTime(RETRY_SECONDS * 1000 + 1);
+
+    expect(atOnce).toBe(2);
+    expect(afterSecondDrop).toBe(2);
+    expect(FakeSocket.made).toHaveLength(3);
+  });
+
   it('keeps only a join for when the connection is back — a buzz from back then is dropped', () => {
     const connection = new ServerConnection();
     connection.connect();
