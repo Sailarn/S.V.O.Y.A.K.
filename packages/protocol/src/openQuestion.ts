@@ -92,6 +92,9 @@ export interface OpenQuestion {
   /** Seats that passed on this question (D-82): they do not know it and will not buzz. Once
    *  every seated player has passed or tried, it ends with nobody scoring. */
   passed: number[];
+  /** Seats passed for being away (D-201): out of the count, so the table doesn't wait on
+   *  them, but only until they are back — then lifted, with a false start's lock. */
+  awayPassed?: number[];
   /** Seats whose button a false start has locked, and the server time the lock runs out
    *  (D-69) — pressed before the buzzers opened, so held for a moment, never shut out of
    *  the question. A lock that has run out may linger here; only `until > now` counts. */

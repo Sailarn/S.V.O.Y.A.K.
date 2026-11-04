@@ -1,14 +1,15 @@
 import type { WebSocket } from 'ws';
-import { mayPass, passQuestion } from '../game/race.ts';
+import { backFromAway, mayPass, passForAway } from '../game/race.ts';
 import { liveQuestion } from '../game/record.ts';
 import { giveUpQuestion } from '../game/verdict.ts';
 import { type Member, type RoomRecord, takenSeats } from '../room.ts';
 import { onRoomRemoved } from '../store.ts';
 import { commit, packOf, senderOf } from './session.ts';
 
-// A player who isn't in the game passes (D-195): while it runs, a seated player whose phone has
-// dropped or shows another app passes on the open question once they have been gone a moment,
-// as if they had pressed «Пас» — the table doesn't wait on a seat nobody is at.
+// A player who isn't in the game passes (D-195, D-201): while it runs, a seated player whose
+// phone has dropped or shows another app passes on the open question once they have been gone
+// a moment — the table doesn't wait on a seat nobody is at. Only for now: back while the
+// question is still open, they may buzz again once a false start's lock has run.
 
 /** How long a player may be gone before they pass: a glance at another app and straight back
  *  costs nothing. `SVOYAK_PASS_GRACE_SECONDS` sets it for a server. */
@@ -50,17 +51,30 @@ async function passForGone(room: RoomRecord, token: string): Promise<void> {
   const seat = member ? seatToPass(room, member) : null;
   const game = room.game;
   if (seat === null || !game) return;
-  if (passQuestion(game, seat, [...takenSeats(room)]) === 'nobodyLeft') {
+  if (passForAway(game, seat, [...takenSeats(room)]) === 'nobodyLeft') {
     const pack = await packOf(room);
     if (pack && room.game) giveUpQuestion(room.game, pack);
   }
   commit(room);
 }
 
+/** Lifts the away pass of every seated player who is back while the question is still open,
+ *  holding their button as a false start would. */
+function liftForReturned(room: RoomRecord): void {
+  const open = room.game ? liveQuestion(room.game) : null;
+  if (!open?.awayPassed?.length) return;
+  const lock = { ms: room.rules.falseStartSeconds * 1000, now: Date.now() };
+  for (const member of room.members) {
+    if (member.seat !== null && goneSince(member) === null) backFromAway(open, member.seat, lock);
+  }
+}
+
 /** Sets a pass going for every seated player who is gone while a question waits on them, at
- *  the end of their grace; drops the ones no longer needed. Called with every change to the
- *  room, so a question that opens with somebody already gone is covered too. */
+ *  the end of their grace; drops the ones no longer needed, and lifts the pass of anyone back.
+ *  Called with every change to the room, so a question that opens with somebody already gone
+ *  is covered too. */
 export function syncAutoPass(room: RoomRecord): void {
+  liftForReturned(room);
   for (const member of room.members) {
     const key = `${room.roomId}:${member.token}`;
     const since = goneSince(member);

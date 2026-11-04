@@ -12,15 +12,16 @@ describe('a player who is not in the game', () => {
     delete process.env.SVOYAK_PASS_GRACE_SECONDS;
   });
 
-  it('passes on the open question once their app goes to the background, and the seat says so', async () => {
+  it('passes for now on the open question once their app goes to the background, and the seat says so', async () => {
     const { host, picker, other } = await openQuestion();
 
     other.socket.send(JSON.stringify({ t: 'presence', hidden: true }));
     const view = await host.next('room', (message) =>
-      (message.room.game?.open?.passed ?? []).includes(2),
+      (message.room.game?.open?.awayPassed ?? []).includes(2),
     );
 
     expect(view.room.seats.find((seat) => seat.seat === 2)?.hidden).toBe(true);
+    expect(view.room.game?.open?.passed).toEqual([]);
     expect(view.room.game?.open?.reveal).toBeNull();
     host.close();
     picker.close();
@@ -31,11 +32,29 @@ describe('a player who is not in the game', () => {
     const { host, picker, other } = await openQuestion();
 
     other.socket.send(JSON.stringify({ t: 'presence', hidden: true }));
-    await host.next('room', (message) => (message.room.game?.open?.passed ?? []).includes(2));
+    await host.next('room', (message) => (message.room.game?.open?.awayPassed ?? []).includes(2));
     picker.socket.send(JSON.stringify({ t: 'pass_question' }));
     const view = await host.next('room', (message) => message.room.game?.open?.reveal != null);
 
-    expect(view.room.game?.open?.passed).toEqual([2, 1]);
+    expect(view.room.game?.open?.passed).toEqual([1]);
+    expect(view.room.game?.open?.awayPassed).toEqual([2]);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('lifts the pass of a player back while the question is open, their button held as a false start holds it', async () => {
+    const { host, picker, other } = await openQuestion();
+    other.socket.send(JSON.stringify({ t: 'presence', hidden: true }));
+    await host.next('room', (message) => (message.room.game?.open?.awayPassed ?? []).includes(2));
+
+    other.socket.send(JSON.stringify({ t: 'presence', hidden: false }));
+    const view = await host.next('room', (message) =>
+      message.room.seats.every((seat) => !seat.hidden),
+    );
+
+    expect(view.room.game?.open?.awayPassed).toEqual([]);
+    expect(view.room.game?.open?.falseStartUntil[2]).toBeGreaterThan(Date.now());
     host.close();
     picker.close();
     other.close();
@@ -53,7 +72,7 @@ describe('a player who is not in the game', () => {
       message.room.feed.some((entry) => entry.text === 'settled'),
     );
 
-    expect(view.room.game?.open?.passed).toEqual([]);
+    expect(view.room.game?.open?.awayPassed ?? []).toEqual([]);
     host.close();
     picker.close();
     other.close();

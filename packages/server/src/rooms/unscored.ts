@@ -21,7 +21,9 @@ function endingOf(room: RoomRecord, game: GameRecord, open: Open): UnscoredEndin
   const verdicts = Object.values(open.verdicts);
   if (verdicts.some((verdict) => verdict.outcome === 'wrong')) return 'wrong';
   const seats = [...takenSeats(room)];
-  if (seats.length > 0 && seats.every((seat) => open.passed.includes(seat))) return 'passed';
+  const passed = (seat: number) =>
+    open.passed.includes(seat) || (open.awayPassed ?? []).includes(seat);
+  if (seats.length > 0 && seats.every(passed)) return 'passed';
   const deadline = open.thinkDeadline;
   return deadline !== null && clockNow(game) >= deadline ? 'timeUp' : 'skipped';
 }
@@ -59,7 +61,7 @@ export function noteUnscored(room: RoomRecord): void {
       round: game.roundIndex,
       ending: endingOf(room, game, open),
       holder: holderOf(room, open),
-      passed: open.passed
+      passed: [...open.passed, ...(open.awayPassed ?? [])]
         .map((seat) => seatName(room, seat))
         .filter((name): name is string => name !== null),
     },

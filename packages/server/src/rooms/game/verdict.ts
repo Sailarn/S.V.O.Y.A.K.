@@ -8,6 +8,7 @@ import {
 } from '@svoyak/protocol';
 import { type Pack, type Question, SECRET_KINDS } from '@svoyak/siq';
 import { releasePlayback } from './playback.ts';
+import { isOut } from './race.ts';
 import { boardCellOf, type GameRecord, liveQuestion, packQuestionOf } from './record.ts';
 
 /** The open question's own cell, both halves: the board's (price, played) and the pack's
@@ -80,9 +81,7 @@ export function judgeAnswer(
 
   const answersAlone =
     SECRET_KINDS.includes(open.kind) || open.kind === 'stake' || open.kind === 'noRisk';
-  const everyoneHasTried =
-    answersAlone ||
-    seatedSeats.every((seat) => open.lockedOut.includes(seat) || open.passed.includes(seat));
+  const everyoneHasTried = answersAlone || seatedSeats.every((seat) => isOut(open, seat));
   // Whether the table's own clock had already run out at the moment this seat's buzz was
   // accepted (when `resolveRace` paused it) — not whether `now` (judging can take a while)
   // is past it, which `thinkDeadline` being paused makes irrelevant.

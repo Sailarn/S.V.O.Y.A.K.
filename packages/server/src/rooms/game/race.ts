@@ -61,30 +61,65 @@ export function isFalseStartLocked(open: OpenQuestion, seat: number, now: number
   return (open.falseStartUntil[seat] ?? 0) > now;
 }
 
+/** Whether a seat is out of this question's race: shut out by a wrong answer, passed, or
+ *  passed for being away while it is (D-201). */
+export function isOut(open: OpenQuestion, seat: number): boolean {
+  return (
+    open.lockedOut.includes(seat) ||
+    open.passed.includes(seat) ||
+    (open.awayPassed ?? []).includes(seat)
+  );
+}
+
+type PassOutcome = 'passed' | 'nobodyLeft' | null;
+
+/** Whether a pass just now leaves nobody to try the question: every seated player out, and
+ *  nobody holding the floor. */
+function afterPass(open: OpenQuestion, seatedSeats: number[]): PassOutcome {
+  const nobodyLeft =
+    seatedSeats.every((other) => isOut(open, other)) && open.race?.winnerSeat == null;
+  return nobodyLeft ? 'nobodyLeft' : 'passed';
+}
+
 /** A seated player passes on the open question (D-82): they will not buzz on it. Says
- *  whether that leaves nobody to try it — every seated player passed or already shut out,
- *  and nobody holding the floor — for the caller to end it with nobody scoring. Refuses on
- *  a question that never races (the kinds with their own way in), for a seat already out,
- *  and for the seat holding the floor, which answers instead. */
-export function passQuestion(
-  game: GameRecord,
-  seat: number,
-  seatedSeats: number[],
-): 'passed' | 'nobodyLeft' | null {
+ *  whether that leaves nobody to try it, for the caller to end it with nobody scoring.
+ *  Refuses on a question that never races (the kinds with their own way in), for a seat
+ *  already out, and for the seat holding the floor, which answers instead. */
+export function passQuestion(game: GameRecord, seat: number, seatedSeats: number[]): PassOutcome {
   const open = liveQuestion(game);
   if (!open || !mayPass(open, seat)) return null;
-
   open.passed.push(seat);
-  const out = (other: number) => open.passed.includes(other) || open.lockedOut.includes(other);
-  const nobodyLeft = seatedSeats.every(out) && open.race?.winnerSeat == null;
-  return nobodyLeft ? 'nobodyLeft' : 'passed';
+  return afterPass(open, seatedSeats);
+}
+
+/** A seated player away from the game passes for now (D-201): the table no longer waits on
+ *  them, but `backFromAway` lifts it. The same refusals and outcome as `passQuestion`. */
+export function passForAway(game: GameRecord, seat: number, seatedSeats: number[]): PassOutcome {
+  const open = liveQuestion(game);
+  if (!open || !mayPass(open, seat)) return null;
+  open.awayPassed = [...(open.awayPassed ?? []), seat];
+  return afterPass(open, seatedSeats);
+}
+
+/** A player passed for being away is back while the question is still open (D-201): the pass
+ *  is lifted, and their button held for `lockMs` as a false start holds it — coming back
+ *  to buzz gains nothing over staying. Says whether there was a pass to lift. */
+export function backFromAway(
+  open: OpenQuestion,
+  seat: number,
+  lock: { ms: number; now: number },
+): boolean {
+  if (!(open.awayPassed ?? []).includes(seat)) return false;
+  open.awayPassed = (open.awayPassed ?? []).filter((other) => other !== seat);
+  open.falseStartUntil[seat] = lock.now + lock.ms;
+  return true;
 }
 
 /** Whether a seat may still pass on this question: one that races for its answerer, the seat
  *  not out already and not holding the floor. */
 export function mayPass(open: OpenQuestion, seat: number): boolean {
   if (NO_RACE_KINDS.has(open.kind)) return false;
-  if (open.passed.includes(seat) || open.lockedOut.includes(seat)) return false;
+  if (isOut(open, seat)) return false;
   return open.race?.winnerSeat !== seat;
 }
 
@@ -97,9 +132,7 @@ export function clampBuzz(openedAt: number, claimedAt: number, receivedAt: numbe
 
 /** The buzzes that may still win: nobody wrong already, nobody who passed. */
 function eligible(open: OpenQuestion, buzzes: Map<number, number>): [number, number][] {
-  return [...buzzes].filter(
-    ([seat]) => !open.lockedOut.includes(seat) && !open.passed.includes(seat),
-  );
+  return [...buzzes].filter(([seat]) => !isOut(open, seat));
 }
 
 /** SIGame's other way to settle a race (`RandomWithinInterval`, D-152): everyone eligible
