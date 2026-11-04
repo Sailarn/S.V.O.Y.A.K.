@@ -8,6 +8,7 @@ import {
 import { SECRET_KINDS } from '@svoyak/siq';
 import { armsAfterMedia } from '@/screens/game/armAfterMedia';
 import { CellAnnounce } from '@/screens/game/CellAnnounce';
+import { bannerCell, CellBanner } from '@/screens/game/CellBanner';
 import { GiftCard } from '@/screens/game/GiftCard';
 import { KindCard } from '@/screens/game/KindCard';
 import { QuestionStage } from '@/screens/game/QuestionStage';
@@ -65,7 +66,17 @@ export function OpenQuestionStage({
   const roundIndex = room.game?.roundIndex ?? 0;
   const pausedSince = room.game?.pausedSince ?? null;
 
-  if (open.announcing && open.kindAnnounced) return <KindCard kind={open.kind} />;
+  const undecided = open.reveal === null;
+  const answerer = open.race?.winnerSeat ?? null;
+  const cell = bannerCell(open, openTheme.name, openQuestion.price);
+
+  if (open.announcing && open.kindAnnounced) {
+    return (
+      <CellBanner cell={cell}>
+        <KindCard kind={open.kind} />
+      </CellBanner>
+    );
+  }
   if (open.announcing) {
     return (
       <CellAnnounce
@@ -101,53 +112,58 @@ export function OpenQuestionStage({
     );
   }
 
-  const undecided = open.reveal === null;
-  const answerer = open.race?.winnerSeat ?? null;
-
   if (undecided && SECRET_KINDS.includes(open.kind) && open.race === null) {
     return (
-      <SecretHandoff
-        open={open}
-        pickerSeat={room.game?.pickerSeat ?? null}
-        seats={room.seats}
-        canChoose={isHost || isPicker}
-        onChoose={chooseAnswerer}
-      />
+      <CellBanner cell={cell}>
+        <SecretHandoff
+          open={open}
+          pickerSeat={room.game?.pickerSeat ?? null}
+          seats={room.seats}
+          canChoose={isHost || isPicker}
+          onChoose={chooseAnswerer}
+        />
+      </CellBanner>
     );
   }
 
   if (undecided && open.secretPrice?.chosen === null && answerer !== null) {
     return (
-      <SecretPricePick
-        price={open.secretPrice}
-        answererName={room.seats.find((seat) => seat.seat === answerer)?.name ?? ''}
-        canChoose={isHost || (actingSeat !== null && actingSeat === answerer)}
-        onChoose={choosePrice}
-      />
+      <CellBanner cell={cell}>
+        <SecretPricePick
+          price={open.secretPrice}
+          answererName={room.seats.find((seat) => seat.seat === answerer)?.name ?? ''}
+          canChoose={isHost || (actingSeat !== null && actingSeat === answerer)}
+          onChoose={choosePrice}
+        />
+      </CellBanner>
     );
   }
 
   if (undecided && open.stake && open.race === null) {
     return (
-      <StakeAuction
-        seats={room.seats}
-        stake={open.stake}
-        mySeat={actingSeat}
-        isHost={isHost}
-        onBid={placeBid}
-        onPass={passBid}
-      />
+      <CellBanner cell={cell}>
+        <StakeAuction
+          seats={room.seats}
+          stake={open.stake}
+          mySeat={actingSeat}
+          isHost={isHost}
+          onBid={placeBid}
+          onPass={passBid}
+        />
+      </CellBanner>
     );
   }
 
   if (undecided && open.stakeAll && open.stakeAll.pending.length > 0) {
     return (
-      <StakeAllStaking
-        seats={room.seats}
-        stakeAll={open.stakeAll}
-        mySeat={actingSeat}
-        onStake={setStake}
-      />
+      <CellBanner cell={cell}>
+        <StakeAllStaking
+          seats={room.seats}
+          stakeAll={open.stakeAll}
+          mySeat={actingSeat}
+          onStake={setStake}
+        />
+      </CellBanner>
     );
   }
 
