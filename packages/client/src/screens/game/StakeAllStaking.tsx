@@ -3,9 +3,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { Icon } from '@/components/core/Icon';
-import { Slider } from '@/components/forms/Slider';
+import { AmountField } from '@/components/forms/AmountField';
 import { cn } from '@/lib/cn';
-import { sliderStep } from '@/screens/game/priceChoice';
 
 /** A seated player's own private stake: anything from nothing up to their own score (D-52),
  *  with all-in one tap away even when the score is not a round number. */
@@ -18,13 +17,10 @@ function OwnStake({ score, onStake }: { score: number; onStake: (amount: number)
     <div className="flex w-full max-w-sm flex-col gap-3">
       <span className="sv-label">{t('board.stakeAll.yourStake')}</span>
       {maximum > 0 ? (
-        <Slider
-          value={amount}
-          min={0}
-          max={maximum}
-          step={sliderStep({ minimum: 0, maximum, step: 0 })}
-          aria-label={t('board.stakeAll.yourStake')}
-          onChange={(event) => setAmount(Number(event.target.value))}
+        <AmountField
+          limits={{ lowest: 0, highest: maximum, step: 0 }}
+          label={t('board.stakeAll.yourStake')}
+          onAmount={setAmount}
         />
       ) : null}
       <div className="flex flex-wrap justify-center gap-2">

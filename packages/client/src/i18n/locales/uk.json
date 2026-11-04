@@ -740,7 +740,10 @@
       "finish": "Підсумувати",
       "unmarkedWrong": "Хто без оцінки — неправильно"
     },
-    "soundOff": "Увімкнути звук"
+    "soundOff": "Увімкнути звук",
+    "amount": {
+      "range": "Від {{lowest}} до {{highest}}"
+    }
   },
   "end": {
     "badge": "Гру завершено",

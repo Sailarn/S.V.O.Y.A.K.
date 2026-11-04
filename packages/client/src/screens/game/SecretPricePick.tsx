@@ -3,13 +3,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { Icon } from '@/components/core/Icon';
-import { Slider } from '@/components/forms/Slider';
-import { endsOnly, sliderStep } from '@/screens/game/priceChoice';
+import { AmountField } from '@/components/forms/AmountField';
+import { endsOnly } from '@/screens/game/priceChoice';
 
 /** Drawn where the board was once a `secret` question has been handed over but its price
  *  is still open (D-58): whoever it was handed to — or the host, for them — names what it
  *  is worth before the question itself shows. The round's lowest-or-highest choice is two
- *  buttons; a real range is a slider and one confirm. */
+ *  buttons; a real range is a typed amount and one confirm. */
 export function SecretPricePick({
   price,
   answererName,
@@ -48,13 +48,10 @@ export function SecretPricePick({
       ) : null}
       {canChoose && !ends ? (
         <div className="flex w-full max-w-sm flex-col gap-3">
-          <Slider
-            value={amount}
-            min={price.minimum}
-            max={price.maximum}
-            step={sliderStep(price)}
-            aria-label={t('board.secret.priceTitle')}
-            onChange={(event) => setAmount(Number(event.target.value))}
+          <AmountField
+            limits={{ lowest: price.minimum, highest: price.maximum, step: price.step }}
+            label={t('board.secret.priceTitle')}
+            onAmount={setAmount}
           />
           <Button variant="accept" block onClick={() => onChoose(amount)}>
             {t('board.secret.playFor', { amount })}

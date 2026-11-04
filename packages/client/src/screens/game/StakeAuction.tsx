@@ -3,11 +3,11 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { Icon } from '@/components/core/Icon';
-import { Slider } from '@/components/forms/Slider';
+import { AmountField } from '@/components/forms/AmountField';
 import { bidRange } from '@/screens/game/bidChoice';
 
-/** Any amount the bidder may name (D-86), SIGame's way: a slider over the allowed range in
- *  the auction's own steps, and the bid itself — just the button when only one amount is
+/** Any amount the bidder may name (D-86): typed in, within the allowed range on the
+ *  auction's own steps, and the bid itself — just the button when only one amount is
  *  allowed. */
 function BidChooser({
   range,
@@ -23,13 +23,10 @@ function BidChooser({
   return (
     <>
       {range.highest > range.lowest ? (
-        <Slider
-          value={amount}
-          min={range.lowest}
-          max={range.highest}
-          step={step}
-          aria-label={t('board.stake.title')}
-          onChange={(event) => setAmount(Number(event.target.value))}
+        <AmountField
+          limits={{ ...range, step }}
+          label={t('board.stake.title')}
+          onAmount={setAmount}
         />
       ) : null}
       <Button variant="accept" block onClick={() => onBid(amount)}>

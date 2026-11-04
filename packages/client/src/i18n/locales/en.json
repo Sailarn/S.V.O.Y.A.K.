@@ -740,7 +740,10 @@
       "finish": "Sum up",
       "unmarkedWrong": "No mark counts as wrong"
     },
-    "soundOff": "Turn sound on"
+    "soundOff": "Turn sound on",
+    "amount": {
+      "range": "From {{lowest}} to {{highest}}"
+    }
   },
   "end": {
     "badge": "Game over",

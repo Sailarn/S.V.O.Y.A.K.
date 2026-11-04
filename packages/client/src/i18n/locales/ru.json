@@ -740,7 +740,10 @@
       "finish": "Подвести итог",
       "unmarkedWrong": "Кто без оценки — неправильно"
     },
-    "soundOff": "Включить звук"
+    "soundOff": "Включить звук",
+    "amount": {
+      "range": "От {{lowest}} до {{highest}}"
+    }
   },
   "end": {
     "badge": "Игра завершена",
