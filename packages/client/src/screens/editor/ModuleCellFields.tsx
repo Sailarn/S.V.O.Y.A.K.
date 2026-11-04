@@ -8,9 +8,10 @@ import {
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
+import { detectLanguage } from '@/i18n';
 import { detailsOfFileName, readSongDetails } from '@/lib/media/songDetails';
 import { SelectField } from '@/screens/editor/fields';
-import { emptyOf, type FormSchema } from '@/screens/editor/formSchema';
+import { emptyOf, type FormSchema, localizedSchema } from '@/screens/editor/formSchema';
 import { useItem, usePack } from '@/screens/editor/packEditing';
 import { SchemaField } from '@/screens/editor/SchemaForm';
 import { type PackAudio, PackAudioContext } from '@/screens/editor/songFields';
@@ -22,7 +23,8 @@ import { packFiles, packModule, packModules, useEditor } from '@/state/editor';
  *  modules — and a way to add one to the pack. A module cell is edited in its module's own
  *  forms, drawn from its schema (§8). */
 export function ModuleCellFields({ path }: { path: ItemPath }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = detectLanguage([i18n.language]);
   const { document, change, packId, media } = usePack();
   const pack = useEditor((state) => state.packs.find((each) => each.id === packId));
   const addModule = useEditor((state) => state.addModule);
@@ -108,14 +110,14 @@ export function ModuleCellFields({ path }: { path: ItemPath }) {
           <span className="sv-label">{t('editor.module.content')}</span>
           <SchemaField
             label={t('editor.module.content')}
-            schema={read.bundle.manifest.content as FormSchema}
+            schema={localizedSchema(read.bundle.manifest.content, language)}
             value={cell.content}
             onChange={(content) => change(withModuleCell(document, path, { ...cell, content }))}
           />
           <span className="sv-label">{t('editor.module.settings')}</span>
           <SchemaField
             label={t('editor.module.settings')}
-            schema={read.bundle.manifest.settings as FormSchema}
+            schema={localizedSchema(read.bundle.manifest.settings, language)}
             value={cell.settings}
             onChange={(settings) => change(withModuleCell(document, path, { ...cell, settings }))}
           />

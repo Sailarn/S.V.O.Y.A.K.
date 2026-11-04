@@ -28,6 +28,7 @@ A song, picture or clip that changes from question to question is the PACK's, no
   "players": { "min": 2 },           // add "max" if needed
   "content": { "type": "object", "properties": { … } },   // JSON Schema of what the pack author types in
   "settings": { "type": "object", "properties": { … } },  // JSON Schema, with "default" on each
+  // every "title", "description" and "enumNames" entry in both schemas: { "uk": "…", "ru": "…", "en": "…" } — the editor shows the pack author's language
   // a string field with "format": "pack-audio" lets the pack author choose one of the pack's audio files (music, a sound)
   // beside it: a number field with "format": "pack-audio-start" — where to start playing it, in seconds, found by ear;
   // string fields with "format": "pack-audio-artist" / "pack-audio-title" — filled from the file's tag or name when a song is chosen

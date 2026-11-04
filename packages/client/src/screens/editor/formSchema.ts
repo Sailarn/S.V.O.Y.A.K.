@@ -1,3 +1,5 @@
+import type { Language } from '@/i18n';
+
 // The part of JSON Schema a module's cell form is drawn from (docs/03-modules.md §8).
 
 /** The JSON Schema types the editor draws as fields of their own. */
@@ -57,4 +59,36 @@ export function emptyOf(schema: FormSchema): unknown {
   if (schema.type === SCHEMA_TYPES.boolean) return false;
   if (schema.enum?.[0] !== undefined) return schema.enum[0];
   return '';
+}
+
+/** The schema's own words in `language`. Each is one string, or one per language —
+ *  `{ "uk": …, "ru": …, "en": … }`: one string as it is, otherwise that language's, or
+ *  English, or whichever it has. */
+function textIn(text: unknown, language: Language): string | undefined {
+  if (typeof text === 'string') return text;
+  if (!isRecord(text)) return undefined;
+  const chosen = text[language] ?? text.en ?? Object.values(text)[0];
+  return typeof chosen === 'string' ? chosen : undefined;
+}
+
+/** A module's schema as the editor draws it in `language`: every title, description and
+ *  option name given per language read in that one, all the way down. */
+export function localizedSchema(schema: unknown, language: Language): FormSchema {
+  if (!isRecord(schema)) return {};
+  const { title, description, enumNames, properties, items, ...rest } = schema;
+  // The rest is the schema's own; only its words change.
+  const localized = { ...rest } as FormSchema;
+  const words = { title: textIn(title, language), description: textIn(description, language) };
+  if (words.title !== undefined) localized.title = words.title;
+  if (words.description !== undefined) localized.description = words.description;
+  if (Array.isArray(enumNames)) {
+    localized.enumNames = enumNames.map((name) => textIn(name, language) ?? String(name));
+  }
+  if (isRecord(properties)) {
+    localized.properties = Object.fromEntries(
+      Object.entries(properties).map(([name, field]) => [name, localizedSchema(field, language)]),
+    );
+  }
+  if (items !== undefined) localized.items = localizedSchema(items, language);
+  return localized;
 }
