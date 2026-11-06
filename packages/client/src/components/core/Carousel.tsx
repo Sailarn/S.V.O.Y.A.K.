@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/core/IconButton';
 import { cn } from '@/lib/cn';
 
+/** The ‹ › in the accent, so they read as there to press; grey once there is nowhere to go. */
+const ARROW = 'not-disabled:text-accent hover:not-disabled:text-gold-300 phone:hidden';
+
 /** How far a finger has to travel sideways to count as a swipe, not a tap. */
 const SWIPE_PX = 40;
 
@@ -49,7 +52,7 @@ export function Carousel({
           label={t('carousel.previous')}
           variant="quiet"
           size="sm"
-          className="phone:hidden"
+          className={ARROW}
           disabled={index === 0}
           onClick={() => go(index - 1)}
         />
@@ -66,7 +69,7 @@ export function Carousel({
           label={t('carousel.next')}
           variant="quiet"
           size="sm"
-          className="phone:hidden"
+          className={ARROW}
           disabled={index === count - 1}
           onClick={() => go(index + 1)}
         />

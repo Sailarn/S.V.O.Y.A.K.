@@ -1,8 +1,10 @@
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/core/IconButton';
 import { useEscapeKey } from '@/lib/useEscapeKey';
 
-/** A picture at the size it really is, over everything else. A tap anywhere — the picture
+/** A picture at the size it really is, over everything else — drawn at the page's root, so
+ *  nothing a stage layers over its own content covers it. A tap anywhere — the picture
  *  included — Escape, or the corner button closes it. */
 export function Lightbox({
   source,
@@ -17,7 +19,7 @@ export function Lightbox({
 
   useEscapeKey(onClose);
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -43,6 +45,7 @@ export function Lightbox({
         className="absolute top-3 right-3"
         onClick={onClose}
       />
-    </div>
+    </div>,
+    document.body,
   );
 }

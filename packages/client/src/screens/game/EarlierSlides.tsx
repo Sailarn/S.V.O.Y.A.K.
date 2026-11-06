@@ -25,7 +25,7 @@ export function EarlierSlides({ packId, open }: { packId: string; open: OpenQues
   return (
     <>
       {looking ? (
-        <div className="absolute inset-0 z-20 flex bg-surface-1 p-2 pb-12 text-center">
+        <div className="absolute inset-0 z-20 flex bg-(image:--surface-table) p-2 pb-12 text-center">
           <QuestionLookBack
             packId={packId}
             question={{ prompt: earlier, wrongLabels: [] }}
