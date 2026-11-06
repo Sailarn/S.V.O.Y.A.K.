@@ -7,8 +7,14 @@ import { answerTextSize, partAnswer } from '@/screens/game/answerLayout';
 import type { MediaBarMode } from '@/screens/game/MediaBar';
 import { type PointMarker, PointPicture } from '@/screens/game/PointPicture';
 import { PromptItem } from '@/screens/game/PromptItem';
+import type { PlacedItem } from '@/screens/game/promptStep';
+import { StepContent } from '@/screens/game/StepContent';
 
 type Revealed = NonNullable<OpenQuestion['reveal']>;
+
+/** The answer's content numbered by its place in it — the pack's own fixed order. */
+const placed = (content: Revealed['content']): PlacedItem[] =>
+  content.map((item, index) => ({ item, index }));
 
 /** A "complicated" answer with words of its own (D-94): those words, sized to their
  *  length, in place of the short right answer that usually says the same. Beside its clip
@@ -46,10 +52,12 @@ function DetailedAnswer({
         {said}
       </div>
       <div className="flex min-h-0 shrink-0 flex-col items-center justify-center gap-2 desk:flex-1 desk:shrink phone:w-[85%] phone:snap-center">
-        {rest.map((item, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: the pack's own fixed order.
-          <PromptItem key={index} packId={packId} item={item} imageLayout="fill" {...media} />
-        ))}
+        <StepContent
+          entries={placed(rest)}
+          render={({ item, index }) => (
+            <PromptItem key={index} packId={packId} item={item} imageLayout="fill" {...media} />
+          )}
+        />
       </div>
     </div>
   );
@@ -141,13 +149,14 @@ export function AnswerScreen({
             </p>
           ))
         : null}
-      {detailed
-        ? null
-        : reveal.content.map((item, index) => (
-            // The pack's own fixed answer content, in its own order.
-            // biome-ignore lint/suspicious/noArrayIndexKey: see above.
+      {detailed ? null : (
+        <StepContent
+          entries={placed(reveal.content)}
+          render={({ item, index }) => (
             <PromptItem key={index} {...{ packId, item, ...answerMedia }} imageLayout="fill" />
-          ))}
+          )}
+        />
+      )}
       {reveal.comment ? (
         <p className="max-w-xl whitespace-pre-line text-fg-secondary text-sm">{reveal.comment}</p>
       ) : null}

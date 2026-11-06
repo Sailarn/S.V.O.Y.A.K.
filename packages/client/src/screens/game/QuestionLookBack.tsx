@@ -3,6 +3,7 @@ import { Carousel } from '@/components/core/Carousel';
 import { AnswerOptions } from '@/screens/game/AnswerOptions';
 import { PromptItem } from '@/screens/game/PromptItem';
 import { lookBackSlides, numberedSteps } from '@/screens/game/promptStep';
+import { StepContent } from '@/screens/game/StepContent';
 
 type Looked = Pick<OpenQuestion, 'prompt' | 'options' | 'wrongLabels'>;
 
@@ -24,9 +25,12 @@ export function QuestionLookBack({
     <Carousel count={lookBackSlides(question)}>
       {(slide) =>
         slide < steps.length ? (
-          (steps[slide] ?? []).map(({ item, index }) => (
-            <PromptItem key={index} packId={packId} item={item} imageLayout="fill" />
-          ))
+          <StepContent
+            entries={steps[slide] ?? []}
+            render={({ item, index }) => (
+              <PromptItem key={index} packId={packId} item={item} imageLayout="fill" />
+            )}
+          />
         ) : options ? (
           <AnswerOptions
             packId={packId}

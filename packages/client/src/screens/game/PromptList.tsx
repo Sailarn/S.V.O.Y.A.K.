@@ -6,6 +6,7 @@ import { answerTextSize } from '@/screens/game/answerLayout';
 import type { MediaBarMode } from '@/screens/game/MediaBar';
 import { PromptItem } from '@/screens/game/PromptItem';
 import { isHostLine, lineAt, lineBeside, stepOnScreen } from '@/screens/game/promptStep';
+import { StepContent } from '@/screens/game/StepContent';
 
 /** The step of the question's content that is up (D-80), and — for whoever cares (the host's
  *  screen, D-68) — one call once every clip that step waits for has played to its end. */
@@ -61,7 +62,8 @@ export function PromptList({
     );
   };
 
-  if (withOptions || !lineBeside(prompt)) return <>{onScreen.map(shown)}</>;
+  if (withOptions) return <>{onScreen.map(shown)}</>;
+  if (!lineBeside(prompt)) return <StepContent entries={onScreen} render={shown} />;
 
   // The host's line leads into what the screen shows, and stays beside it (D-95): on the
   // left of a big screen, on top of a phone's — the clip or picture taking the rest.
@@ -83,7 +85,7 @@ export function PromptList({
         ) : null}
       </div>
       <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-3">
-        {onScreen.filter((entry) => !isHostLine(entry.item)).map(shown)}
+        <StepContent entries={onScreen.filter((entry) => !isHostLine(entry.item))} render={shown} />
       </div>
     </div>
   );
