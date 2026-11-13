@@ -181,8 +181,8 @@ All optional, as environment variables for the server.
 | `SVOYAK_ADMIN_LOGINS_PER_15_MIN` | `5` | Sign-in attempts per address |
 | `SVOYAK_ADMIN_FAILURES_PER_HOUR` | `30` | Failed sign-ins from all addresses together |
 | `SVOYAK_SENTRY_DSN` | — | Where the server's errors are reported |
-| `SVOYAK_FREE_TRAFFIC_GB` | `100` | The host's free traffic a month, for the budget |
-| `SVOYAK_TRAFFIC_PRICE_PER_GB` | `0.087` | Its price past the free part, in USD |
+| `SVOYAK_FREE_TRAFFIC_GB` | `10240` | The host's free traffic a month, for the budget |
+| `SVOYAK_TRAFFIC_PRICE_PER_GB` | `0.0085` | Its price past the free part, in USD |
 | `SVOYAK_FREE_UNTIL` | — | When the free hosting ends (a date), shown in the admin |
 
 To make a password hash, in `packages/server`:

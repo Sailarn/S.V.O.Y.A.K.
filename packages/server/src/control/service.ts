@@ -16,8 +16,8 @@ interface Saved {
   brakeGb: number;
 }
 
-/** The brake as a fresh server has it: just short of Azure's free 100 GB. */
-const DEFAULT_BRAKE_GB = 90;
+/** The brake as a fresh server has it: just short of Oracle Cloud's free 10 TB. */
+const DEFAULT_BRAKE_GB = 9_000;
 const OPEN: ServiceState = { mode: ServiceMode.open, by: null, since: null };
 
 let saved: Saved | null = null;

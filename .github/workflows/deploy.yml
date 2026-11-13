@@ -14,7 +14,7 @@ concurrency:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  PUBLIC_URL: https://svoyak.swedencentral.cloudapp.azure.com
+  PUBLIC_URL: https://svoyak-game.duckdns.org
   # The hosted machine's kind: Arm. Another host is this line (D-183).
   PLATFORM: linux/arm64
 

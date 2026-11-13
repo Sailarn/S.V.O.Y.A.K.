@@ -2,12 +2,12 @@
 # Sets up an Ubuntu 24.04 machine to host S.V.O.Y.A.K in Docker (D-183). Run as root from a
 # checkout, once and again whenever compose.yaml or deploy/ change: every step leaves what is
 # already right alone.
-#   sudo DOMAIN=svoyak.swedencentral.cloudapp.azure.com DEPLOY_KEY="ssh-ed25519 …" ./provision.sh
+#   sudo DOMAIN=svoyak-game.duckdns.org DEPLOY_KEY="ssh-ed25519 …" ./provision.sh
 # DEPLOY_KEY may be left out once the machine has one. Then the Deploy workflow, or by hand:
 #   docker save svoyak:<release> | zstd | ssh deploy@<host> <release>
 set -euo pipefail
 
-DOMAIN="${DOMAIN:?the public name, e.g. svoyak.swedencentral.cloudapp.azure.com}"
+DOMAIN="${DOMAIN:?the public name, e.g. svoyak-game.duckdns.org}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 HOME_DIR=/opt/svoyak
 DATA_DIR=/var/lib/svoyak
@@ -23,7 +23,7 @@ say() { printf '[provision] %s\n' "$*"; }
 DEPLOY_KEY="${DEPLOY_KEY:-$(grep -oE 'ssh-[a-z0-9-]+ [A-Za-z0-9+/=]+' "$DEPLOY_KEYS" 2>/dev/null | head -1 || true)}"
 [ -n "$DEPLOY_KEY" ] || { say "DEPLOY_KEY: the public half of the deploy key"; exit 2; }
 
-# Memory: 1 GB is tight for a pack upload beside a game, so the disk stands in when needed.
+# Memory: on a small machine a pack upload beside a game is tight, so the disk stands in when needed.
 if ! swapon --show | grep -q "$SWAP_FILE"; then
   say "swap $SWAP_SIZE"
   fallocate -l "$SWAP_SIZE" "$SWAP_FILE"

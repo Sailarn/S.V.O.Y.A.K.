@@ -116,7 +116,7 @@ describe('the admin API, signed in', () => {
 
     expect(await stopped.json()).toMatchObject({ mode: 'noNewGames', by: 'owner' });
     expect(braked.status).toBe(200);
-    expect(overview.budget).toMatchObject({ freeTrafficGb: 100, brakeGb: 50 });
+    expect(overview.budget).toMatchObject({ freeTrafficGb: 10_240, brakeGb: 50 });
     expect(overview.limits.map((limit: { name: string }) => limit.name)).toContain(
       'SVOYAK_MAX_ROOMS',
     );

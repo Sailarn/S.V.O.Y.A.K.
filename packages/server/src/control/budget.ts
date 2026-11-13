@@ -3,10 +3,11 @@ import { LIMIT_NAMES, limitOf } from '../limits/settings.ts';
 import { brakeGb } from './service.ts';
 
 const GB = 1024 ** 3;
-/** Azure's free traffic out a month, and its price past it, as of 2026 (D-169). A host
- *  with other terms sets `SVOYAK_FREE_TRAFFIC_GB` and `SVOYAK_TRAFFIC_PRICE_PER_GB`. */
-const DEFAULT_FREE_TRAFFIC_GB = 100;
-const DEFAULT_PRICE_PER_GB = 0.087;
+/** Oracle Cloud's free traffic out a month (10 TB), and its price past it, as of 2026
+ *  (D-169, D-203). A host with other terms sets `SVOYAK_FREE_TRAFFIC_GB` and
+ *  `SVOYAK_TRAFFIC_PRICE_PER_GB`. */
+const DEFAULT_FREE_TRAFFIC_GB = 10_240;
+const DEFAULT_PRICE_PER_GB = 0.0085;
 const CENTS = 100;
 
 function setting(name: string, fallback: number): number {

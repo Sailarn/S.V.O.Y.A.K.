@@ -7,8 +7,8 @@ How the code works is in [`architecture.md`](architecture.md).
 
 | | |
 |---|---|
-| Machine | Azure B2pts v2 — 2 Arm cores, 1 GB RAM (944 MB usable), 64 GB disk, Ubuntu 24.04, Sweden Central |
-| Address | `https://svoyak.swedencentral.cloudapp.azure.com` |
+| Machine | Oracle Cloud Always Free, VM.Standard.A1.Flex — 2 Arm cores, 12 GB RAM, 100 GB disk, Ubuntu 24.04, Frankfurt |
+| Address | `https://svoyak-game.duckdns.org` — a free DuckDNS name pointed at the machine's public IP (`92.5.146.113`); the name's owner sets the IP on duckdns.org |
 | How it runs | Docker: `compose.yaml` from the repo, installed at `/opt/svoyak` with its `.env` (the domain, the data folder, the settings file, the data's owner) |
 | In front | The `caddy` container: HTTPS (Let's Encrypt), compression, proxying to the game; certificates in the `svoyak_caddy-data` volume |
 | The game | The `svoyak` container: the image built from the repo's `Dockerfile` — Node 24 running the server's TypeScript with `tsx`, ffmpeg, the built app and admin. Read-only, no privileges, as the `svoyak` user; also on `127.0.0.1:7780` for the admin's sign-in by tunnel and load tests |
@@ -16,7 +16,9 @@ How the code works is in [`architecture.md`](architecture.md).
 | Data | `/var/lib/svoyak`, mounted as `/data` — rooms, packs, sounds, logs, `metrics/history.sqlite`, `admin/sessions.sqlite`, `geo/places.sqlite`, `control.json`; `tmp/` for converting media |
 | Releases | Images `svoyak:<date>-<time>-<commit>`, the running one also tagged `svoyak:live`; the last three kept |
 
-Only ports 22, 80 and 443 are open; SSH takes keys only, and fail2ban watches it.
+Only ports 22, 80 and 443 are open, in both Oracle's security list and the machine's own
+`iptables` (Oracle's Ubuntu image refuses everything else; the rules are saved with
+`netfilter-persistent`); SSH takes keys only, and fail2ban watches it.
 `deploy/provision.sh` sets a fresh Ubuntu machine up from nothing: swap, Docker (Ubuntu's own
 packages, so unattended upgrades patch it), fail2ban, the users, the settings file, the
 compose file and the Caddyfile, the release script and the monthly place-table timer. It is
@@ -92,7 +94,7 @@ From the admin's «Server» panel:
 - **Pause everything** — every running game paused, no media served, hosts held back until
   the server is opened again.
 - **The traffic brake** goes to «No new games» by itself once this month's traffic passes
-  its level (90 GB by default, against Azure's free 100 GB). It never opens the server
+  its level (9,000 GB by default, against Oracle's free 10 TB). It never opens the server
   again by itself.
 
 The mode survives restarts. To stop the game itself: `sudo docker compose stop svoyak` in
@@ -109,14 +111,17 @@ The mode survives restarts. To stop the game itself: `sudo docker compose stop s
 
 ## What it costs
 
-The machine, its disk and its public address are within Azure's free year for this
-account (until 2027-10-20). Traffic out is free up to 100 GB a month and ~$0.087/GB past it —
+Nothing. The machine, its disk, its public address and 10 TB of traffic out a month are
+Oracle Cloud's Always Free allowance (2 Arm cores and 12 GB, 200 GB of disk), with no end
+date. The account must be pay-as-you-go: on a free-only account Oracle reclaims a machine that
+stays idle for a week (under 20% CPU, network and memory), which a quiet game server is; a $1 budget
+(`svoyak-1usd`) emails on any real spend. Past 10 TB traffic is ~$0.0085/GB —
 and traffic is what a game costs: **one game of 12 screens on a 33 MB pack sent ~375 MB**,
 almost all of it media every screen downloads. The admin projects the month and its cost.
 
 ## How much it carries
 
-Measured on this machine with `packages/server/src/testing/loadGame.ts`: bots play whole
+Measured on the earlier Azure machine (2 Arm cores, 1 GB RAM) with `packages/server/src/testing/loadGame.ts`: bots play whole
 games — a host who reacts to every state, 8 players who buzz, stake and answer, 3 watchers —
 against a second server on the same machine, over its own loopback (no traffic billed).
 Bots move far faster than people do: a game that takes people ~45 minutes takes them ~2.5,
@@ -163,8 +168,8 @@ game costs scales with its moves. Memory scales with screens: ~0.32 MB each over
 | What runs out first | memory, then traffic | the single Node process's core, near ~600 games |
 
 **Traffic is the real limit on a metered host.** A 12-screen game on a 33 MB pack sends
-~375 MB; Azure's free 100 GB is ~270 such games a month, and one busy evening of 80 games
-is ~30 GB. A host with terabytes of included traffic removes that limit.
+~375 MB, so Oracle's free 10 TB is ~27,000 such games a month; one busy evening of 80 games
+is ~30 GB.
 
 **The editor's media helper** (downloading a pack's links, converting with ffmpeg) runs on
 the same machine, so it gives way to the games: two downloads at once per address and four in
