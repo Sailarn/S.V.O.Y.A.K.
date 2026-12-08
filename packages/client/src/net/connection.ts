@@ -77,7 +77,9 @@ export class ServerConnection {
     // the message is the difference between landing in the room and staring at a form.
     // Nothing else is held: a buzz or a pick from while the connection was down would land
     // long after its moment, and the room is rejoined on its own.
-    if (message.t === 'join') this.pending.push(message);
+    // Only the latest join is held: a phone offline for minutes asks again and again, and
+    // the server needs to hear it once.
+    if (message.t === 'join') this.pending = [message];
   }
 
   connect(): void {

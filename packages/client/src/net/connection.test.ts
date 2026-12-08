@@ -149,6 +149,18 @@ describe('ServerConnection.checkNow', () => {
     expect(FakeSocket.made[0]?.sent.map((raw) => JSON.parse(raw).t)).toEqual(['join']);
   });
 
+  it('sends one join when the connection is back, however many were asked for offline', () => {
+    const connection = new ServerConnection();
+    connection.connect();
+    for (let ask = 0; ask < 30; ask += 1) {
+      connection.send({ t: 'join', roomId: 'r', role: 'player', name: 'Оксана', pic: null });
+    }
+
+    FakeSocket.made[0]?.open();
+
+    expect(FakeSocket.made[0]?.sent).toHaveLength(1);
+  });
+
   it('connects at once when the socket is already gone', () => {
     const { connection, socket } = connectedOnFakeSocket();
     socket.close();

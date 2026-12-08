@@ -184,6 +184,28 @@ describe('coming back', () => {
     phone.close();
   });
 
+  it('takes a backlog of joins with a released seat’s token as one arrival, one line', async () => {
+    const room = await createRoom({ name: 'Черга' });
+    const phone = await connect();
+    const stale = '00000000-0000-4000-8000-000000000000';
+    phone.join(room.roomId, 'player', { token: stale });
+    const joined = await phone.next('joined');
+
+    for (let repeat = 0; repeat < 5; repeat += 1) {
+      phone.join(room.roomId, 'player', { token: stale });
+    }
+    const last = await phone.next('joined', (message) => message !== joined);
+    await new Promise((resolve) => setTimeout(resolve, 60));
+
+    const lines = last.room.feed.filter(
+      (entry) => entry.kind === 'event' && entry.event === 'joined',
+    );
+    expect(lines).toHaveLength(1);
+    expect(last.token).toBe(joined.token);
+    expect(last.room.seats).toHaveLength(1);
+    phone.close();
+  });
+
   it('still asks the password of somebody who gave their place up', async () => {
     const room = await createRoom({ name: 'Вийшов назовсім', password: 'secret' });
     const player = await connect();

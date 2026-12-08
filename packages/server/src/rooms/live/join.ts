@@ -51,7 +51,34 @@ function refuse(
   });
 }
 
+/** A join this connection already got through, sent again: a phone that queued its join
+ *  while offline flushes the whole queue when it is back, every copy with the token it had
+ *  before its seat was released. The place it was given then is the answer to each copy —
+ *  nobody is let go and taken in again, and the feed hears of the arrival once. */
+function repeatedJoin(socket: WebSocket, request: JoinRoom): boolean {
+  const already = present.get(socket);
+  if (!already || already.roomId !== request.roomId || already.role !== request.role) {
+    return false;
+  }
+  const room = roomById(request.roomId);
+  const member = room?.members.find((entry) => entry.token === already.token);
+  if (!room || !member) return false;
+  const tokenStale =
+    request.token === undefined || !room.members.some((entry) => entry.token === request.token);
+  if (!tokenStale) return false;
+
+  send(socket, {
+    t: 'joined',
+    role: member.role,
+    seat: member.seat,
+    token: member.token,
+    room: viewFor(room, viewerOf(room, already)),
+  });
+  return true;
+}
+
 export function handleJoin(socket: WebSocket, request: JoinRoom): void {
+  if (repeatedJoin(socket, request)) return;
   leavePreviousRoom(socket, request);
 
   const room = roomById(request.roomId);
