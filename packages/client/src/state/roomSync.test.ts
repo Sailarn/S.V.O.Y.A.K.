@@ -91,17 +91,36 @@ describe('the room store, following the server', () => {
   it("takes each update of its own room, the feed's new lines added to what it holds", () => {
     joined();
 
-    says({ t: 'room', room: room({ name: 'Нова назва' }), feed: [line('b')] });
+    says({ t: 'room', rev: 1, room: room({ name: 'Нова назва' }), feed: [line('b')] });
 
     const state = useRoom.getState();
     expect(state.room?.name).toBe('Нова назва');
     expect(state.room?.feed.map((entry) => entry.id)).toEqual(['a', 'b']);
   });
 
+  it('applies a patch to the view it holds, the feed’s new lines added', () => {
+    joined();
+
+    says({ t: 'room_patch', base: 0, rev: 1, ops: [[['name'], 'Нова назва']], feed: [line('b')] });
+
+    const state = useRoom.getState();
+    expect(state.room?.name).toBe('Нова назва');
+    expect(state.room?.feed.map((entry) => entry.id)).toEqual(['a', 'b']);
+  });
+
+  it('asks for the whole room when a patch is for a view it does not hold', () => {
+    joined();
+
+    says({ t: 'room_patch', base: 3, rev: 4, ops: [[['name'], 'Пропуск']], feed: [] });
+
+    expect(useRoom.getState().room?.name).toBe('Гра');
+    expect(server.sent).toContainEqual({ t: 'resync' });
+  });
+
   it('ignores an update about another room', () => {
     joined();
 
-    says({ t: 'room', room: room({ roomId: 'room-2', name: 'Чужа' }), feed: [] });
+    says({ t: 'room', rev: 1, room: room({ roomId: 'room-2', name: 'Чужа' }), feed: [] });
 
     expect(useRoom.getState().room?.name).toBe('Гра');
   });

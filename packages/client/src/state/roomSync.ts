@@ -1,4 +1,4 @@
-import { mergeFeed } from '@svoyak/protocol';
+import { applyPatch, mergeFeed } from '@svoyak/protocol';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import { deviceStorage } from '@/lib/deviceStorage';
 import { connection } from '@/net/connection';
@@ -18,9 +18,12 @@ import { reportToRepeat, seatPreloadAfter } from '@/state/seatPreload';
 /** Keeps the room store following the server: what it says lands in the store, and a
  *  connection that comes back asks to be let in again. */
 export function followServer(store: UseBoundStore<StoreApi<RoomState>>): void {
+  /** Which of the server's views this screen holds (D-206): patches apply to that one only. */
+  let viewRev = 0;
   /** Keeps the store in step with what the server says, and remembers the way back. */
   connection.onMessage((message) => {
     if (message.t === 'joined') {
+      viewRev = 0;
       const hostKey = hostKeyFor(message.room.roomId);
       store.setState({
         status: 'in',
@@ -62,11 +65,26 @@ export function followServer(store: UseBoundStore<StoreApi<RoomState>>): void {
     }
 
     if (message.t === 'room') {
+      viewRev = message.rev;
       store.setState((state) =>
         state.room?.roomId === message.room.roomId
           ? { room: { ...message.room, feed: mergeFeed(state.room.feed, message.feed) } }
           : state,
       );
+    }
+
+    if (message.t === 'room_patch') {
+      const room = store.getState().room;
+      // A patch for a view this screen does not hold would build a room that never was:
+      // the whole room is asked for instead.
+      if (!room || message.base !== viewRev) {
+        connection.send({ t: 'resync' });
+        return;
+      }
+      viewRev = message.rev;
+      store.setState({
+        room: { ...applyPatch(room, message.ops), feed: mergeFeed(room.feed, message.feed) },
+      });
     }
 
     if (message.t === 'room_removed') {

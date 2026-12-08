@@ -12,6 +12,7 @@ import { syncAutoPass } from './autoPass.ts';
 import { syncModulePause } from './moduleClock.ts';
 import { syncPickClock } from './pickClock.ts';
 import { syncStepClock } from './stepClock.ts';
+import { updatePayload, type ViewBuild, viewBuild, wholeRoomPayload } from './viewSync.ts';
 
 /** Who is on the other end of a socket, once they have been let in. */
 export interface Presence {
@@ -45,25 +46,39 @@ function feedSinceLastUpdate(room: RoomRecord): FeedEntry[] {
 }
 
 /** A change is told to everyone in the room at once — each in the view they may see, which
- *  differs only in what the seats hold privately, so one payload is built per viewer. Of the
- *  feed, only what changed goes (D-133). */
+ *  differs only in what the seats hold privately, so one view is built per viewer. Of the
+ *  feed, only what changed goes (D-133); of the view, only what differs from the one each
+ *  screen holds (D-206). */
 export function broadcast(room: RoomRecord): void {
-  const feed = feedSinceLastUpdate(room);
-  const payloads = new Map<string, string>();
+  const feedJson = JSON.stringify(feedSinceLastUpdate(room));
+  const builds = new Map<string, ViewBuild>();
   for (const [socket, presence] of present) {
     if (presence.roomId !== room.roomId) continue;
     const viewer = viewerOf(room, presence);
     const key = `${viewer.host}:${viewer.seat}`;
-    let payload = payloads.get(key);
-    if (payload === undefined) {
+    let build = builds.get(key);
+    if (build === undefined) {
       const { feed: _whole, ...view } = viewFor(room, viewer);
-      const message: ServerMessage = { t: 'room', room: view, feed };
-      payload = JSON.stringify(message);
-      payloads.set(key, payload);
+      build = viewBuild(view);
+      builds.set(key, build);
     }
+    const payload = updatePayload(socket, build, feedJson);
+    if (payload === null) continue;
     socket.send(payload);
     noteRoomSent(room.roomId, payload.length);
   }
+}
+
+/** The whole room again, for a screen that lost track of its patches (D-206) — the whole
+ *  feed with it, since it may have missed lines too. */
+export function resyncRoom(socket: WebSocket): void {
+  const presence = present.get(socket);
+  const room = presence ? roomById(presence.roomId) : undefined;
+  if (!presence || !room) return;
+  const { feed, ...view } = viewFor(room, viewerOf(room, presence));
+  const payload = wholeRoomPayload(socket, viewBuild(view), JSON.stringify(feed));
+  socket.send(payload);
+  noteRoomSent(room.roomId, payload.length);
 }
 
 /** Saves a change and tells the whole room about it — the picker's clock and the question's

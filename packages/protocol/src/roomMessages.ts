@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { FeedEntry } from './feed.ts';
 import { PASSWORD_MAX, PIN_LENGTH, Role, type RoomView } from './rooms.ts';
+import type { PatchOp } from './viewPatch.ts';
 
 export * from './playMessages.ts';
 
@@ -17,12 +18,29 @@ export const Joined = z.object({
 
 /** The room changed: all of it but the feed, and of the feed only the lines new or changed
  *  since the last update (D-133) — the whole feed came with `joined`, and at a hundred lines
- *  it was most of every update's weight. `mergeFeed` brings a screen's copy up to date. */
+ *  it was most of every update's weight. `mergeFeed` brings a screen's copy up to date.
+ *  Sent whole only when a screen has no view to patch, or asks for it (D-206). */
 export const RoomChanged = z.object({
   t: z.literal('room'),
+  /** This screen's count of views sent since it joined (`joined` is 0). */
+  rev: z.number().int(),
   room: z.custom<Omit<RoomView, 'feed'>>(),
   feed: z.custom<FeedEntry[]>(),
 });
+
+/** The room changed, as only what differs from the view this screen was sent last (D-206):
+ *  applied to the view of `base`, it is the view of `rev`. A screen whose view is not `base`
+ *  asks for the whole room instead (`resync`). */
+export const RoomPatched = z.object({
+  t: z.literal('room_patch'),
+  base: z.number().int(),
+  rev: z.number().int(),
+  ops: z.custom<PatchOp[]>(),
+  feed: z.custom<FeedEntry[]>(),
+});
+
+/** A screen that missed a step of the room's patches asks for the whole room again. */
+export const Resync = z.object({ t: z.literal('resync') });
 
 export const JoinRefused = z.object({
   t: z.literal('join_refused'),

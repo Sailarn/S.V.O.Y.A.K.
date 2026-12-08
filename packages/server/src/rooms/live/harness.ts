@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { Readable } from 'node:stream';
 import {
+  applyPatch,
   type CreatedRoom,
   type CreateRoom,
   DEFAULT_SOUND_MAP,
@@ -82,7 +83,9 @@ export async function fetchRoomList(): Promise<RoomList> {
 
 /** A message as a test reads it: a room update with its feed already merged into the whole
  *  feed, the way a screen holds it — so a test asks `room.feed` what the table sees. */
-export type Seen = Exclude<ServerMessage, { t: 'room' }> | { t: 'room'; room: RoomView };
+export type Seen =
+  | Exclude<ServerMessage, { t: 'room' } | { t: 'room_patch' }>
+  | { t: 'room'; room: RoomView };
 
 /** How long a test waits for a message before it fails. */
 const WAIT_MS = 1_000;
@@ -96,15 +99,21 @@ export async function connect() {
   // Every message exactly as it came, for a test about the wire itself.
   const wire: ServerMessage[] = [];
   let feed: FeedEntry[] = [];
+  /** The room as this screen holds it, patches applied (D-206). */
+  let view: unknown = null;
   /** Waits looking for something in the inbox, each asked again as a message comes in. */
   const waiting = new Set<() => void>();
   socket.on('message', (raw) => {
     const message = parseServerMessage(String(raw));
     if (message) wire.push(message);
-    if (message?.t === 'joined') feed = message.room.feed;
-    if (message?.t === 'room') {
+    if (message?.t === 'joined') {
+      feed = message.room.feed;
+      view = message.room;
+    }
+    if (message?.t === 'room' || message?.t === 'room_patch') {
       feed = mergeFeed(feed, message.feed);
-      inbox.push({ t: 'room', room: { ...message.room, feed } });
+      view = message.t === 'room' ? message.room : applyPatch(view, message.ops);
+      inbox.push({ t: 'room', room: { ...(view as RoomView), feed } });
     } else if (message) {
       inbox.push(message);
     }

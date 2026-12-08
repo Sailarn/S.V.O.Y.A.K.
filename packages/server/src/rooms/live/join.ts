@@ -3,9 +3,10 @@ import type { WebSocket } from 'ws';
 import { takesNoNewcomers } from '../../control/service.ts';
 import { logRefusedJoin } from '../../logs/joinLog.ts';
 import { admit, forget } from '../members.ts';
-import { freeRoles, holderOf, type RoomRecord, viewFor } from '../room.ts';
+import { freeRoles, holderOf, type Member, type RoomRecord, viewFor } from '../room.ts';
 import { roomById } from '../store.ts';
-import { broadcast, present, send, viewerOf } from './session.ts';
+import { broadcast, type Presence, present, send, viewerOf } from './session.ts';
+import { viewSentWithJoin } from './viewSync.ts';
 
 function mayTakeRole(room: RoomRecord, role: Role): boolean {
   return freeRoles(room).includes(role);
@@ -51,6 +52,25 @@ function refuse(
   });
 }
 
+/** Lets a screen in: the whole room as it may see it, which its patches build on from now
+ *  on (D-206). */
+function sendJoined(
+  socket: WebSocket,
+  room: RoomRecord,
+  admitted: { member: Member; presence: Presence },
+): void {
+  const { member, presence } = admitted;
+  const view = viewFor(room, viewerOf(room, presence));
+  send(socket, {
+    t: 'joined',
+    role: member.role,
+    seat: member.seat,
+    token: member.token,
+    room: view,
+  });
+  viewSentWithJoin(socket, view);
+}
+
 /** A join this connection already got through, sent again: a phone that queued its join
  *  while offline flushes the whole queue when it is back, every copy with the token it had
  *  before its seat was released. The place it was given then is the answer to each copy —
@@ -67,13 +87,7 @@ function repeatedJoin(socket: WebSocket, request: JoinRoom): boolean {
     request.token === undefined || !room.members.some((entry) => entry.token === request.token);
   if (!tokenStale) return false;
 
-  send(socket, {
-    t: 'joined',
-    role: member.role,
-    seat: member.seat,
-    token: member.token,
-    room: viewFor(room, viewerOf(room, already)),
-  });
+  sendJoined(socket, room, { member, presence: already });
   return true;
 }
 
@@ -146,12 +160,6 @@ export function handleJoin(socket: WebSocket, request: JoinRoom): void {
   };
   present.set(socket, presence);
 
-  send(socket, {
-    t: 'joined',
-    role: admission.member.role,
-    seat: admission.member.seat,
-    token: admission.member.token,
-    room: viewFor(room, viewerOf(room, presence)),
-  });
+  sendJoined(socket, room, { member: admission.member, presence });
   broadcast(room);
 }

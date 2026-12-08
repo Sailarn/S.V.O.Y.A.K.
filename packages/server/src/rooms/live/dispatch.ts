@@ -65,7 +65,7 @@ import {
   handleRemoveSeat,
   handleUpdateProfile,
 } from './seats.ts';
-import { send } from './session.ts';
+import { resyncRoom, send } from './session.ts';
 import { handleShowShare } from './share.ts';
 import { handleAdvanceShow, handleChooseFirst } from './show.ts';
 import { handleJudge, handlePointAnswer, handleSelectAnswer } from './verdict.ts';
@@ -86,6 +86,7 @@ const HANDLERS: { [Type in ClientMessage['t']]: Handler<Type> } = {
   // (`diagnostics/sockets.ts`); nothing in the game acts on it.
   diag: () => {},
   join: (socket, message) => handleJoin(socket, message),
+  resync: (socket) => resyncRoom(socket),
   start: (socket) => void handleStart(socket),
   restart: (socket) => handleRestart(socket),
   show_share: (socket, message) => handleShowShare(socket, message.shown),

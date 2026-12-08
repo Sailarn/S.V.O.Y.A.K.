@@ -138,8 +138,40 @@ describe('the feed on the wire', () => {
       message.room.feed.some((entry) => entry.text === 'другий'),
     );
 
-    const last = picker.wire.findLast((message) => message.t === 'room');
-    expect(last?.t === 'room' && last.feed.map((entry) => entry.text)).toEqual(['другий']);
+    const last = picker.wire.findLast(
+      (message) => message.t === 'room' || message.t === 'room_patch',
+    );
+    expect(
+      (last?.t === 'room' || last?.t === 'room_patch') && last.feed.map((entry) => entry.text),
+    ).toEqual(['другий']);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('carries only what changed in the room, not the whole room again', async () => {
+    const { host, picker, other } = await playingRoom();
+    host.socket.send(JSON.stringify({ t: 'pause', paused: true }));
+    await picker.next('room', (message) => message.room.game?.pausedSince != null);
+
+    const last = picker.wire.findLast((message) => message.t === 'room_patch');
+    const whole = picker.wire.find((message) => message.t === 'joined');
+
+    expect(last?.t === 'room_patch' && last.ops.length).toBeGreaterThan(0);
+    expect(JSON.stringify(last).length).toBeLessThan(JSON.stringify(whole).length / 5);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('sends the whole room again to a screen that asks', async () => {
+    const { host, picker, other } = await playingRoom();
+
+    picker.socket.send(JSON.stringify({ t: 'resync' }));
+    const again = await picker.next('room', () => true);
+
+    expect(picker.wire.at(-1)?.t).toBe('room');
+    expect(again.room.game).not.toBeNull();
     host.close();
     picker.close();
     other.close();

@@ -1,4 +1,5 @@
 import {
+  applyPatch,
   type RoomView as FullRoomView,
   parseServerMessage,
   type Role,
@@ -37,9 +38,15 @@ export async function screen(roomId: string, role: Role, name: string): Promise<
     if (!message) return;
     if (message.t === 'pong') self.roundTrips.push(Date.now() - message.echo);
     if (message.t === 'joined') self.seat = message.seat ?? null;
-    if (message.t === 'joined' || message.t === 'room') {
-      self.room = message.room;
-      for (const listener of listeners) listener(message.room);
+    const room =
+      message.t === 'joined' || message.t === 'room'
+        ? message.room
+        : message.t === 'room_patch' && self.room
+          ? applyPatch(self.room, message.ops)
+          : null;
+    if (room) {
+      self.room = room;
+      for (const listener of listeners) listener(room);
     }
   });
   await new Promise((resolve, reject) => {
