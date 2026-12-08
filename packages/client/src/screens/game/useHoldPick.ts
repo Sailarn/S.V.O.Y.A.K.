@@ -53,7 +53,9 @@ export function useHoldPick(onPick: (spot: PointSpot) => void) {
       },
       onPointerMove: (event: PointerEvent<HTMLElement>) => {
         if (!event.isPrimary) return;
-        setAim((current) => current && { ...aimAt(event), held: current.held });
+        // Read now: the event's target is gone by the time React runs the update.
+        const moved = aimAt(event);
+        setAim((current) => current && { ...moved, held: current.held });
       },
       onPointerUp: (event: PointerEvent<HTMLElement>) => {
         if (!event.isPrimary || !aim) return;
