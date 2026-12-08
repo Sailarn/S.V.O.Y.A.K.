@@ -5,6 +5,7 @@ import {
   loupeBackground,
   loupePlace,
   loupeSide,
+  loupeZoom,
 } from '@/screens/game/loupeLayout';
 
 const phone = { left: 0, top: 0, width: 390, height: 844, scale: 1 };
@@ -13,12 +14,29 @@ describe('loupeBackground', () => {
   it('puts the spot under the finger in the loupe’s centre', () => {
     const box = { width: 300, height: 200 };
 
-    const layer = loupeBackground({ x: 0.5, y: 0.25 }, box, LOUPE_SIZE);
+    const layer = loupeBackground({ x: 0.5, y: 0.25 }, box, {
+      side: LOUPE_SIZE,
+      zoom: LOUPE_ZOOM,
+    });
 
     expect(layer.size).toBe(`${300 * LOUPE_ZOOM}px ${200 * LOUPE_ZOOM}px`);
     expect(layer.position).toBe(
       `${LOUPE_SIZE / 2 - 0.5 * 300 * LOUPE_ZOOM}px ${LOUPE_SIZE / 2 - 0.25 * 200 * LOUPE_ZOOM}px`,
     );
+  });
+});
+
+describe('loupeZoom', () => {
+  it('magnifies 3× on an unzoomed page with a sharp picture', () => {
+    expect(loupeZoom(1600, 360, 1)).toBe(LOUPE_ZOOM);
+  });
+
+  it('magnifies less on a zoomed page, stopping where the picture runs out of pixels', () => {
+    expect(loupeZoom(1600, 400, 2)).toBe(2);
+  });
+
+  it('still magnifies a little past that', () => {
+    expect(loupeZoom(1600, 400, 8)).toBe(1.25);
   });
 });
 

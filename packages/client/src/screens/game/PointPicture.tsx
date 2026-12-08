@@ -118,7 +118,9 @@ export function PointPicture({
           </span>
         ))}
       </Box>
-      {onTap && pick.aim?.held ? <Loupe url={url} aim={pick.aim} /> : null}
+      {onTap && pick.aim?.held ? (
+        <Loupe url={url} aim={pick.aim} naturalWidth={natural.width} />
+      ) : null}
     </div>
   );
 }

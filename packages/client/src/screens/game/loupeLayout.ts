@@ -1,7 +1,9 @@
 import type { PointSpot } from '@svoyak/protocol';
 
-/** How much bigger the picture is under the loupe. */
+/** How much bigger the picture is under the loupe, at most. */
 export const LOUPE_ZOOM = 3;
+/** The least it magnifies, even on a page zoomed past the picture's own sharpness. */
+const LEAST_LOUPE_ZOOM = 1.25;
 /** The loupe's width and height as the eye sees it, in screen pixels. */
 export const LOUPE_SIZE = 128;
 /** How far above the finger the loupe sits, so the finger never covers it. */
@@ -24,15 +26,24 @@ export function loupeSide(area: VisibleArea): number {
   return LOUPE_SIZE / area.scale;
 }
 
+/** How much the loupe magnifies the picture's box: up to 3×, but on a pinch-zoomed page
+ *  never past one of the picture's own pixels to a screen pixel — beyond that it only blurs. */
+export function loupeZoom(naturalWidth: number, boxWidth: number, scale: number): number {
+  if (!naturalWidth || !boxWidth) return LOUPE_ZOOM;
+  const sharp = naturalWidth / (boxWidth * scale);
+  return Math.min(LOUPE_ZOOM, Math.max(LEAST_LOUPE_ZOOM, sharp));
+}
+
 /** The picture's place inside the loupe: its size and offset, so the spot under the finger
  *  is the loupe's centre. */
 export function loupeBackground(
   spot: PointSpot,
   box: { width: number; height: number },
-  side: number,
+  look: { side: number; zoom: number },
 ): { size: string; position: string } {
-  const width = box.width * LOUPE_ZOOM;
-  const height = box.height * LOUPE_ZOOM;
+  const { side, zoom } = look;
+  const width = box.width * zoom;
+  const height = box.height * zoom;
   const left = side / 2 - spot.x * width;
   const top = side / 2 - spot.y * height;
   return { size: `${width}px ${height}px`, position: `${left}px ${top}px` };

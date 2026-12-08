@@ -2,6 +2,7 @@ import {
   loupeBackground,
   loupePlace,
   loupeSide,
+  loupeZoom,
   type VisibleArea,
 } from '@/screens/game/loupeLayout';
 import type { Aim } from '@/screens/game/useHoldPick';
@@ -23,11 +24,12 @@ function visibleArea(): VisibleArea {
 
 /** The picture, magnified, around the spot under a held finger (D-106): above the finger so
  *  it never covers what is being aimed at, a cross at the exact spot, and on screen even
- *  when the page is pinch-zoomed. */
-export function Loupe({ url, aim }: { url: string; aim: Aim }) {
+ *  when the page is pinch-zoomed — magnifying less there, so it stays sharp. */
+export function Loupe({ url, aim, naturalWidth }: { url: string; aim: Aim; naturalWidth: number }) {
   const area = visibleArea();
   const side = loupeSide(area);
-  const layer = loupeBackground(aim.spot, aim.box, side);
+  const zoom = loupeZoom(naturalWidth, aim.box.width, area.scale);
+  const layer = loupeBackground(aim.spot, aim.box, { side, zoom });
   const place = loupePlace(aim.finger, area);
   return (
     <div
