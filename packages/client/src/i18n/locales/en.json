@@ -731,6 +731,8 @@
     "point": {
       "open": "Choose a spot",
       "choose": "Tap the place on the picture",
+      "hint": "Hold your finger down for a scope, move it and let go on the place. Two fingers zoom the picture.",
+      "zoom": "Zoom in",
       "close": "Close",
       "answer": "Answer",
       "sent": "Spot sent — you can change it while the clock runs",

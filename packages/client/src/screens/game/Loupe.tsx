@@ -1,11 +1,34 @@
-import { LOUPE_SIZE, loupeBackground, loupePlace } from '@/screens/game/loupeLayout';
+import {
+  loupeBackground,
+  loupePlace,
+  loupeSide,
+  type VisibleArea,
+} from '@/screens/game/loupeLayout';
 import type { Aim } from '@/screens/game/useHoldPick';
 
+/** The part of the page on screen — after a pinch-zoom, only part of it. */
+function visibleArea(): VisibleArea {
+  const viewport = window.visualViewport;
+  if (!viewport) {
+    return { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight, scale: 1 };
+  }
+  return {
+    left: viewport.offsetLeft,
+    top: viewport.offsetTop,
+    width: viewport.width,
+    height: viewport.height,
+    scale: viewport.scale,
+  };
+}
+
 /** The picture, magnified, around the spot under a held finger (D-106): above the finger so
- *  it never covers what is being aimed at, a cross at the exact spot. */
+ *  it never covers what is being aimed at, a cross at the exact spot, and on screen even
+ *  when the page is pinch-zoomed. */
 export function Loupe({ url, aim }: { url: string; aim: Aim }) {
-  const layer = loupeBackground(aim.spot, aim.box);
-  const place = loupePlace(aim.finger, { width: window.innerWidth, height: window.innerHeight });
+  const area = visibleArea();
+  const side = loupeSide(area);
+  const layer = loupeBackground(aim.spot, aim.box, side);
+  const place = loupePlace(aim.finger, area);
   return (
     <div
       aria-hidden="true"
@@ -13,8 +36,8 @@ export function Loupe({ url, aim }: { url: string; aim: Aim }) {
       style={{
         left: place.left,
         top: place.top,
-        width: LOUPE_SIZE,
-        height: LOUPE_SIZE,
+        width: side,
+        height: side,
         backgroundImage: `url("${url}")`,
         backgroundSize: layer.size,
         backgroundPosition: layer.position,

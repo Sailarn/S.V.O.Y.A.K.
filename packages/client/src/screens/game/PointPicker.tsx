@@ -6,7 +6,7 @@ import { IconButton } from '@/components/core/IconButton';
 import { type PointMarker, PointPicture } from '@/screens/game/PointPicture';
 
 /** Choosing a spot, for whoever answers a picture-point question (D-106): the picture
- *  full-screen, a tap places the marker, «Відповісти» sends it — a slip is never an answer.
+ *  full-screen, a tap places the marker (held, a scope comes up to aim with), «Відповісти» sends it — a slip is never an answer.
  *  The wrong taps so far stay on it. */
 export function PointPicker({
   url,
@@ -38,6 +38,7 @@ export function PointPicker({
         </span>
         <IconButton icon="x" label={t('board.point.close')} variant="quiet" onClick={onClose} />
       </div>
+      <p className="shrink-0 text-fg-secondary text-sm">{t('board.point.hint')}</p>
       <PointPicture
         url={url}
         markers={markers}
