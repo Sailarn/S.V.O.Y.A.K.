@@ -9,6 +9,7 @@ import { forgetWithRoom, isRemoved, remember, roomById } from '../store.ts';
 import { noteUnscored } from '../unscored.ts';
 import { syncAutoClock } from './autoClock.ts';
 import { syncAutoPass } from './autoPass.ts';
+import { tellCommitted } from './commitWatch.ts';
 import { syncModulePause } from './moduleClock.ts';
 import { syncPickClock } from './pickClock.ts';
 import { syncStepClock } from './stepClock.ts';
@@ -96,6 +97,7 @@ export function commit(room: RoomRecord): void {
   syncAutoPass(room);
   remember(room);
   broadcast(room);
+  tellCommitted(room);
 }
 
 /** Who sent this and the room they are in — null for a socket that was never let in, a

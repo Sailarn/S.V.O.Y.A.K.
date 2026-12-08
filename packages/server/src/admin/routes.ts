@@ -9,14 +9,23 @@ import { periodSummary } from '../metrics/periodSummary.ts';
 import { samplesSince } from '../metrics/samples.ts';
 import { sigameStats } from '../metrics/sigame.ts';
 import { snapshot } from '../metrics/snapshot.ts';
-import { closeEmptyGames, closeGame, gameDetail } from './games.ts';
+import { closeEmptyGames, closeGame, gameDetail, gameLog } from './games.ts';
 import { logIn } from './login.ts';
 import { rangeOf } from './ranges.ts';
-import { csv, HttpStatus, json, noContent, readJson, sessionCookie, sessionOf } from './reply.ts';
+import {
+  csv,
+  HttpStatus,
+  json,
+  jsonLines,
+  noContent,
+  readJson,
+  sessionCookie,
+  sessionOf,
+} from './reply.ts';
 import { closeSession, isSession, SESSION_TTL_MS } from './sessions.ts';
 
 const GAMES_LISTED = 200;
-const GAME_PATH = /^games\/([0-9a-f-]{36})(\/close)?$/;
+const GAME_PATH = /^games\/([0-9a-f-]{36})(?:\/(close|log))?$/;
 const MS_PER_SECOND = 1000;
 
 type Handler = (req: IncomingMessage, res: ServerResponse, url: URL) => unknown;
@@ -97,14 +106,23 @@ const SIGNED_IN: Record<string, Handler> = {
   [`POST ${AdminEndpoint.brake}`]: setBrake,
 };
 
-/** `games/<room>` reads a game back; `games/<room>/close` closes it. */
+/** `games/<room>` reads a game back; `games/<room>/log` hands over its whole log, to read or
+ *  (`?download=1`) to save (D-207); `games/<room>/close` closes it. */
 function gameHandler(method: string | undefined, path: string): Handler | undefined {
-  const [, roomId = '', close] = GAME_PATH.exec(path) ?? [];
+  const [, roomId = '', action] = GAME_PATH.exec(path) ?? [];
   if (!roomId) return undefined;
-  if (method === 'GET' && !close) {
+  if (method === 'GET' && !action) {
     return (_req, res) => json(res, HttpStatus.ok, gameDetail(roomId));
   }
-  if (method === 'POST' && close) return change(() => (closeGame(roomId) ? 1 : null));
+  if (method === 'GET' && action === 'log') {
+    return (_req, res, url) => {
+      const body = gameLog(roomId);
+      if (body === null) return json(res, HttpStatus.notFound, { error: 'no log' });
+      const download = url.searchParams.get('download') === '1';
+      return jsonLines(res, { name: `svoyak-game-${roomId}.jsonl`, body, download });
+    };
+  }
+  if (method === 'POST' && action === 'close') return change(() => (closeGame(roomId) ? 1 : null));
   return undefined;
 }
 

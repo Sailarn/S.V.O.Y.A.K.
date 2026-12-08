@@ -1,6 +1,7 @@
 import type { AdminGameDetail } from '@svoyak/protocol';
 import { useEffect, useState } from 'react';
 import { admin } from '@/api';
+import { GameTimeline } from '@/GameTimeline';
 import { placeLabel } from '@/place';
 
 function ms(value: number): string {
@@ -138,6 +139,7 @@ export function GameDetail({ roomId, onShut }: { roomId: string; onShut: () => v
                 ))}
               </ol>
             )}
+            <GameTimeline roomId={roomId} />
           </>
         ) : null}
       </aside>

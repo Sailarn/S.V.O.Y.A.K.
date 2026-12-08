@@ -56,6 +56,15 @@ export const admin = {
   games: () => call<AdminGames>(AdminEndpoint.games),
   game: (roomId: string) => call<AdminGameDetail>(gamePath(roomId)),
   close: (roomId: string) => post<{ closed: number }>(`${gamePath(roomId)}/close`),
+  /** A game's whole log, as its lines of JSON (D-207). */
+  log: async (roomId: string): Promise<string> => {
+    const response = await fetch(`${ADMIN_API_PATH}/${gamePath(roomId)}/log`, {
+      credentials: 'same-origin',
+    });
+    if (response.status === 401) throw new SignedOut();
+    if (!response.ok) throw new SignInRefused(String(response.status));
+    return response.text();
+  },
   closeEmpty: () => post<{ closed: number }>(AdminEndpoint.closeEmpty),
   setMode: (mode: ServiceMode) => post<ServiceState>(AdminEndpoint.control, { mode }),
   months: () => call<MonthSummary[]>(AdminEndpoint.months),
@@ -68,4 +77,6 @@ export const exportLinks = {
   samples: (range: HistoryRange) =>
     `${ADMIN_API_PATH}/${AdminEndpoint.exportSamples}?range=${range}`,
   games: `${ADMIN_API_PATH}/${AdminEndpoint.exportGames}`,
+  /** A game's whole log, as a file (D-207). */
+  gameLog: (roomId: string) => `${ADMIN_API_PATH}/${gamePath(roomId)}/log?download=1`,
 };

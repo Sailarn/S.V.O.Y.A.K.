@@ -141,7 +141,7 @@ All optional, as environment variables for the server.
 | `SVOYAK_PUBLIC_URL` | — | The address links and QR codes use, instead of this machine's |
 | `SVOYAK_LAN_ADDRESSES` | — | This machine's addresses on its network, comma-separated, when the server runs in a container and sees only the container's; `pnpm docker:dev` sets it |
 | `SVOYAK_TRUST_PROXY` | — | `1` behind a reverse proxy: the client's address is read from `X-Forwarded-For` |
-| `SVOYAK_DIAGNOSTICS` | — | `1` keeps a per-room log of every screen's connection, round trips and media, until a minute after the game ends |
+| `SVOYAK_DIAGNOSTICS` | — | `1` keeps a per-room log of every screen's connection, round trips and media, every move with the clocks at that moment, and each step of a question's life, until a minute after the game ends; the admin reads it as a timeline and downloads it |
 | `SVOYAK_RELEASE` | — | The release's name, for Sentry and the admin; the image sets it |
 
 **The game**

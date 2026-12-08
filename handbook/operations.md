@@ -71,7 +71,9 @@ failures an hour from all addresses):
 - **The chosen span:** rooms opened, games started and finished, average length and
   players, the packs played most, devices, countries and cities.
 - **Games:** every game on the server with a close button, every game played, and one
-  game's diagnostics — each screen's connection, round trips, media and what went wrong.
+  game's diagnostics — each screen's connection, round trips, media and what went wrong —
+  and its whole log as a timeline: every move with the clocks' time left, each step of a
+  question, every clock started, stopped or run out, narrowed by kind, with a download link.
 - **Connected now:** each open connection's address, place, device, game and role.
 - **Hosting budget and limits**, the data folder on disk, **Months** (this month beside the
   last), CSV downloads of the history, and **SIGame's own numbers** beside ours.

@@ -32,6 +32,20 @@ export function csv(res: ServerResponse, name: string, body: string): void {
   res.end(body);
 }
 
+/** A game's log as its lines of JSON (D-207): to read in the admin, or — `download` — to
+ *  save as a file named `name`. */
+export function jsonLines(
+  res: ServerResponse,
+  file: { name: string; body: string; download: boolean },
+): void {
+  res.writeHead(HttpStatus.ok, {
+    ...NO_STORE,
+    'content-type': ContentType.jsonLines,
+    ...(file.download ? { 'content-disposition': `attachment; filename="${file.name}"` } : {}),
+  });
+  res.end(file.body);
+}
+
 /** An answer with nothing in it, setting the session cookie on the way. */
 export function noContent(res: ServerResponse, cookie: string): void {
   res.writeHead(HttpStatus.noContent, { ...NO_STORE, 'set-cookie': cookie });

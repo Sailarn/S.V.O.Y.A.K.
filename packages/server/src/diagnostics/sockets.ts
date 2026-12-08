@@ -6,6 +6,8 @@ import { present } from '../rooms/live/session.ts';
 import { roomById } from '../rooms/store.ts';
 import { browserOf } from './browser.ts';
 import { byteSize } from './bytes.ts';
+import { clocksOf } from './flow.ts';
+import { moveNote } from './moves.ts';
 import type { RoomLogs } from './writer.ts';
 
 /** How much of a browser's description the log keeps. */
@@ -141,11 +143,14 @@ export function watchSockets(sockets: WebSocketServer, logs: RoomLogs): Set<Scre
           screen.bytesIn += byteSize(raw);
           const receivedAt = Date.now();
           const message: unknown = JSON.parse(String(raw));
+          // The clocks as they stood when the move came in, before the game acted on it.
+          const clocks = screen.roomId ? clocksOf(roomById(screen.roomId), receivedAt) : {};
           // After the game's own handler: a join has made its presence by then.
           setImmediate(() => {
             try {
               identify();
               noteMessage(message, receivedAt);
+              noteMove(message, clocks, byteSize(raw));
             } catch {
               // The log never gets in the game's way.
             }
@@ -154,6 +159,12 @@ export function watchSockets(sockets: WebSocketServer, logs: RoomLogs): Set<Scre
           // Not JSON: the game's own handler ignores it too.
         }
       });
+
+      const noteMove = (message: unknown, clocks: ReturnType<typeof clocksOf>, bytes: number) => {
+        if (!screen.roomId || typeof message !== 'object' || message === null) return;
+        const note = moveNote(message, { who: screen.who, clocks, bytes });
+        if (note) logs.note(screen.roomId, note);
+      };
 
       const noteMessage = (message: unknown, receivedAt: number) => {
         if (!screen.roomId || typeof message !== 'object' || message === null) return;

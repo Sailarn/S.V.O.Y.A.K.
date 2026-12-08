@@ -10,13 +10,18 @@ import { everyRoom, roomById } from '../rooms/store.ts';
 
 /** What the admin does with games (D-165): reads one back, closes one, closes the empty. */
 
-export function gameDetail(roomId: string): AdminGameDetail {
-  let log: string | null = null;
+/** A game's whole diagnostics log, as written (D-207) — null when there is none: the server
+ *  writes one only with diagnostics on, and deletes it with the room. */
+export function gameLog(roomId: string): string | null {
   try {
-    log = readFileSync(join(roomLogDir(), `${roomId}.jsonl`), 'utf8');
+    return readFileSync(join(roomLogDir(), `${roomId}.jsonl`), 'utf8');
   } catch {
-    // No log: the server writes one only with diagnostics on, and deletes it with the room.
+    return null;
   }
+}
+
+export function gameDetail(roomId: string): AdminGameDetail {
+  const log = gameLog(roomId);
   return {
     game: gameRow(roomId),
     live: roomById(roomId) !== undefined,
