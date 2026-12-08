@@ -1,6 +1,7 @@
 import type { RoomRecord } from '../rooms/room.ts';
 import { everyRoom } from '../rooms/store.ts';
 import { type Screen, sinceLast } from './sockets.ts';
+import { newTaps } from './taps.ts';
 import type { RoomLogs } from './writer.ts';
 
 /** How often the feed is copied into the log, for the game's own timeline. */
@@ -39,12 +40,14 @@ function stateOf(room: RoomRecord): Record<string, unknown> {
 }
 
 /** Keeps every room someone is in written down (D-137): its feed as it grows — what
- *  happened, in the game's own words — and, every half minute, its state and how much
+ *  happened, in the game's own words — each judged tap on a picture with how far it was
+ *  off, and, every half minute, its state and how much
  *  each of its screens sent and received. Lines from before the log started are left to
  *  the room's own file. Hands back what stops it. */
 export function watchRooms(screens: Set<Screen>, logs: RoomLogs): () => void {
   const startedAt = Date.now();
   const feedSeen = new Map<string, Set<string>>();
+  const tapsSeen = new Map<string, Set<string>>();
 
   const activeRooms = (): RoomRecord[] => {
     const ids = new Set([...screens].map((screen) => screen.roomId));
@@ -61,6 +64,9 @@ export function watchRooms(screens: Set<Screen>, logs: RoomLogs): () => void {
           seen.add(entry.id);
           logs.note(room.roomId, { kind: 'feed', entry });
         }
+        const taps = tapsSeen.get(room.roomId) ?? new Set<string>();
+        tapsSeen.set(room.roomId, taps);
+        for (const tap of newTaps(room, taps)) logs.note(room.roomId, { kind: 'tap', ...tap });
       }
     } catch {
       // The log never gets in the game's way.

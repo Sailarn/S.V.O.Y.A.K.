@@ -167,7 +167,7 @@ turn.
 | `metrics/` | The minute history (SQLite), games, devices and places, the month view, SIGame's numbers |
 | `geo/` | Country and city of an address, from an on-disk table built from DB-IP |
 | `admin/` | The admin's API: sign-in, sessions, the overview, history, games, the switch |
-| `diagnostics/` | A per-room log of every screen's connection, round trips and media, read back per game |
+| `diagnostics/` | A per-room log of every screen's connection, round trips and media, and every judged tap on a picture with how far off it was, read back per game |
 | `monitoring/` | Errors to Sentry, tagged with the release |
 | `storage/` | The data folder, and how long rooms and packs are kept |
 
