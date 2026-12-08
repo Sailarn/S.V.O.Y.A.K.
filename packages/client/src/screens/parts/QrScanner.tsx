@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { IconButton } from '@/components/core/IconButton';
+import { Button } from '@/components/core/Button';
 import { roomIdOfLink } from '@/routes';
 
 /** How often a frame of the camera is looked at for a code. */
@@ -79,13 +79,10 @@ export function QrScanner({
       <p className={trouble ? 'text-amber-300 text-sm' : 'text-fg-secondary text-sm'}>
         {t(`join.scanHint.${trouble ?? 'aim'}`)}
       </p>
-      <IconButton
-        icon="x"
-        label={t('inspector.close')}
-        variant="quiet"
-        className="absolute top-3 right-3"
-        onClick={onClose}
-      />
+      {/* A plain button under the camera: a corner one sits under the phone's notch. */}
+      <Button size="lg" block icon="x" className="max-w-100" onClick={onClose}>
+        {t('join.scanCancel')}
+      </Button>
     </div>
   );
 }
