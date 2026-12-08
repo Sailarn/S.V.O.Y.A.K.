@@ -70,7 +70,9 @@ failures an hour from all addresses):
   traffic in and out, CPU and memory, the server's delay.
 - **The chosen span:** rooms opened, games started and finished, average length and
   players, the packs played most, devices, countries and cities.
-- **Games:** every game on the server with a close button, every game played, and one
+- **Games:** every game on the server with a close button, every game played (with how long
+  it ran, how much of that was play, and how long it stood paused by the host or on its own),
+  and one
   game's diagnostics — each screen's connection, round trips, media and what went wrong —
   and its whole log as a timeline: every move with the clocks' time left, each step of a
   question, every clock started, stopped or run out, narrowed by kind, with a download link.

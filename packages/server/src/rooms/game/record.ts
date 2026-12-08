@@ -7,6 +7,7 @@ import type {
   ShowState,
 } from '@svoyak/protocol';
 import type { Pack, Question } from '@svoyak/siq';
+import type { PauseCause, PausedTotals } from './pauseTotals.ts';
 
 /** The game, held on the server as one actor per room. It is written into the room record
  *  and persisted the same way (`store.ts`), so it survives a restart exactly like the
@@ -20,6 +21,10 @@ export interface GameRecord {
   pausedSince: number | null;
   /** Whose dropping off paused the game (D-76); null when the host paused it. */
   pausedFor: string | null;
+  /** Who stopped the running pause: the host, or the game itself (a drop, the server). */
+  pauseCause?: PauseCause;
+  /** How long the game has been paused, by cause, over the pauses already ended. */
+  pausedTotals?: PausedTotals;
   /** SIGame's final once it has started (D-73): stays with the game, so moving between
    *  rounds and back resumes it where it stood. */
   final: FinalState | null;

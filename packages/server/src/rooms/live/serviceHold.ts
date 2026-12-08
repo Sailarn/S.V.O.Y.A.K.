@@ -1,6 +1,7 @@
 import { ServiceMode } from '@svoyak/protocol';
 import { onServiceChange } from '../../control/service.ts';
 import { pauseGame } from '../game/pause.ts';
+import { PauseCause } from '../game/pauseTotals.ts';
 import { note } from '../room.ts';
 import { everyRoom } from '../store.ts';
 import { commit } from './session.ts';
@@ -12,7 +13,8 @@ export function holdGamesWhenPaused(): () => void {
   return onServiceChange((state) => {
     if (state.mode !== ServiceMode.paused) return;
     for (const room of everyRoom()) {
-      if (!room.game || room.endedAt !== null || !pauseGame(room.game)) continue;
+      if (!room.game || room.endedAt !== null || !pauseGame(room.game, Date.now(), PauseCause.auto))
+        continue;
       note(room, { kind: 'event', who: '', event: 'serverPaused' });
       commit(room);
       scheduleShow(room);

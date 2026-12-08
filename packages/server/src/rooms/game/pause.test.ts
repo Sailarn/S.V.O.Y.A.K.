@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ANSWER_SECONDS, pack, pickShown, THINK_SECONDS } from './fixture.ts';
 import { clockNow, pauseGame, resumeGame } from './pause.ts';
+import { PauseCause } from './pauseTotals.ts';
 import { armBuzzers, resolveRace } from './race.ts';
 import { startGameRecord } from './record.ts';
 
@@ -89,5 +90,18 @@ describe('clockNow', () => {
     expect(clockNow(game, 9_000)).toBe(9_000);
     pauseGame(game, 5_000);
     expect(clockNow(game, 9_000)).toBe(5_000);
+  });
+});
+
+describe('pause totals', () => {
+  it('keeps the host’s pauses apart from the game’s own', () => {
+    const game = startGameRecord(pack, [1, 2]);
+
+    pauseGame(game, 1_000);
+    resumeGame(game, 4_000);
+    pauseGame(game, 10_000, PauseCause.auto);
+    resumeGame(game, 11_000);
+
+    expect(game.pausedTotals).toEqual({ host: 3_000, auto: 1_000 });
   });
 });

@@ -1,6 +1,7 @@
 import type { WebSocket } from 'ws';
 import { isPaused } from '../../control/service.ts';
 import { pauseGame, resumeGame } from '../game/pause.ts';
+import { PauseCause } from '../game/pauseTotals.ts';
 import { type Member, note, type RoomRecord } from '../room.ts';
 import { onRoomRemoved } from '../store.ts';
 import { commit, nameOf, senderOf } from './session.ts';
@@ -39,7 +40,7 @@ function pausesWhenGone(room: RoomRecord, member: Member): boolean {
 export function pauseForMissing(room: RoomRecord, member: Member): void {
   const game = room.game;
   if (!game || room.endedAt !== null || !pausesWhenGone(room, member)) return;
-  if (!pauseGame(game)) return;
+  if (!pauseGame(game, Date.now(), PauseCause.auto)) return;
   game.pausedFor = member.name;
   note(room, { kind: 'event', who: member.name, event: 'autoPaused' });
 }

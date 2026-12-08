@@ -17,8 +17,8 @@ export function noteGame(game: GameState, added: GameSpend): void {
     .prepare(
       `insert into games (room_id, pin, name, pack_name, created_at, started_at, ended_at,
          rounds_total, round_reached, peak_screens, peak_players, peak_watchers, updates,
-         update_bytes, media_bytes, last_seen_at)
-       values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         update_bytes, media_bytes, last_seen_at, paused_host_ms, paused_auto_ms)
+       values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        on conflict (room_id) do update set
          name = excluded.name, started_at = excluded.started_at, ended_at = excluded.ended_at,
          round_reached = excluded.round_reached,
@@ -26,7 +26,8 @@ export function noteGame(game: GameState, added: GameSpend): void {
          peak_players = max(coalesce(peak_players, 0), excluded.peak_players),
          peak_watchers = max(coalesce(peak_watchers, 0), excluded.peak_watchers),
          updates = updates + excluded.updates, update_bytes = update_bytes + excluded.update_bytes,
-         media_bytes = media_bytes + excluded.media_bytes, last_seen_at = excluded.last_seen_at`,
+         media_bytes = media_bytes + excluded.media_bytes, last_seen_at = excluded.last_seen_at,
+         paused_host_ms = excluded.paused_host_ms, paused_auto_ms = excluded.paused_auto_ms`,
     )
     .run(
       game.roomId,
@@ -45,6 +46,8 @@ export function noteGame(game: GameState, added: GameSpend): void {
       added.updateBytes,
       added.mediaBytes,
       game.lastSeenAt,
+      game.pausedHostMs,
+      game.pausedAutoMs,
     );
 }
 
@@ -59,6 +62,7 @@ const GAME_COLUMNS = `room_id as roomId, pin, name, pack_name as packName,
   rounds_total as roundsTotal, round_reached as roundReached, peak_screens as peakScreens,
   coalesce(peak_players, 0) as peakPlayers, coalesce(peak_watchers, 0) as peakWatchers,
   updates, update_bytes as updateBytes, media_bytes as mediaBytes, last_seen_at as lastSeenAt,
+  coalesce(paused_host_ms, 0) as pausedHostMs, coalesce(paused_auto_ms, 0) as pausedAutoMs,
   gone_at as goneAt, gone_how as goneHow`;
 
 /** The games played, newest first. */

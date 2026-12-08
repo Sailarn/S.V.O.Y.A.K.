@@ -74,6 +74,10 @@ export interface GameRow {
   updateBytes: number;
   mediaBytes: number;
   lastSeenAt: number;
+  /** How long the game stood paused by its host, and on its own (someone dropping off, the
+   *  server pausing or restarting), in milliseconds. */
+  pausedHostMs: number;
+  pausedAutoMs: number;
   /** Set when the room is deleted: by its day running out, the host, or the owner. */
   goneAt: number | null;
   goneHow: RoomGone | null;

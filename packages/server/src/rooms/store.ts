@@ -4,6 +4,7 @@ import { noteGameGone } from '../metrics/gameHistory.ts';
 import { forgetRoomSounds } from '../sounds/store.ts';
 import { roomTtlMs } from '../storage/retention.ts';
 import { pauseGame } from './game/pause.ts';
+import { PauseCause } from './game/pauseTotals.ts';
 import { createRoom, listingOf, type RoomRecord } from './room.ts';
 import { deleteRoomFile, readSavedRooms, roomsDir, saveRoom } from './roomFiles.ts';
 
@@ -31,7 +32,7 @@ function save(room: RoomRecord): void {
 /** Pauses the room's game if it is running; whether it did. */
 function pausedIfRunning(room: RoomRecord, at: number): boolean {
   if (!room.game || room.endedAt !== null) return false;
-  return pauseGame(room.game, at);
+  return pauseGame(room.game, at, PauseCause.auto);
 }
 
 /** Reads rooms off disk once per data directory, so tests that point somewhere else get

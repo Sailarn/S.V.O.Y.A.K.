@@ -59,6 +59,8 @@ describe('monthSummaries', () => {
         peakPlayers: 6,
         peakWatchers: 1,
         lastSeenAt: NOW,
+        pausedHostMs: 0,
+        pausedAutoMs: 0,
       },
       NOTHING,
     );

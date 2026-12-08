@@ -1,5 +1,6 @@
 import { freemem } from 'node:os';
 import { checkTrafficBrake } from '../control/service.ts';
+import { pausedTotalsAt } from '../rooms/game/pauseTotals.ts';
 import type { RoomRecord } from '../rooms/room.ts';
 import { everyRoom } from '../rooms/store.ts';
 import { monthBytesSent } from './days.ts';
@@ -14,6 +15,7 @@ import { placesIn } from './visitors.ts';
 
 const MICROSECONDS_PER_MS = 1000;
 const NOTHING_SPENT = { updates: 0, updateBytes: 0, mediaBytes: 0 };
+const NOT_PAUSED = { host: 0, auto: 0 };
 
 function connectedIn(room: RoomRecord): number {
   return room.members.filter((member) => member.connected).length;
@@ -24,6 +26,7 @@ function recordGames(now: number): void {
   const spent = takeSpend();
   for (const room of everyRoom()) {
     const byRole = connectedByRole(room);
+    const paused = room.game ? pausedTotalsAt(room.game, now) : NOT_PAUSED;
     noteGame(
       {
         roomId: room.roomId,
@@ -39,6 +42,8 @@ function recordGames(now: number): void {
         peakPlayers: byRole.player,
         peakWatchers: byRole.watcher,
         lastSeenAt: now,
+        pausedHostMs: paused.host,
+        pausedAutoMs: paused.auto,
       },
       spent.get(room.roomId) ?? NOTHING_SPENT,
     );

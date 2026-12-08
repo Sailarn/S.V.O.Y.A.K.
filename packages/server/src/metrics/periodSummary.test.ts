@@ -25,6 +25,8 @@ function game(roomId: string, overrides: Partial<GameState> = {}): GameState {
     peakPlayers: 3,
     peakWatchers: 1,
     lastSeenAt: NOW,
+    pausedHostMs: 0,
+    pausedAutoMs: 0,
     ...overrides,
   };
 }

@@ -46,6 +46,8 @@ const ADDED_COLUMNS: ReadonlyArray<readonly [table: string, column: string]> = [
   ['samples', 'bytes_in integer'],
   ['games', 'peak_players integer default 0'],
   ['games', 'peak_watchers integer default 0'],
+  ['games', 'paused_host_ms integer default 0'],
+  ['games', 'paused_auto_ms integer default 0'],
 ];
 
 function addMissingColumns(opened: DatabaseSync): void {
