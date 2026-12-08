@@ -19,9 +19,10 @@ function wordsOf(content: ContentItem[]): string {
 /** The answer as the host reads it while the question is on (D-97): to accept, the short
  *  right answers — for lettered choices, each right letter with its own words — then the
  *  detailed answer's words, each said once; not to accept, the pack's wrong answers.
- *  Pictures, clips and sounds are left out. */
+ *  Pictures, clips and sounds are left out; a picture-point question's spot comes as one. */
 export function hostAnswerOf(question: Question): HostAnswer {
-  // A picture-point question's right answer is a spot, not words to read out (D-106).
+  // A picture-point question's right answer is a spot, not words to read out (D-106): it
+  // goes along as the spot itself.
   const said = question.point ? [] : question.right;
   const right = said.map((answer) => {
     const option = question.options?.find((choice) => choice.label === answer);
@@ -31,11 +32,13 @@ export function hostAnswerOf(question: Question): HostAnswer {
   const detailed = question.answerContent
     .filter((item) => item.kind === 'text')
     .map((item) => item.value.trim());
+  const spot = question.point ? parseRightPoint(question.right[0]) : null;
   return {
     right: [...new Set([...right, ...detailed].filter((line) => line !== ''))],
     wrong: [...new Set(question.wrong.map((answer) => answer.trim()))].filter(
       (answer) => answer !== '',
     ),
+    ...(spot ? { spot } : {}),
   };
 }
 

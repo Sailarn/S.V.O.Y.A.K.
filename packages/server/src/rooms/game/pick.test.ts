@@ -273,4 +273,19 @@ describe('hostAnswerOf', () => {
 
     expect(lines.right).toEqual(['B — Румыния']);
   });
+
+  it('gives a picture-point question’s spot as a spot, with the place’s name', () => {
+    const lines = hostAnswerOf({
+      ...question,
+      right: ['0.6594,0.939,1.4545'],
+      answerContent: [text('Ластівчине гніздо')],
+      point: { deviation: 0.07 },
+    });
+
+    expect(lines).toEqual({
+      right: ['Ластівчине гніздо'],
+      wrong: [],
+      spot: { x: 0.6594, y: 0.939, ratio: 1.4545 },
+    });
+  });
 });

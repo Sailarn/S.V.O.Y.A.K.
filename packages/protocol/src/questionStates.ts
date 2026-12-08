@@ -1,10 +1,13 @@
 import type { ContentItem } from '@svoyak/siq';
-import type { PointSpot } from './points.ts';
+import type { PointSpot, RightPoint } from './points.ts';
 
 /** The answer as the host reads it (D-97): lines to accept, and the pack's lines not to. */
 export interface HostAnswer {
   right: string[];
   wrong: string[];
+  /** A picture-point question's right spot, for the host to see on the picture before
+   *  anyone taps. */
+  spot?: RightPoint;
 }
 
 /** How the host judges an answer (D-87), in the order the host's buttons show them: right,

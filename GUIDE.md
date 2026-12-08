@@ -32,7 +32,9 @@ On a phone it can be added to the home screen and opens like an app.
 - **Every SIGame question type:** plain questions; the cat in the bag (the question goes to
   someone else, sometimes at a price they choose); auctions; no-risk questions; questions
   for everyone and for everyone's stake; lettered choices, shown one at a time; picture
-  questions answered by tapping a spot; and the final, themes struck off in turn.
+  questions answered by tapping a spot (hold your finger down for a magnifier to aim
+  with; the host sees the right spot on a small copy of the picture); and the final,
+  themes struck off in turn.
 - **Pictures, sound and video** play on every screen at once. The round's media loads
   before it starts, so nothing waits mid-question; the host controls playback, and every
   device keeps its own volume.
