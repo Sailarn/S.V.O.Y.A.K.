@@ -23,8 +23,9 @@ import { useSoundSet } from '@/state/soundSet';
 /** Screen 2 — New game. Choose a pack, set the rules, create. Whoever creates the game is
  *  its host, and the host never plays, so there is no role row here.
  *
- *  Desktop puts the pack and the rules side by side; the phone is one scrolling column
- *  with the same rows and a pinned Create. Nothing is hidden on the phone.
+ *  Desktop puts the pack and the rules side by side; the phone stacks them, with a pinned
+ *  Create. Only the settings scroll, inside their own panel under their tabs; the pack
+ *  scrolls on its own only when it does not fit. Nothing is hidden on the phone.
  *
  *  The pack is only picked here — reading it, checking its media and reporting what is
  *  missing arrives with the importer. */
@@ -90,12 +91,14 @@ export function NewGameScreen({ onClose }: { onClose: () => void }) {
         <ScreenTools />
       </ScreenBar>
 
-      <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-4 desk:grid-cols-[minmax(0,1fr)_430px] desk:content-start phone:grid-cols-1 phone:gap-3 phone:p-3">
-        <section className="flex min-w-0 flex-col gap-2">
+      {/* The page itself never scrolls: the settings scroll inside their own panel, under
+          their tabs, and the pack stays put — scrolling on its own only when it does not fit. */}
+      <div className="flex min-h-0 flex-1 gap-4 overflow-hidden p-4 desk:flex-row phone:flex-col phone:gap-3 phone:p-3">
+        <section className="flex min-w-0 flex-col gap-2 overflow-y-auto desk:min-h-0 desk:flex-1 phone:max-h-[45%] phone:shrink-0">
           <span className="sv-label">{t('newGame.pack')}</span>
           <PackPanel />
         </section>
-        <section className="flex min-w-0 flex-col gap-2">
+        <section className="flex min-h-0 min-w-0 flex-col gap-2 desk:w-[430px] desk:shrink-0 phone:flex-1">
           <span className="sv-label">{t('newGame.rules')}</span>
           <NewGameForm />
         </section>

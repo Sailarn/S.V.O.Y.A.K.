@@ -48,35 +48,37 @@ export function NewGameForm() {
   const state = useNewGame();
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <TabStrip tabs={SETTINGS_TABS} tab={tab} onTab={setTab} />
-      {tab === 'game' ? <GameTab /> : null}
-      {tab === 'rules' ? <RulesPresetButtons /> : null}
-      <RoomSettingsFields
-        view={{ mode: 'draft', tab }}
-        settings={{
-          rules: state.rules,
-          password: state.password,
-          listed: state.listed,
-          voiceLink: state.voiceLink,
-        }}
-        onChange={state.applySettings}
-      />
-      {tab === 'time' && state.rules.partialText ? (
-        <ReadingPreview
-          {...(state.rules.readingSpeed ? { speed: state.rules.readingSpeed } : {})}
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1">
+        {tab === 'game' ? <GameTab /> : null}
+        {tab === 'rules' ? <RulesPresetButtons /> : null}
+        <RoomSettingsFields
+          view={{ mode: 'draft', tab }}
+          settings={{
+            rules: state.rules,
+            password: state.password,
+            listed: state.listed,
+            voiceLink: state.voiceLink,
+          }}
+          onChange={state.applySettings}
         />
-      ) : null}
-      {tab === 'sound' ? (
-        // The device's own set (D-103): the room is given it when the game is created.
-        <section className="flex flex-col gap-2" aria-label={t('newGame.soundMap')}>
-          <div className="flex flex-col">
-            <span className="font-semibold text-fg text-sm">{t('newGame.soundMap')}</span>
-            <span className="text-fg-muted text-xs">{t('newGame.soundMapHint')}</span>
-          </div>
-          <SoundMapEditor />
-        </section>
-      ) : null}
+        {tab === 'time' && state.rules.partialText ? (
+          <ReadingPreview
+            {...(state.rules.readingSpeed ? { speed: state.rules.readingSpeed } : {})}
+          />
+        ) : null}
+        {tab === 'sound' ? (
+          // The device's own set (D-103): the room is given it when the game is created.
+          <section className="flex flex-col gap-2" aria-label={t('newGame.soundMap')}>
+            <div className="flex flex-col">
+              <span className="font-semibold text-fg text-sm">{t('newGame.soundMap')}</span>
+              <span className="text-fg-muted text-xs">{t('newGame.soundMapHint')}</span>
+            </div>
+            <SoundMapEditor />
+          </section>
+        ) : null}
+      </div>
     </div>
   );
 }
