@@ -16,6 +16,7 @@ import { racesForAnAnswerer } from '@/screens/game/buzzState';
 import { EarlierSlides, offersEarlier } from '@/screens/game/EarlierSlides';
 import { LivePrompt } from '@/screens/game/LivePrompt';
 import { MyBuzzer } from '@/screens/game/MyBuzzer';
+import { NumberGuesses } from '@/screens/game/NumberGuesses';
 import { PointAnswering } from '@/screens/game/PointAnswering';
 import { PointPicture } from '@/screens/game/PointPicture';
 import { PromptItem } from '@/screens/game/PromptItem';
@@ -24,21 +25,7 @@ import { QuestionLookBack } from '@/screens/game/QuestionLookBack';
 import { questionPlayback } from '@/screens/game/questionPlayback';
 import { RevealedAnswer } from '@/screens/game/RevealedAnswer';
 import { usePointPicture } from '@/screens/game/usePointPicture';
-
-/** Whether this seat has a place to type on this question (D-72): every seat taking part
- *  in an everyone-answers question once writing has opened, or the seat holding the floor
- *  alone — never for a lettered-options question, answered by a tap instead. The field stays
- *  shown, locked, once the clock runs out, so the answer sent is still there to read. */
-function writesHere(open: OpenQuestion, seat: number): boolean {
-  if (open.reveal) return false;
-  if (open.allAnswer) {
-    return (
-      open.answerDeadline !== null &&
-      (open.allAnswer.pending.includes(seat) || seat in open.answers)
-    );
-  }
-  return !open.options && open.race?.winnerSeat === seat && open.secretPrice?.chosen !== null;
-}
+import { writesHere } from '@/screens/game/writing';
 
 /** The question, drawn where the board was: a cell just opened, so the table sees what it
  *  hides instead of the board underneath it. Read-only for everyone here — the host's own
@@ -58,6 +45,7 @@ export function QuestionStage({
   onSelectAnswer,
   onSubmitAnswer,
   onPointAnswer,
+  onNumberAnswer,
   seatNames,
   onMediaEnded,
   pausedSince,
@@ -87,6 +75,8 @@ export function QuestionStage({
   onSelectAnswer: (label: string) => void;
   /** This seat's spot on a picture-point question (D-106). */
   onPointAnswer: (spot: PointSpot) => void;
+  /** This seat's number on a number question. */
+  onNumberAnswer: (text: string) => void;
   /** Who sits where, to name every tap at the reveal. */
   seatNames: Record<number, string>;
   /** This seat's own typed answer (D-72). */
@@ -194,8 +184,14 @@ export function QuestionStage({
           onAnswer={onPointAnswer}
         />
       ) : !open.point && mySeat !== null && writesHere(open, mySeat) ? (
-        <AnswerInput open={open} seat={mySeat} onSubmit={onSubmitAnswer} />
+        <AnswerInput
+          open={open}
+          seat={mySeat}
+          onSubmit={open.number ? onNumberAnswer : onSubmitAnswer}
+          {...(open.number ? { inputMode: 'decimal' as const } : {})}
+        />
       ) : null}
+      {open.number ? <NumberGuesses open={open} seatNames={seatNames} /> : null}
       {/* Once the answer is shown the buzzer has nothing left to offer, and its row would only
           push the stage down: the answer says whether this seat got it right. */}
       {mySeat !== null && reveal ? (

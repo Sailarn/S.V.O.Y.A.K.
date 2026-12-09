@@ -44,6 +44,8 @@ export interface PlayCommands {
   selectAnswer: (label: string) => void;
   /** This seat's spot on a picture-point question (D-106). */
   pointAnswer: (spot: PointSpot) => void;
+  /** This seat's number on a number question. */
+  numberAnswer: (text: string) => void;
   /** This player appeals a verdict on the question just shown (D-151). */
   appeal: (kind: AppealKind) => void;
   /** This player's vote on an appeal: was the disputed answer right? */
@@ -120,6 +122,10 @@ export function playCommands(me: () => Me): PlayCommands {
 
     pointAnswer: (spot) => {
       if (me().role === 'player') connection.send({ t: 'point_answer', ...spot });
+    },
+
+    numberAnswer: (text) => {
+      if (me().role === 'player') connection.send({ t: 'number_answer', text });
     },
 
     selectAnswer: (label) => {

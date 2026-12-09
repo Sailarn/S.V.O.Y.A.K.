@@ -13,6 +13,7 @@ export * from './moduleBridge.ts';
 export * from './moduleCell.ts';
 export * from './moduleControls.ts';
 export * from './moduleManifest.ts';
+export * from './numbers.ts';
 export * from './points.ts';
 export * from './preload.ts';
 export * from './questionFlow.ts';

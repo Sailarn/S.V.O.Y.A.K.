@@ -149,6 +149,9 @@
       "answerText": "In words",
       "answerSelect": "Options A–D",
       "answerPoint": "A spot on the picture",
+      "answerNumber": "A number",
+      "numberRight": "Right number",
+      "numberDeviation": "Counts if off by up to",
       "options": "Options",
       "optionCount": "How many options",
       "rightOption": "Right option",
@@ -739,6 +742,11 @@
       "judge": "Check the spots",
       "broken": "This picture-point question is broken in the pack — it plays as a plain one; judge it yourself."
     },
+    "number": {
+      "judge": "Check the numbers",
+      "guesses": "Guesses",
+      "seat": "Player"
+    },
     "locked": "Opens after the theme’s previous question",
     "everyone": {
       "judging": "Writing is over — judge everyone",
@@ -1107,7 +1115,7 @@
     },
     "play": {
       "title": "What you can play",
-      "kinds": "<b>Every SIGame question kind:</b> plain questions; the cat in the bag; auctions; no-risk questions; questions for everyone and for everyone's stake; lettered choices shown one at a time; picture questions answered by tapping a spot (hold your finger down for a magnifier to aim with); and the final, its themes struck off in turn.",
+      "kinds": "<b>Every SIGame question kind:</b> plain questions; the cat in the bag; auctions; no-risk questions; questions for everyone and for everyone's stake; lettered choices shown one at a time; picture questions answered by tapping a spot (hold your finger down for a magnifier to aim with); questions answered with a number, counted right when close enough, everyone's guess and how far off it was shown with the answer; and the final, its themes struck off in turn.",
       "media": "<b>Pictures, sound and video</b> play on every screen at once. A round's media loads before it starts, so nothing waits mid-question; the host controls playback, and every device keeps its own volume.",
       "older": "<b>Older packs</b>, from earlier versions of SIGame, open too."
     },

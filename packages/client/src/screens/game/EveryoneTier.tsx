@@ -13,7 +13,8 @@ import { writingState } from '@/screens/game/writing';
 /** An everyone-answers question (`forAll`, `stakeAll` once staked, the final), from the
  *  host's side (D-72): «Далі» starts everyone writing; from then on the host marks each
  *  answer as it comes (D-132) — a picture-point question's spots are judged by the pack's
- *  own tolerance instead, all at once, once the writing is over (D-106). */
+ *  own tolerance instead, and a number question's numbers by its deviation, all at once,
+ *  once the writing is over (D-106). */
 export function EveryoneTier({
   room,
   allAnswer,
@@ -23,7 +24,12 @@ export function EveryoneTier({
   allAnswer: AllAnswerState;
   actions: Pick<
     HostActions,
-    'onArmBuzzers' | 'onJudgeSeat' | 'onEndWriting' | 'onFinishAnswers' | 'onJudgePoints'
+    | 'onArmBuzzers'
+    | 'onJudgeSeat'
+    | 'onEndWriting'
+    | 'onFinishAnswers'
+    | 'onJudgePoints'
+    | 'onJudgeNumbers'
   >;
 }) {
   const { t } = useTranslation();
@@ -40,7 +46,7 @@ export function EveryoneTier({
       <AutoNextTier auto={autoAfterClip(open)} disabled={held} onNext={actions.onArmBuzzers} />
     );
   }
-  if (!open.point) {
+  if (!open.point && !open.number) {
     return (
       <EveryoneJudging
         room={room}
@@ -70,11 +76,11 @@ export function EveryoneTier({
         variant="primary"
         size="xl"
         block
-        icon="crosshair"
+        icon={open.number ? 'check' : 'crosshair'}
         disabled={held}
-        onClick={actions.onJudgePoints}
+        onClick={open.number ? actions.onJudgeNumbers : actions.onJudgePoints}
       >
-        {t('board.point.judge')}
+        {open.number ? t('board.number.judge') : t('board.point.judge')}
       </Button>
     </PanelTier>
   );

@@ -8,6 +8,7 @@ import {
   withAnswerSeconds,
   withAnswers,
   withAnswerType,
+  withNumberAnswer,
   withOptionCount,
   withPointAnswer,
   withPriceRange,
@@ -125,6 +126,13 @@ describe('answering', () => {
 
     expect(questionModel(point).point).toEqual({ deviation: 0.05 });
     expect(questionModel(point).right).toEqual(['0.25,0.75']);
+  });
+
+  it('makes a number question with its right number and how far off counts', () => {
+    const numbered = withNumberAnswer(withAnswerType(newQuestion(100), 'number'), 1914, 2);
+
+    expect(questionModel(numbered).number).toEqual({ deviation: 2 });
+    expect(questionModel(numbered).right).toEqual(['1914']);
   });
 
   it('goes back to words, dropping options and the tolerance', () => {

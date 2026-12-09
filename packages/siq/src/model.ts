@@ -101,6 +101,9 @@ export interface Question {
   /** Answered by a spot on the question's picture (`answerType="point"`, D-106): the
    *  pack's `answerDeviation`, the right spot itself being the right answer. */
   point?: { deviation: number };
+  /** Answered by a number (`answerType="number"`): right when it is within the pack's
+   *  `answerDeviation` of the right answer, itself a number. */
+  number?: { deviation: number };
   /** What players see and hear while the question runs. */
   prompt: ContentItem[];
   /** SIGame's complicated answer: media, text or both, shown at the reveal. Often the

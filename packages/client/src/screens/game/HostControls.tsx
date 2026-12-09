@@ -25,6 +25,8 @@ export interface HostActions {
   onRestart: () => void;
   /** Judges every spot of an everyone-answers picture-point question at once (D-106). */
   onJudgePoints: () => void;
+  /** Judges every number of an everyone-answers number question at once. */
+  onJudgeNumbers: () => void;
   onOpenPack: () => void;
   onArmBuzzers: () => void;
   onJudge: (outcome: VerdictOutcome, multiplier: number, close?: boolean) => void;

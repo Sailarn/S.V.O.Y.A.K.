@@ -78,8 +78,8 @@ function isSpot(answer: string | undefined): boolean {
 }
 
 /** How the question is answered. Moving away from options or a spot drops them; options
- *  start as A–D, a spot in the middle with SIGame's usual tolerance, and the right answer
- *  becomes one they can be (D-120). */
+ *  start as A–D, a spot in the middle with SIGame's usual tolerance, a number as 0 with no
+ *  room either way, and the right answer becomes one they can be (D-120). */
 export function withAnswerType(question: XmlElement, type: AnswerType): XmlElement {
   const settings = questionSettings(question);
   const firstRight = settings.right[0];
@@ -89,7 +89,9 @@ export function withAnswerType(question: XmlElement, type: AnswerType): XmlEleme
     type === 'text' ? null : textParam('answerType', type),
   );
   if (type !== 'select') changed = withParam(changed, 'answerOptions', null);
-  if (type !== 'point') changed = withParam(changed, 'answerDeviation', null);
+  if (type !== 'point' && type !== 'number') {
+    changed = withParam(changed, 'answerDeviation', null);
+  }
 
   if (type === 'select') {
     if (!paramOf(changed, 'answerOptions')) changed = withOptionCount(changed, 4);
@@ -107,7 +109,28 @@ export function withAnswerType(question: XmlElement, type: AnswerType): XmlEleme
       );
     }
   }
+  if (type === 'number' && !isNumber(firstRight)) {
+    changed = withAnswers(changed, ['0'], settings.wrong);
+  }
   return changed;
+}
+
+function isNumber(answer: string | undefined): boolean {
+  return /^\s*-?\d+([.,]\d+)?\s*$/.test(answer ?? '');
+}
+
+/** A number question's right number and how far off still counts — never below none. */
+export function withNumberAnswer(
+  question: XmlElement,
+  right: number,
+  deviation: number,
+): XmlElement {
+  const room = String(Number(Math.max(0, deviation).toFixed(4)));
+  return withParam(
+    withAnswers(question, [String(right)], questionSettings(question).wrong),
+    'answerDeviation',
+    room === '0' ? null : textParam('answerDeviation', room),
+  );
 }
 
 /** Fractions of the picture, to four places: enough for any screen. */

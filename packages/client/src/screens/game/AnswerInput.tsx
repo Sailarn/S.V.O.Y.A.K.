@@ -17,10 +17,13 @@ export function AnswerInput({
   open,
   seat,
   onSubmit,
+  inputMode,
 }: {
   open: OpenQuestion;
   seat: number;
   onSubmit: (text: string) => void;
+  /** The phone's keyboard for it: `decimal` brings up the number pad for a number question. */
+  inputMode?: 'decimal';
 }) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState('');
@@ -48,6 +51,7 @@ export function AnswerInput({
           className="min-w-0 flex-1"
           value={draft}
           maxLength={MAX_ANSWER}
+          inputMode={inputMode}
           disabled={!writable}
           placeholder={writable ? t('board.write.placeholder') : t('board.write.closed')}
           aria-label={t('board.write.label')}

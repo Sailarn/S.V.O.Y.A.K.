@@ -9,6 +9,7 @@ export function hostActionsOf(room: RoomState, onOpenPack: () => void): HostActi
     onRestart: room.restart,
     onShowShare: room.showShare,
     onJudgePoints: room.judgePoints,
+    onJudgeNumbers: room.judgeNumbers,
     onOpenPack,
     onArmBuzzers: room.armBuzzers,
     onJudge: room.judge,

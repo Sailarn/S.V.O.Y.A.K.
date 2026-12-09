@@ -1,5 +1,6 @@
 import type { VerdictOutcome } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
+import { judgeNumbers } from '../game/numbers.ts';
 import { judgePoints } from '../game/points.ts';
 import { everyoneMarked, finishAllAnswer, markSeat } from '../game/verdict.ts';
 import { endWriting } from '../game/writing.ts';
@@ -48,9 +49,11 @@ export function handleEndWriting(socket: WebSocket): void {
   if (sender?.room.game && endWriting(sender.room.game, Date.now())) commit(sender.room);
 }
 
-/** The host checks every spot of an everyone-answers picture-point question at once
- *  (D-106): each seat's verdict lands as the host's own would. */
-export async function handleJudgePoints(socket: WebSocket): Promise<void> {
+type JudgeAll = typeof judgePoints;
+
+/** The host checks every answer of an everyone-answers question the server can judge itself
+ *  at once: each seat's verdict lands as the host's own would. */
+async function judgeEveryone(socket: WebSocket, judge: JudgeAll): Promise<void> {
   const sender = senderOf(socket, 'host');
   if (!sender?.room.game) return;
 
@@ -60,6 +63,16 @@ export async function handleJudgePoints(socket: WebSocket): Promise<void> {
   if (!pack || !room.game || !questionKind) return;
 
   const theme = openThemeOf(room.game);
-  const verdicts = judgePoints(room.game, pack, Date.now());
+  const verdicts = judge(room.game, pack, Date.now());
   if (verdicts.length > 0) landAll(room, { questionKind, theme }, verdicts);
+}
+
+/** Every spot of a picture-point question (D-106). */
+export function handleJudgePoints(socket: WebSocket): Promise<void> {
+  return judgeEveryone(socket, judgePoints);
+}
+
+/** Every number of a number question. */
+export function handleJudgeNumbers(socket: WebSocket): Promise<void> {
+  return judgeEveryone(socket, judgeNumbers);
 }

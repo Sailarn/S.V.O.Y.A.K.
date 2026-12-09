@@ -18,6 +18,8 @@ export interface HostCommands {
   restart: () => void;
   /** Judges every spot of an everyone-answers picture-point question at once (D-106). */
   judgePoints: () => void;
+  /** Judges every number of an everyone-answers number question at once. */
+  judgeNumbers: () => void;
   /** Puts the game's QR code, PIN and link on every screen, or takes it down (D-99). */
   showShare: (shown: boolean) => void;
   /** Sends whoever sits in that seat out of the room. Host only, and not a ban. */
@@ -95,6 +97,7 @@ export function hostCommands(isHost: () => boolean): HostCommands {
     start: () => send({ t: 'start' }),
     restart: () => send({ t: 'restart' }),
     judgePoints: () => send({ t: 'judge_points' }),
+    judgeNumbers: () => send({ t: 'judge_numbers' }),
     showShare: (shown) => send({ t: 'show_share', shown }),
     kick: (seat) => send({ t: 'kick', seat }),
     acceptName: (seat) => send({ t: 'accept_name', seat }),

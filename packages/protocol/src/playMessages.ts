@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { VERDICT_OUTCOMES } from './game.ts';
+import { MAX_NUMBER_LENGTH } from './numbers.ts';
 
 /** What a player or the host does in a running game — picks, bids, buzzes, answers,
  *  verdicts — each checked by the server before anything acts on it. */
@@ -158,6 +159,16 @@ export const PointAnswer = z.object({
  *  tolerance, once the writing is over (D-106). */
 export const JudgePoints = z.object({ t: z.literal('judge_points') });
 
+/** A number typed for a number question: the floor's answer, judged at once, or — on an
+ *  everyone-answers question — that seat's answer until the host checks them all. */
+export const NumberAnswer = z.object({
+  t: z.literal('number_answer'),
+  text: z.string().max(MAX_NUMBER_LENGTH),
+});
+
+/** The host judges every number of an everyone-answers number question at once. */
+export const JudgeNumbers = z.object({ t: z.literal('judge_numbers') });
+
 /** The host's verdict on one seat of an everyone-answers question — a silent mark (D-132),
  *  given as soon as writing opens, changeable until the reveal. The question closes and
  *  reveals itself, every verdict landing at once, once every seat has one. */
@@ -202,6 +213,8 @@ export type JudgeAnswer = z.infer<typeof JudgeAnswer>;
 export type SelectAnswer = z.infer<typeof SelectAnswer>;
 export type PointAnswer = z.infer<typeof PointAnswer>;
 export type JudgePoints = z.infer<typeof JudgePoints>;
+export type NumberAnswer = z.infer<typeof NumberAnswer>;
+export type JudgeNumbers = z.infer<typeof JudgeNumbers>;
 export type SubmitAnswer = z.infer<typeof SubmitAnswer>;
 export type StrikeTheme = z.infer<typeof StrikeTheme>;
 export type JudgeSeat = z.infer<typeof JudgeSeat>;

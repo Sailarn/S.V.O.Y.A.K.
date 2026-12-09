@@ -14,6 +14,7 @@ import { handleArmBuzzers, handleBuzz, handlePassQuestion } from './buzzer.ts';
 import {
   handleEndWriting,
   handleFinishAnswers,
+  handleJudgeNumbers,
   handleJudgePoints,
   handleJudgeSeat,
 } from './everyoneAnswers.ts';
@@ -68,7 +69,12 @@ import {
 import { resyncRoom, send } from './session.ts';
 import { handleShowShare } from './share.ts';
 import { handleAdvanceShow, handleChooseFirst } from './show.ts';
-import { handleJudge, handlePointAnswer, handleSelectAnswer } from './verdict.ts';
+import {
+  handleJudge,
+  handleNumberAnswer,
+  handlePointAnswer,
+  handleSelectAnswer,
+} from './verdict.ts';
 import { handleWatchRooms } from './watchers.ts';
 
 type Handler<Type extends ClientMessage['t']> = (
@@ -112,6 +118,8 @@ const HANDLERS: { [Type in ClientMessage['t']]: Handler<Type> } = {
   select_answer: (socket, message) => void handleSelectAnswer(socket, message.label),
   point_answer: (socket, message) => void handlePointAnswer(socket, { x: message.x, y: message.y }),
   judge_points: (socket) => void handleJudgePoints(socket),
+  number_answer: (socket, message) => void handleNumberAnswer(socket, message.text),
+  judge_numbers: (socket) => void handleJudgeNumbers(socket),
   judge_seat: (socket, message) => void handleJudgeSeat(socket, message),
   finish_answers: (socket) => void handleFinishAnswers(socket),
   end_writing: (socket) => handleEndWriting(socket),

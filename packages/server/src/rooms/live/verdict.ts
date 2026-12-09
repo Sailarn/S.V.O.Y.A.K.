@@ -1,5 +1,12 @@
-import { type PointSpot, spotAsAnswer, type VerdictOutcome, verdictDelta } from '@svoyak/protocol';
+import {
+  type PointSpot,
+  parseNumber,
+  spotAsAnswer,
+  type VerdictOutcome,
+  verdictDelta,
+} from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
+import { answerNumber } from '../game/numbers.ts';
 import { clockNow } from '../game/pause.ts';
 import { answerPoint } from '../game/points.ts';
 import { judgeAnswer, selectAnswer } from '../game/verdict.ts';
@@ -82,6 +89,26 @@ export async function handleSelectAnswer(socket: WebSocket, label: string): Prom
   land(room, { seat, outcome, questionKind, delta, multiplier: 1, price, theme });
 }
 
+/** The verdict a seat's own answer earns, the server judging it, lands as the host's would. */
+type Judged = { price: number; correct: boolean } | null;
+
+function landJudged(room: RoomRecord, seat: number, result: Judged): void {
+  if (!result || !room.game?.open) return;
+  const questionKind = room.game.open.kind;
+  const { price } = result;
+  const outcome = result.correct ? 'right' : 'wrong';
+  const delta = verdictDelta(room.rules, questionKind, { outcome, price, multiplier: 1 });
+  land(room, {
+    seat,
+    outcome,
+    questionKind,
+    delta,
+    multiplier: 1,
+    price,
+    theme: openThemeOf(room.game),
+  });
+}
+
 /** A spot on a picture-point question (D-106): the seat holding the floor's is judged at
  *  once, by the tolerance; on an everyone-answers question it is that seat's answer, kept
  *  until the host checks every spot. */
@@ -100,17 +127,33 @@ export async function handlePointAnswer(socket: WebSocket, spot: PointSpot): Pro
 
   const pack = await packOf(room);
   if (!pack || !room.game?.open) return;
-  const questionKind = room.game.open.kind;
-  const theme = openThemeOf(room.game);
-  const result = answerPoint(room.game, pack, [...takenSeats(room)], {
-    seat,
-    spot,
-    now: clockNow(room.game),
-  });
-  if (!result) return;
+  const now = clockNow(room.game);
+  landJudged(room, seat, answerPoint(room.game, pack, [...takenSeats(room)], { seat, spot, now }));
+}
 
-  const { price } = result;
-  const outcome = result.correct ? 'right' : 'wrong';
-  const delta = verdictDelta(room.rules, questionKind, { outcome, price, multiplier: 1 });
-  land(room, { seat, outcome, questionKind, delta, multiplier: 1, price, theme });
+/** A number on a number question: the seat holding the floor's is judged at once, by the
+ *  deviation; on an everyone-answers question it is that seat's answer, kept until the host
+ *  checks every number. Words that are no number are turned away. */
+export async function handleNumberAnswer(socket: WebSocket, text: string): Promise<void> {
+  const sender = senderOf(socket, 'player');
+  const game = sender?.room.game;
+  const value = parseNumber(text);
+  if (!sender || !game?.open?.number || value === null) return;
+
+  const { room } = sender;
+  const seat = seatOf(room, sender.presence);
+  if (seat === null) return;
+  if (game.open.allAnswer) {
+    if (submitAnswer(game, { seat, text: String(value), now: Date.now() })) commit(room);
+    return;
+  }
+
+  const pack = await packOf(room);
+  if (!pack || !room.game?.open) return;
+  const now = clockNow(room.game);
+  landJudged(
+    room,
+    seat,
+    answerNumber(room.game, pack, [...takenSeats(room)], { seat, value, now }),
+  );
 }

@@ -20,6 +20,7 @@ import {
   wholeNumber,
 } from '@/screens/editor/fields';
 import { ModuleCellFields } from '@/screens/editor/ModuleCellFields';
+import { NumberFields } from '@/screens/editor/NumberFields';
 import { OptionFields } from '@/screens/editor/OptionFields';
 import { PointFields } from '@/screens/editor/PointFields';
 import { useItem, usePack } from '@/screens/editor/packEditing';
@@ -42,6 +43,7 @@ function AnsweringFields({
     text: t('editor.question.answerText'),
     select: t('editor.question.answerSelect'),
     point: t('editor.question.answerPoint'),
+    number: t('editor.question.answerNumber'),
   };
   return (
     <>
@@ -59,6 +61,7 @@ function AnsweringFields({
       )}
       {known === 'select' ? <OptionFields path={path} settings={settings} change={change} /> : null}
       {known === 'point' ? <PointFields path={path} settings={settings} change={change} /> : null}
+      {known === 'number' ? <NumberFields settings={settings} change={change} /> : null}
       {known === 'text' ? (
         <CommitLines
           label={t('editor.question.right')}

@@ -88,9 +88,10 @@ function parseQuestion(node: Node): Question {
   const options = answerOptions(params);
   if (options) question.options = options;
 
-  if (textOf(params.get('answerType')) === 'point') {
-    question.point = { deviation: number(textOf(params.get('answerDeviation')), 0) };
-  }
+  const answerType = textOf(params.get('answerType'));
+  const deviation = number(textOf(params.get('answerDeviation')), 0);
+  if (answerType === 'point') question.point = { deviation };
+  if (answerType === 'number') question.number = { deviation: Math.max(0, deviation) };
 
   const answerSeconds = number(textOf(params.get('answerDuration')), Number.NaN);
   if (answerSeconds > 0) question.answerSeconds = answerSeconds;

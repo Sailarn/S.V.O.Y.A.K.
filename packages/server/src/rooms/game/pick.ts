@@ -2,6 +2,7 @@ import { isCellLocked } from '@svoyak/protocol';
 import { type Pack, type QuestionKind, SECRET_KINDS } from '@svoyak/siq';
 import { biddingOrder, secretPriceFrom, stakeRange } from './cellPrices.ts';
 import { openModule } from './module.ts';
+import { numberOf } from './numbers.ts';
 import { hostAnswerOf, pointOf } from './questionOpening.ts';
 
 import { boardCellOf, type Cell, type GameRecord, packQuestionOf } from './record.ts';
@@ -68,6 +69,7 @@ export function pickQuestion(
     ...(question.hostNote ? { hostNote: question.hostNote } : {}),
     ...(question.unknownType ? { unknownType: question.unknownType } : {}),
     ...pointOf(question),
+    ...numberOf(question),
     hostAnswer: hostAnswerOf(question),
     ...(question.answerSeconds ? { answerSeconds: question.answerSeconds } : {}),
     step: 0,

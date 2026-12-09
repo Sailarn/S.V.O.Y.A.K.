@@ -1,6 +1,7 @@
 import type { AnswerOption, ContentItem, QuestionKind } from '@svoyak/siq';
 import type { Appealable, AppealState } from './appeals.ts';
 import type { OpenModule } from './moduleCell.ts';
+import type { NumberQuestion } from './numbers.ts';
 import type { Playback } from './playback.ts';
 import type { PointQuestion } from './points.ts';
 import type {
@@ -110,6 +111,9 @@ export interface OpenQuestion {
   /** A picture-point question its pack broke — no picture, or a right answer that is no
    *  spot: it plays as a plain one, and the host is told (D-106). */
   pointBroken?: true;
+  /** Present on a number question: answered by a number, judged by the pack's deviation,
+   *  every judged guess kept for the table to see. */
+  number?: NumberQuestion;
   /** The table's own `thinkSeconds` clock — how long it has to produce a buzz before this
    *  attempt at the question closes for lack of one (D-54). Set on the first arm, and
    *  pushed forward (never restarted) by however long each pause (`pausedAt`) lasts, so the

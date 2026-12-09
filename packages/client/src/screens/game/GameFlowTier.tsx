@@ -46,6 +46,7 @@ export function GameFlowTier({
     | 'onEndWriting'
     | 'onFinishAnswers'
     | 'onJudgePoints'
+    | 'onJudgeNumbers'
     | 'onContinue'
     | 'onGiveUp'
     | 'onAdvanceShow'

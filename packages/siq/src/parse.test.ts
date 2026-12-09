@@ -183,6 +183,19 @@ describe('what the sample pack does not carry', () => {
     expect(extraQuestions[0]?.point).toBeUndefined();
   });
 
+  it('reads a number question and how far off still counts', () => {
+    const numbered = parsePackage(
+      EXTRAS_XML.replace(
+        '<param name="question" type="content"><item>a</item></param>',
+        '<param name="question" type="content"><item>a</item></param><param name="answerType">number</param><param name="answerDeviation">5</param>',
+      ),
+    );
+    const [first] = [...everyQuestion(numbered)];
+
+    expect(first?.number).toEqual({ deviation: 5 });
+    expect(first?.point).toBeUndefined();
+  });
+
   it('plays a type it does not know as a plain question, and keeps its name', () => {
     const odd = parsePackage(EXTRAS_XML.replace('type="secretPublicPrice"', 'type="duel"'));
     const [first] = [...everyQuestion(odd)];

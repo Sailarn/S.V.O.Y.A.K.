@@ -14,7 +14,7 @@ export type QuestionType = QuestionKind;
 
 /** How a question is answered: in words, by a lettered option, or by a spot on a picture.
  *  SIGame's `number` is not offered: the game can't play it (D-120). */
-export const ANSWER_TYPES = ['text', 'select', 'point'] as const;
+export const ANSWER_TYPES = ['text', 'select', 'point', 'number'] as const;
 export type AnswerType = (typeof ANSWER_TYPES)[number];
 
 export type SelectionMode = 'any' | 'exceptCurrent';

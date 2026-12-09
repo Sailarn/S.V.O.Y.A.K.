@@ -53,6 +53,7 @@ export function OpenQuestionStage({
   const appeal = useRoom((state) => state.appeal);
   const selectAnswer = useRoom((state) => state.selectAnswer);
   const pointAnswer = useRoom((state) => state.pointAnswer);
+  const numberAnswer = useRoom((state) => state.numberAnswer);
   const submitAnswer = useRoom((state) => state.submitAnswer);
   const chooseAnswerer = useRoom((state) => state.chooseAnswerer);
   const choosePrice = useRoom((state) => state.choosePrice);
@@ -186,6 +187,7 @@ export function OpenQuestionStage({
       {...(isHost ? { onControlMedia: controlMedia } : {})}
       onSelectAnswer={selectAnswer}
       onPointAnswer={pointAnswer}
+      onNumberAnswer={numberAnswer}
       seatNames={Object.fromEntries(room.seats.map((seat) => [seat.seat, seat.name]))}
       onSubmitAnswer={submitAnswer}
       {...(isHost
