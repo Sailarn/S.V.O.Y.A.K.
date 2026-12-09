@@ -442,7 +442,6 @@
     "autoPauseHint": "A player disconnects or leaves — the game pauses until the host resumes it",
     "soundMap": "Game sounds",
     "soundMapHint": "Which sound each moment of the game plays, for everyone in the room",
-    "soundMapOpen": "Set up",
     "defaults": "Back to the default rules",
     "preset": {
       "save": "Save rules to a file",
@@ -455,6 +454,13 @@
       "kept": "Saved presets",
       "untitled": "Preset",
       "forget": "Forget “{{name}}” here"
+    },
+    "tabs": {
+      "game": "Game",
+      "access": "Access",
+      "rules": "Rules",
+      "time": "Time",
+      "sound": "Sound"
     }
   },
   "inspector": {
@@ -1107,7 +1113,7 @@
     },
     "steps": {
       "title": "A game in five steps",
-      "create": "<b>The host opens «New game»</b>, chooses a pack (a .siq file) and the rules, and creates the game.",
+      "create": "<b>The host opens «New game»</b>, chooses a pack (a .siq file), sets the game up in its tabs — Game, Access, Rules, Time, Sound — and creates it.",
       "join": "<b>Everyone joins</b> by scanning the QR code, opening the link or typing the six-digit PIN, and picks a role: <b>player</b>, <b>watcher</b> (a TV, or someone who just watches) or <b>host</b>. In the installed app, «Scan the QR code» on the «Join a game» screen reads it with the camera, so the game opens in the app rather than the browser.",
       "begin": "<b>The host starts.</b> Each round opens with its themes; then the player whose turn it is picks a question on the board.",
       "question": "<b>The question plays</b> — text, a picture, sound or video — and once the host opens the buttons, the first to press answers. The host judges: right adds the points, wrong takes them away and lets the others try.",
@@ -1138,7 +1144,7 @@
       "lookBack": "<b>Earlier slides:</b> on a question of several slides, let everyone go back to the earlier ones when the last one asks about something shown before.",
       "ready": "<b>Who's ready:</b> before each round you see how far every screen has loaded its media.",
       "sounds": "<b>Your own sounds:</b> add a sound for each moment — a right answer, the timer, a round's start. They stay on your device and can be passed to another host as one file.",
-      "presets": "<b>Rules in a file:</b> under the rules in «New game», save the players and rules you like to a file, load them next time or pass them to another host. Anything the game doesn't know is left out.",
+      "presets": "<b>Rules in a file:</b> on the Rules tab of «New game», save the players and rules you like to a file, load them next time or pass them to another host. Anything the game doesn't know is left out.",
       "share": "<b>The QR code, PIN and link</b> can be shown on every screen when someone else wants to join."
     },
     "packs": {

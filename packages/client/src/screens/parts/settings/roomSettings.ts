@@ -15,8 +15,21 @@ export type RoomSettingsChange = Partial<Omit<RoomSettings, 'rules'>> & {
   rules?: Partial<GameRules>;
 };
 
+/** The new-game form's tabs, SIGame's way: the game itself, the way in, the rules, the
+ *  clocks, and the sound. The host's live settings use the same ones. */
+export const SETTINGS_TABS = [
+  { tab: 'game', label: 'newGame.tabs.game' },
+  { tab: 'access', label: 'newGame.tabs.access' },
+  { tab: 'rules', label: 'newGame.tabs.rules' },
+  { tab: 'time', label: 'newGame.tabs.time' },
+  { tab: 'sound', label: 'newGame.tabs.sound' },
+] as const;
+export type SettingsTab = (typeof SETTINGS_TABS)[number]['tab'];
+
 interface Common {
   id: string;
+  /** Which tab it is drawn under. */
+  tab: SettingsTab;
   /** Translation keys. */
   label: string;
   hint?: string;
@@ -65,10 +78,11 @@ type SwitchRule = {
  *  pack's defaults leave out means. */
 function ruleSwitch(
   rule: SwitchRule,
-  { live, absent = false }: { live: boolean; absent?: boolean },
+  { tab, live, absent = false }: { tab: SettingsTab; live: boolean; absent?: boolean },
 ): RoomSetting {
   return {
     id: rule,
+    tab,
     label: `newGame.${rule}`,
     hint: `newGame.${rule}Hint`,
     live,
@@ -90,6 +104,7 @@ export function voiceLinkProblem(text: string): string | null {
 export const ROOM_SETTINGS: readonly RoomSetting[] = [
   {
     id: 'password',
+    tab: 'access',
     label: 'newGame.password',
     hint: 'newGame.passwordHint',
     live: true,
@@ -100,6 +115,7 @@ export const ROOM_SETTINGS: readonly RoomSetting[] = [
   },
   {
     id: 'listed',
+    tab: 'access',
     label: 'newGame.listed',
     hint: 'newGame.listedHint',
     live: true,
@@ -109,6 +125,7 @@ export const ROOM_SETTINGS: readonly RoomSetting[] = [
   },
   {
     id: 'voiceLink',
+    tab: 'access',
     label: 'newGame.voiceLink',
     hint: 'newGame.voiceLinkHint',
     live: true,
@@ -121,6 +138,7 @@ export const ROOM_SETTINGS: readonly RoomSetting[] = [
   },
   {
     id: 'gameMode',
+    tab: 'rules',
     label: 'newGame.turnTaking',
     hint: 'newGame.turnTakingHint',
     live: false,
@@ -130,6 +148,7 @@ export const ROOM_SETTINGS: readonly RoomSetting[] = [
   },
   {
     id: 'thinkSeconds',
+    tab: 'time',
     label: 'newGame.thinkTime',
     hint: 'newGame.thinkTimeHint',
     live: false,
@@ -140,6 +159,7 @@ export const ROOM_SETTINGS: readonly RoomSetting[] = [
   },
   {
     id: 'answerSeconds',
+    tab: 'time',
     label: 'newGame.answerTime',
     live: false,
     control: 'slider',
@@ -147,9 +167,10 @@ export const ROOM_SETTINGS: readonly RoomSetting[] = [
     read: (settings) => settings.rules.answerSeconds,
     write: (answerSeconds) => ({ rules: { answerSeconds } }),
   },
-  ruleSwitch('falseStart', { live: true }),
+  ruleSwitch('falseStart', { tab: 'time', live: true }),
   {
     id: 'falseStartSeconds',
+    tab: 'time',
     label: 'newGame.falseStartSeconds',
     live: true,
     control: 'slider',
@@ -160,6 +181,7 @@ export const ROOM_SETTINGS: readonly RoomSetting[] = [
   },
   {
     id: 'buzzerMode',
+    tab: 'rules',
     label: 'newGame.randomBuzzer',
     hint: 'newGame.randomBuzzerHint',
     live: false,
@@ -167,11 +189,26 @@ export const ROOM_SETTINGS: readonly RoomSetting[] = [
     read: (settings) => settings.rules.buzzerMode === 'random',
     write: (random) => ({ rules: { buzzerMode: random ? 'random' : 'first' } }),
   },
-  ruleSwitch('penalty', { live: false }),
-  ruleSwitch('appeals', { live: false, absent: true }),
-  ruleSwitch('automatic', { live: false }),
-  ruleSwitch('finalForEveryone', { live: false }),
-  ruleSwitch('finalAllThemes', { live: false }),
-  ruleSwitch('autoPause', { live: true }),
-  ruleSwitch('watchersOnlySound', { live: true }),
+  ruleSwitch('penalty', { tab: 'rules', live: false }),
+  ruleSwitch('appeals', { tab: 'rules', live: false, absent: true }),
+  ruleSwitch('automatic', { tab: 'rules', live: false }),
+  ruleSwitch('finalForEveryone', { tab: 'rules', live: false }),
+  ruleSwitch('finalAllThemes', { tab: 'rules', live: false }),
+  ruleSwitch('autoPause', { tab: 'rules', live: true }),
+  ruleSwitch('watchersOnlySound', { tab: 'sound', live: true }),
 ];
+
+/** The settings a form draws: every one on the new-game form, the live ones in a running
+ *  game's — each only while it applies. */
+export function settingsShown(settings: RoomSettings, mode: 'draft' | 'live'): RoomSetting[] {
+  return ROOM_SETTINGS.filter(
+    (setting) => (mode === 'draft' || setting.live) && (setting.shownWhen?.(settings) ?? true),
+  );
+}
+
+/** The tabs a running game's settings have anything under. */
+export function liveTabs(): (typeof SETTINGS_TABS)[number][] {
+  return SETTINGS_TABS.filter(({ tab }) =>
+    ROOM_SETTINGS.some((setting) => setting.live && setting.tab === tab),
+  );
+}

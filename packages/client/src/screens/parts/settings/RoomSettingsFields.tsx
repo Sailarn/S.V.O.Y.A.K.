@@ -5,17 +5,18 @@ import { Input } from '@/components/forms/Input';
 import { Slider } from '@/components/forms/Slider';
 import { Switch } from '@/components/forms/Switch';
 import {
-  ROOM_SETTINGS,
   type RoomSetting,
   type RoomSettings,
   type RoomSettingsChange,
+  type SettingsTab,
+  settingsShown,
 } from '@/screens/parts/settings/roomSettings';
 
 /** `draft`: every change goes straight to a draft, as the new-game form keeps one.
  *  `live`: a running game — only the settings that may change mid-game are drawn, and a
  *  slider or a text is sent once it is let go or left, not on every step of a drag or
  *  every key (each change is a line in the feed). */
-type Mode = 'draft' | 'live';
+export type Mode = 'draft' | 'live';
 
 /** A value as the field holds it while it is being changed, put back to the room's own
  *  whenever that changes underneath it. */
@@ -115,16 +116,16 @@ function SwitchField({ setting, settings, onChange }: Omit<FieldProps<'switch'>,
  *  form, the live ones in the host's tools — each written once, so the two never drift. */
 export function RoomSettingsFields({
   settings,
-  mode,
+  view,
   onChange,
 }: {
   settings: RoomSettings;
-  mode: Mode;
+  /** The form it is drawn on, and the tab open on it. */
+  view: { mode: Mode; tab: SettingsTab };
   onChange: (change: RoomSettingsChange) => void;
 }) {
-  const shown = ROOM_SETTINGS.filter(
-    (setting) => (mode === 'draft' || setting.live) && (setting.shownWhen?.(settings) ?? true),
-  );
+  const { mode, tab } = view;
+  const shown = settingsShown(settings, mode).filter((setting) => setting.tab === tab);
 
   return (
     <>

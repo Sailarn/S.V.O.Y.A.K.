@@ -1,6 +1,6 @@
 import { LiveRules } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
-import { ROOM_SETTINGS, voiceLinkProblem } from '@/screens/parts/settings/roomSettings';
+import { liveTabs, ROOM_SETTINGS, voiceLinkProblem } from '@/screens/parts/settings/roomSettings';
 
 describe('ROOM_SETTINGS', () => {
   it('marks as live exactly the rules the server lets change mid-game, plus the way in', () => {
@@ -15,6 +15,14 @@ describe('ROOM_SETTINGS', () => {
     const ids = ROOM_SETTINGS.map((setting) => setting.id);
 
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe('liveTabs', () => {
+  it('leaves out the tabs a running game has nothing to change under', () => {
+    const tabs = liveTabs().map(({ tab }) => tab);
+
+    expect(tabs).toEqual(['access', 'rules', 'time', 'sound']);
   });
 });
 

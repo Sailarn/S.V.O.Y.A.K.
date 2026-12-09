@@ -1,9 +1,18 @@
 import { LiveRules, type RoomView, type SetAccess } from '@svoyak/protocol';
+import { useState } from 'react';
+import { TabStrip } from '@/components/core/TabStrip';
 import { RoomSettingsFields } from '@/screens/parts/settings/RoomSettingsFields';
-import type { RoomSettingsChange } from '@/screens/parts/settings/roomSettings';
+import {
+  liveTabs,
+  type RoomSettingsChange,
+  type SettingsTab,
+} from '@/screens/parts/settings/roomSettings';
 
-/** The settings a running game can still change (D-57, D-152), drawn by the same fields as
- *  the new-game form: a rule goes as a live rule, the way in as the room's access. */
+const LIVE_TABS = liveTabs();
+
+/** The settings a running game can still change (D-57, D-152), drawn by the same fields and
+ *  under the same tabs as the new-game form: a rule goes as a live rule, the way in as the
+ *  room's access. */
 export function LiveRoomSettings({
   room,
   onLiveRules,
@@ -13,6 +22,7 @@ export function LiveRoomSettings({
   onLiveRules: (rules: Partial<LiveRules>) => void;
   onSetAccess: (access: Omit<SetAccess, 't'>) => void;
 }) {
+  const [tab, setTab] = useState<SettingsTab>('access');
   const send = ({ rules, password, listed, voiceLink }: RoomSettingsChange) => {
     // Only the live rules are drawn here; anything else would be refused, and is dropped.
     const live = rules ? LiveRules.partial().parse(rules) : {};
@@ -29,8 +39,9 @@ export function LiveRoomSettings({
 
   return (
     <div className="flex flex-col gap-3">
+      <TabStrip tabs={LIVE_TABS} tab={tab} onTab={setTab} />
       <RoomSettingsFields
-        mode="live"
+        view={{ mode: 'live', tab }}
         settings={{
           rules: room.rules,
           password: room.password ?? '',

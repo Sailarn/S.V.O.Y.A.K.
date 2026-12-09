@@ -12,8 +12,9 @@ On a phone it can be added to the home screen and opens like an app.
 
 ## A game in five steps
 
-1. **The host opens «New game»**, chooses a pack (a `.siq` file) and the rules, and creates
-   the game.
+1. **The host opens «New game»**, chooses a pack (a `.siq` file), sets the game up in its
+   tabs — Game, Access, Rules, Time, Sound — and creates it. A running game's settings use
+   the same tabs.
 2. **Everyone joins** by scanning the QR code, opening the link, or typing the six-digit
    PIN. Each person picks a role: **player**, **watcher** (a TV, or someone just watching)
    or **host**. In the installed app, «Scan the QR code» on the join screen reads the code
@@ -80,7 +81,7 @@ On a phone it can be added to the home screen and opens like an app.
 - **Sounds of your own:** no sounds come with the game — add your own for each moment
   (a correct answer, the timer, the round's start), kept on your device and shared as one
   file with other hosts.
-- **Rule presets:** under the rules in «New game», give the players and rules you like a name
+- **Rule presets:** on the Rules tab of «New game», give the players and rules you like a name
   and save them to a file, or load one. Presets saved or loaded on this device are listed
   there too, one tap away. Pass the file to another host. Anything in it this version
   doesn't know is left out, never applied.

@@ -65,7 +65,10 @@ export async function createGame(
   await page.locator(PACK_INPUT).setInputFiles(pack);
   await page.getByLabel(t('newGame.name')).fill(name);
   // A new game is private — by link or code only — unless it is put in the list.
-  if (listed) await page.getByRole('switch', { name: t('newGame.listed') }).check();
+  if (listed) {
+    await page.getByRole('tab', { name: t('newGame.tabs.access') }).click();
+    await page.getByRole('switch', { name: t('newGame.listed') }).check();
+  }
   await page.getByRole('button', { name: t('newGame.create') }).click();
   await page.waitForURL(/\/room\//);
   return page.url();
