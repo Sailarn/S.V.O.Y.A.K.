@@ -117,7 +117,8 @@ left as it was.
 ## Questions
 
 **Do players need the pack?** No. Only the host uploads it; everyone else sees it on their
-screen.
+screen. Their screens never receive the pack itself: only the round's pictures, sounds and
+clips, loaded ahead, while a question's words and its answer arrive only when they are shown.
 
 **Can we play from different cities?** Yes — share the link, and use any voice chat. The
 host can show the voice chat link on everyone's screen.

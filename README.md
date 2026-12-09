@@ -91,9 +91,10 @@ containers), `deploy/` (server setup and release scripts), `.github/workflows/` 
 - **Buzzing is fair across networks.** Each phone keeps an estimate of the server's clock,
   and a buzz carries the phone's own time of the press; the server clamps it and settles the
   race over a short window.
-- **Media is preloaded.** At each round's start every screen downloads the round's
-  pictures, sound and video, so a question plays at once and in step on every screen; the
-  host drives a shared player.
+- **Media is preloaded, the pack is not.** At each round's start every screen downloads the
+  round's pictures, sound and video from a shuffled list the room gives it, so a question
+  plays at once and in step on every screen; the host drives a shared player. The pack's
+  questions and answers open only for the browser that uploaded it.
 - **Nothing is kept for long.** A room goes a day after its last person leaves, a pack a day
   after the last room using it. No accounts, no player data beyond the game itself.
 

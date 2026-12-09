@@ -13,7 +13,7 @@ How the code works is in [`architecture.md`](architecture.md).
 | In front | The `caddy` container: HTTPS (Let's Encrypt), compression, proxying to the game; certificates in the `svoyak_caddy-data` volume |
 | The game | The `svoyak` container: the image built from the repo's `Dockerfile` — Node 24 running the server's TypeScript with `tsx`, ffmpeg, the built app and admin. Read-only, no privileges, as the `svoyak` user; also on `127.0.0.1:7780` for the admin's sign-in by tunnel and load tests |
 | Settings | `/etc/svoyak/env` (root:svoyak, 640) — every setting from the README, then `docker compose up -d` in `/opt/svoyak` |
-| Data | `/var/lib/svoyak`, mounted as `/data` — rooms, packs, sounds, logs, `metrics/history.sqlite`, `admin/sessions.sqlite`, `geo/places.sqlite`, `control.json`; `tmp/` for converting media |
+| Data | `/var/lib/svoyak`, mounted as `/data` — rooms, packs, sounds, logs, `metrics/history.sqlite`, `admin/sessions.sqlite`, `geo/places.sqlite`, `control.json`, `pack-key.secret` (makes the keys that open a pack for its uploader; delete it and those keys stop working); `tmp/` for converting media |
 | Releases | Images `svoyak:<date>-<time>-<commit>`, the running one also tagged `svoyak:live`; the last three kept |
 
 Only ports 22, 80 and 443 are open, in both Oracle's security list and the machine's own

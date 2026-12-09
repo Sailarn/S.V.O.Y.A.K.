@@ -66,7 +66,8 @@ a map in memory (`rooms/store.ts`) and is the only state a game has.
    answer, move to the next step, end the round.
 5. `commit(room)` saves the room and broadcasts it: every member gets the room as they may
    see it (`roomView.ts`, `game/privacy.ts` — a seat's private answer only to that seat and
-   the host), and only the feed lines that are new.
+   the host), and only the feed lines that are new. A screen that already holds the room
+   gets a patch against the view it has, not the whole room (`protocol/viewPatch.ts`).
 
 `rooms/game` knows nothing of sockets; `rooms/live` knows nothing of the rules beyond
 calling them. Most tests exercise one or the other: the rules as functions, the live layer
@@ -86,6 +87,9 @@ through a real server and real sockets (`rooms/live/harness.ts`).
   (anyone within the window, drawn at random) is a room rule.
 - **A pause stops every clock.** Paused time is not counted against anyone, and the moves a
   pause holds back are refused until it ends.
+- **A question read out** (SIGame's «read the question» rule) is a server clock too: the
+  reading ends when the text's length at the room's reading speed has passed, the screens
+  draw the text that far, and the buzzers open by themselves then (`rooms/live/readingClock.ts`).
 
 ## Packs and media
 

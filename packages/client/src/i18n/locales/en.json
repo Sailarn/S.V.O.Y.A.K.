@@ -1167,7 +1167,7 @@
     },
     "faq": {
       "title": "Questions",
-      "pack": "<b>Do players need the pack?</b> No. Only the host uploads it; everyone else sees the game on their own screen.",
+      "pack": "<b>Do players need the pack?</b> No. Only the host uploads it; everyone else sees the game on their own screen. Their screens never receive the pack itself: only the round's pictures, sounds and clips, loaded ahead, while a question's words and its answer arrive only when they are shown.",
       "cities": "<b>Can we play from different cities?</b> Yes: share the link and use any voice chat. The host can show the voice chat link on everyone's screen.",
       "sound": "<b>No sound on my phone?</b> Browsers start muted until you touch the page: tap the «sound is off» button once.",
       "opens": "<b>A pack won't open?</b> It must be a SIGame .siq file. Very large packs take longer to upload and to load on every phone; a pack with lighter media plays more smoothly."
