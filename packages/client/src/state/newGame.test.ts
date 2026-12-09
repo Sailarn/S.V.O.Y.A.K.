@@ -10,6 +10,7 @@ import {
 
 const pack: PackUploadResult = {
   packId: 'abc',
+  packKey: 'key',
   fileName: 'pack.siq',
   bytes: 10,
   summary: {

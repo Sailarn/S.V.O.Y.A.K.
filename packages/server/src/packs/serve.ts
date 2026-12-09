@@ -42,6 +42,9 @@ export function contentTypeFor(entry: string): string {
 
 export class PackNotFound extends Error {}
 
+/** What a request for a pack the server no longer has is told. */
+export const PACK_GONE = 'That pack is no longer on the server.';
+
 /** How many packs are kept open: the ones the games now on are playing. */
 const OPEN_KEPT = 8;
 

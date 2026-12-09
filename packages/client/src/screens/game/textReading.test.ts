@@ -5,7 +5,7 @@ import { promptAsRead, readingShare } from '@/screens/game/textReading';
 const READING = { step: 0, startedAt: 1_000, until: 3_000 };
 
 function text(value: string, waitForFinish = false): ContentItem {
-  return { kind: 'text', value, placement: 'screen', waitForFinish };
+  return { kind: 'text', source: 'inline', value, placement: 'screen', waitForFinish };
 }
 
 describe('readingShare', () => {

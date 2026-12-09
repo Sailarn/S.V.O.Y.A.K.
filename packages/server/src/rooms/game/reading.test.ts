@@ -14,7 +14,9 @@ function shownText(text = 'Twenty characters!!!'): OpenQuestion {
   pickShown(game, pack, PLAIN, [1, 2], 1_000);
   const open = game.open;
   if (!open) throw new Error('no question open');
-  open.prompt = [{ kind: 'text', value: text, placement: 'screen', waitForFinish: true }];
+  open.prompt = [
+    { kind: 'text', source: 'inline', value: text, placement: 'screen', waitForFinish: true },
+  ];
   open.step = 0;
   open.stepStartedAt = 1_000;
   open.stepUntil = null;

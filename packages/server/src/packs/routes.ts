@@ -12,7 +12,7 @@ import { count } from '../metrics/days.ts';
 import { fail, refuse, sendJson } from '../reply.ts';
 import { importPack, PackTooLargeError } from './import.ts';
 import { opensPack, packKeyOf } from './packKey.ts';
-import { PackNotFound, readPack, serveMedia } from './serve.ts';
+import { PACK_GONE, PackNotFound, readPack, serveMedia } from './serve.ts';
 
 /** The name a pack goes by when its upload names none. */
 const UNNAMED_PACK = 'pack.siq';
@@ -77,7 +77,7 @@ async function getPack(
     await serveMedia(route.packId, route.entry, req.headers.range, res);
   } catch (error) {
     if (error instanceof PackNotFound) {
-      fail(res, 404, 'That pack is no longer on the server.');
+      fail(res, 404, PACK_GONE);
       return;
     }
     fail(res, 500, error instanceof Error ? error.message : CANT_READ);

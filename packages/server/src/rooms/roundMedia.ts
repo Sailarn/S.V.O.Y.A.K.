@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto';
 import type { ServerResponse } from 'node:http';
 import type { RoundMedia } from '@svoyak/protocol';
 import { roundMediaEntries } from '@svoyak/siq';
-import { readPack } from '../packs/serve.ts';
+import { PACK_GONE, readPack } from '../packs/serve.ts';
 import { fail, sendJson } from '../reply.ts';
 import type { RoomRecord } from './room.ts';
 
@@ -33,6 +33,6 @@ export async function roundMediaRoute(
     const body: RoundMedia = { entries: shuffled(roundMediaEntries(pack, roundIndex, played)) };
     sendJson(res, 200, body);
   } catch {
-    fail(res, 404, 'That pack is no longer on the server.');
+    fail(res, 404, PACK_GONE);
   }
 }
