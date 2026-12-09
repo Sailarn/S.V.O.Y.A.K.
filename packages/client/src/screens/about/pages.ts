@@ -30,6 +30,8 @@ const THIRD_PARTY_PARTS: readonly ThirdPartyPart[] = [
   },
   { name: 'Sentry SDK', licence: 'MIT', url: 'https://github.com/getsentry/sentry-javascript' },
   { name: 'Node.js', licence: 'MIT', url: 'https://nodejs.org' },
+  { name: 'tsx', licence: 'MIT', url: 'https://tsx.is' },
+  { name: 'Recharts', licence: 'MIT', url: 'https://recharts.org' },
   { name: 'Onest, Unbounded, JetBrains Mono', licence: 'OFL-1.1', url: 'https://fontsource.org' },
   { name: 'IP to City Lite, DB-IP', licence: 'CC BY 4.0', url: 'https://db-ip.com' },
 ];
