@@ -150,6 +150,7 @@ export function QuestionStage({
             live={live}
             canSelect={canSelect}
             onSelectAnswer={onSelectAnswer}
+            pausedSince={pausedSince}
             {...(onMediaEnded ? { onMediaEnded } : {})}
           />
         )}

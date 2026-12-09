@@ -48,7 +48,7 @@ function SliderField({ setting, settings, mode, onChange }: FieldProps<'slider'>
         min={setting.min}
         max={setting.max}
         step={setting.step}
-        suffix={t('newGame.seconds')}
+        suffix={t(setting.suffix ?? 'newGame.seconds')}
         aria-label={t(setting.label)}
         onChange={(event) => {
           const next = Number(event.target.value);

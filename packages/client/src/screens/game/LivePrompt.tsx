@@ -4,6 +4,7 @@ import type { Followed } from '@/lib/media/useQuestionMedia';
 import { AnswerOptions } from '@/screens/game/AnswerOptions';
 import type { MediaBarMode } from '@/screens/game/MediaBar';
 import { PromptList } from '@/screens/game/PromptList';
+import { useReadPrompt } from '@/screens/game/useReadPrompt';
 
 /** The question being played: its prompt, step by step, and its lettered choices when it
  *  has them — the seat holding the floor taps one; everyone else sees them read-only. */
@@ -14,16 +15,20 @@ export function LivePrompt({
   canSelect,
   onSelectAnswer,
   onMediaEnded,
+  pausedSince,
 }: {
   packId: string;
   open: OpenQuestion;
+  /** When the game was paused, for text being read out to stand still at. */
+  pausedSince: number | null;
   /** The shared playback the clips follow, and the host's hold on it (D-88). */
   live: { follows?: Followed; onControl?: MediaBarMode & { kind: 'host' } };
   canSelect: boolean;
   onSelectAnswer: (label: string) => void;
   onMediaEnded?: () => void;
 }) {
-  const { prompt, options, wrongLabels, reveal } = open;
+  const { options, wrongLabels, reveal } = open;
+  const prompt = useReadPrompt(open, pausedSince);
   const promptHasImage = prompt.some((item) => item.kind === 'image');
   return (
     <div

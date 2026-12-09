@@ -1,6 +1,7 @@
 import { presentationSteps } from '@svoyak/protocol';
 import { clockNow } from '../game/pause.ts';
 import { showQuestion } from '../game/pick.ts';
+import { stillReading } from '../game/reading.ts';
 import { chooseFirst } from '../game/show.ts';
 import { waitsForItsClip } from '../game/steps.ts';
 import type { RoomRecord } from '../room.ts';
@@ -93,7 +94,9 @@ export function dueMove(room: RoomRecord, now: number): AutoMove | null {
   const contentDone =
     open.stepStartedAt !== null &&
     open.step >= presentationSteps(open) - 1 &&
-    !waitsForItsClip(open);
+    !waitsForItsClip(open) &&
+    // Text still being read out opens the buzzers itself once it is.
+    !stillReading(open, now);
   // The race not yet open (or open again after a wrong answer), or a floor given — a cat, an
   // auction, a no-risk question — whose answer clock hasn't started.
   const awaitsGo = race === null || (race.winnerSeat !== null && open.answerDeadline === null);

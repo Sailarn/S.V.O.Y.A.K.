@@ -4,6 +4,7 @@ import { TabStrip } from '@/components/core/TabStrip';
 import { FormRow } from '@/components/forms/FormRow';
 import { Input } from '@/components/forms/Input';
 import { Slider } from '@/components/forms/Slider';
+import { ReadingPreview } from '@/screens/parts/ReadingPreview';
 import { RulesPresetButtons } from '@/screens/parts/RulesPresetButtons';
 import { SoundMapEditor } from '@/screens/parts/SoundMapEditor';
 import { RoomSettingsFields } from '@/screens/parts/settings/RoomSettingsFields';
@@ -61,6 +62,11 @@ export function NewGameForm() {
         }}
         onChange={state.applySettings}
       />
+      {tab === 'time' && state.rules.partialText ? (
+        <ReadingPreview
+          {...(state.rules.readingSpeed ? { speed: state.rules.readingSpeed } : {})}
+        />
+      ) : null}
       {tab === 'sound' ? (
         // The device's own set (D-103): the room is given it when the game is created.
         <section className="flex flex-col gap-2" aria-label={t('newGame.soundMap')}>

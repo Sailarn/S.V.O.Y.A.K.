@@ -1,4 +1,4 @@
-import { type GameRules, PASSWORD_MAX, VoiceLink } from '@svoyak/protocol';
+import { type GameRules, PASSWORD_MAX, READING_SPEED, VoiceLink } from '@svoyak/protocol';
 
 /** Everything about a room that the host sets: its rules, and the way into it. */
 export interface RoomSettings {
@@ -47,6 +47,8 @@ export type RoomSetting =
     })
   | (Common & {
       control: 'slider';
+      /** Translation key for the unit after the value; seconds when absent. */
+      suffix?: string;
       min: number;
       max: number;
       step: number;
@@ -178,6 +180,22 @@ export const ROOM_SETTINGS: readonly RoomSetting[] = [
     shownWhen: (settings) => settings.rules.falseStart,
     read: (settings) => settings.rules.falseStartSeconds,
     write: (falseStartSeconds) => ({ rules: { falseStartSeconds } }),
+  },
+  ruleSwitch('partialText', { tab: 'time', live: false }),
+  {
+    id: 'readingSpeed',
+    tab: 'time',
+    label: 'newGame.readingSpeed',
+    hint: 'newGame.readingSpeedHint',
+    live: false,
+    control: 'slider',
+    suffix: 'newGame.charsPerSecond',
+    min: READING_SPEED.min,
+    max: READING_SPEED.max,
+    step: 1,
+    shownWhen: (settings) => settings.rules.partialText === true,
+    read: (settings) => settings.rules.readingSpeed ?? READING_SPEED.standard,
+    write: (readingSpeed) => ({ rules: { readingSpeed } }),
   },
   {
     id: 'buzzerMode',

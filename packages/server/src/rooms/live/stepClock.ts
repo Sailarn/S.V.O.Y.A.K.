@@ -2,6 +2,7 @@ import { questionClocks } from '@svoyak/protocol';
 import { floorClockDue, startFloorClock } from '../game/handover.ts';
 import { clockNow } from '../game/pause.ts';
 import { startAnswerPlayback } from '../game/playback.ts';
+import { syncReading } from '../game/reading.ts';
 import { nextStep, startSteps, waitsForItsClip } from '../game/steps.ts';
 import type { RoomRecord } from '../room.ts';
 import { forgetWithRoom } from '../store.ts';
@@ -22,6 +23,7 @@ export function syncStepClock(room: RoomRecord): void {
   if (game) {
     startSteps(game, clockNow(game));
     startAnswerPlayback(game, clockNow(game));
+    if (game.open) syncReading(game.open, room.rules);
     // A given floor's clock, once the question has played through (D-95) — a last clip it
     // waits for ends on the host's device, which says so, or the host goes on.
     const open = game.open;

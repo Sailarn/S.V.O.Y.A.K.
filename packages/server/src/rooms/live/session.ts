@@ -12,6 +12,7 @@ import { syncAutoPass } from './autoPass.ts';
 import { tellCommitted } from './commitWatch.ts';
 import { syncModulePause } from './moduleClock.ts';
 import { syncPickClock } from './pickClock.ts';
+import { syncReadingClock } from './readingClock.ts';
 import { syncStepClock } from './stepClock.ts';
 import { updatePayload, type ViewBuild, viewBuild, wholeRoomPayload } from './viewSync.ts';
 
@@ -91,6 +92,7 @@ export function commit(room: RoomRecord): void {
   // Every way a question ends passes through here: one place to see it ended unscored.
   noteUnscored(room);
   syncStepClock(room);
+  syncReadingClock(room);
   syncPickClock(room);
   syncAutoClock(room);
   syncModulePause(room);

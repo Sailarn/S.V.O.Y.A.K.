@@ -51,6 +51,10 @@ On a phone it can be added to the home screen and opens like an app.
   network doesn't lose you the race. Pressing too early can lock your button for a moment —
   the host's choice. A «random» mode picks among everyone who pressed almost together, as
   in SIGame.
+- **Questions read out:** with SIGame's «read the question» rule on, a question's text comes
+  up letter by letter as if read aloud, at a speed the host sets (and previews) in «New
+  game» → Time; the buttons open by themselves once it is all on screen. Pressing before
+  that is a false start.
 - **Pass** when you don't know: the question ends once everyone has passed. A player who
   isn't in the game — dropped, or in another app — counts as passed after a few seconds, so
   nobody waits on them; back while the question is still open, they may buzz again after a

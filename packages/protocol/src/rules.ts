@@ -6,6 +6,10 @@ import { SoundMap } from './sounds.ts';
  *  to produce a buzz, and whoever wins one's own time to answer once they have the floor —
  *  a seat that buzzes in late still gets the full `answerSeconds`, not whatever happened to
  *  be left on the table's own clock. */
+/** How fast a question's text may be read out, characters a second, and SIGame's own
+ *  default. */
+export const READING_SPEED = { min: 5, max: 60, standard: 20 } as const;
+
 export const GameRules = z.object({
   /** Seconds the table has to buzz in before this attempt at the question closes for lack
    *  of one — paused whenever somebody currently holds the floor, so it is spent only on
@@ -43,6 +47,12 @@ export const GameRules = z.object({
   /** Players may appeal a verdict and the table votes (D-151); on — the default, absent
    *  included — or off. Set before the start. */
   appeals: z.boolean().optional(),
+  /** SIGame's `PartialText`: a question's text comes up as if read out, at `readingSpeed`
+   *  characters a second, and the buzzers open by themselves once it is all on screen. Off,
+   *  absent included. Set before the start. */
+  partialText: z.boolean().optional(),
+  /** SIGame's `ReadingSpeed`, characters a second; 20 when absent. */
+  readingSpeed: z.number().int().min(READING_SPEED.min).max(READING_SPEED.max).optional(),
   /** A seated player dropping off or leaving mid-game pauses it for everyone (D-76). The
    *  host may switch it while the game runs. */
   autoPause: z.boolean(),

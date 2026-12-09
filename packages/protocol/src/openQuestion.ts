@@ -15,6 +15,13 @@ import type {
   VerdictOutcome,
 } from './questionStates.ts';
 
+/** A step's text being read out: shown from `startedAt` to all of it at `until`. */
+export interface TextReading {
+  step: number;
+  startedAt: number;
+  until: number;
+}
+
 /** The cell a pick just opened, by its place on the current round's board, and what the
  *  whole table sees while it runs — `Question.prompt`, in pack order (the `showContent`
  *  step, `docs/12-question-engine.md`). Never the answer up front: that is `reveal`,
@@ -56,6 +63,9 @@ export interface OpenQuestion {
   /** Server time a timed step moves on by itself; null for the last step, a step that
    *  waits for its media to end, or before the content is on screen. */
   stepUntil: number | null;
+  /** The text of the step on screen coming up as it is read (the room's `partialText`):
+   *  which step, the server time it started and the time it is all shown. */
+  reading?: TextReading;
   /** Present when the pack offers a lettered choice instead of a spoken answer — shown
    *  alongside the prompt from the moment the question opens, the same `showContent` step
    *  (`docs/12-question-engine.md`). Answering it is still the existing buzz-and-judge
