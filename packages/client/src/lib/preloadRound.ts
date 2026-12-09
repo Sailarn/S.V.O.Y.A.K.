@@ -1,52 +1,7 @@
-import type { BoardRound, RoomView } from '@svoyak/protocol';
-import type { Pack } from '@svoyak/siq';
+import type { RoomView } from '@svoyak/protocol';
 import { useEffect, useRef } from 'react';
-import { moduleSongs } from '@/lib/modules/moduleSongs';
 import { forgetOtherPacks, keepMedia } from '@/lib/offline/mediaCache';
-import { fetchPack, mediaUrl, packEntryOf } from '@/net/packs';
-
-/** A cell of the round's board. */
-interface Cell {
-  themeIndex: number;
-  questionIndex: number;
-}
-
-/** One pack file a round shows, and every cell that shows it. */
-export interface RoundFile {
-  url: string;
-  cells: Cell[];
-}
-
-/** Every pack file a round shows — prompts, lettered options, answers and a module cell's
- *  songs — once each, in the board's order. */
-export function roundFiles(pack: Pack, packId: string, roundIndex: number): RoundFile[] {
-  const files = new Map<string, RoundFile>();
-  pack.rounds[roundIndex]?.themes.forEach((theme, themeIndex) => {
-    theme.questions.forEach((question, questionIndex) => {
-      const items = [
-        ...question.prompt,
-        ...(question.options ?? []).flatMap((option) => option.content),
-        ...question.answerContent,
-      ];
-      const entries = [...items.map(packEntryOf), ...moduleSongs(question)];
-      for (const entry of entries) {
-        if (entry === null) continue;
-        const url = mediaUrl(packId, entry);
-        const file = files.get(url) ?? { url, cells: [] };
-        file.cells.push({ themeIndex, questionIndex });
-        files.set(url, file);
-      }
-    });
-  });
-  return [...files.values()];
-}
-
-/** Whether every cell that shows a file has been played: nothing is left to load it for. */
-export function spent(round: BoardRound | undefined, cells: Cell[]): boolean {
-  return cells.every(
-    (cell) => round?.themes[cell.themeIndex]?.questions[cell.questionIndex]?.played ?? true,
-  );
-}
+import { fetchRoundMedia, mediaUrl } from '@/net/packs';
 
 /** Lets the preload start its next file, or holds it until opened again. */
 export interface Gate {
@@ -90,46 +45,30 @@ export function percentOf(count: PreloadCount): number {
 }
 
 /** Loads a round's files one after another (D-133): one at a time, so the connection is
- *  never all preload; through the gate before each, so nothing new starts while a question
- *  is on; and a file whose questions were all played meanwhile is skipped. A file that
- *  fails is left for its question to load the normal way. Says how far it has got after
- *  every file (D-134). */
+ *  never all preload; and through the gate before each, so nothing new starts while a
+ *  question is on. A file that fails is left for its question to load the normal way. Says
+ *  how far it has got after every file (D-134). */
 export async function preloadFiles(run: {
-  files: RoundFile[];
+  urls: string[];
   warm: (url: string) => Promise<void>;
-  isSpent: (cells: Cell[]) => boolean;
   gate: Gate;
   signal: AbortSignal;
   onProgress: (count: PreloadCount) => void;
 }): Promise<void> {
-  const count: PreloadCount = { done: 0, total: run.files.length, failed: 0 };
+  const count: PreloadCount = { done: 0, total: run.urls.length, failed: 0 };
   if (count.total === 0) run.onProgress({ ...count });
-  for (const file of run.files) {
+  for (const url of run.urls) {
     await run.gate.passed(run.signal);
     if (run.signal.aborted) return;
-    if (!run.isSpent(file.cells)) {
-      const loaded = await run.warm(file.url).then(
-        () => true,
-        () => false,
-      );
-      if (run.signal.aborted) return;
-      if (!loaded) count.failed += 1;
-    }
+    const loaded = await run.warm(url).then(
+      () => true,
+      () => false,
+    );
+    if (run.signal.aborted) return;
+    if (!loaded) count.failed += 1;
     count.done += 1;
     run.onProgress({ ...count });
   }
-}
-
-const packs = new Map<string, Promise<Pack>>();
-
-function packFor(packId: string): Promise<Pack> {
-  const known = packs.get(packId);
-  if (known) return known;
-  const loading = fetchPack(packId);
-  // A pack that failed to load is asked for again next time rather than remembered as gone.
-  loading.catch(() => packs.delete(packId));
-  packs.set(packId, loading);
-  return loading;
 }
 
 /** Keeps a file on the device for the service worker to play it from (D-180). Where it
@@ -148,7 +87,9 @@ async function warm(url: string, signal: AbortSignal): Promise<void> {
 const REPORT_STEP = 10;
 
 /** Loads the current round's media while the board is up, so a question opens without a
- *  loading pause (D-29, D-59, D-133): only the questions still to play, one file at a time,
+ *  loading pause (D-29, D-59, D-133): the files of the questions still to play, as the room
+ *  lists them — shuffled, never the pack itself, so no screen holds a question's words or
+ *  answer before it is shown (D-213) — one file at a time,
  *  nothing new started while a question is on — then its buzzes and its own media have the
  *  connection. Says how far it has got every tenth, and at the end (D-134). Then the next
  *  round's, the same way and unannounced, so a round starts with its media already here
@@ -160,10 +101,9 @@ export function usePreloadRound(
   onProgress: (report: { roundIndex: number; percent: number; failed: number }) => void,
 ): void {
   const game = room.game;
+  const { roomId } = room;
   const packId = game ? room.packId : null;
   const roundIndex = game?.roundIndex ?? null;
-  const roundRef = useRef<BoardRound | undefined>(undefined);
-  roundRef.current = roundIndex === null ? undefined : game?.rounds[roundIndex];
   const reportRef = useRef(onProgress);
   reportRef.current = onProgress;
   const gate = useRef(createGate());
@@ -186,27 +126,21 @@ export function usePreloadRound(
       reportRef.current({ roundIndex, percent: step, failed: count.failed });
     };
 
+    const urlsOf = async (round: number) =>
+      (await fetchRoundMedia(roomId, round)).map((entry) => mediaUrl(packId, entry));
     void forgetOtherPacks(packId)
       .catch(() => undefined)
-      .then(() => packFor(packId))
-      .then(async (pack) => {
+      .then(async () => {
         const run = { warm: (url: string) => warm(url, signal), gate: gate.current, signal };
+        await preloadFiles({ ...run, urls: await urlsOf(roundIndex), onProgress: report });
         await preloadFiles({
           ...run,
-          files: roundFiles(pack, packId, roundIndex),
-          isSpent: (cells) => spent(roundRef.current, cells),
-          onProgress: report,
-        });
-        await preloadFiles({
-          ...run,
-          files: roundFiles(pack, packId, roundIndex + 1),
-          // Nothing of a round not begun has been played.
-          isSpent: () => false,
+          urls: await urlsOf(roundIndex + 1),
           onProgress: () => undefined,
         });
       })
       .catch(() => undefined);
 
     return () => controller.abort();
-  }, [packId, roundIndex]);
+  }, [roomId, packId, roundIndex]);
 }

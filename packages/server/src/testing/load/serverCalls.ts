@@ -7,7 +7,6 @@ import {
   type PackUploadResult,
   ROOMS_PATH,
 } from '@svoyak/protocol';
-import { folderFor, type Pack } from '@svoyak/siq';
 import { base, PLAYERS, packFile, RULES } from './settings.ts';
 import { media } from './tally.ts';
 
@@ -35,25 +34,6 @@ export async function openRoom(packId: string): Promise<CreatedRoom> {
   });
   if (response.status !== 201) throw new Error(`room: ${response.status} ${await response.text()}`);
   return (await response.json()) as CreatedRoom;
-}
-
-export function roundEntries(pack: Pack, roundIndex: number): string[] {
-  const entries = new Set<string>();
-  for (const theme of pack.rounds[roundIndex]?.themes ?? []) {
-    for (const question of theme.questions) {
-      const items = [
-        ...question.prompt,
-        ...(question.options ?? []).flatMap((option) => option.content),
-        ...question.answerContent,
-      ];
-      for (const item of items) {
-        if (item.source === 'pack' && item.kind !== 'text') {
-          entries.add(`${folderFor(item.kind)}/${item.value}`);
-        }
-      }
-    }
-  }
-  return [...entries];
 }
 
 /** One screen loading a round's media, a file at a time, as the app's preload does. */

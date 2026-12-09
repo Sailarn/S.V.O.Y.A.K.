@@ -1,11 +1,17 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { PACK_NAME_HEADER, PACKS_PATH, type PackUploadResult } from '@svoyak/protocol';
+import {
+  PACK_KEY_HEADER,
+  PACK_NAME_HEADER,
+  PACKS_PATH,
+  type PackUploadResult,
+} from '@svoyak/protocol';
 import { PackParseError } from '@svoyak/siq';
 import { clientAddress } from '../limits/address.ts';
 import { refusePackUpload } from '../limits/gates.ts';
 import { count } from '../metrics/days.ts';
 import { fail, refuse, sendJson } from '../reply.ts';
 import { importPack, PackTooLargeError } from './import.ts';
+import { opensPack, packKeyOf } from './packKey.ts';
 import { PackNotFound, readPack, serveMedia } from './serve.ts';
 
 /** The name a pack goes by when its upload names none. */
@@ -37,7 +43,7 @@ async function uploadPack(req: IncomingMessage, res: ServerResponse): Promise<vo
   try {
     const imported = await importPack(fileNameOf(req), req);
     count('packsUploaded');
-    const body: PackUploadResult = imported;
+    const body: PackUploadResult = { ...imported, packKey: packKeyOf(imported.packId) };
     sendJson(res, 201, body);
   } catch (error) {
     if (error instanceof PackTooLargeError) {
@@ -52,7 +58,7 @@ async function uploadPack(req: IncomingMessage, res: ServerResponse): Promise<vo
   }
 }
 
-/** A pack's questions, or one of its files. */
+/** A pack's questions — for its uploader alone — or one of its files. */
 async function getPack(
   route: { packId: string; entry: string | undefined },
   req: IncomingMessage,
@@ -60,6 +66,11 @@ async function getPack(
 ) {
   try {
     if (route.entry === undefined) {
+      // The questions and answers open only for the browser that uploaded the pack.
+      if (!opensPack(route.packId, req.headers[PACK_KEY_HEADER])) {
+        fail(res, 403, 'Only the host who uploaded this pack can open it.');
+        return;
+      }
       sendJson(res, 200, await readPack(route.packId));
       return;
     }

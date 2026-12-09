@@ -4,11 +4,13 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
+import { PACK_KEY_HEADER } from '@svoyak/protocol';
 import { MAX_MEDIA_FILE_BYTES } from '@svoyak/siq';
 import { SAMPLE_PACK_XML } from '@svoyak/siq/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createSvoyakServer, type SvoyakServer } from '../server.ts';
 import { importPack } from './import.ts';
+import { packKeyOf } from './packKey.ts';
 import { contentTypeFor, forgetPack, readPack, readPackFile } from './serve.ts';
 
 const workspace = mkdtempSync(join(tmpdir(), 'svoyak-serve-'));
@@ -54,9 +56,14 @@ describe('contentTypeFor', () => {
   });
 });
 
+/** The pack's questions, opened as the browser that uploaded it opens them. */
+function openPack(id: string): Promise<Response> {
+  return fetch(`${base}/api/packs/${id}`, { headers: { [PACK_KEY_HEADER]: packKeyOf(id) } });
+}
+
 describe('GET /api/packs/:id', () => {
-  it('returns the whole parsed pack', async () => {
-    const response = await fetch(`${base}/api/packs/${packId}`);
+  it('returns the whole parsed pack to the browser that uploaded it', async () => {
+    const response = await openPack(packId);
     const pack = await response.json();
 
     expect(response.status).toBe(200);
@@ -64,8 +71,14 @@ describe('GET /api/packs/:id', () => {
     expect(pack.rounds).toHaveLength(2);
   });
 
+  it('refuses the questions and answers to anyone without its key', async () => {
+    const response = await fetch(`${base}/api/packs/${packId}`);
+
+    expect(response.status).toBe(403);
+  });
+
   it('says plainly when a pack is gone', async () => {
-    const response = await fetch(`${base}/api/packs/${'0'.repeat(64)}`);
+    const response = await openPack('0'.repeat(64));
 
     expect(response.status).toBe(404);
   });
@@ -169,7 +182,7 @@ describe('GET /api/packs/:id/media/:entry', () => {
     abort.abort();
     await request.catch(() => undefined);
 
-    const after = await fetch(`${base}/api/packs/${packId}`);
+    const after = await openPack(packId);
 
     expect(after.status).toBe(200);
   });

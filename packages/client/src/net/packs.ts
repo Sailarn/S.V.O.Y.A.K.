@@ -1,5 +1,8 @@
-import { PACKS_PATH } from '@svoyak/protocol';
-import { type ContentItem, folderFor, type Pack } from '@svoyak/siq';
+import { PACK_KEY_HEADER, PACKS_PATH, type RoundMedia, roundMediaPath } from '@svoyak/protocol';
+import type { Pack } from '@svoyak/siq';
+import { packKeyFor } from '@/state/packKeys';
+
+export { packEntryOf } from '@svoyak/siq';
 
 /** A file inside a stored pack. The path is content-addressed and immutable, so the
  *  browser may cache it forever. */
@@ -11,16 +14,20 @@ export function mediaUrl(packId: string, entry: string): string {
   return `${PACKS_PATH}/${packId}/media/${path}`;
 }
 
-/** Where a content item's own file lives inside the pack — the reference itself never
- *  names the folder, only the item's own kind decides it. Null for text, and for a link
- *  that was never pulled into the pack. */
-export function packEntryOf(item: ContentItem): string | null {
-  if (item.source !== 'pack' || item.kind === 'text') return null;
-  return `${folderFor(item.kind)}/${item.value}`;
-}
-
+/** A pack's questions and answers — for the browser that uploaded it, which holds its key;
+ *  refused to anyone else. */
 export async function fetchPack(packId: string): Promise<Pack> {
-  const response = await fetch(`${PACKS_PATH}/${packId}`);
+  const key = packKeyFor(packId);
+  const response = await fetch(`${PACKS_PATH}/${packId}`, {
+    headers: key ? { [PACK_KEY_HEADER]: key } : {},
+  });
   if (!response.ok) throw new Error(String(response.status));
   return (await response.json()) as Pack;
+}
+
+/** A round's files still to be shown, in no telling order: what every screen loads ahead. */
+export async function fetchRoundMedia(roomId: string, roundIndex: number): Promise<string[]> {
+  const response = await fetch(roundMediaPath(roomId, roundIndex));
+  if (!response.ok) throw new Error(String(response.status));
+  return ((await response.json()) as RoundMedia).entries;
 }

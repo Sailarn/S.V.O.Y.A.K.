@@ -5,13 +5,13 @@
 // round's media as the app does (D-133). It reports round trips, how long buzzes take to be
 // settled, and what the media cost. Not a test the suite runs: a tool for a hosted server.
 import { basename } from 'node:path';
-import { PACKS_PATH } from '@svoyak/protocol';
-import type { Pack } from '@svoyak/siq';
+import { PACK_KEY_HEADER, PACKS_PATH } from '@svoyak/protocol';
+import { type Pack, roundMediaEntries } from '@svoyak/siq';
 import { hostReacts } from './load/host.ts';
 import { playerReacts, playerStrikes } from './load/player.ts';
 import { report, say } from './load/report.ts';
 import { type RoomView, type Screen, screen } from './load/screen.ts';
-import { openRoom, preload, roundEntries, uploadPack } from './load/serverCalls.ts';
+import { openRoom, preload, uploadPack } from './load/serverCalls.ts';
 import {
   base,
   GAME_LIMIT_MS,
@@ -56,7 +56,7 @@ async function playGame(packId: string, pack: Pack, everyone: Screen[]): Promise
     const roundIndex = view.game?.roundIndex;
     if (LOADS_MEDIA && roundIndex !== undefined && !preloaded.has(roundIndex)) {
       preloaded.add(roundIndex);
-      const entries = roundEntries(pack, roundIndex);
+      const entries = roundMediaEntries(pack, roundIndex);
       say(`${room.pin} round ${roundIndex + 1}: every screen loads ${entries.length} files`);
       for (let screenIndex = 0; screenIndex < table.length; screenIndex += 1) {
         void preload(packId, entries);
@@ -116,8 +116,11 @@ async function main(): Promise<void> {
     );
   }
   say(`uploading ${basename(packFile)}`);
-  const { packId } = await uploadPack();
-  const pack = (await (await fetch(`${base}${PACKS_PATH}/${packId}`)).json()) as Pack;
+  const { packId, packKey } = await uploadPack();
+  const opened = await fetch(`${base}${PACKS_PATH}/${packId}`, {
+    headers: { [PACK_KEY_HEADER]: packKey },
+  });
+  const pack = (await opened.json()) as Pack;
 
   const everyone: Screen[] = [];
   const startedAt = Date.now();

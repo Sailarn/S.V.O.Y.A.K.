@@ -95,7 +95,12 @@ through a real server and real sockets (`rooms/live/harness.ts`).
 - **Media is served straight out of the `.siq` zip** (`packs/serve.ts`), with the open zip's
   index and the parsed pack cached for the packs in use. A file over 50 MB is never served:
   the game leaves it out, and the host is told when the pack is uploaded.
-- **Each round's media is preloaded** on every screen as the round starts
+- **No screen is given the pack.** Its questions and answers (`GET /api/packs/<id>`) open only
+  with the key the server gave the browser that uploaded it (`packs/packKey.ts`), for the
+  host's pack view. Every other screen asks the room for a round's file list
+  (`GET /api/rooms/<id>/media/<round>`, `rooms/roundMedia.ts`): the files of the questions
+  still to play, answers' pictures and clips included, shuffled, with no words and no cells.
+- **Each round's media is preloaded** from that list on every screen as the round starts
   (`client/src/lib/preloadRound.ts`), and every screen reports how far it has got, so the
   host sees who is ready. A question's clips then play from the browser's cache.
 - **Playback is shared.** The host's screen drives one playback per clip (play, pause, seek);

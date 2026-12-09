@@ -8,6 +8,17 @@ export * from './rules.ts';
 
 export const ROOMS_PATH = '/api/rooms';
 
+/** A round's media files, for every screen to load ahead of its questions. */
+export function roundMediaPath(roomId: string, roundIndex: number): string {
+  return `${ROOMS_PATH}/${roomId}/media/${roundIndex}`;
+}
+
+/** A round's files still to be shown, as entries inside the room's pack, in no order that
+ *  says which question each is for. */
+export interface RoundMedia {
+  entries: string[];
+}
+
 /** Players join by a six-digit number read out loud; it needs no password (D-41). */
 export const PIN_LENGTH = 6;
 

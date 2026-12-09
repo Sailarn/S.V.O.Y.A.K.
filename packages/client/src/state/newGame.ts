@@ -4,6 +4,7 @@ import type { RulesPreset } from '@/lib/rulesPresetFile';
 import { ServerBusy } from '@/net/serverBusy';
 import { uploadPack } from '@/net/uploadPack';
 import { type RoomSettingsChange, voiceLinkProblem } from '@/screens/parts/settings/roomSettings';
+import { rememberPackKey } from '@/state/packKeys';
 
 export const DEFAULT_RULES: GameRules = {
   thinkSeconds: 25,
@@ -99,6 +100,7 @@ export const useNewGame = create<NewGameState>((set) => ({
 
     try {
       const pack = await upload.done;
+      rememberPackKey(pack.packId, pack.packKey);
       set({ pack, packStatus: 'ready', packProgress: 1 });
     } catch (error) {
       set({

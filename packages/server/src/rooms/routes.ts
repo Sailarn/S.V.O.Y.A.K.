@@ -11,6 +11,7 @@ import { roomSoundsRoute, SOUND_PARTS } from '../sounds/routes.ts';
 import { fromHost } from './hostRequest.ts';
 import { closeRoom } from './live/membership.ts';
 import { listingOf } from './room.ts';
+import { roundMediaRoute } from './roundMedia.ts';
 import { everyRoom, listRooms, openRoom, roomById, roomByPin } from './store.ts';
 
 const ROOM_GONE = 'That game is gone.';
@@ -18,6 +19,7 @@ const ROOM_GONE = 'That game is gone.';
 const ROOM_ID = '([0-9a-f-]{36})';
 const BY_PIN = new RegExp(`^${ROOMS_PATH}/by-pin/(\\d{6})$`);
 const BY_ID = new RegExp(`^${ROOMS_PATH}/${ROOM_ID}$`);
+const ROUND_MEDIA = new RegExp(`^${ROOMS_PATH}/${ROOM_ID}/media/(\\d{1,3})$`);
 const SOUNDS = new RegExp(
   `^${ROOMS_PATH}/${ROOM_ID}/(${SOUND_PARTS.sounds}|${SOUND_PARTS.soundMap})(?:/([0-9a-f]{64}))?$`,
 );
@@ -93,6 +95,16 @@ export function roomsRoute(req: IncomingMessage, res: ServerResponse, url: URL):
     const room = roomByPin(byPin[1] ?? '');
     if (!room) fail(res, 404, 'No game with that code.');
     else sendJson(res, 200, { roomId: room.roomId, name: room.name, locked: room.password !== '' });
+    return true;
+  }
+
+  // A round's files, for every screen to load ahead of its questions.
+  const roundMedia = req.method === 'GET' ? ROUND_MEDIA.exec(url.pathname) : null;
+  if (roundMedia) {
+    const [, roomId = '', round = ''] = roundMedia;
+    const room = roomById(roomId);
+    if (!room) fail(res, 404, ROOM_GONE);
+    else void roundMediaRoute(res, room, Number(round));
     return true;
   }
 
