@@ -97,6 +97,10 @@ export interface OpenQuestion {
   appealed?: number[];
   /** Who may appeal now (D-151) — added to each view by the server, never stored. */
   appealable?: Appealable;
+  /** Each seat's press in the latest buzzer race, in milliseconds after the buzzers opened,
+   *  by seat — a press after the race was won included, so a card can show how close it
+   *  came. Cleared when the buzzers open again. */
+  presses?: Record<number, number>;
   /** Seats shut out of this question — a false start, or a wrong answer already judged.
    *  Stays until the question closes. */
   lockedOut: number[];

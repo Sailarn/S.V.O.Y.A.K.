@@ -942,7 +942,9 @@
     "away": "Not connected — the seat is kept",
     "loading": "Loading the round's media: {{percent}}%",
     "hidden": "In another app — not in the game",
-    "passed": "Passed on this question"
+    "passed": "Passed on this question",
+    "pressSeconds": "{{seconds}} s",
+    "pressTime": "Pressed {{seconds}} s after the buttons opened"
   },
   "hostPause": {
     "pause": "Pause",

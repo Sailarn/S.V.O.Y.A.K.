@@ -1,5 +1,4 @@
 import type { SeatView } from '@svoyak/protocol';
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/components/core/Avatar';
 import { Icon } from '@/components/core/Icon';
@@ -8,68 +7,11 @@ import { cn } from '@/lib/cn';
 import { AnswerChip } from '@/screens/game/AnswerChip';
 import type { StageClock } from '@/screens/game/activeTimer';
 import { AnsweringRing, AppealRing, PickRing } from '@/screens/game/PickRing';
+import { PressTime } from '@/screens/game/PressTime';
 import { ScoreInput } from '@/screens/game/ScoreInput';
 import { type SeatMark, SeatMarks } from '@/screens/game/SeatMarks';
 import type { SeatAnswer } from '@/screens/game/seatAnswers';
-
-/** Every seat is the same box whether somebody sits in it or not: the strip is a row of
- *  places, and a free one must not be a smaller, quieter thing than a taken one. */
-/** How a seat's player stands right now (D-195): not in the game — dropped, or in another
- *  app — in a dark red that outranks the rest; passed on the open question, greyed. */
-type TileState = 'gone' | 'passed' | null;
-
-const TILE_STATES: Record<NonNullable<TileState>, string> = {
-  gone: 'border-[#F2445C59] opacity-80 after:pointer-events-none after:absolute after:inset-0 after:bg-[#F2445C24]',
-  passed: 'opacity-60 grayscale',
-};
-
-function Tile({
-  empty = false,
-  state = null,
-  children,
-}: {
-  empty?: boolean;
-  state?: TileState;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      className={cn(
-        'relative flex h-full min-h-32 min-w-0 flex-col items-center gap-1 overflow-hidden rounded-md px-1 pt-4 pb-2',
-        empty
-          ? 'border border-dashed border-line bg-surface-1/40 text-fg-muted'
-          : 'border border-line bg-(image:--player-bg) shadow-2',
-        state && TILE_STATES[state],
-      )}
-    >
-      {children}
-    </div>
-  );
-}
-
-/** Name and score keep their own fixed heights, so a two-line nickname and a one-line
- *  nickname produce seats of exactly the same size. */
-function Name({ children, mine = false }: { children: ReactNode; mine?: boolean }) {
-  return (
-    <span
-      className={cn(
-        'flex h-9 w-full items-center justify-center overflow-hidden text-center',
-        'text-sm/[1.1] font-bold break-words [text-shadow:0_1px_2px_#05070BCC]',
-        mine && 'text-accent',
-      )}
-    >
-      <span className="line-clamp-2">{children}</span>
-    </span>
-  );
-}
-
-function Score({ value }: { value: number }) {
-  return (
-    <span className="flex h-7 w-full items-center justify-center rounded-[5px] border-2 border-(--player-sum-border) bg-(--player-sum-bg) font-mono text-md font-bold tabular-nums">
-      {value}
-    </span>
-  );
-}
+import { Name, Score, Tile } from '@/screens/game/seatTile';
 
 /** What only the host can do from the strip: send somebody out, take a player's new name as
  *  their seat's own, and — while correcting scores — type a seat's score over. */
@@ -159,7 +101,10 @@ export function SeatCard({
       ) : (
         <Score value={seat.score} />
       )}
-      {answer ? <AnswerChip answer={answer} /> : null}
+      {answer?.pressMs !== undefined ? <PressTime ms={answer.pressMs} /> : null}
+      {answer && (answer.verdict || answer.text !== undefined) ? (
+        <AnswerChip answer={answer} />
+      ) : null}
       {loading !== undefined && loading < 100 ? (
         <span
           className="flex w-full items-center justify-center gap-1 text-2xs text-fg-muted tabular-nums"

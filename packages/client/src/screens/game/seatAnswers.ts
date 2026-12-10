@@ -6,6 +6,8 @@ import type { OpenQuestion, VerdictOutcome } from '@svoyak/protocol';
 export interface SeatAnswer {
   text?: string | null;
   verdict?: { outcome: VerdictOutcome; delta: number };
+  /** Its press in the latest buzzer race, in milliseconds after the buzzers opened. */
+  pressMs?: number;
 }
 
 /** Who holds the floor on the open question — the buzzer's winner, or the seat a cat or an
@@ -20,7 +22,7 @@ export function answeringSeat(
 }
 
 export function seatAnswers(
-  open: Pick<OpenQuestion, 'answers' | 'verdicts'> | null | undefined,
+  open: Pick<OpenQuestion, 'answers' | 'verdicts' | 'presses'> | null | undefined,
 ): Record<number, SeatAnswer> {
   if (!open) return {};
   const shown: Record<number, SeatAnswer> = {};
@@ -29,6 +31,9 @@ export function seatAnswers(
   }
   for (const [seat, verdict] of Object.entries(open.verdicts)) {
     shown[Number(seat)] = { ...shown[Number(seat)], verdict };
+  }
+  for (const [seat, pressMs] of Object.entries(open.presses ?? {})) {
+    shown[Number(seat)] = { ...shown[Number(seat)], pressMs };
   }
   return shown;
 }

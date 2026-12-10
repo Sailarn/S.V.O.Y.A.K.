@@ -2,6 +2,7 @@ import { type GameRules, questionClocks } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
 import { startFloorClock } from '../game/handover.ts';
 import { clockNow } from '../game/pause.ts';
+import { noteLatePress, recordPresses } from '../game/presses.ts';
 import {
   armBuzzers,
   clampBuzz,
@@ -65,6 +66,7 @@ function closeRace(room: RoomRecord, buzzes: Map<number, number>): void {
 
   const open = room.game?.open;
   if (!room.game || !open) return;
+  recordPresses(open, buzzes);
   const settled = raceModeOf(room).settle(room.game, buzzes);
   resolveRace(room.game, settled, questionClocks(open, room.rules).winnerSeconds);
   commit(room);
@@ -128,7 +130,12 @@ export function handleBuzz(socket: WebSocket, at: number): void {
   }
 
   // A seat out of the race — wrong, or passed — would only close it on nobody.
-  if (open.race.winnerSeat !== null || isOut(open, seat)) return;
+  if (isOut(open, seat)) return;
+  // Too late to win: only its time is kept, for its card to show by how much it lost.
+  if (open.race.winnerSeat !== null) {
+    if (noteLatePress(open, seat, clampBuzz(open.race.openedAt, at, now))) commit(room);
+    return;
+  }
   // Still held by an early press: this one does not count either.
   if (isFalseStartLocked(open, seat, now)) return;
 

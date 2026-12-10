@@ -19,6 +19,19 @@ describe('seatAnswers', () => {
       3: { verdict: { outcome: 'wrong', delta: -500 } },
     });
   });
+
+  it('shows every seat that pressed how fast it was', () => {
+    const open: Pick<OpenQuestion, 'answers' | 'verdicts' | 'presses'> = {
+      answers: {},
+      verdicts: { 1: { outcome: 'right', delta: 500 } },
+      presses: { 1: 420, 2: 516 },
+    };
+
+    expect(seatAnswers(open)).toEqual({
+      1: { verdict: { outcome: 'right', delta: 500 }, pressMs: 420 },
+      2: { pressMs: 516 },
+    });
+  });
 });
 
 describe('answeringSeat', () => {

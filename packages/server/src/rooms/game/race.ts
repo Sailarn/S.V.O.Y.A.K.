@@ -35,6 +35,7 @@ export function armBuzzers(game: GameRecord, thinkSeconds: number, now = Date.no
   }
   open.pausedAt = null;
   open.race = { openedAt: now, winnerSeat: null };
+  delete open.presses;
   return true;
 }
 
