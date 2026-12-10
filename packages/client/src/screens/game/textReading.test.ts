@@ -1,6 +1,6 @@
 import type { ContentItem } from '@svoyak/siq';
 import { describe, expect, it } from 'vitest';
-import { promptAsRead, readingShare } from '@/screens/game/textReading';
+import { charactersRead, readingShare } from '@/screens/game/textReading';
 
 const READING = { step: 0, startedAt: 1_000, until: 3_000 };
 
@@ -20,20 +20,28 @@ describe('readingShare', () => {
   });
 });
 
-describe('promptAsRead', () => {
+describe('charactersRead', () => {
   it('fills the step’s text in order, the first before the next', () => {
     const prompt = [text('abcd'), text('efgh', true)];
 
-    const read = promptAsRead(prompt, READING, 0.75);
+    const read = charactersRead(prompt, READING, 0.75);
 
-    expect(read.map((item) => item.value)).toEqual(['abcd', 'ef']);
+    expect(prompt.map((item) => read.get(item))).toEqual([4, 2]);
   });
 
-  it('leaves a later step’s text alone', () => {
+  it('counts a letter part-way through, for it to fade in', () => {
+    const prompt = [text('abcd', true)];
+
+    const read = charactersRead(prompt, READING, 0.3);
+
+    expect(read.get(prompt[0] as ContentItem)).toBeCloseTo(1.2);
+  });
+
+  it('leaves a later step’s text out, to show whole', () => {
     const prompt = [text('abcd', true), text('efgh', true)];
 
-    const read = promptAsRead(prompt, READING, 0.5);
+    const read = charactersRead(prompt, READING, 0.5);
 
-    expect(read.map((item) => item.value)).toEqual(['ab', 'efgh']);
+    expect(prompt.map((item) => read.get(item))).toEqual([2, undefined]);
   });
 });

@@ -1,5 +1,5 @@
 import type { OpenQuestion } from '@svoyak/protocol';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/core/Icon';
 import { Lightbox } from '@/components/feedback/Lightbox';
@@ -10,6 +10,8 @@ import { useSlowToLoad } from '@/lib/media/useSlowToLoad';
 import { packEntryOf } from '@/net/packs';
 import type { MediaBarMode } from '@/screens/game/MediaBar';
 import { QuestionMedia } from '@/screens/game/QuestionMedia';
+import { ReadingProgress } from '@/screens/game/useReadingProgress';
+import { ReadText } from '@/screens/parts/ReadText';
 
 /** A file that will not load says so, in place of a broken image icon or a silent, empty
  *  player — or one still loading after ten seconds, beside it — and offers to open it on
@@ -76,6 +78,7 @@ export function PromptItem({
   const [ready, setReady] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   const mediaUrl = useMediaUrl();
+  const read = useContext(ReadingProgress)?.get(item);
   const entry = packEntryOf(item);
   const url = entry ? mediaUrl(packId, entry) : item.value;
   const slow = useSlowToLoad(url, ready || item.kind === 'text' || item.kind === 'html');
@@ -132,7 +135,7 @@ export function PromptItem({
     default:
       return (
         <p className="max-w-[34ch] text-balance font-ui font-semibold text-fg desk:text-xl phone:text-md">
-          {item.value}
+          {read === undefined ? item.value : <ReadText text={item.value} read={read} />}
         </p>
       );
   }
