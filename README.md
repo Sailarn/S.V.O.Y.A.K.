@@ -25,7 +25,10 @@ Requirements: Node 24 (`.nvmrc`) and pnpm 10. Optional: [ffmpeg](https://ffmpeg.
 the server's machine, for the pack editor to convert video and sound.
 
 Every dependency is pinned to an exact version (`.npmrc` keeps `pnpm add` doing the same), so
-an install today builds what was tested; updating one is a commit of its own.
+an install today builds what was tested; updating one is a commit of its own. A version is
+taken once it has been out for a week, not the day it ships. `pnpm audit` must report nothing:
+a fix deeper in the tree than our own dependencies is pinned in `pnpm.overrides` in the root
+`package.json`, and dropped when the package that pulls it in catches up.
 
 ```sh
 pnpm install
