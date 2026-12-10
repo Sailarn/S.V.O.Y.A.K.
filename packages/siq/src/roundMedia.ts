@@ -22,13 +22,13 @@ export function moduleSongs(question: Question): string[] {
     .map((name) => `${folderFor('audio')}/${name}`);
 }
 
-/** Every pack file a question shows — its prompt, lettered options, answer and a module
- *  cell's songs. */
+/** Every pack file a question shows before its answer — its prompt, lettered options and a
+ *  module cell's songs. The answer's own media is left out: it loads at the reveal, so a
+ *  preloaded file never gives an answer away. */
 function questionEntries(question: Question): string[] {
   const items = [
     ...question.prompt,
     ...(question.options ?? []).flatMap((option) => option.content),
-    ...question.answerContent,
   ];
   const entries = items.map(packEntryOf).filter((entry) => entry !== null);
   return [...entries, ...moduleSongs(question)];

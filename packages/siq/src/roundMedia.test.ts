@@ -6,13 +6,18 @@ import { SAMPLE_PACK_XML } from './testing/fixture.ts';
 const pack = parsePackage(SAMPLE_PACK_XML);
 
 describe('roundMediaEntries', () => {
-  it("lists every file the round's questions and answers show, once each", () => {
+  it("lists every file the round's questions show, once each", () => {
     const entries = roundMediaEntries(pack, 0);
 
     expect(entries).toContain('Images/i (1).jpg');
     expect(entries).toContain('Audio/theme.mp3');
-    expect(entries).toContain('Video/відповідь.mp4');
     expect(new Set(entries).size).toBe(entries.length);
+  });
+
+  it("leaves out an answer's own media, which loads only at the reveal", () => {
+    const entries = roundMediaEntries(pack, 0);
+
+    expect(entries).not.toContain('Video/відповідь.mp4');
   });
 
   it("lists a module cell's song, named in its content", () => {

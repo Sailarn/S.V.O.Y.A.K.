@@ -89,7 +89,7 @@ const REPORT_STEP = 10;
 /** Loads the current round's media while the board is up, so a question opens without a
  *  loading pause (D-29, D-59, D-133): the files of the questions still to play, as the room
  *  lists them — shuffled, never the pack itself, so no screen holds a question's words or
- *  answer before it is shown (D-213) — one file at a time,
+ *  answer before it is shown (D-213, D-214: an answer's media loads at its reveal) — one file at a time,
  *  nothing new started while a question is on — then its buzzes and its own media have the
  *  connection. Says how far it has got every tenth, and at the end (D-134). Then the next
  *  round's, the same way and unannounced, so a round starts with its media already here

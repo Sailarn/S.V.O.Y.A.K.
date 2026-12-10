@@ -18,8 +18,9 @@ export function shuffled<Item>(items: readonly Item[]): Item[] {
 
 /** A round's files still to be shown, for every screen in the room to load ahead (SIGame's
  *  `ROUNDCONTENT`): the questions already played left out, the rest shuffled — so the table
- *  can have every picture and clip ready, answers' included, without ever being given the
- *  pack, its questions' words or its answers. */
+ *  can have every question's pictures and clips ready without ever being given the pack, its
+ *  questions' words or its answers. An answer's own media is not listed: it loads at the
+ *  reveal (D-214). */
 export async function roundMediaRoute(
   res: ServerResponse,
   room: RoomRecord,
