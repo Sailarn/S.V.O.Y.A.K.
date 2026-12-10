@@ -23,3 +23,6 @@ fixtures/test-pack/svoyak-test.siq
 .env
 svoyak.env
 data/
+
+# Claude Code's local settings for this checkout.
+.claude/

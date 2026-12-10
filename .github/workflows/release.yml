@@ -22,7 +22,9 @@ env:
 jobs:
   release:
     name: Release
-    if: github.event.workflow_run.conclusion == 'success'
+    # Only CI on a push to this repository's main: a pull request from a fork's own branch
+    # named «main» passes `branches: [main]` too, and must never reach the secrets or deploy.
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -53,7 +55,7 @@ jobs:
   deploy:
     name: Deploy
     needs: release
-    if: ${{ !cancelled() && github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ !cancelled() && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository }}
     permissions:
       contents: read
     uses: ./.github/workflows/deploy.yml
