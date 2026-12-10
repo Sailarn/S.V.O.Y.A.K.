@@ -56,8 +56,8 @@ function sameQuestion(before: OpenQuestion | null | undefined, after: OpenQuesti
   return before?.themeIndex === after.themeIndex && before.questionIndex === after.questionIndex;
 }
 
-/** The moments of the game that happened between two views of the room (D-89): a round and its themes announced, a special question's card (a cat's hand-over),
- *  a verdict — the big applause for {@link BIG_APPLAUSE_POINTS} or more — a question nobody
+/** The moments of the game that happened between two views of the room (D-89): a
+ *  round and its themes announced, a special question's card (a cat's hand-over), a verdict — the big applause for {@link BIG_APPLAUSE_POINTS} or more — a question nobody
  *  got, a final theme struck, the final's writing, and the end. Every device works them out
  *  for itself from what it is told; nothing about them is sent. */
 export function soundMomentsBetween(before: SoundView, after: SoundView): SoundMoment[] {

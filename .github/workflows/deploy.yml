@@ -46,7 +46,7 @@ jobs:
       - uses: docker/setup-buildx-action@v3
 
       # The maps go to Sentry inside the build and never into the image; without the token
-      # they are only dropped.
+      # they are only dropped. Without the SENTRY_DSN secret no errors are reported.
       - name: Build the image
         uses: docker/build-push-action@v6
         with:
