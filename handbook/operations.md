@@ -1,6 +1,8 @@
 # Running S.V.O.Y.A.K. in public
 
 How the hosted server is set up, deployed, watched and stopped, and how much it carries.
+The machine and the address below are today's; another of either is a few steps (see
+«Moving to another machine» and «Growing»).
 How the code works is in [`architecture.md`](architecture.md).
 
 ## The server
@@ -8,7 +10,7 @@ How the code works is in [`architecture.md`](architecture.md).
 | | |
 |---|---|
 | Machine | Oracle Cloud Always Free, VM.Standard.A1.Flex — 2 Arm cores, 12 GB RAM, 100 GB disk, Ubuntu 24.04, Frankfurt |
-| Address | `https://svoyak-game.duckdns.org` — a free DuckDNS name pointed at the machine's public IP (`92.5.146.113`); the name's owner sets the IP on duckdns.org |
+| Address | Today `https://svoyak-game.duckdns.org`, a free DuckDNS name pointed at the machine's public IP. A domain of its own is that name pointed at the machine, `DOMAIN` in `/opt/svoyak/.env` and `PUBLIC_URL` in the Deploy workflow; Caddy fetches its certificate by itself |
 | How it runs | Docker: `compose.yaml` from the repo, installed at `/opt/svoyak` with its `.env` (the domain, the data folder, the settings file, the data's owner) |
 | In front | The `caddy` container: HTTPS (Let's Encrypt), compression, proxying to the game; certificates in the `svoyak_caddy-data` volume |
 | The game | The `svoyak` container: the image built from the repo's `Dockerfile` — Node 24 running the server's TypeScript with `tsx`, ffmpeg, the built app and admin. Read-only, no privileges, as the `svoyak` user; also on `127.0.0.1:7780` for the admin's sign-in by tunnel and load tests |
@@ -54,8 +56,9 @@ token to pull.
 A restart pauses every running game and reconnects every screen; the hosts resume. **Deploy
 when no game is on:** the admin shows it.
 
-The GitHub secrets are `DEPLOY_HOST`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS` and
-`SENTRY_AUTH_TOKEN`.
+The GitHub secrets are `DEPLOY_HOST`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`,
+`SENTRY_AUTH_TOKEN` and `SENTRY_DSN` (where the screens report errors; without it they report
+none).
 
 ## Watching it
 
@@ -125,8 +128,8 @@ almost all of it media every screen downloads. The admin projects the month and 
 
 ## How much it carries
 
-Measured on the earlier Azure machine (2 Arm cores, 1 GB RAM) with `packages/server/src/testing/loadGame.ts`: bots play whole
-games — a host who reacts to every state, 8 players who buzz, stake and answer, 3 watchers —
+Measured on the earlier Azure machine (2 Arm cores, **1 GB RAM**), not on today's Oracle
+one, with `packages/server/src/testing/loadGame.ts`: bots play whole games — a host who reacts to every state, 8 players who buzz, stake and answer, 3 watchers —
 against a second server on the same machine, over its own loopback (no traffic billed).
 Bots move far faster than people do: a game that takes people ~45 minutes takes them ~2.5,
 so these figures are a stress well beyond a real evening.
@@ -164,12 +167,18 @@ people pick ~1.5 (≈70 questions in ~45 minutes) — about 13 times fewer moves
 game costs scales with its moves. Memory scales with screens: ~0.32 MB each over a resting
 ~150 MB.
 
-| | This machine (1 GB) | A 4 GB VPS, one process |
-|---|---|---|
-| Screens at once | ~1,000 (the `SVOYAK_MAX_CONNECTIONS` cap; ~460 MB) | ~4,000+ |
-| Games at once (12 screens) | **~80** | ~300+ |
-| CPU at people's pace | ~10% of a core at 80 games | one core: ~600 games |
-| What runs out first | memory, then traffic | the single Node process's core, near ~600 games |
+**What that means for today's machine** (2 Arm cores, 12 GB) — worked out from the figures
+above, not measured on it yet:
+
+| | Today's machine (2 cores, 12 GB) |
+|---|---|
+| Screens at once | 1,000 — the `SVOYAK_MAX_CONNECTIONS` cap, not the machine (~470 MB of memory) |
+| Games at once (12 screens) | **~80**, set by that cap; `SVOYAK_MAX_ROOMS` allows 200 rooms |
+| CPU at people's pace | ~10% of a core at 80 games; one core would carry ~600 |
+| What runs out first | the caps, which can be raised; then the one Node process's core, near ~600 games |
+
+Memory is no longer the limit it was on 1 GB. Until a load test on this machine confirms
+them, these are estimates.
 
 **Traffic is the real limit on a metered host.** A 12-screen game on a 33 MB pack sends
 ~375 MB, so Oracle's free 10 TB is ~27,000 such games a month; one busy evening of 80 games
@@ -183,9 +192,7 @@ and the editor tries again by itself; the hourly and daily allowances are in the
 limits.
 
 **Against SIGame:** about 7,000 games a day, ~220 at once on average and several hundred at
-an evening peak. That is past one process: at that scale the rooms would be split across
-several processes or machines by room, which the design allows (a room is self-contained),
-but nothing here does yet.
+an evening peak — past one process (see «Growing»).
 
 **How to measure again** (on the server, nothing billed): start a second container from
 `svoyak:live` on the compose network with its own data volume and the limits set to `0`, copy
@@ -193,3 +200,15 @@ a pack to the machine, and run `node --import tsx src/testing/loadGame.ts
 http://<that container>:7777 <pack.siq> 8 3 <games> [media|no-media]` from a third. Its own
 minute history (`<data>/metrics/history.sqlite`) records the CPU, memory and delay. Watch the
 machine's free memory: the live server shares it.
+
+## Growing
+
+- **On Oracle, for free:** the Always Free allowance is 4 Arm cores and 24 GB in all; this
+  machine uses half. Its shape can be raised in the console (the machine restarts; Arm
+  capacity in a region is sometimes «out of host capacity», then try again later). More
+  cores help ffmpeg and the proxy, not the games: those run on one Node process, one core.
+- **Past one core** (several hundred games at once) the rooms would be split across
+  several processes or machines by room. A room is self-contained, so the design allows it,
+  but nothing here does it yet.
+- **Past the free 10 TB a month**, traffic is billed (see «What it costs»); the traffic brake stops new
+  games before that by default.

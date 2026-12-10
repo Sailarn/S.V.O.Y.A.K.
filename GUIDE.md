@@ -2,12 +2,12 @@
 
 The same guide is in the app, under «How to play», in English, Ukrainian and Russian.
 
-S.V.O.Y.A.K. is a team quiz you play together in the browser — around one TV, or each from
-home. A host reads the questions, players race to press the buzzer on their phones, and
-points move over several rounds to a final. It plays SIGame's own question packs (`.siq`),
-so the thousands of packs made for SIGame work here as they are.
+S.V.O.Y.A.K. is a team quiz you play together in the browser — online, each from home, or
+at one table. A host reads the questions, players race to press the buzzer on their own
+computers or phones, and points move over several rounds to a final. It plays SIGame's own
+question packs (`.siq`), so the thousands of packs made for SIGame work here as they are.
 
-Nothing to install, no accounts. Open the site, give yourself a name and a picture, and play.
+Nothing to install, no account needed. Open the site, give yourself a name and a picture, and play.
 On a phone it can be added to the home screen and opens like an app.
 
 ## A game in five steps
@@ -16,8 +16,8 @@ On a phone it can be added to the home screen and opens like an app.
    tabs — Game, Access, Rules, Time, Sound — and creates it. A running game's settings use
    the same tabs.
 2. **Everyone joins** by scanning the QR code, opening the link, or typing the six-digit
-   PIN. Each person picks a role: **player**, **watcher** (a TV, or someone just watching)
-   or **host**. In the installed app, «Scan the QR code» on the join screen reads the code
+   PIN. Each person picks a role: **player**, **watcher** (watches without playing) or
+   **host**. In the installed app, «Scan the QR code» on the join screen reads the code
    with the camera, so the game opens in the app rather than the browser. A tap on the
    lobby's QR code shows it big.
 3. **The host starts.** Each round opens with its themes; then the player whose turn it is
@@ -35,7 +35,7 @@ On a phone it can be added to the home screen and opens like an app.
   for everyone and for everyone's stake; lettered choices, shown one at a time; picture
   questions answered by tapping a spot (hold your finger down for a magnifier to aim
   with; the host sees the right spot on a small copy of the picture); questions answered
-  with a number (the phone brings up its number pad; a guess counts when it is within the
+  with a number (a phone brings up its number pad; a guess counts when it is within the
   pack's margin, and the answer shows everyone's guess and how far off it was); and the
   final, themes struck off in turn.
 - **Pictures, sound and video** play on every screen at once. The round's media loads
@@ -45,14 +45,17 @@ On a phone it can be added to the home screen and opens like an app.
 
 ## For the table
 
-- **Up to ten players**, one host, and any number of watchers. A TV or laptop is a watcher
-  that shows the board big.
-- **Fair buzzing:** every phone's press is timed against the server's clock, so a slower
-  network doesn't lose you the race. Pressing too early can lock your button for a moment —
+- **Up to ten players**, one host, and any number of watchers. Any device can take any role:
+  a TV in the room can show the board as a watcher, or be a player's screen.
+- **Fair buzzing:** every press is stamped with the time on the player's own device, matched to the
+  server's clock, and the server waits a quarter of a second after the first press for
+  others, so a small delay in someone's connection doesn't take the race from whoever
+  pressed first. Each card shows how many seconds after the buttons opened its player
+  pressed — a press after the race was won too. Pressing too early can lock your button for a moment —
   the host's choice. A «random» mode picks among everyone who pressed almost together, as
   in SIGame.
 - **Questions read out:** with SIGame's «read the question» rule on, a question's text comes
-  up letter by letter as if read aloud, at a speed the host sets (and previews) in «New
+  up as if read aloud, its lines laid out from the start, at a speed the host sets (and previews) in «New
   game» → Time; the buttons open by themselves once it is all on screen. Pressing before
   that is a false start.
 - **Pass** when you don't know: the question ends once everyone has passed. A player who
@@ -109,7 +112,7 @@ left as it was.
 - **Languages:** English, Ukrainian and Russian, switched in the settings.
 - **Keys on a computer:** Space to buzz in, / to pass. The host: → for «Next», = for right,
   − for wrong, P to pause. Change them in Settings → Keys.
-- **Privacy:** no accounts, no ads. A finished game and its pack are deleted a day after
+- **Privacy:** no account needed, no ads. A finished game and its pack are deleted a day after
   everyone has left.
 - **Where it comes from:** the format and its rules are SIGame's, by Vladimir Khil; this is
   an independent game built to play its packs in the browser.
@@ -123,8 +126,8 @@ clips, loaded ahead, while a question's words and its answer arrive only when th
 **Can we play from different cities?** Yes — share the link, and use any voice chat. The
 host can show the voice chat link on everyone's screen.
 
-**The sound doesn't play on my phone.** Browsers start muted until you touch the page: tap
+**The sound doesn't play.** Browsers start muted until you click or touch the page: tap
 the «sound is off» button once.
 
 **A pack won't open.** It must be a SIGame `.siq` file. Very large packs take longer to
-upload and to load on every phone; a pack with lighter media plays more smoothly.
+upload and to load on every screen; a pack with lighter media plays more smoothly.

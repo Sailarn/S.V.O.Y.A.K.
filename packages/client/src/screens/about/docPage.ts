@@ -8,8 +8,6 @@ export interface DocSection {
   steps?: readonly string[];
   /** A bulleted list, after the paragraphs. */
   points?: readonly string[];
-  /** The third-party parts the app is made with, last on the page. */
-  parts?: readonly ThirdPartyPart[];
 }
 
 export interface DocPage {
@@ -18,14 +16,10 @@ export interface DocPage {
   sections: readonly DocSection[];
 }
 
-export interface ThirdPartyPart {
-  name: string;
-  licence: string;
-  url: string;
-}
-
 /** Links a page's text may carry, by the tag that marks them in the translations. */
 export const DOC_LINKS = {
   sigame: 'https://vladimirkhil.com/si/game',
   mit: 'https://opensource.org/license/mit',
+  repo: 'https://github.com/Sailarn/S.V.O.Y.A.K.',
+  dbip: 'https://db-ip.com',
 } as const;

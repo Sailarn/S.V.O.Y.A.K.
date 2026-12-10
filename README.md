@@ -1,9 +1,10 @@
 # S.V.O.Y.A.K.
 
 A team quiz in the SIGame format, played in the browser. A host reads the questions, players
-race to buzz in from their phones, a TV shows the board, and scores move over several rounds.
-It plays SIGame's own `.siq` packs. There are no accounts and nothing to install: everyone
-joins by a link, a PIN or a QR code. The game is in Ukrainian, Russian and English.
+race to buzz in from their own computers or phones, and scores move over several rounds;
+at one table, a shared TV can show the board.
+It plays SIGame's own `.siq` packs. Playing needs no account and nothing to install:
+everyone joins by a link, a PIN or a QR code. The game is in Ukrainian, Russian and English.
 
 - **Players:** what the game does and how to play it is in [`GUIDE.md`](GUIDE.md), and in
   the app itself — «How to play» and «About», in all three languages.
@@ -26,7 +27,7 @@ pnpm dev
 
 `pnpm dev` starts the server on port 7777 and the web app on 5173, open to the local
 network. Open `http://localhost:5173`, choose «New game», upload a `.siq` pack and create
-the game; phones on the same Wi-Fi join by the QR code or the PIN. No packs are included.
+the game; other devices on the same Wi-Fi join by the QR code or the PIN. No packs are included.
 A test pack with every question type is built from `fixtures/test-pack` (`./build.sh`).
 
 The admin dashboard runs on its own: `pnpm --filter @svoyak/admin dev` (port 5175). It
@@ -74,7 +75,7 @@ A pnpm monorepo, TypeScript throughout.
 | `packages/server` | One Node process: HTTP, WebSocket, the game engine, storage, limits, metrics |
 | `packages/client` | The players' app: React 19, Vite, Tailwind CSS v4, zustand, i18next. Installable as a PWA |
 | `packages/admin` | The owner's dashboard, a separate build served at `/admin` |
-| `packages/e2e` | Playwright: seats a whole table (host, phones, TV) and plays through the real server and app |
+| `packages/e2e` | Playwright: seats a whole game (a host, players, a watcher's screen) and plays through the real server and app |
 
 Also: `Dockerfile`, `compose.yaml` (the game in public) and `compose.dev.yaml` (development in
 containers), `deploy/` (server setup and release scripts), `.github/workflows/` (CI, deploy and release),
@@ -88,15 +89,17 @@ containers), `deploy/` (server setup and release scripts), `.github/workflows/` 
 - **The server is the referee.** Clients send intentions (pick, buzz, judge); the server
   checks each one against the room's state and broadcasts the result. Every message from a
   browser is validated against the protocol's schemas before anything acts on it.
-- **Buzzing is fair across networks.** Each phone keeps an estimate of the server's clock,
-  and a buzz carries the phone's own time of the press; the server clamps it and settles the
-  race over a short window.
+- **Buzzing is fair across networks.** Each screen keeps an estimate of the server's clock,
+  and a buzz carries the screen's own time of the press; the server clamps it and settles the
+  race over a short window. Every press's time after the buttons opened is kept on the
+  question, and each card shows its own.
 - **Media is preloaded, the pack is not.** At each round's start every screen downloads the
-  round's pictures, sound and video from a shuffled list the room gives it, so a question
+  round's question pictures, sound and video from a shuffled list the room gives it, so a question
   plays at once and in step on every screen; the host drives a shared player. The pack's
-  questions and answers open only for the browser that uploaded it.
+  questions and answers open only for the browser that uploaded it, and an answer's own media
+  loads only when the answer is revealed.
 - **Nothing is kept for long.** A room goes a day after its last person leaves, a pack a day
-  after the last room using it. No accounts, no player data beyond the game itself.
+  after the last room using it. No account needed, no player data beyond the game itself.
 
 The full picture, with the reasons behind it: [`handbook/architecture.md`](handbook/architecture.md).
 

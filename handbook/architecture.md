@@ -6,7 +6,7 @@ they are built the way they are. Running it in public is in [`operations.md`](op
 ## The shape
 
 ```
- phones, TV, host's laptop                         the owner
+ every screen in a game                            the owner
  ┌──────────────────────────┐                      ┌───────────┐
  │ packages/client (PWA)    │                      │ /admin    │
  └──────┬─────────▲─────────┘                      └─────┬─────┘
@@ -43,19 +43,20 @@ a map in memory (`rooms/store.ts`) and is the only state a game has.
   nor told (`store.ts`: `onRoomRemoved`, `isRemoved`).
 - **A restart costs nobody their game.** On a clean shutdown every running game is paused
   and saved; after a crash, a game is paused as of its last save. Everyone's place is held
-  while their phone reconnects, and the host resumes.
+  while their screen reconnects, and the host resumes.
 - **People are members, not connections.** A member has a token kept by their browser; a
-  phone that drops and comes back with it gets its own seat, name and score back. A dropped
+  screen that drops and comes back with it gets its own seat, name and score back. A dropped
   player stays on their seat for a while (`SVOYAK_SEAT_HOLD_SECONDS`), but a seat nobody is
   connected to is anyone's: a newcomer takes it at once, playing on with its score (an
   empty seat under their own name first), and a game with the automatic pause on pauses for
   a dropped player after a grace period (`SVOYAK_AWAY_GRACE_SECONDS`).
-- **Roles:** one host, the seats (2–10 players), any number of watchers (a TV is a
-  watcher). The host role is free the moment its holder is gone, as in SIGame.
+- **Roles:** one host, the seats (2–10 players), any number of watchers. A role is the
+  person's choice, not the device's: a laptop, a phone or a TV can hold any of them. The
+  host role is free the moment its holder is gone, as in SIGame.
 
 ## A move, start to finish
 
-1. A phone sends a message on its WebSocket, e.g. `{ t: 'buzz', at: … }`.
+1. A player's screen sends a message on its WebSocket, e.g. `{ t: 'buzz', at: … }`.
 2. `server.ts` takes it off the socket — past the connection's rate limit — and parses it
    with the protocol's schema. Anything that does not parse is dropped unread.
 3. `rooms/live/dispatch.ts` looks the type up in a table of handlers, one per message type
@@ -80,9 +81,9 @@ through a real server and real sockets (`rooms/live/harness.ts`).
   against its estimate of the server's clock.
 - **That estimate** comes from bursts of ping round trips: the quickest of each burst is
   taken as the truest, repeated for the life of the connection (`client/src/net/clockSync.ts`).
-- **A buzz carries the phone's own estimate of when it was pressed.** The server clamps it
+- **A buzz carries the screen's own estimate of when it was pressed.** The server clamps it
   to what is possible — never before the buzzers opened, never after it arrived — and
-  collects buzzes over a short window before naming the winner, so a phone on a slower
+  collects buzzes over a short window before naming the winner, so a player on a slower
   network is not beaten by one on a faster network for pressing later. SIGame's random mode
   (anyone within the window, drawn at random) is a room rule.
 - **A pause stops every clock.** Paused time is not counted against anyone, and the moves a
@@ -103,7 +104,8 @@ through a real server and real sockets (`rooms/live/harness.ts`).
   with the key the server gave the browser that uploaded it (`packs/packKey.ts`), for the
   host's pack view. Every other screen asks the room for a round's file list
   (`GET /api/rooms/<id>/media/<round>`, `rooms/roundMedia.ts`): the files of the questions
-  still to play, answers' pictures and clips included, shuffled, with no words and no cells.
+  still to play, shuffled, with no words and no cells. An answer's own pictures and clips are
+  not on it: they load when the answer is revealed, so no preloaded file gives an answer away.
 - **Each round's media is preloaded** from that list on every screen as the round starts
   (`client/src/lib/preloadRound.ts`), and every screen reports how far it has got, so the
   host sees who is ready. A question's clips then play from the browser's cache.
@@ -127,13 +129,14 @@ through a real server and real sockets (`rooms/live/harness.ts`).
   it (`room.ts`, kept in step by `roomSync.ts`), the connection, the device's account
   (name and picture, no sign-in), settings, sounds.
 - **Two layouts, not breakpoints.** A screen is drawn for a desk or for a phone, chosen at
-  its root; the TV view is a watcher's desk layout.
+  its root by one width check (`lib/useLayout.ts`); a TV gets the desk layout like any wide
+  screen.
 - **Every string goes through i18next**, in Ukrainian, Russian and English at once. A
   string missing from any of them fails a test. The server never sends sentences: the feed
   carries events and names, and each screen writes them in its own language.
 - **«About» and «How to play»** are pages laid out as data (`screens/about/pages.ts`) with
-  their words in the locales: the game, its origin, the server's terms, the licence and every
-  third-party part; and the players' guide.
+  their words in the locales: the game, its origin, the server's terms, the licence (with a link
+  to the repository and the DB-IP credit its data asks for); and the players' guide.
 - **Keys on a computer:** a button can carry a `shortcut` action (`lib/shortcuts.ts`) — buzz,
   pass, next, right, wrong, pause — held while it is on screen and enabled. Each action's
   keys are the device's own (`state/keys.ts`, Settings → Keys on the desk layout), by the
@@ -182,7 +185,7 @@ turn.
 
 ## Data and privacy
 
-- **No accounts.** A name and a picture live on the device; the server knows them only as
+- **No account needed.** A name and a picture live on the device; the server knows them only as
   the room's members.
 - **Rooms go a day after their last person leaves**, packs a day after the last room using
   them, diagnostics logs with their room.
@@ -196,8 +199,8 @@ turn.
 - **Unit tests** next to their source, in every package (Vitest).
 - **The live layer** through a real server on a free port and real WebSockets
   (`rooms/live/harness.ts`).
-- **End to end** in `packages/e2e`: Playwright seats a host, phones and a TV in separate
-  browser contexts and plays through the real server and the built app. Selectors come from
+- **End to end** in `packages/e2e`: Playwright seats a host, players and a watcher in
+  separate browser contexts and plays through the real server and the built app. Selectors come from
   the Ukrainian strings, never test-only markup.
 - **Load:** `packages/server/src/testing/loadGame.ts` plays whole games with bots against a
   running server — see [`operations.md`](operations.md) for what it showed.

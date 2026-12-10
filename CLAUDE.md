@@ -4,7 +4,7 @@
 
 **S.V.O.Y.A.K** — a team quiz in the SIGame format: a host reads questions, players race to
 buzz in, scores move over several rounds. Web-first, self-hosted: one server process holds
-every room, browsers join by link or PIN with no accounts.
+every room, browsers join by link or PIN, with no account needed to play.
 
 Monorepo, pnpm workspaces, TypeScript everywhere.
 
@@ -13,10 +13,9 @@ Monorepo, pnpm workspaces, TypeScript everywhere.
 | `packages/protocol` | The client ↔ server message contract (zod schemas + types). Imported by both sides. |
 | `packages/server` | The one Node process: HTTP, WebSocket, storage, rooms. |
 | `packages/client` | React 19 + Vite SPA. |
+| `packages/siq` | The `.siq` pack reader and writer, and each round's media list. |
+| `packages/admin` | The owner's dashboard, a separate build served at `/admin`. |
 | `packages/e2e` | Playwright: a table of browsers (host, phones, TV) against the real server and client. Selectors come from `uk.json`, never test-only markup. |
-
-`core`, `siq`, `sandbox` and `module-sdk` arrive with the game engine, pack import and
-modules respectively.
 
 ## Design docs are the source of truth
 
@@ -57,9 +56,8 @@ pnpm build           # production build
 1. `pnpm check:ci` — clean.
 2. `pnpm typecheck` — clean.
 3. `pnpm test` — all green.
-4. **Never use the claude-in-chrome browser extension/tools on this project.** The user
-   runs the app themselves and checks UI changes by hand — do not open, click, or
-   screenshot the app for them. Describe what changed and let them look.
+4. A change on screen is looked at in a browser before it is called done (`pnpm dev`),
+   in the desktop and the phone layout.
 5. Clean code pass — run the `clean-functions`, `clean-names` and `clean-general` skills
    over new or modified files.
 6. If the change touches something settled in `docs/`, update that doc in the same unit of
@@ -68,8 +66,8 @@ pnpm build           # production build
    settings), `GUIDE.md` (players, features), `handbook/architecture.md` (how it works) and
    `handbook/operations.md` (hosting, admin, capacity). A feature a player sees goes into
    `GUIDE.md` and the app's «How to play» (`guide.*` in the three locales); a new setting
-   into the README's table; a new dependency into the «About» page's list of parts
-   (`screens/about/pages.ts`); a change to what the server keeps into its terms (`about.terms`).
+   into the README's table; a new data source whose licence asks for credit
+   (as DB-IP's does) into About's licence section (`about.licence`); a change to what the server keeps into its terms (`about.terms`).
 
 ## Client conventions
 
@@ -112,15 +110,13 @@ pnpm build           # production build
 - **No string repeated as a type, a path or a key.** An address, an endpoint, a set of names
   used in more than one place is defined once — an `as const` object or array, its type
   derived from it — and imported everywhere else.
-- **No versioning work before the v1 release** (D-38): no changelog, no migrations, no
-  backward compatibility for the protocol, the event log or saved games.
 
 ## Git
 
 - **Conventional commits**, in semantic-release's syntax: `feat(scope): …`, `fix(scope): …`,
   `refactor(scope): …`, `chore(scope): …`, `docs(scope): …`, `test(scope): …`. Scopes are
-  package or area names: `client`, `server`, `protocol`, `repo`, `i18n`, `entry`, `profile`.
-  Releases themselves start at v1 (D-38).
+  package or area names: `client`, `server`, `protocol`, `siq`, `admin`, `e2e`, `repo`,
+  `i18n`, `entry`, `profile`. A push to main cuts a release from them and deploys it.
 - One coherent unit per commit.
 - **Never commit without explicit user instruction.**
 - **Never push without explicit user instruction.**

@@ -1,12 +1,7 @@
 import { Trans, useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/core/IconButton';
 import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
-import {
-  DOC_LINKS,
-  type DocPage,
-  type DocSection,
-  type ThirdPartyPart,
-} from '@/screens/about/docPage';
+import { DOC_LINKS, type DocPage, type DocSection } from '@/screens/about/docPage';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
 
 const LINK_CLASS = 'text-gold-400 underline underline-offset-2 hover:text-gold-300';
@@ -78,22 +73,6 @@ function Section({ keyPrefix, section }: { keyPrefix: string; section: DocSectio
           ))}
         </ul>
       ) : null}
-      {section.parts ? <Parts parts={section.parts} /> : null}
     </section>
-  );
-}
-
-function Parts({ parts }: { parts: readonly ThirdPartyPart[] }) {
-  return (
-    <ul className="grid grid-cols-2 gap-x-6 gap-y-1.5 phone:grid-cols-1">
-      {parts.map((part) => (
-        <li key={part.name} className="flex min-w-0 items-baseline gap-2">
-          <a href={part.url} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>
-            {part.name}
-          </a>
-          <span className="shrink-0 font-mono text-2xs text-fg-muted">{part.licence}</span>
-        </li>
-      ))}
-    </ul>
   );
 }
