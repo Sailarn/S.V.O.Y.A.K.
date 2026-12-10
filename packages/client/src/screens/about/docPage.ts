@@ -21,5 +21,6 @@ export const DOC_LINKS = {
   sigame: 'https://vladimirkhil.com/si/game',
   mit: 'https://opensource.org/license/mit',
   repo: 'https://github.com/Sailarn/S.V.O.Y.A.K.',
+  modules: 'https://github.com/Sailarn/S.V.O.Y.A.K.#modules',
   dbip: 'https://db-ip.com',
 } as const;

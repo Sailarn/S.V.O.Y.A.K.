@@ -19,6 +19,61 @@ everyone joins by a link, a PIN or a QR code. The game is in Ukrainian, Russian 
 |---|---|---|
 | ![The main menu: New game, Join with PIN, How to play, Pack editor](.github/screenshots/menu.jpg) | ![The board: six themes, prices left to play, four players' scores](.github/screenshots/table.jpg) | ![A question on the screen; two players pressed, 1.58 s and 1.65 s](.github/screenshots/question.jpg) |
 
+## Why S.V.O.Y.A.K.
+
+A fan-made quiz in the format of [SIGame](https://vladimirkhil.com/si/game) by Vladimir Khil.
+You can play the same packs, in the browser, with nothing to install. It isn't affiliated
+with SIGame.
+
+The format comes from the American TV quiz *Jeopardy!*, which on Russian TV became
+«Своя игра» (*Svoya Igra*, "Own Game"). SIGame is the computer version of it, with thousands
+of packs made by players.
+
+**The name.** *Svoyak* is what my friends and I call *Svoya Igra*. Spelled out, it stands for
+**Special Verbal Operation - Yet Another Kviz**. Yes, a reference.
+
+**The dotted letters** are a tribute to *S.T.A.L.K.E.R.: Shadow of Chernobyl*, my favourite
+game from way back. Just because I can.
+
+**What it adds:**
+
+- **Its own server.** Games run on a server in the EU, and anyone can host their own copy.
+- **The small things a host keeps missing.** Close a question on a wrong answer, so nobody
+  wins a 50/50 just by naming the other half. Change a right, wrong or pass verdict
+  afterwards, from the game's chat. Move players between seats, instead of everyone joining
+  in the right order. And plenty more of the same kind.
+- **Modules: small games inside a question cell.** Anyone can make their own, by hand or with
+  an AI chat. See [Modules](#modules).
+
+## Modules
+
+A module is a new kind of question. It takes one cell of the board and runs a small game
+there, while the buzzer, the answer field, the host's verdict and the scores stay the game's
+own. Every screen runs its own copy in a sandbox; the host's copy decides.
+
+**Ready-made:**
+
+- [The Smartest](https://github.com/Sailarn/svoyak-module-speed-round) («Самий Умний»): one
+  player answers as many questions as they can before the clock runs out, to the show's
+  intro and music.
+- [Guess the Song](https://github.com/Sailarn/svoyak-module-guess-song) («Вгадай мелодію»):
+  a song plays for a second, then longer and longer, Heardle-style. The sooner you name it,
+  the more it's worth.
+
+**Making one:**
+
+- **With an AI chat:** in the pack editor, open *Module test*, then *Make a module*, and copy
+  the prompt. It holds the whole module spec. Paste it into any AI chat and describe your
+  idea. Drop the folder it gives you onto *Module test*; if something fails, the page says
+  what to paste back into the chat.
+- **By hand:** start from the [module template](https://github.com/Sailarn/svoyak-module-template).
+  Its README covers the files, the manifest and the rules: no network, nothing from outside
+  the folder, 10 MB at most.
+
+**Using one:** in the pack editor, *Add a module to the pack*, then put it in a cell. A pack
+with modules is saved as `.svo`, which only S.V.O.Y.A.K. opens; *Save as .siq without
+modules* makes a copy SIGame can play.
+
 ## Quick start
 
 Requirements: Node 24 (`.nvmrc`) and pnpm 10. Optional: [ffmpeg](https://ffmpeg.org) on

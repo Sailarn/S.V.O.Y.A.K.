@@ -4,7 +4,11 @@ export const ABOUT_PAGE: DocPage = {
   id: 'about',
   sections: [
     { id: 'game', text: ['what', 'rules', 'specials', 'final'] },
-    { id: 'origin', text: ['sigame'] },
+    {
+      id: 'origin',
+      text: ['sigame', 'format', 'name', 'dots', 'adds'],
+      points: ['server', 'host', 'modules'],
+    },
     { id: 'terms', text: ['free', 'content', 'kept', 'errors', 'agree'] },
     { id: 'licence', text: ['mit', 'parts', 'geo'] },
   ],

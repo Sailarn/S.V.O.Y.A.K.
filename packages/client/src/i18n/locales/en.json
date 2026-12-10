@@ -1097,7 +1097,14 @@
     },
     "origin": {
       "title": "Where it comes from",
-      "sigame": "The format, its rules and its thousands of packs come from <sigame>SIGame</sigame> by Vladimir Khil. S.V.O.Y.A.K. is an independent game, made to play those packs in a browser on any device, with nothing to install. It is not affiliated with SIGame."
+      "sigame": "S.V.O.Y.A.K. is a fan-made quiz in the format of <sigame>SIGame</sigame> by Vladimir Khil. You can play the same packs, in the browser, with nothing to install. It isn't affiliated with SIGame.",
+      "format": "The format comes from the American TV quiz Jeopardy!, which on Russian TV became «Своя игра» (Svoya Igra, \"Own Game\"). SIGame is the computer version of it, with thousands of packs made by players.",
+      "name": "<b>The name.</b> Svoyak is what my friends and I call Svoya Igra. Spelled out, it stands for <b>Special Verbal Operation - Yet Another Kviz</b>. Yes, a reference.",
+      "dots": "<b>The dotted letters</b> are a tribute to S.T.A.L.K.E.R.: Shadow of Chernobyl, my favourite game from way back. Just because I can.",
+      "adds": "<b>What it adds:</b>",
+      "server": "<b>Its own server.</b> Games run on a server in the EU, and anyone can host their own copy.",
+      "host": "<b>The small things a host keeps missing.</b> Close a question on a wrong answer, so nobody wins a 50/50 just by naming the other half. Change a right, wrong or pass verdict afterwards, from the game's chat. Move players between seats, instead of everyone joining in the right order. And plenty more of the same kind.",
+      "modules": "<b>Modules: small games inside a question cell.</b> Anyone can make their own, by hand or with an AI chat. How to, and the ready-made ones, are in the <modules>repository</modules>."
     },
     "terms": {
       "title": "Playing on this server",
