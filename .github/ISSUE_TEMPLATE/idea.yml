@@ -1,0 +1,16 @@
+name: Idea
+description: Something the game could do.
+labels: [idea]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: The idea
+      description: What you'd like to happen, and at which moment of a game.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: What it would make better, for the host or the players.

@@ -1,0 +1,29 @@
+name: Bug
+description: Something in the game doesn't work as it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: role
+    attributes:
+      label: Role and device
+      description: Host, player or watcher; computer, phone or TV; the browser.
+      placeholder: Player, iPhone, Safari
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: The public site or your own server, and the version shown on the start screen.
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Screenshots, the pack (if you may share it), the time it happened.

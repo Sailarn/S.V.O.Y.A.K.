@@ -8,9 +8,16 @@ everyone joins by a link, a PIN or a QR code. The game is in Ukrainian, Russian 
 
 - **Players:** what the game does and how to play it is in [`GUIDE.md`](GUIDE.md), and in
   the app itself — «How to play» and «About», in all three languages.
+- **Play it:** [svoyak-game.duckdns.org](https://svoyak-game.duckdns.org) — free, bring
+  your own pack.
 - **Developers:** this file, then [`handbook/architecture.md`](handbook/architecture.md)
-  for how it works and [`handbook/operations.md`](handbook/operations.md) for running it in
-  public.
+  for how it works.
+- **Hosting your own:** [`handbook/operations.md`](handbook/operations.md) — one machine with
+  Docker, behind Caddy.
+
+| The menu | The board, with the players' scores | A question, with how fast each pressed |
+|---|---|---|
+| ![The main menu: New game, Join with PIN, How to play, Pack editor](.github/screenshots/menu.jpg) | ![The board: six themes, prices left to play, four players' scores](.github/screenshots/table.jpg) | ![A question on the screen; two players pressed, 1.58 s and 1.65 s](.github/screenshots/question.jpg) |
 
 ## Quick start
 
@@ -208,4 +215,5 @@ node --import tsx -e "import('./src/admin/password.ts').then(m => console.log(m.
 
 ## Licence
 
-MIT — see [`LICENSE`](LICENSE).
+MIT — see [`LICENSE`](LICENSE). A security problem is reported privately, as
+[`SECURITY.md`](SECURITY.md) says.
