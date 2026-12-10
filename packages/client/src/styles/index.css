@@ -95,10 +95,11 @@
   .sv-range:focus-visible::-webkit-slider-thumb {
     box-shadow: var(--ring-focus);
   }
-  /* The thumb's own ring shows focus; the browser's outline round the whole track on top of
-     it read as a stray box. */
+  /* The thumb's own ring shows focus; the browser's outline, or the app's own focus ring,
+     round the whole track on top of it read as a stray box. */
   .sv-range:focus-visible {
     outline: none;
+    box-shadow: none;
   }
   .sv-range:focus-visible::-moz-range-thumb {
     box-shadow: var(--ring-focus);
