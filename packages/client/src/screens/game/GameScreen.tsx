@@ -55,7 +55,7 @@ export function GameScreen({
   const showShare = useRoom((state) => state.showShare);
   // The panel and the chat are optional, not hidden: collapsed, each leaves its own
   // labelled way back in the same place. Open on a desk, out of the way on a phone.
-  const phone = layout === 'p';
+  const phone = layout === 'phone';
   const { panelOpen, togglePanel } = usePanelFold({ phone, role, started: room.game !== null });
   // Folded to start with, on every screen: the table is what matters; the unread count
   // says when there is something to read.
@@ -139,7 +139,7 @@ export function GameScreen({
                 onClick={() => togglePanel(false)}
                 className="sv-label flex min-h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-sm border border-line-subtle text-fg-muted hover:border-line-strong hover:bg-white/6 hover:text-fg phone:min-h-11"
               >
-                <Icon name={layout === 'd' ? 'chevron-right' : 'chevron-down'} size={14} />
+                <Icon name={layout === 'desktop' ? 'chevron-right' : 'chevron-down'} size={14} />
                 {t('lobby.collapsePanel')}
               </button>
 
@@ -180,8 +180,12 @@ export function GameScreen({
               onClick={() => togglePanel(true)}
               className="relative flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-line bg-surface-1 px-2 text-fg-secondary hover:border-line-strong hover:bg-surface-2 hover:text-fg desk:w-11 desk:flex-col"
             >
-              <Icon name={layout === 'd' ? 'chevron-left' : 'chevron-up'} size={16} />
-              <span className={layout === 'd' ? 'sv-label [writing-mode:vertical-rl]' : 'sv-label'}>
+              <Icon name={layout === 'desktop' ? 'chevron-left' : 'chevron-up'} size={16} />
+              <span
+                className={
+                  layout === 'desktop' ? 'sv-label [writing-mode:vertical-rl]' : 'sv-label'
+                }
+              >
                 {t('lobby.panel')}
               </span>
               <UnreadBadge count={unread} />

@@ -20,7 +20,7 @@ export function PackPanel() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const rememberOpener = useNavigation((state) => state.rememberOpener);
-  const phone = useLayout() === 'p';
+  const phone = useLayout() === 'phone';
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 

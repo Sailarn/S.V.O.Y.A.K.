@@ -20,7 +20,7 @@ type Tab = (typeof TABS)[number]['tab'];
 export function SettingsScreen({ onBack }: { onBack: () => void }) {
   const { t } = useTranslation();
   useIndexable(false);
-  const desk = useLayout() === 'd';
+  const desk = useLayout() === 'desktop';
   const [tab, setTab] = useState<Tab>('main');
 
   return (

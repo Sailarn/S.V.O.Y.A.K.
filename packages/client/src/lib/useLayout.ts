@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-export type Layout = 'd' | 'p';
+export type Layout = 'desktop' | 'phone';
 
 /** The phone layout is a different arrangement, not a squeezed desktop one. The switch
  *  is width-based and lives in exactly one place. */
@@ -19,7 +19,7 @@ function subscribe(onChange: () => void): () => void {
 export function useLayout(): Layout {
   return useSyncExternalStore(
     subscribe,
-    () => (query()?.matches ? 'p' : 'd'),
-    () => 'd',
+    () => (query()?.matches ? 'phone' : 'desktop'),
+    () => 'desktop',
   );
 }

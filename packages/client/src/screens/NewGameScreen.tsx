@@ -33,7 +33,7 @@ export function NewGameScreen({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const service = useServiceState();
   const closed = service.mode !== ServiceMode.open;
-  const phone = useLayout() === 'p';
+  const phone = useLayout() === 'phone';
   useIndexable(false);
 
   const navigate = useNavigate();

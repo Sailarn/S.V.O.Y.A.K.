@@ -35,7 +35,7 @@ export function EntryScreen() {
   const service = useServiceState();
   // A stopped server (D-169) starts no game and takes nobody new into one.
   const closed = offline || service.mode !== ServiceMode.open;
-  const desk = useLayout() === 'd';
+  const desk = useLayout() === 'desktop';
   const myGames = useMyGames();
   const [gamesOpen, setGamesOpen] = useState(false);
   const hasGames = !offline && myGames.games.length > 0;

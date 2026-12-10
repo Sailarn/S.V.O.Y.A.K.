@@ -13,7 +13,7 @@ export function Screen({ children, className }: { children: ReactNode; className
     <div
       className={cn(
         'sv',
-        layout === 'p' ? 'sv--p' : 'sv--d',
+        layout === 'phone' ? 'sv--phone' : 'sv--desktop',
         'relative flex h-full min-h-0 flex-col overflow-clip bg-room bg-(image:--bg-glow) text-fg',
         // Clear of a phone's notch, status bar and home bar, in landscape too; nothing on a desk.
         'sv-safe',

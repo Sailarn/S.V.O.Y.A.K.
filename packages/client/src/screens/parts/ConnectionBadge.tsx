@@ -9,7 +9,7 @@ import { useConnection } from '@/state/connection';
 export function ConnectionBadge() {
   const { t } = useTranslation();
   const status = useConnection((state) => state.status);
-  const phone = useLayout() === 'p';
+  const phone = useLayout() === 'phone';
 
   if (status === 'connecting') return null;
   const offline = status === 'offline';

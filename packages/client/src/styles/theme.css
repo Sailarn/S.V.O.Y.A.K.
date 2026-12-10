@@ -122,5 +122,5 @@
 
 /* Desktop and phone are two arrangements, not breakpoints (handoff §4). The layout
  * class sits on the screen root, so these variants select by ancestor, never by width. */
-@custom-variant desk (&:where(.sv--d, .sv--d *));
-@custom-variant phone (&:where(.sv--p, .sv--p *));
+@custom-variant desk (&:where(.sv--desktop, .sv--desktop *));
+@custom-variant phone (&:where(.sv--phone, .sv--phone *));
