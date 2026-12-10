@@ -1,7 +1,8 @@
 # Test pack
 
 Every question type and variant the game plays, one question each, with our own media.
-Small enough to reuse for e2e.
+Small enough to reuse for e2e. Not in it: module cells (they come with a module), links to
+media on the web (they would need the internet), and `html` items (a link to a web page).
 
 ```
 ./build.sh        # → svoyak-test.siq (not kept in git)
@@ -30,6 +31,7 @@ The pack has a logo, two authors, a date and notes on the pack, every round and 
 | | 400 | A 2-second picture step, then text; its own 45-second answer time (`answerDuration`) |
 | | 500 | No risk |
 | | 600 | Picture-point: tap the yellow square on the picture, 5% tolerance (`answerType="point"`) |
+| Числа | 100 | A number answer, right within 2 (`answerType="number"`, `answerDeviation`) |
 
 **Round 2 «Особливі»**
 
@@ -46,5 +48,10 @@ The pack has a logo, two authors, a date and notes on the pack, every round and 
 | | 300 | For everyone: everyone types |
 | | 400 | Everyone stakes, then types |
 | | 500 | `forYourself`, the format's other name for no risk |
+| Подача | 100 | A line the host reads aloud (`placement="replic"`), not shown on screen |
+| | 200 | Background music (`placement="background"`, `waitForFinish="False"`) playing on under a 2-second picture and the text |
+| | 300 | Several right answers, all shown to the host |
+| | 400 | Cat its picker may keep (`selectionMode="any"`) |
+| | 500 | `withButton`, the format's old name for a plain question |
 
 **Final «Фінал»:** three themes of one question each: text, picture, audio.

@@ -35,10 +35,10 @@ describe('the test pack', () => {
     expect(imported.report.external).toEqual([]);
   });
 
-  it('has two rounds of two themes and a final of three', () => {
+  it('has a round of three themes, one of three and a final of three', () => {
     expect(pack.rounds.map((round) => [round.kind, round.themes.length])).toEqual([
-      ['normal', 2],
-      ['normal', 2],
+      ['normal', 3],
+      ['normal', 3],
       ['final', 3],
     ]);
   });
@@ -81,5 +81,25 @@ describe('the test pack', () => {
     expect(pointed?.point).toEqual({ deviation: 0.05 });
     expect(parseRightPoint(pointed?.right[0])).toEqual({ x: 0.75, y: 0.7, ratio: 1.6 });
     expect(pointed?.prompt.some((item) => item.kind === 'image')).toBe(true);
+  });
+
+  it("has a host's line, background music, several right answers and a cat its picker may keep", () => {
+    const items = questions.flatMap((question) => question.prompt);
+
+    expect(items.some((item) => item.placement === 'replic')).toBe(true);
+    expect(
+      items.some(
+        (item) => item.kind === 'audio' && item.placement === 'background' && !item.waitForFinish,
+      ),
+    ).toBe(true);
+    expect(questions.some((question) => question.right.length > 1)).toBe(true);
+    expect(questions.some((question) => question.secret?.selectionMode === 'any')).toBe(true);
+  });
+
+  it('has a number question with its margin', () => {
+    const numbered = questions.find((question) => question.number);
+
+    expect(numbered?.number).toEqual({ deviation: 2 });
+    expect(numbered?.right).toEqual(['1914']);
   });
 });

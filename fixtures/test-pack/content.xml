@@ -200,6 +200,25 @@
             </question>
           </questions>
         </theme>
+        <theme name="Числа">
+          <info>
+            <comments>Відповідь числом, із допуском.</comments>
+          </info>
+          <questions>
+            <question price="100">
+              <params>
+                <param name="question" type="content">
+                  <item>Відповідь числом. У якому році почалася Перша світова війна?</item>
+                </param>
+                <param name="answerType">number</param>
+                <param name="answerDeviation">2</param>
+              </params>
+              <right>
+                <answer>1914</answer>
+              </right>
+            </question>
+          </questions>
+        </theme>
       </themes>
     </round>
     <round name="Особливі">
@@ -347,6 +366,68 @@
               </params>
               <right>
                 <answer>3</answer>
+              </right>
+            </question>
+          </questions>
+        </theme>
+        <theme name="Подача">
+          <info>
+            <comments>Репліка ведучого, фонова музика, кілька правильних відповідей, кіт, якого можна залишити собі, і withButton.</comments>
+          </info>
+          <questions>
+            <question price="100">
+              <params>
+                <param name="question" type="content">
+                  <item placement="replic">Ведучий читає це вголос — на екрані цього рядка немає.</item>
+                  <item>Репліка ведучого. Скільки днів у тижні?</item>
+                </param>
+              </params>
+              <right>
+                <answer>7</answer>
+              </right>
+            </question>
+            <question price="200">
+              <params>
+                <param name="question" type="content">
+                  <item type="audio" isRef="True" placement="background" waitForFinish="False">tone.mp3</item>
+                  <item type="image" isRef="True" duration="00:00:02">step-picture.jpg</item>
+                  <item>Фонова музика грає під картинкою і текстом. Скільки нот у гамі?</item>
+                </param>
+              </params>
+              <right>
+                <answer>7</answer>
+              </right>
+            </question>
+            <question price="300">
+              <params>
+                <param name="question" type="content">
+                  <item>Кілька правильних відповідей: ведучий бачить усі. Столиця Великої Британії?</item>
+                </param>
+              </params>
+              <right>
+                <answer>Лондон</answer>
+                <answer>London</answer>
+              </right>
+            </question>
+            <question price="400" type="secret">
+              <params>
+                <param name="question" type="content">
+                  <item>Кіт, якого можна залишити собі (selectionMode any). Скільки лап у кота?</item>
+                </param>
+                <param name="selectionMode">any</param>
+              </params>
+              <right>
+                <answer>4</answer>
+              </right>
+            </question>
+            <question price="500" type="withButton">
+              <params>
+                <param name="question" type="content">
+                  <item>Тип withButton — старе ім'я звичайного питання. Скільки годин у добі?</item>
+                </param>
+              </params>
+              <right>
+                <answer>24</answer>
               </right>
             </question>
           </questions>
