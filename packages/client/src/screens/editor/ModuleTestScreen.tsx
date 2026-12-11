@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { IconButton } from '@/components/core/IconButton';
 import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
+import { detectLanguage } from '@/i18n';
 import { type ModuleBundle, readBundle } from '@/lib/modules/bundle';
 import { MODULE_PROMPT } from '@/lib/modules/modulePrompt';
 import { useCopy } from '@/lib/useCopy';
@@ -36,7 +37,7 @@ function parsed(text: string): { value: unknown } | null {
  *  sees what is wrong with it — in words to paste back into the chat — and plays it as every
  *  role at once, each frame reloadable, to see it survive. */
 export function ModuleTestScreen({ onClose }: { onClose: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { copied, copy } = useCopy();
   const [bundle, setBundle] = useState<ModuleBundle | null>(null);
   const [problems, setProblems] = useState<string[]>([]);
@@ -118,7 +119,7 @@ export function ModuleTestScreen({ onClose }: { onClose: () => void }) {
           <>
             <span className="text-green-300 text-sm">
               {t('moduleTest.ready', {
-                name: bundle.manifest.name.uk,
+                name: bundle.manifest.name[detectLanguage([i18n.language])],
                 version: bundle.manifest.version,
               })}
             </span>
