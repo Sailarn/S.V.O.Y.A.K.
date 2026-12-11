@@ -106,7 +106,7 @@ async function openEditorWithPack(page: Page): Promise<void> {
 
 test.describe('the pack editor', () => {
   test('opens a pack, renames it, undoes and redoes, and saves it back', async ({ browser }) => {
-    const author = await person(browser, 'Автор', 'desktop');
+    const author = await person(browser, 'Author', 'desktop');
     const { page } = author;
     await withPackOnDisk(page);
     const unsaved = page.getByRole('img', { name: t('editor.unsavedMark') });
@@ -114,18 +114,18 @@ test.describe('the pack editor', () => {
 
     await openEditorWithPack(page);
     const original = await name.inputValue();
-    await expect(page.getByText('Основи', { exact: false }).first()).toBeVisible();
-    await name.fill('Перейменований пак');
+    await expect(page.getByText('Basics', { exact: false }).first()).toBeVisible();
+    await name.fill('Renamed pack');
     await name.press('Enter');
 
-    await expect(page.getByRole('tab', { name: /Перейменований пак/ })).toBeVisible();
+    await expect(page.getByRole('tab', { name: /Renamed pack/ })).toBeVisible();
     await expect(unsaved).toBeVisible();
 
     await page.keyboard.press('Control+z');
     await expect(name).toHaveValue(original);
     await expect(unsaved).toHaveCount(0);
     await page.keyboard.press('Control+Shift+z');
-    await expect(name).toHaveValue('Перейменований пак');
+    await expect(name).toHaveValue('Renamed pack');
 
     await page.getByRole('button', { name: t('editor.save'), exact: true }).click();
     await expect(unsaved).toHaveCount(0);
@@ -133,11 +133,11 @@ test.describe('the pack editor', () => {
   });
 
   test('brings back unsaved changes after the page is gone', async ({ browser }) => {
-    const author = await person(browser, 'Автор', 'desktop');
+    const author = await person(browser, 'Author', 'desktop');
     await withPackOnDisk(author.page);
     await openEditorWithPack(author.page);
     const name = author.page.getByLabel(t('editor.tree.packName'));
-    await name.fill('Незбережене');
+    await name.fill('Unsaved');
     await name.press('Enter');
     await expect.poll(() => draftKept(author.page)).toBe(true);
 
@@ -150,13 +150,13 @@ test.describe('the pack editor', () => {
     await page.getByRole('button', { name: t('editor.restore.restore') }).click();
     await openDetails(page);
 
-    await expect(page.getByLabel(t('editor.tree.packName'))).toHaveValue('Незбережене');
+    await expect(page.getByLabel(t('editor.tree.packName'))).toHaveValue('Unsaved');
     await expect(page.getByRole('img', { name: t('editor.unsavedMark') })).toBeVisible();
   });
 });
 
 test('a new pack is built, saved, and read by the game', async ({ browser }) => {
-  const author = await person(browser, 'Автор', 'desktop');
+  const author = await person(browser, 'Author', 'desktop');
   const { page } = author;
   await withPackOnDisk(page);
   const counter = page.getByTitle(t('editor.counter'));
@@ -164,7 +164,7 @@ test('a new pack is built, saved, and read by the game', async ({ browser }) => 
   await page.getByRole('button', { name: t('menu.editor') }).click();
 
   await page
-    .getByRole('button', { name: t('editor.new') })
+    .getByRole('button', { name: t('editor.new'), exact: true })
     .first()
     .click();
   await expect(counter).toHaveText('0/97');
@@ -184,7 +184,7 @@ test('a new pack is built, saved, and read by the game', async ({ browser }) => 
   await expect(counter).toHaveText('0/68');
   await openDetails(page);
   const name = page.getByLabel(t('editor.tree.packName'));
-  await name.fill('Мій пак');
+  await name.fill('My pack');
   await name.press('Enter');
   await page.getByRole('button', { name: t('editor.save'), exact: true }).click();
   await expect(page.getByRole('img', { name: t('editor.unsavedMark') })).toHaveCount(0);
@@ -195,19 +195,19 @@ test('a new pack is built, saved, and read by the game', async ({ browser }) => 
   await page.getByRole('button', { name: t('menu.newGame') }).click();
   await page.locator(PACK_INPUT).setInputFiles(saved);
   await expect(page.getByText(t('newGame.questionsCount', { count: 68 }))).toBeVisible();
-  await expect(page.getByText('Мій пак').first()).toBeVisible();
+  await expect(page.getByText('My pack').first()).toBeVisible();
 });
 
 test('a question is built with a picture and A–D options, and the game finds every file', async ({
   browser,
 }) => {
-  const author = await person(browser, 'Автор', 'desktop');
+  const author = await person(browser, 'Author', 'desktop');
   const { page } = author;
   await withPackOnDisk(page);
   await page.goto('/');
   await page.getByRole('button', { name: t('menu.editor') }).click();
   await page
-    .getByRole('button', { name: t('editor.new') })
+    .getByRole('button', { name: t('editor.new'), exact: true })
     .first()
     .click();
 
@@ -218,10 +218,10 @@ test('a question is built with a picture and A–D options, and the game finds e
     .click();
   await openDetails(page, 3);
   const prompt = page.getByLabel(t('editor.question.itemText'));
-  await prompt.fill('Що на картинці?');
+  await prompt.fill('What is in the picture?');
   await prompt.blur();
   await page
-    .getByRole('button', { name: t('editor.question.addImage') })
+    .getByRole('button', { name: t('editor.question.addImage'), exact: true })
     .first()
     .click();
   const chooser = page.waitForEvent('filechooser');
@@ -233,10 +233,10 @@ test('a question is built with a picture and A–D options, and the game finds e
     .getByLabel(t('editor.question.answering'))
     .selectOption({ label: t('editor.question.answerSelect') });
   const options = [
-    ['A', 'Коло'],
-    ['B', 'Квадрат'],
-    ['C', 'Трикутник'],
-    ['D', 'Зірка'],
+    ['A', 'Circle'],
+    ['B', 'Square'],
+    ['C', 'Triangle'],
+    ['D', 'Star'],
   ] as const;
   for (const [label, text] of options) {
     const option = page.getByLabel(label, { exact: true });
@@ -275,7 +275,7 @@ test.describe('across packs', () => {
   test('a question with a picture is copied into another pack, picture and all', async ({
     browser,
   }) => {
-    const author = await person(browser, 'Автор', 'desktop');
+    const author = await person(browser, 'Author', 'desktop');
     const { page } = author;
     await withPackOnDisk(page);
     await testPackAndNewPack(page);
@@ -299,7 +299,7 @@ test.describe('across packs', () => {
   });
 
   test('a question dragged onto another pack’s tab moves there', async ({ browser }) => {
-    const author = await person(browser, 'Автор', 'desktop');
+    const author = await person(browser, 'Author', 'desktop');
     const { page } = author;
     await withPackOnDisk(page);
     await testPackAndNewPack(page);
@@ -327,7 +327,7 @@ test.describe('across packs', () => {
 test('in tiles, a question dragged onto another pack’s tab lands where it is dropped', async ({
   browser,
 }) => {
-  const author = await person(browser, 'Автор', 'desktop');
+  const author = await person(browser, 'Author', 'desktop');
   const { page } = author;
   await withPackOnDisk(page);
   await testPackAndNewPack(page);
@@ -361,7 +361,7 @@ async function dragOnto(page: Page, from: Locator, to: Locator): Promise<void> {
 }
 
 test("a pack's tab drags to another place along the row", async ({ browser }) => {
-  const author = await person(browser, 'Автор', 'desktop');
+  const author = await person(browser, 'Author', 'desktop');
   const { page } = author;
   await withPackOnDisk(page);
   await testPackAndNewPack(page);
@@ -377,7 +377,7 @@ test("a pack's tab drags to another place along the row", async ({ browser }) =>
 test("in tiles, a round folds and stays folded across tabs; the selection's round is marked", async ({
   browser,
 }) => {
-  const author = await person(browser, 'Автор', 'desktop');
+  const author = await person(browser, 'Author', 'desktop');
   const { page } = author;
   await withPackOnDisk(page);
   await testPackAndNewPack(page);
@@ -409,12 +409,12 @@ test.describe('moving inside one pack', () => {
   test('in tiles, a question dropped on another theme moves to its end, one undo away', async ({
     browser,
   }) => {
-    const author = await person(browser, 'Автор', 'desktop');
+    const author = await person(browser, 'Author', 'desktop');
     const { page } = author;
     await page.goto('/');
     await page.getByRole('button', { name: t('menu.editor') }).click();
     await page
-      .getByRole('button', { name: t('editor.new') })
+      .getByRole('button', { name: t('editor.new'), exact: true })
       .first()
       .click();
     // A theme's row is what holds its «+» tile.
@@ -434,13 +434,13 @@ test.describe('moving inside one pack', () => {
   });
 
   test('in the tree, a question dropped on another theme moves there', async ({ browser }) => {
-    const author = await person(browser, 'Автор', 'desktop');
+    const author = await person(browser, 'Author', 'desktop');
     const { page } = author;
     await withPackOnDisk(page);
     await page.goto('/');
     await page.getByRole('button', { name: t('menu.editor') }).click();
     await page
-      .getByRole('button', { name: t('editor.new') })
+      .getByRole('button', { name: t('editor.new'), exact: true })
       .first()
       .click();
     await page
@@ -458,13 +458,13 @@ test.describe('moving inside one pack', () => {
 });
 
 test('a warning jumps to its question', async ({ browser }) => {
-  const author = await person(browser, 'Автор', 'desktop');
+  const author = await person(browser, 'Author', 'desktop');
   const { page } = author;
   await withPackOnDisk(page);
   await page.goto('/');
   await page.getByRole('button', { name: t('menu.editor') }).click();
   await page
-    .getByRole('button', { name: t('editor.new') })
+    .getByRole('button', { name: t('editor.new'), exact: true })
     .first()
     .click();
 
@@ -480,7 +480,7 @@ test('a warning jumps to its question', async ({ browser }) => {
 });
 
 test('the side panel lists the pack’s pictures and how often each is used', async ({ browser }) => {
-  const author = await person(browser, 'Автор', 'desktop');
+  const author = await person(browser, 'Author', 'desktop');
   const { page } = author;
   await withPackOnDisk(page);
   await openEditorWithPack(page);
@@ -492,13 +492,13 @@ test('the side panel lists the pack’s pictures and how often each is used', as
 });
 
 test('the tiles view opens a question from its tile', async ({ browser }) => {
-  const author = await person(browser, 'Автор', 'desktop');
+  const author = await person(browser, 'Author', 'desktop');
   const { page } = author;
   await withPackOnDisk(page);
   await page.goto('/');
   await page.getByRole('button', { name: t('menu.editor') }).click();
   await page
-    .getByRole('button', { name: t('editor.new') })
+    .getByRole('button', { name: t('editor.new'), exact: true })
     .first()
     .click();
 
@@ -512,13 +512,13 @@ test('the tiles view opens a question from its tile', async ({ browser }) => {
 test('the typography fix makes dots an ellipsis and quotes «», one undo away', async ({
   browser,
 }) => {
-  const author = await person(browser, 'Автор', 'desktop');
+  const author = await person(browser, 'Author', 'desktop');
   const { page } = author;
   await withPackOnDisk(page);
   await page.goto('/');
   await page.getByRole('button', { name: t('menu.editor') }).click();
   await page
-    .getByRole('button', { name: t('editor.new') })
+    .getByRole('button', { name: t('editor.new'), exact: true })
     .first()
     .click();
   await page
@@ -595,7 +595,7 @@ test('a pack with a link and a WAV is normalized, and the game finds every file'
   });
   await new Promise<void>((resolve) => internet.listen(0, '127.0.0.1', resolve));
   const origin = `http://127.0.0.1:${(internet.address() as AddressInfo).port}`;
-  const author = await person(browser, 'Автор', 'desktop');
+  const author = await person(browser, 'Author', 'desktop');
   const { page } = author;
   await withPackOnDisk(page, packNeedingNormalizing(origin));
 
@@ -650,7 +650,7 @@ test('a photo saved as a big PNG is normalized into a JPEG under the limit', asy
   browser,
 }) => {
   test.skip(!hasFfmpeg(), 'needs ffmpeg on this machine');
-  const author = await person(browser, 'Автор', 'desktop');
+  const author = await person(browser, 'Author', 'desktop');
   const { page } = author;
   await withPackOnDisk(page, packWithBigPhoto());
   await page.goto('/');
@@ -686,7 +686,7 @@ test('the pack’s files list scrolls, keeps its rows whole and stays on screen'
   const xml = `<?xml version="1.0" encoding="utf-8"?><package name="Clips" version="5"><rounds><round name="R"><themes><theme name="T"><questions><question price="100"><params><param name="question" type="content"><item /></param></params><right><answer /></right></question></questions></theme></themes></round></rounds></package>`;
   const path = join(mkdtempSync(join(tmpdir(), 'svoyak-clips-')), 'clips.siq');
   writeFileSync(path, zipSync({ 'content.xml': strToU8(xml), ...clips }));
-  const author = await person(browser, 'Автор', 'desktop');
+  const author = await person(browser, 'Author', 'desktop');
   const { page } = author;
   await withPackOnDisk(page, path);
   await page.goto('/');
@@ -717,13 +717,13 @@ test('the pack’s files list scrolls, keeps its rows whole and stays on screen'
 });
 
 test('the preview steps through a question as players see it', async ({ browser }) => {
-  const author = await person(browser, 'Автор', 'desktop');
+  const author = await person(browser, 'Author', 'desktop');
   const { page } = author;
   await withPackOnDisk(page);
   await page.goto('/');
   await page.getByRole('button', { name: t('menu.editor') }).click();
   await page
-    .getByRole('button', { name: t('editor.new') })
+    .getByRole('button', { name: t('editor.new'), exact: true })
     .first()
     .click();
   await page
@@ -732,42 +732,42 @@ test('the preview steps through a question as players see it', async ({ browser 
     .click();
   await openDetails(page, 3);
   const prompt = page.getByLabel(t('editor.question.itemText'));
-  await prompt.fill('Що на картинці?');
+  await prompt.fill('What is in the picture?');
   await prompt.blur();
   await page
-    .getByRole('button', { name: t('editor.question.addImage') })
+    .getByRole('button', { name: t('editor.question.addImage'), exact: true })
     .first()
     .click();
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: t('editor.question.fromDisk') }).click();
   await (await chooser).setFiles(join(PICTURES, 'circle.jpg'));
   const right = page.getByLabel(new RegExp(`^${t('editor.question.right')}`));
-  await right.fill('Коло');
+  await right.fill('Circle');
   await right.blur();
 
   await page.getByRole('button', { name: t('editor.preview.open') }).click();
   const preview = page.getByRole('dialog', { name: t('editor.preview.title') });
   const next = preview.getByRole('button', { name: t('editor.preview.next') });
 
-  await expect(preview.getByText('Що на картинці?')).toBeVisible();
+  await expect(preview.getByText('What is in the picture?')).toBeVisible();
   await next.click();
   await expect(preview.getByRole('button', { name: t('board.options.magnify') })).toBeVisible();
   await next.click();
   await expect(preview.getByRole('button', { name: t('board.buzz.armed') })).toBeDisabled();
   await next.click();
-  await expect(preview.getByText('Коло')).toBeVisible();
+  await expect(preview.getByText('Circle')).toBeVisible();
   await expect(next).toBeDisabled();
   await preview.getByRole('button', { name: t('editor.preview.close') }).click();
   await expect(preview).toHaveCount(0);
 });
 
 test('a question opens at a glance; an empty one opens in full', async ({ browser }) => {
-  const author = await person(browser, 'Автор', 'desktop');
+  const author = await person(browser, 'Author', 'desktop');
   const { page } = author;
   await page.goto('/');
   await page.getByRole('button', { name: t('menu.editor') }).click();
   await page
-    .getByRole('button', { name: t('editor.new') })
+    .getByRole('button', { name: t('editor.new'), exact: true })
     .first()
     .click();
   const tile = (price: string) => page.getByRole('button', { name: price, exact: true }).first();
@@ -780,10 +780,10 @@ test('a question opens at a glance; an empty one opens in full', async ({ browse
     await field.fill(text);
     await field.blur();
   };
-  await write(t('editor.question.itemText'), 'Столиця Франції?');
-  await write(new RegExp(`^${t('editor.question.right')}`), 'Париж');
-  await write(t('editor.question.wrong'), 'Ліон');
-  await write(t('editor.question.hostComment'), 'Приймати «Paris»');
+  await write(t('editor.question.itemText'), 'The capital of France?');
+  await write(new RegExp(`^${t('editor.question.right')}`), 'Paris');
+  await write(t('editor.question.wrong'), 'Lyon');
+  await write(t('editor.question.hostComment'), 'Accept «Paname» too');
 
   await tile('200').click();
   await tile('100').click();
@@ -792,10 +792,10 @@ test('a question opens at a glance; an empty one opens in full', async ({ browse
     'aria-selected',
     'true',
   );
-  await expect(panel.getByText('Столиця Франції?')).toBeVisible();
-  await expect(panel.getByText('Париж')).toBeVisible();
-  await expect(panel.getByText('Ліон')).toBeVisible();
-  await expect(panel.getByText('Приймати «Paris»')).toBeVisible();
+  await expect(panel.getByText('The capital of France?')).toBeVisible();
+  await expect(panel.getByText('Paris')).toBeVisible();
+  await expect(panel.getByText('Lyon')).toBeVisible();
+  await expect(panel.getByText('Accept «Paname» too')).toBeVisible();
   await expect(page.getByLabel(t('editor.tree.price'))).toHaveCount(0);
   await fullTab.click();
   await expect(page.getByLabel(t('editor.tree.price'))).toHaveValue('100');
@@ -804,7 +804,7 @@ test('a question opens at a glance; an empty one opens in full', async ({ browse
 test('a theme marked to be played in order opens one question at a time in the game', async ({
   browser,
 }) => {
-  const author = await person(browser, 'Автор', 'desktop');
+  const author = await person(browser, 'Author', 'desktop');
   const { page } = author;
   await withPackOnDisk(page);
   await openEditorWithPack(page);
@@ -812,39 +812,43 @@ test('a theme marked to be played in order opens one question at a time in the g
     .getByRole('button', { name: t('editor.tree.expand') })
     .first()
     .click();
-  await page.getByRole('button', { name: /Вміст/ }).click();
+  await page.getByRole('button', { name: /Content/ }).click();
   await page.getByRole('switch', { name: t('editor.tree.sequential') }).check();
   await expect(page.getByRole('img', { name: t('editor.tree.sequential') })).toBeVisible();
   await page.getByRole('button', { name: t('editor.save'), exact: true }).click();
   await expect(page.getByRole('img', { name: t('editor.unsavedMark') })).toHaveCount(0);
   const saved = await lastWrittenPack(page);
-  const { host, oksana } = await seatTable(browser, saved);
-  const second = cell(oksana.page, 'Вміст', 200);
+  const { desktopHost, desktopPlayer } = await seatTable(browser, saved);
+  const second = cell(desktopPlayer.page, 'Content', 200);
 
   await expect(second).toHaveAttribute('aria-disabled', 'true');
-  await expect(cell(oksana.page, 'Відповіді', 200)).not.toHaveAttribute('aria-disabled');
-  await host.page.getByRole('button', { name: t('tools.short') }).click();
-  await host.page.getByRole('button', { name: new RegExp(t('tools.items.board.title')) }).click();
-  await cell(host.page, 'Вміст', 100).click();
-  await host.page.getByRole('button', { name: t('tools.board.done') }).click();
+  await expect(cell(desktopPlayer.page, 'Answers', 200)).not.toHaveAttribute('aria-disabled');
+  await desktopHost.page.getByRole('button', { name: t('tools.short') }).click();
+  await desktopHost.page
+    .getByRole('button', { name: new RegExp(t('tools.items.board.title')) })
+    .click();
+  await cell(desktopHost.page, 'Content', 100).click();
+  await desktopHost.page.getByRole('button', { name: t('tools.board.done') }).click();
 
   await expect(second).not.toHaveAttribute('aria-disabled');
   await second.click();
-  await expect(host.page.getByRole('button', { name: t('board.next'), exact: true })).toBeVisible();
-  await next(host);
+  await expect(
+    desktopHost.page.getByRole('button', { name: t('board.next'), exact: true }),
+  ).toBeVisible();
+  await next(desktopHost);
 });
 
 /** A pack of one question: a long line to read above four picture options. */
 function packWithPictureOptions(): string {
   const line =
-    'Какой из этих людей однажды переоделся в женщину ради дешевого хайпа и потом долго объяснял это всем, кто спрашивал?';
+    'Which of these people once rode a bicycle across three countries for a bet, and then spent years explaining it to everyone who asked?';
   const options = ['A', 'B', 'C', 'D']
     .map(
       (label) =>
         `<param name="${label}" type="content"><item type="image" isRef="True">option-${label.toLowerCase()}.jpg</item></param>`,
     )
     .join('');
-  const xml = `<?xml version="1.0" encoding="utf-8"?><package name="Options" version="5"><rounds><round name="R"><themes><theme name="Кто хочет стать миллионером?"><questions><question price="100"><params><param name="question" type="content"><item>${line}</item></param><param name="answerType">select</param><param name="answerOptions" type="group">${options}</param></params><right><answer>A</answer></right></question></questions></theme></themes></round></rounds></package>`;
+  const xml = `<?xml version="1.0" encoding="utf-8"?><package name="Options" version="5"><rounds><round name="R"><themes><theme name="Long questions"><questions><question price="100"><params><param name="question" type="content"><item>${line}</item></param><param name="answerType">select</param><param name="answerOptions" type="group">${options}</param></params><right><answer>A</answer></right></question></questions></theme></themes></round></rounds></package>`;
   const pictures = Object.fromEntries(
     ['a', 'b', 'c', 'd'].map((letter) => [
       `Images/option-${letter}.jpg`,
@@ -857,7 +861,7 @@ function packWithPictureOptions(): string {
 }
 
 test('the question above picture options is never cut off in the preview', async ({ browser }) => {
-  const author = await person(browser, 'Автор', 'desktop');
+  const author = await person(browser, 'Author', 'desktop');
   const { page } = author;
   await page.setViewportSize({ width: 1280, height: 640 });
   await withPackOnDisk(page, packWithPictureOptions());
@@ -875,7 +879,7 @@ test('the question above picture options is never cut off in the preview', async
   await page.getByRole('button', { name: t('editor.preview.open') }).click();
   const preview = page.getByRole('dialog', { name: t('editor.preview.title') });
   const next = preview.getByRole('button', { name: t('editor.preview.next') });
-  const line = preview.getByText(/переоделся в женщину/);
+  const line = preview.getByText(/a bicycle across three countries/);
 
   while (await next.isEnabled()) {
     if (await preview.getByRole('button', { name: /^D/ }).isVisible()) break;
@@ -888,12 +892,12 @@ test('the question above picture options is never cut off in the preview', async
 });
 
 test('the prices form starts from the round: 200 by 200 in the second', async ({ browser }) => {
-  const author = await person(browser, 'Автор', 'desktop');
+  const author = await person(browser, 'Author', 'desktop');
   const { page } = author;
   await page.goto('/');
   await page.getByRole('button', { name: t('menu.editor') }).click();
   await page
-    .getByRole('button', { name: t('editor.new') })
+    .getByRole('button', { name: t('editor.new'), exact: true })
     .first()
     .click();
   const roundTwo = page.locator('section').filter({
@@ -910,17 +914,17 @@ test('the prices form starts from the round: 200 by 200 in the second', async ({
 });
 
 test('a picture in the short card keeps its shape and opens full screen', async ({ browser }) => {
-  const author = await person(browser, 'Автор', 'desktop');
+  const author = await person(browser, 'Author', 'desktop');
   const { page } = author;
   await page.goto('/');
   await page.getByRole('button', { name: t('menu.editor') }).click();
   await page
-    .getByRole('button', { name: t('editor.new') })
+    .getByRole('button', { name: t('editor.new'), exact: true })
     .first()
     .click();
   await page.getByRole('button', { name: '100', exact: true }).first().click();
   await page
-    .getByRole('button', { name: t('editor.question.addImage') })
+    .getByRole('button', { name: t('editor.question.addImage'), exact: true })
     .first()
     .click();
   const chooser = page.waitForEvent('filechooser');
@@ -947,7 +951,7 @@ test('a linked picture shows in the short card, marked as a link', async ({ brow
   });
   await new Promise<void>((resolve) => internet.listen(0, '127.0.0.1', resolve));
   const origin = `http://127.0.0.1:${(internet.address() as AddressInfo).port}`;
-  const author = await person(browser, 'Автор', 'desktop');
+  const author = await person(browser, 'Author', 'desktop');
   const { page } = author;
   await withPackOnDisk(page, packNeedingNormalizing(origin));
   await page.goto('/');
@@ -972,12 +976,12 @@ test('a linked picture shows in the short card, marked as a link', async ({ brow
 });
 
 test("a theme's question asks a question that has only a picture", async ({ browser }) => {
-  const author = await person(browser, 'Автор', 'desktop');
+  const author = await person(browser, 'Author', 'desktop');
   const { page } = author;
   await page.goto('/');
   await page.getByRole('button', { name: t('menu.editor') }).click();
   await page
-    .getByRole('button', { name: t('editor.new') })
+    .getByRole('button', { name: t('editor.new'), exact: true })
     .first()
     .click();
   await page
@@ -985,11 +989,11 @@ test("a theme's question asks a question that has only a picture", async ({ brow
     .first()
     .click();
   const line = page.getByLabel(t('editor.tree.themeQuestion'));
-  await line.fill('Хто на фото?');
+  await line.fill('Who is in the photo?');
   await line.press('Enter');
   await page.getByRole('button', { name: '100', exact: true }).first().click();
   await page
-    .getByRole('button', { name: t('editor.question.addImage') })
+    .getByRole('button', { name: t('editor.question.addImage'), exact: true })
     .first()
     .click();
   const chooser = page.waitForEvent('filechooser');
@@ -998,20 +1002,20 @@ test("a theme's question asks a question that has only a picture", async ({ brow
 
   await page.getByRole('tab', { name: t('editor.summary.brief') }).click();
 
-  await expect(page.locator('aside').getByText('Хто на фото?')).toBeVisible();
+  await expect(page.locator('aside').getByText('Who is in the photo?')).toBeVisible();
   await expect(page.locator('aside').getByText(t('editor.summary.fromTheme'))).toBeVisible();
   await page.getByRole('button', { name: t('editor.preview.open') }).click();
   const preview = page.getByRole('dialog', { name: t('editor.preview.title') });
-  await expect(preview.getByText('Хто на фото?')).toBeVisible();
+  await expect(preview.getByText('Who is in the photo?')).toBeVisible();
 });
 
 test('tiles come first: «+» adds, the panel edits and deletes', async ({ browser }) => {
-  const author = await person(browser, 'Автор', 'desktop');
+  const author = await person(browser, 'Author', 'desktop');
   const { page } = author;
   await page.goto('/');
   await page.getByRole('button', { name: t('menu.editor') }).click();
   await page
-    .getByRole('button', { name: t('editor.new') })
+    .getByRole('button', { name: t('editor.new'), exact: true })
     .first()
     .click();
   const counter = page.getByTitle(t('editor.counter'));
@@ -1045,12 +1049,12 @@ test('tiles come first: «+» adds, the panel edits and deletes', async ({ brows
 test('closing a changed pack asks with three buttons on one line, inside the dialog', async ({
   browser,
 }) => {
-  const author = await person(browser, 'Автор', 'desktop');
+  const author = await person(browser, 'Author', 'desktop');
   const { page } = author;
   await page.goto('/');
   await page.getByRole('button', { name: t('menu.editor') }).click();
   await page
-    .getByRole('button', { name: t('editor.new') })
+    .getByRole('button', { name: t('editor.new'), exact: true })
     .first()
     .click();
 
@@ -1076,7 +1080,7 @@ test('closing a changed pack asks with three buttons on one line, inside the dia
 });
 
 test('a phone gets no editor on the menu', async ({ browser }) => {
-  const player = await person(browser, 'Гравець', 'phone');
+  const player = await person(browser, 'Player', 'phone');
 
   await player.page.goto('/');
 

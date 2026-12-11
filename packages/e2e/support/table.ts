@@ -11,7 +11,7 @@ import { t } from './i18n.ts';
 /** New game's pack input, taking `.siq` and `.svo` — the form has another, for a rules file. */
 export const PACK_INPUT = 'input[type="file"][accept*=".siq"]';
 
-/** How each person holds the game: the host and the TV at a desk, players on phones. */
+/** The two layouts a person can hold the game in. */
 const DEVICES = {
   desktop: { viewport: { width: 1440, height: 900 } },
   phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
@@ -33,7 +33,7 @@ export async function closeEveryone(): Promise<void> {
 }
 
 /** Someone at the table, in a browser of their own: their profile already set, so they go
- *  straight to the menu, in Ukrainian. */
+ *  straight to the menu, in English. */
 export async function person(
   browser: Browser,
   name: string,
@@ -41,14 +41,20 @@ export async function person(
 ): Promise<Person> {
   const context = await browser.newContext(DEVICES[device]);
   opened.push(context);
+  await signIn(context, name);
+  const page = await context.newPage();
+  return { name, context, page };
+}
+
+/** Sets a profile on a browser before its first page opens, so it goes straight to the menu,
+ *  in English. */
+export async function signIn(context: BrowserContext, name: string): Promise<void> {
   await context.addInitScript(
     (account) => {
       window.localStorage.setItem('svoyak.account', JSON.stringify(account));
     },
-    { name, pic: null, lang: 'uk' },
+    { name, pic: null, lang: 'en' },
   );
-  const page = await context.newPage();
-  return { name, context, page };
 }
 
 /** The host makes a game of the test pack (or `pack`), and lands in its room. Hands back
@@ -80,7 +86,7 @@ export async function join(who: Person, link: string, role: 'player' | 'watcher'
   await who.page.getByRole('button', { name: t(`join.role.${role}`) }).click();
 }
 
-/** The host's «Далі», whichever step of the game it moves on. */
+/** The host's «Next», whichever step of the game it moves on. */
 export async function next(host: Person): Promise<void> {
   await host.page.getByRole('button', { name: t('board.next'), exact: true }).click();
 }
@@ -105,38 +111,44 @@ export async function expectScore(page: Page, name: string, score: number): Prom
 }
 
 export interface Table {
-  host: Person;
-  oksana: Person;
-  petro: Person;
-  tv: Person;
+  desktopHost: Person;
+  desktopPlayer: Person;
+  phonePlayer: Person;
+  desktopWatcher: Person;
 }
 
-/** A host at a desk, two players on phones and the TV, all in the room and the game started,
- *  presented through to the board with Оксана to pick first. The test pack, or `pack`. */
+/** A host, a player and a watcher at desks and a player on a phone, all in the room and the game
+ *  started, presented through to the board with DesktopPlayer to pick first. The test pack, or
+ *  `pack`. */
 export async function seatTable(browser: Browser, pack = TEST_PACK): Promise<Table> {
-  const host = await person(browser, 'Ведучий', 'desktop');
-  const oksana = await person(browser, 'Оксана', 'phone');
-  const petro = await person(browser, 'Петро', 'phone');
-  const tv = await person(browser, 'Телевізор', 'desktop');
+  const desktopHost = await person(browser, 'DesktopHost', 'desktop');
+  const desktopPlayer = await person(browser, 'DesktopPlayer', 'desktop');
+  const phonePlayer = await person(browser, 'PhonePlayer', 'phone');
+  const desktopWatcher = await person(browser, 'DesktopWatcher', 'desktop');
 
-  const link = await createGame(host, 'E2E', pack);
-  await join(oksana, link, 'player');
-  await join(petro, link, 'player');
-  await join(tv, link, 'watcher');
-  await expect(seat(host.page, 'Оксана')).toBeVisible();
-  await expect(seat(host.page, 'Петро')).toBeVisible();
+  const link = await createGame(desktopHost, 'E2E', pack);
+  await join(desktopPlayer, link, 'player');
+  await join(phonePlayer, link, 'player');
+  await join(desktopWatcher, link, 'watcher');
+  await expect(seat(desktopHost.page, 'DesktopPlayer')).toBeVisible();
+  await expect(seat(desktopHost.page, 'PhonePlayer')).toBeVisible();
 
+  await startGame(desktopHost, 'DesktopPlayer');
+
+  return { desktopHost, desktopPlayer, phonePlayer, desktopWatcher };
+}
+
+/** The host starts the game and steps card by card through the show, until they choose who
+ *  picks first (all on 0): `firstPicker`. */
+export async function startGame(host: Person, firstPicker: string): Promise<void> {
   await host.page.getByRole('button', { name: t('lobby.start') }).click();
-  // Card by card through the show, until the host chooses who picks first (all on 0).
-  const oksanaPicksFirst = host.page.getByRole('button', { name: 'Оксана', exact: true });
+  const picksFirst = host.page.getByRole('button', { name: firstPicker, exact: true });
   await expect(async () => {
-    if (await oksanaPicksFirst.isVisible()) return;
+    if (await picksFirst.isVisible()) return;
     await host.page
       .getByRole('button', { name: t('board.next'), exact: true })
       .click({ timeout: 1_000 });
     throw new Error('still presenting');
   }).toPass({ timeout: 30_000 });
-  await oksanaPicksFirst.click();
-
-  return { host, oksana, petro, tv };
+  await picksFirst.click();
 }

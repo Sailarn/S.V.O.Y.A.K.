@@ -3,13 +3,13 @@ import { seatTable } from '../support/table.ts';
 import { expect, test } from '../support/test.ts';
 
 test('a screen whose sound is off says so, and one click turns it on', async ({ browser }) => {
-  const { tv } = await seatTable(browser);
-  const soundOff = tv.page.getByRole('button', { name: t('board.soundOff') });
+  const { desktopWatcher } = await seatTable(browser);
+  const soundOff = desktopWatcher.page.getByRole('button', { name: t('board.soundOff') });
   // The click that joined was the tap that switched its sound on.
   await expect(soundOff).toHaveCount(0);
 
   // Reopened with nobody touching it — as a TV left on in incognito after a reload.
-  await tv.page.reload();
+  await desktopWatcher.page.reload();
   await expect(soundOff).toBeVisible();
   await soundOff.click();
 

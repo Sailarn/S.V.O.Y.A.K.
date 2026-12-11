@@ -3,9 +3,9 @@ import { createGame, person } from '../support/table.ts';
 import { expect, test } from '../support/test.ts';
 
 test('a new public game shows up on an open join screen by itself', async ({ browser }) => {
-  const name = `Гра ${Date.now()}`;
-  const guest = await person(browser, 'Гість', 'phone');
-  const host = await person(browser, 'Ведучий', 'desktop');
+  const name = `Game ${Date.now()}`;
+  const guest = await person(browser, 'Guest', 'phone');
+  const host = await person(browser, 'DesktopHost', 'desktop');
   await guest.page.goto('/join');
   await expect(guest.page.getByText(name)).toHaveCount(0);
 

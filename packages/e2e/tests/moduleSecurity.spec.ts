@@ -21,7 +21,7 @@ const ATTACKS = [
 test('a hostile module gets out of its frame by no way it tries, as docs/03-modules.md §10 lists them', async ({
   browser,
 }) => {
-  const { page } = await person(browser, 'Автор', 'desktop');
+  const { page } = await person(browser, 'Author', 'desktop');
   // The stranger's server answers everything: a request that really leaves the frame gets
   // through and is counted, so a block can't hide behind a name that doesn't resolve.
   const escaped: string[] = [];

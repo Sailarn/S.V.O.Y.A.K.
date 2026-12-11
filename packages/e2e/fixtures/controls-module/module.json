@@ -12,5 +12,5 @@
   "settings": { "type": "object", "properties": {} },
   "limits": { "maxScore": 2 },
   "assets": [],
-  "example": { "question": "Столиця Португалії?", "answer": "Лісабон" }
+  "example": { "question": "The capital of Portugal?", "answer": "Lisbon" }
 }

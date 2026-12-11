@@ -9,13 +9,13 @@ const AUDIO_MODULE = fileURLToPath(new URL('../fixtures/audio-module', import.me
 test("a module cell's song is added to the pack from the cell's own form, chosen there, and fills the fields about it", async ({
   browser,
 }) => {
-  const { page } = await person(browser, 'Автор', 'desktop');
+  const { page } = await person(browser, 'Author', 'desktop');
   // The tree, where a question's whole form opens; the editor starts in tiles otherwise.
   await page.addInitScript(() => window.localStorage.setItem('svoyak.editorView', 'tree'));
   await page.goto('/');
   await page.getByRole('button', { name: t('menu.editor') }).click();
   await page
-    .getByRole('button', { name: t('editor.new') })
+    .getByRole('button', { name: t('editor.new'), exact: true })
     .first()
     .click();
   await page
@@ -26,7 +26,7 @@ test("a module cell's song is added to the pack from the cell's own form, chosen
 
   await page.getByRole('button', { name: t('editor.module.add') }).click();
   await page.getByLabel(t('moduleTest.folder')).setInputFiles(AUDIO_MODULE);
-  const song = page.getByLabel('Пісня');
+  const song = page.getByLabel('Song');
   await expect(song).toHaveValue('');
   await page
     .getByRole('button', { name: t('editor.question.addAudio') })
@@ -38,9 +38,9 @@ test("a module cell's song is added to the pack from the cell's own form, chosen
 
   // Chosen, the song names its artist and title, and plays from where the author sets it.
   await expect(song).toHaveValue('The Band - Our Song.wav');
-  await expect(page.getByLabel('Виконавець')).toHaveValue('The Band');
-  await expect(page.getByLabel('Назва')).toHaveValue('Our Song');
-  const start = page.getByLabel('Початок');
+  await expect(page.getByLabel('Artist')).toHaveValue('The Band');
+  await expect(page.getByLabel('Title')).toHaveValue('Our Song');
+  const start = page.getByLabel('Start');
   await expect(start).toHaveValue('0');
   await expect(page.getByRole('button', { name: t('editor.module.startHere') })).toBeVisible();
   await start.fill('1,5');

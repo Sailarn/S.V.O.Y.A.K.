@@ -6,7 +6,7 @@ import { expect, test } from '../support/test.ts';
 test('the media editor cuts a song from the disk into two parts, each saved to the disk, with no pack open', async ({
   browser,
 }) => {
-  const { page } = await person(browser, 'Автор', 'desktop');
+  const { page } = await person(browser, 'Author', 'desktop');
   await page.goto('/');
   await page.getByRole('button', { name: t('menu.editor') }).click();
   await page.getByRole('button', { name: t('mediaEditor.title') }).click();

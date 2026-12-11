@@ -5,11 +5,11 @@ import { expect, test } from '../support/test.ts';
 test('every screen says in the chat when it has loaded the round’s media, as in SIGame', async ({
   browser,
 }) => {
-  const { host } = await seatTable(browser);
+  const { desktopHost } = await seatTable(browser);
 
-  await host.page.getByRole('button', { name: t('chat.title') }).click();
+  await desktopHost.page.getByRole('button', { name: t('chat.title') }).click();
 
-  for (const who of ['Оксана', 'Петро', 'Телевізор']) {
-    await expect(host.page.getByText(t('feed.preloaded', { who, number: 1 }))).toBeVisible();
+  for (const who of ['DesktopPlayer', 'PhonePlayer', 'DesktopWatcher']) {
+    await expect(desktopHost.page.getByText(t('feed.preloaded', { who, number: 1 }))).toBeVisible();
   }
 });

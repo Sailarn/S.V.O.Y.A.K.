@@ -17,41 +17,51 @@ async function ticksOn(stage: FrameLocator): Promise<number> {
 test('a reload mid-module carries on where it was: the host’s brain from its saved state, a player’s stage from its view', async ({
   browser,
 }) => {
-  const { host, oksana, petro, tv } = await seatTable(browser, modulePack(CLOSEST_NUMBER));
-  await cell(oksana.page, 'Числа', 100).click();
-  await next(host);
-  await oksana.page.getByLabel(t('board.write.label')).fill('2000');
-  await oksana.page.getByRole('button', { name: t('board.write.send') }).click();
-  const stage = tv.page.frameLocator(`iframe[title="${CLOSEST_NUMBER.ref}"]`);
+  const { desktopHost, desktopPlayer, phonePlayer, desktopWatcher } = await seatTable(
+    browser,
+    modulePack(CLOSEST_NUMBER),
+  );
+  await cell(desktopPlayer.page, 'Numbers', 100).click();
+  await next(desktopHost);
+  await desktopPlayer.page.getByLabel(t('board.write.label'), { exact: true }).fill('2000');
+  await desktopPlayer.page.getByRole('button', { name: t('board.write.send') }).click();
+  const stage = desktopWatcher.page.frameLocator(`iframe[title="${CLOSEST_NUMBER.ref}"]`);
   await expect(stage.getByText('1 / 2')).toBeVisible();
 
-  await host.page.reload();
-  await oksana.page.reload();
+  await desktopHost.page.reload();
+  await desktopPlayer.page.reload();
 
-  const oksanaStage = oksana.page.frameLocator(`iframe[title="${CLOSEST_NUMBER.ref}"]`);
-  await expect(oksanaStage.getByText('1 / 2')).toBeVisible();
-  await expect(oksana.page.getByLabel(t('board.write.label'))).toHaveCount(0);
-  await petro.page.getByLabel(t('board.write.label')).fill('1500');
-  await petro.page.getByRole('button', { name: t('board.write.send') }).click();
+  const desktopPlayerStage = desktopPlayer.page.frameLocator(
+    `iframe[title="${CLOSEST_NUMBER.ref}"]`,
+  );
+  await expect(desktopPlayerStage.getByText('1 / 2')).toBeVisible();
+  await expect(desktopPlayer.page.getByLabel(t('board.write.label'), { exact: true })).toHaveCount(
+    0,
+  );
+  await phonePlayer.page.getByLabel(t('board.write.label'), { exact: true }).fill('1500');
+  await phonePlayer.page.getByRole('button', { name: t('board.write.send') }).click();
   await expect(stage.getByText('2061')).toBeVisible();
-  await expect(host.page.getByText(t('module.proposal'))).toBeVisible();
+  await expect(desktopHost.page.getByText(t('module.proposal'))).toBeVisible();
 });
 
 test('a game pause stands a module’s own clock still on every screen, and it runs on after', async ({
   browser,
 }) => {
-  const { host, oksana, tv } = await seatTable(browser, modulePack(CLOCK));
-  await cell(oksana.page, 'Числа', 100).click();
-  await next(host);
-  const stage = tv.page.frameLocator(`iframe[title="${CLOCK.ref}"]`);
+  const { desktopHost, desktopPlayer, desktopWatcher } = await seatTable(
+    browser,
+    modulePack(CLOCK),
+  );
+  await cell(desktopPlayer.page, 'Numbers', 100).click();
+  await next(desktopHost);
+  const stage = desktopWatcher.page.frameLocator(`iframe[title="${CLOCK.ref}"]`);
   await expect.poll(() => ticksOn(stage)).toBeGreaterThan(3);
 
-  await host.page.getByRole('button', { name: t('hostPause.pause') }).click();
-  await expect(tv.page.getByText(t('pauseScreen.byHost'))).toBeVisible();
+  await desktopHost.page.getByRole('button', { name: t('hostPause.pause') }).click();
+  await expect(desktopWatcher.page.getByText(t('pauseScreen.byHost'))).toBeVisible();
   const atPause = await ticksOn(stage);
-  await tv.page.waitForTimeout(STILL_MS);
+  await desktopWatcher.page.waitForTimeout(STILL_MS);
   const afterWaiting = await ticksOn(stage);
-  await host.page.getByRole('button', { name: t('hostPause.resume') }).click();
+  await desktopHost.page.getByRole('button', { name: t('hostPause.resume') }).click();
 
   expect(afterWaiting).toBe(atPause);
   await expect.poll(() => ticksOn(stage)).toBeGreaterThan(atPause + 3);

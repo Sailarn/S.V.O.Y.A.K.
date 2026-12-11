@@ -2,92 +2,101 @@ import { t } from '../support/i18n.ts';
 import { cell, expectScore, next, seat, seatTable, type Table } from '../support/table.ts';
 import { expect, test } from '../support/test.ts';
 
-/** Оксана picks «Вміст» 100, Петро buzzes first and is judged right. */
-async function petroAnswersFirstQuestion({ host, oksana, petro, tv }: Table): Promise<void> {
-  await cell(oksana.page, 'Вміст', 100).click();
-  await next(host);
-  await expect(tv.page.getByText('Скільки буде 2 + 2?', { exact: false })).toBeVisible();
-  await next(host);
-  await petro.page.getByRole('button', { name: t('board.buzz.armed') }).click();
-  await host.page.getByRole('button', { name: new RegExp(`^${t('board.judge.accept')}`) }).click();
+/** DesktopPlayer picks «Content» 100, PhonePlayer buzzes first and is judged right. */
+async function phonePlayerAnswersFirstQuestion({
+  desktopHost,
+  desktopPlayer,
+  phonePlayer,
+  desktopWatcher,
+}: Table): Promise<void> {
+  await cell(desktopPlayer.page, 'Content', 100).click();
+  await next(desktopHost);
+  await expect(desktopWatcher.page.getByText('What is 2 + 2?', { exact: false })).toBeVisible();
+  await next(desktopHost);
+  await phonePlayer.page.getByRole('button', { name: t('board.buzz.armed') }).click();
+  await desktopHost.page
+    .getByRole('button', { name: new RegExp(`^${t('board.judge.accept')}`) })
+    .click();
 }
 
 test.describe('the core game', () => {
   test('a question is picked, buzzed, judged and scored on every screen', async ({ browser }) => {
     const table = await seatTable(browser);
 
-    await petroAnswersFirstQuestion(table);
+    await phonePlayerAnswersFirstQuestion(table);
 
-    await expectScore(table.host.page, 'Петро', 100);
-    await expectScore(table.tv.page, 'Петро', 100);
-    await expect(table.petro.page.getByText(t('board.buzz.won'))).toBeVisible();
-    await next(table.host);
-    await expect(cell(table.tv.page, 'Вміст', 100)).toHaveCount(0);
+    await expectScore(table.desktopHost.page, 'PhonePlayer', 100);
+    await expectScore(table.desktopWatcher.page, 'PhonePlayer', 100);
+    await expect(table.phonePlayer.page.getByText(t('board.buzz.won'))).toBeVisible();
+    await next(table.desktopHost);
+    await expect(cell(table.desktopWatcher.page, 'Content', 100)).toHaveCount(0);
   });
 
   test('the host doubles a right answer with one tap', async ({ browser }) => {
     const table = await seatTable(browser);
-    await cell(table.oksana.page, 'Вміст', 100).click();
-    await next(table.host);
-    await next(table.host);
-    await table.petro.page.getByRole('button', { name: t('board.buzz.armed') }).click();
+    await cell(table.desktopPlayer.page, 'Content', 100).click();
+    await next(table.desktopHost);
+    await next(table.desktopHost);
+    await table.phonePlayer.page.getByRole('button', { name: t('board.buzz.armed') }).click();
 
-    await table.host.page.getByRole('button', { name: '2×' }).click();
-    await table.host.page
+    await table.desktopHost.page.getByRole('button', { name: '2×' }).click();
+    await table.desktopHost.page
       .getByRole('button', { name: new RegExp(`^${t('board.judge.accept')}`) })
       .click();
 
-    await expectScore(table.tv.page, 'Петро', 200);
+    await expectScore(table.desktopWatcher.page, 'PhonePlayer', 200);
   });
 
   test('a wrong answer that gives the other away ends the question, nobody else let in', async ({
     browser,
   }) => {
     const table = await seatTable(browser);
-    await cell(table.oksana.page, 'Вміст', 100).click();
-    await next(table.host);
-    await next(table.host);
-    await table.petro.page.getByRole('button', { name: t('board.buzz.armed') }).click();
+    await cell(table.desktopPlayer.page, 'Content', 100).click();
+    await next(table.desktopHost);
+    await next(table.desktopHost);
+    await table.phonePlayer.page.getByRole('button', { name: t('board.buzz.armed') }).click();
 
-    await table.host.page.getByRole('button', { name: t('board.judge.rejectAndClose') }).click();
+    await table.desktopHost.page
+      .getByRole('button', { name: t('board.judge.rejectAndClose') })
+      .click();
 
-    await expectScore(table.tv.page, 'Петро', -100);
+    await expectScore(table.desktopWatcher.page, 'PhonePlayer', -100);
     await expect(
-      table.oksana.page.getByRole('button', { name: t('board.buzz.armed') }),
+      table.desktopPlayer.page.getByRole('button', { name: t('board.buzz.armed') }),
     ).toHaveCount(0);
-    await next(table.host);
-    await expect(cell(table.tv.page, 'Вміст', 100)).toHaveCount(0);
+    await next(table.desktopHost);
+    await expect(cell(table.desktopWatcher.page, 'Content', 100)).toHaveCount(0);
   });
 
   test('a question skipped by mistake is given to a player from its line in the chat', async ({
     browser,
   }) => {
     const table = await seatTable(browser);
-    const { host } = table;
-    await cell(table.oksana.page, 'Вміст', 100).click();
-    await next(host);
-    await next(host);
-    // The buzzers are open before the host moves on, or «Далі» would only open them.
+    const { desktopHost } = table;
+    await cell(table.desktopPlayer.page, 'Content', 100).click();
+    await next(desktopHost);
+    await next(desktopHost);
+    // The buzzers are open before the host moves on, or «Next» would only open them.
     await expect(
-      table.petro.page.getByRole('button', { name: t('board.buzz.armed') }),
+      table.phonePlayer.page.getByRole('button', { name: t('board.buzz.armed') }),
     ).toBeEnabled();
-    await next(host);
+    await next(desktopHost);
 
-    await host.page.getByRole('button', { name: t('chat.title') }).click();
-    await host.page.getByRole('button', { name: t('feed.unscored.award') }).click();
-    const card = host.page.getByRole('dialog');
-    await card.getByRole('button', { name: 'Петро', exact: true }).click();
+    await desktopHost.page.getByRole('button', { name: t('chat.title') }).click();
+    await desktopHost.page.getByRole('button', { name: t('feed.unscored.award') }).click();
+    const card = desktopHost.page.getByRole('dialog');
+    await card.getByRole('button', { name: 'PhonePlayer', exact: true }).click();
     await card.getByRole('button', { name: t('feed.unscored.apply') }).click();
 
-    await expectScore(table.tv.page, 'Петро', 100);
+    await expectScore(table.desktopWatcher.page, 'PhonePlayer', 100);
   });
 
   test('a buzz shows at once on the phone, and gives the button back if no verdict comes', async ({
     browser,
   }) => {
     const table = await seatTable(browser);
-    const { page } = table.petro;
-    // What the server says to Петро can be held back, as a slow network would.
+    const { page } = table.phonePlayer;
+    // What the server says to PhonePlayer can be held back, as a slow network would.
     let deaf = false;
     await page.routeWebSocket('**/ws', (socket) => {
       const server = socket.connectToServer();
@@ -96,9 +105,9 @@ test.describe('the core game', () => {
       });
     });
     await page.reload();
-    await cell(table.oksana.page, 'Вміст', 100).click();
-    await next(table.host);
-    await next(table.host);
+    await cell(table.desktopPlayer.page, 'Content', 100).click();
+    await next(table.desktopHost);
+    await next(table.desktopHost);
     const armed = page.getByRole('button', { name: t('board.buzz.armed') });
     await expect(armed).toBeEnabled();
 
@@ -113,8 +122,8 @@ test.describe('the core game', () => {
     browser,
   }) => {
     const table = await seatTable(browser);
-    const { page } = table.petro;
-    // Петро's connections go through a relay the test can silence, as a phone in the
+    const { page } = table.phonePlayer;
+    // PhonePlayer's connections go through a relay the test can silence, as a phone in the
     // background does: its page still thinks it is connected, the server knows it is gone.
     let silenced: Array<() => void> = [];
     await page.routeWebSocket('**/ws', (socket) => {
@@ -135,39 +144,39 @@ test.describe('the core game', () => {
       });
     });
     await page.reload();
-    const petroOnHost = seat(table.host.page, 'Петро');
-    await expect(petroOnHost.getByRole('button', { name: t('seat.away') })).toHaveCount(0);
+    const phonePlayerOnHost = seat(table.desktopHost.page, 'PhonePlayer');
+    await expect(phonePlayerOnHost.getByRole('button', { name: t('seat.away') })).toHaveCount(0);
 
     for (const silence of silenced) silence();
     silenced = [];
-    await expect(petroOnHost.getByRole('button', { name: t('seat.away') })).toBeVisible();
+    await expect(phonePlayerOnHost.getByRole('button', { name: t('seat.away') })).toBeVisible();
     // The game pauses for him once the grace is up; only then does he come back.
-    const resume = table.host.page.getByRole('button', { name: t('hostPause.resume') });
+    const resume = table.desktopHost.page.getByRole('button', { name: t('hostPause.resume') });
     await expect(resume).toBeVisible();
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 
-    await expect(petroOnHost.getByRole('button', { name: t('seat.away') })).toHaveCount(0);
+    await expect(phonePlayerOnHost.getByRole('button', { name: t('seat.away') })).toHaveCount(0);
     // With him back, the host carries on.
     await resume.click();
-    await cell(table.oksana.page, 'Вміст', 100).click();
-    await next(table.host);
-    await expect(page.getByText('Скільки буде 2 + 2?', { exact: false })).toBeVisible();
+    await cell(table.desktopPlayer.page, 'Content', 100).click();
+    await next(table.desktopHost);
+    await expect(page.getByText('What is 2 + 2?', { exact: false })).toBeVisible();
   });
 
   test('a player who reloads their phone is back in their seat, score and all', async ({
     browser,
   }) => {
     const table = await seatTable(browser);
-    await petroAnswersFirstQuestion(table);
-    await next(table.host);
+    await phonePlayerAnswersFirstQuestion(table);
+    await next(table.desktopHost);
 
-    await table.petro.page.reload();
+    await table.phonePlayer.page.reload();
 
-    const petroOnHost = seat(table.host.page, 'Петро');
-    await expect(petroOnHost.getByRole('button', { name: t('seat.picking') })).toBeVisible();
-    await expect(petroOnHost.getByRole('button', { name: t('seat.away') })).toHaveCount(0);
-    await expectScore(table.tv.page, 'Петро', 100);
-    await cell(table.petro.page, 'Вміст', 200).click();
-    await expect(cell(table.tv.page, 'Вміст', 200)).toHaveCount(0);
+    const phonePlayerOnHost = seat(table.desktopHost.page, 'PhonePlayer');
+    await expect(phonePlayerOnHost.getByRole('button', { name: t('seat.picking') })).toBeVisible();
+    await expect(phonePlayerOnHost.getByRole('button', { name: t('seat.away') })).toHaveCount(0);
+    await expectScore(table.desktopWatcher.page, 'PhonePlayer', 100);
+    await cell(table.phonePlayer.page, 'Content', 200).click();
+    await expect(cell(table.desktopWatcher.page, 'Content', 200)).toHaveCount(0);
   });
 });

@@ -200,7 +200,8 @@ turn.
 - **The live layer** through a real server on a free port and real WebSockets
   (`rooms/live/harness.ts`).
 - **End to end** in `packages/e2e`: Playwright seats a host, players and a watcher in
-  separate browser contexts and plays through the real server and the built app. Selectors come from
-  the Ukrainian strings, never test-only markup.
+  separate browser contexts and plays through the real server and the built app. Each is named by
+  role and layout (`DesktopHost`, `DesktopPlayer`, `PhonePlayer`, `DesktopWatcher`), and the app runs
+  in English: selectors come from the English strings, never test-only markup.
 - **Load:** `packages/server/src/testing/loadGame.ts` plays whole games with bots against a
   running server — see [`operations.md`](operations.md) for what it showed.

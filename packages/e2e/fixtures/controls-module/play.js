@@ -1,5 +1,5 @@
 // The game's own e2e fixture, not a module to ship: every control the game draws for a module,
-// in one question. The host's «Далі» opens the buzzer; the winner answers (typed or aloud) or
+// in one question. The host's «Next» opens the buzzer; the winner answers (typed or aloud) or
 // passes; a wrong answer or a pass locks that seat out and reopens the buzzer for the rest; the
 // host's verdict, at the multiplier they chose, ends it with a proposal.
 

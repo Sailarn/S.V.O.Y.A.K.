@@ -16,20 +16,22 @@ test('a screen is sent the room as it joins, then only patches while a question 
   browser,
 }) => {
   const table = await seatTable(browser);
-  const { host, oksana, petro, tv } = table;
+  const { desktopHost, desktopPlayer, phonePlayer, desktopWatcher } = table;
   const received: string[] = [];
-  tv.page.on('websocket', (socket) =>
+  desktopWatcher.page.on('websocket', (socket) =>
     socket.on('framereceived', (frame) => received.push(frame.payload.toString())),
   );
-  await tv.page.reload();
-  await expect(cell(tv.page, 'Вміст', 100)).toBeVisible();
+  await desktopWatcher.page.reload();
+  await expect(cell(desktopWatcher.page, 'Content', 100)).toBeVisible();
 
-  await cell(oksana.page, 'Вміст', 100).click();
-  await next(host);
-  await next(host);
-  await petro.page.getByRole('button', { name: t('board.buzz.armed') }).click();
-  await host.page.getByRole('button', { name: new RegExp(`^${t('board.judge.accept')}`) }).click();
-  await expectScore(tv.page, 'Петро', 100);
+  await cell(desktopPlayer.page, 'Content', 100).click();
+  await next(desktopHost);
+  await next(desktopHost);
+  await phonePlayer.page.getByRole('button', { name: t('board.buzz.armed') }).click();
+  await desktopHost.page
+    .getByRole('button', { name: new RegExp(`^${t('board.judge.accept')}`) })
+    .click();
+  await expectScore(desktopWatcher.page, 'PhonePlayer', 100);
 
   const kinds = received.map(kindOf);
   const patches = received.filter((payload) => kindOf(payload) === 'room_patch');

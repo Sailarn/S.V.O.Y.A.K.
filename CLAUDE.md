@@ -15,7 +15,7 @@ Monorepo, pnpm workspaces, TypeScript everywhere.
 | `packages/client` | React 19 + Vite SPA. |
 | `packages/siq` | The `.siq` pack reader and writer, and each round's media list. |
 | `packages/admin` | The owner's dashboard, a separate build served at `/admin`. |
-| `packages/e2e` | Playwright: a table of browsers (host, phones, TV) against the real server and client. Selectors come from `uk.json`, never test-only markup. |
+| `packages/e2e` | Playwright: a table of browsers (DesktopHost, DesktopPlayer, PhonePlayer, DesktopWatcher) against the real server and client, in English. Selectors come from `en.json`, never test-only markup. |
 
 ## Design docs are the source of truth
 

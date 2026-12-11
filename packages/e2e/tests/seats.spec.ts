@@ -6,7 +6,7 @@ test('the host adds a seat and takes one away in a running game, as in SIGame', 
   browser,
 }) => {
   const table = await seatTable(browser);
-  const { page } = table.host;
+  const { page } = table.desktopHost;
   const openSeats = async () => {
     await page.getByRole('button', { name: t('tools.short') }).click();
     await page.getByRole('button', { name: new RegExp(t('tools.items.seats.title')) }).click();
@@ -23,7 +23,7 @@ test('the host adds a seat and takes one away in a running game, as in SIGame', 
   await page.getByRole('button', { name: t('tools.seats.removeGo'), exact: true }).click();
   await page.keyboard.press('Escape');
 
-  await expect(seat(page, 'Петро')).toHaveCount(0);
-  await expect(seat(page, 'Оксана')).toBeVisible();
+  await expect(seat(page, 'PhonePlayer')).toHaveCount(0);
+  await expect(seat(page, 'DesktopPlayer')).toBeVisible();
   await expect(fifth).toHaveCount(0);
 });
