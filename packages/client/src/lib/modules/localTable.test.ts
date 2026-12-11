@@ -15,7 +15,7 @@ const MANIFEST = {
   assets: [],
 } as ModuleManifest;
 
-/** A table with the host's copy (the brain), Оксана's phone and the TV, each one's messages
+/** A table with the host's copy (the brain), player 1's phone and the watcher, each one's messages
  *  kept. */
 function table() {
   const events: TableEvent[] = [];
@@ -24,7 +24,7 @@ function table() {
       manifest: MANIFEST,
       content: { questions: [{ text: 'Столиця Португалії?', answer: 'Лісабон' }] },
       settings: { seconds: 60 },
-      players: [{ seat: 1, name: 'Оксана', pic: null }],
+      players: [{ seat: 1, name: 'Player 1', pic: null }],
       picker: 1,
       price: 100,
       language: 'uk',
@@ -32,17 +32,17 @@ function table() {
     },
     (event) => events.push(event),
   );
-  const inbox: Record<string, ToModule[]> = { host: [], oksana: [], tv: [] };
+  const inbox: Record<string, ToModule[]> = { host: [], player1: [], watcher: [] };
   local.connect('host', { role: 'host', seat: null, brain: true }, (message) =>
     inbox.host?.push(message),
   );
-  local.connect('oksana', { role: 'player', seat: 1, brain: false }, (message) =>
-    inbox.oksana?.push(message),
+  local.connect('player1', { role: 'player', seat: 1, brain: false }, (message) =>
+    inbox.player1?.push(message),
   );
-  local.connect('tv', { role: 'watcher', seat: null, brain: false }, (message) =>
-    inbox.tv?.push(message),
+  local.connect('watcher', { role: 'watcher', seat: null, brain: false }, (message) =>
+    inbox.watcher?.push(message),
   );
-  for (const id of ['host', 'oksana', 'tv']) local.receive(id, { t: 'ready' });
+  for (const id of ['host', 'player1', 'watcher']) local.receive(id, { t: 'ready' });
   return { local, events, inbox };
 }
 
@@ -54,8 +54,8 @@ describe('LocalTable', () => {
       t: 'init',
       content: { questions: [{ answer: 'Лісабон' }] },
     });
-    expect(inbox.oksana?.[0]).not.toHaveProperty('content');
-    expect(inbox.tv?.[0]).not.toHaveProperty('content');
+    expect(inbox.player1?.[0]).not.toHaveProperty('content');
+    expect(inbox.watcher?.[0]).not.toHaveProperty('content');
   });
 
   it("carries the brain's views out — a seat its own, everyone else the shared one", () => {
@@ -66,15 +66,15 @@ describe('LocalTable', () => {
       views: { all: { q: 1 }, seats: { '1': { q: 1, field: true } } },
     });
 
-    expect(inbox.oksana?.at(-1)).toEqual({ t: 'view', view: { q: 1, field: true } });
-    expect(inbox.tv?.at(-1)).toEqual({ t: 'view', view: { q: 1 } });
+    expect(inbox.player1?.at(-1)).toEqual({ t: 'view', view: { q: 1, field: true } });
+    expect(inbox.watcher?.at(-1)).toEqual({ t: 'view', view: { q: 1 } });
   });
 
   it("carries a player's input to the brain, tagged with who sent it — never a watcher's", () => {
     const { local, inbox } = table();
 
-    local.receive('oksana', { t: 'input', data: { answer: 'Лісабон' } });
-    local.receive('tv', { t: 'input', data: { answer: 'forged' } });
+    local.receive('player1', { t: 'input', data: { answer: 'Лісабон' } });
+    local.receive('watcher', { t: 'input', data: { answer: 'forged' } });
 
     const inputs = inbox.host?.filter((message) => message.t === 'input');
     expect(inputs).toEqual([
@@ -85,24 +85,24 @@ describe('LocalTable', () => {
   it("refuses the brain's own moves from anyone else", () => {
     const { local, events } = table();
 
-    local.receive('oksana', { t: 'finish', scores: [{ seat: 1, delta: 6000 }], summary: '' });
+    local.receive('player1', { t: 'finish', scores: [{ seat: 1, delta: 6000 }], summary: '' });
 
     expect(events).toEqual([
-      { kind: 'refused', copy: 'oksana', reason: "«finish» is the brain's alone" },
+      { kind: 'refused', copy: 'player1', reason: "«finish» is the brain's alone" },
     ]);
   });
 
   it("tells the author what any copy's code threw, where, and to take the fix back — once", () => {
     const { local, events } = table();
 
-    local.receive('tv', { t: 'error', message: 'TypeError: card is null', at: 'play.js:121' });
-    local.receive('oksana', { t: 'error', message: 'TypeError: card is null', at: 'play.js:121' });
+    local.receive('watcher', { t: 'error', message: 'TypeError: card is null', at: 'play.js:121' });
+    local.receive('player1', { t: 'error', message: 'TypeError: card is null', at: 'play.js:121' });
     local.receive('host', { t: 'error', message: 'Script error.' });
 
     expect(events).toEqual([
       {
         kind: 'threw',
-        copy: 'tv',
+        copy: 'watcher',
         reason:
           'play.js, line 121, threw "TypeError: card is null". Fix it there, and send back the whole changed file.',
       },
@@ -161,12 +161,15 @@ describe("LocalTable's own checks", () => {
       (event) => events.push(event),
     );
     local.connect('host', { role: 'host', seat: null, brain: true }, () => {});
-    local.connect('tv', { role: 'watcher', seat: null, brain: false }, () => {});
+    local.connect('watcher', { role: 'watcher', seat: null, brain: false }, () => {});
     local.receive('host', { t: 'ready' });
 
     vi.advanceTimersByTime(5_000);
 
-    expect(events.map((event) => event.kind === 'refused' && event.copy)).toEqual(['tv', 'host']);
+    expect(events.map((event) => event.kind === 'refused' && event.copy)).toEqual([
+      'watcher',
+      'host',
+    ]);
     expect(events[0]).toMatchObject({ reason: expect.stringContaining('svoyak.ready()') });
     expect(events[1]).toMatchObject({ reason: expect.stringContaining('game.show') });
     local.close();
@@ -196,7 +199,7 @@ describe('a flood of messages', () => {
     const before = inbox.host?.length ?? 0;
 
     for (let message = 0; message < 200; message += 1) {
-      local.receive('oksana', { t: 'input', data: { message } });
+      local.receive('player1', { t: 'input', data: { message } });
     }
 
     const carried = (inbox.host?.length ?? 0) - before;
@@ -229,11 +232,11 @@ describe("the game's controls", () => {
   it('refuses controls from anyone but the brain', () => {
     const { local, events } = table();
 
-    local.receive('oksana', { t: 'controls', controls: { host: ['verdict'] } });
+    local.receive('player1', { t: 'controls', controls: { host: ['verdict'] } });
 
     expect(local.currentScreen().controls.host).toEqual([]);
     expect(events).toEqual([
-      { kind: 'refused', copy: 'oksana', reason: "«controls» is the brain's alone" },
+      { kind: 'refused', copy: 'player1', reason: "«controls» is the brain's alone" },
     ]);
   });
 
@@ -268,6 +271,6 @@ describe("the game's controls", () => {
     local.mediaEnded();
 
     expect(inbox.host?.filter((message) => message.t === 'mediaEnd')).toHaveLength(1);
-    expect(inbox.tv?.some((message) => message.t === 'mediaEnd')).toBe(false);
+    expect(inbox.watcher?.some((message) => message.t === 'mediaEnd')).toBe(false);
   });
 });

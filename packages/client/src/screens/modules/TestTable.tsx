@@ -5,18 +5,19 @@ import { Button } from '@/components/core/Button';
 import { cn } from '@/lib/cn';
 import type { ModuleBundle } from '@/lib/modules/bundle';
 import type { LocalTable } from '@/lib/modules/localTable';
+import type { TablePlayer } from '@/lib/modules/tableTypes';
 import { PlayersStrip } from '@/screens/game/PlayersStrip';
 import { HostModulePanel } from '@/screens/modules/HostModulePanel';
 import { PlayerModuleControls } from '@/screens/modules/ModuleControls';
 import { ModuleCuePlayer } from '@/screens/modules/ModuleCuePlayer';
 import { ModuleFrame } from '@/screens/modules/ModuleFrame';
 import { ModuleMediaPlayer, mediaKind } from '@/screens/modules/ModuleMediaPlayer';
-import { COPIES, TEST_PLAYERS } from '@/screens/modules/testTablePlayers';
+import { COPIES, useTestPlayers } from '@/screens/modules/testTablePlayers';
 import { type PackAudio, useTableMediaUrl } from '@/screens/modules/useTableMediaUrl';
 
 /** The seats as the game's strip draws them, with the points the host accepted. */
-function seatViews(scores: Record<number, number>): SeatView[] {
-  return TEST_PLAYERS.map((player) => ({
+function seatViews(players: TablePlayer[], scores: Record<number, number>): SeatView[] {
+  return players.map((player) => ({
     ...player,
     score: scores[player.seat] ?? 0,
     away: false,
@@ -29,7 +30,7 @@ function seatViews(scores: Record<number, number>): SeatView[] {
 /** The module as the table would see it (D-155), laid out as the game is: the stage — the
  *  module's frame, a player's controls at its foot — the seats under it, and on the host's
  *  screen the side panel with the host's controls. Looked at as the host, either player or the
- *  TV, every copy running all the while. */
+ *  watcher, every copy running all the while. */
 export function TestTable({
   table,
   page,
@@ -42,6 +43,7 @@ export function TestTable({
   packAudio: PackAudio | undefined;
 }) {
   const { t } = useTranslation();
+  const players = useTestPlayers();
   const [lookingAs, setLookingAs] = useState('host');
   const [loads, setLoads] = useState<Record<string, number>>({});
   const screen = useSyncExternalStore(table.subscribe, table.currentScreen);
@@ -54,7 +56,7 @@ export function TestTable({
   }, [settled, screen.proposal]);
   const current = COPIES.find((copy) => copy.id === lookingAs) ?? COPIES[0];
   const mediaUrl = useTableMediaUrl(screen.media, bundle.assets, packAudio);
-  const titleOf = (label: string) => (label.startsWith('moduleTest.') ? t(label) : label);
+  const titleOf = (copy: (typeof COPIES)[number]) => t(copy.label, { seat: copy.viewer.seat });
   if (!current) return null;
   const { viewer } = current;
   const phone = viewer.role === 'player';
@@ -83,7 +85,7 @@ export function TestTable({
             aria-pressed={copy.id === lookingAs}
             onClick={() => setLookingAs(copy.id)}
           >
-            {titleOf(copy.label)}
+            {titleOf(copy)}
           </Button>
         ))}
         <span className="flex-1" />
@@ -122,7 +124,7 @@ export function TestTable({
                 <ModuleFrame
                   key={copy.id}
                   id={copy.id}
-                  title={titleOf(copy.label)}
+                  title={titleOf(copy)}
                   viewer={copy.viewer}
                   page={page}
                   table={table}
@@ -135,15 +137,15 @@ export function TestTable({
               <PlayerModuleControls
                 seat={viewer.seat}
                 screen={screen}
-                players={TEST_PLAYERS}
+                players={players}
                 onUse={use}
                 onPress={() => viewer.seat !== null && table.press(viewer.seat)}
               />
             ) : null}
           </div>
           <PlayersStrip
-            seats={seatViews(scores)}
-            seatCount={TEST_PLAYERS.length}
+            seats={seatViews(players, scores)}
+            seatCount={players.length}
             mySeat={viewer.seat}
             answeringSeat={screen.controls.answering}
           />
@@ -152,7 +154,7 @@ export function TestTable({
           <aside className="flex min-h-0 w-85 shrink-0 flex-col gap-2 overflow-y-auto">
             <HostModulePanel
               screen={screen}
-              players={TEST_PLAYERS}
+              players={players}
               settled={settled}
               onUse={use}
               onEnd={() => table.requestEnd()}

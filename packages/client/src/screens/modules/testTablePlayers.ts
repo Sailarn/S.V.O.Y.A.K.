@@ -1,15 +1,32 @@
 import type { ModuleViewer } from '@svoyak/protocol';
+import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { TablePlayer } from '@/lib/modules/tableTypes';
 
-/** The test table: the host's copy is the brain, two players, the TV (§9). */
-export const TEST_PLAYERS: TablePlayer[] = [
-  { seat: 1, name: 'Оксана', pic: null },
-  { seat: 2, name: 'Петро', pic: null },
-];
-/** Every copy of the module at the test table; the author looks through one at a time. */
+/** The test table's seats: two players, named in the screen's language. */
+const TEST_SEATS = [1, 2] as const;
+
+/** The test table's players, «Player 1» and «Player 2» in the screen's language. */
+export function useTestPlayers(): TablePlayer[] {
+  const { t } = useTranslation();
+  return useMemo(
+    () => TEST_SEATS.map((seat) => ({ seat, name: t('moduleTest.player', { seat }), pic: null })),
+    [t],
+  );
+}
+
+/** Every copy of the module at the test table: the host's is the brain, then two players and a
+ *  watcher. The author looks through one at a time; `label` is its i18n key. */
 export const COPIES: { id: string; label: string; viewer: ModuleViewer }[] = [
   { id: 'host', label: 'moduleTest.host', viewer: { role: 'host', seat: null, brain: true } },
-  { id: 'seat-1', label: 'Оксана', viewer: { role: 'player', seat: 1, brain: false } },
-  { id: 'seat-2', label: 'Петро', viewer: { role: 'player', seat: 2, brain: false } },
-  { id: 'tv', label: 'moduleTest.tv', viewer: { role: 'watcher', seat: null, brain: false } },
+  ...TEST_SEATS.map((seat) => ({
+    id: `seat-${seat}`,
+    label: 'moduleTest.player',
+    viewer: { role: 'player' as const, seat, brain: false },
+  })),
+  {
+    id: 'watcher',
+    label: 'moduleTest.watcher',
+    viewer: { role: 'watcher', seat: null, brain: false },
+  },
 ];

@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TableEvent } from '@/lib/modules/tableTypes';
-import { TEST_PLAYERS } from '@/screens/modules/testTablePlayers';
+import type { TableEvent, TablePlayer } from '@/lib/modules/tableTypes';
+import { useTestPlayers } from '@/screens/modules/testTablePlayers';
 
 /** One thing a test table said, numbered in the order it came. */
 export interface NumberedEvent {
@@ -21,11 +21,14 @@ export function useTableEvents() {
   return { events, add, clear };
 }
 
-/** A result's points, seat by seat: «Оксана +100, Петро -50». */
-function scoresLine(result: Extract<TableEvent, { kind: 'result' }>): string {
+/** A result's points, seat by seat: «Player 1 +100, Player 2 -50». */
+function scoresLine(
+  result: Extract<TableEvent, { kind: 'result' }>,
+  players: TablePlayer[],
+): string {
   return result.scores
     .map((score) => {
-      const name = TEST_PLAYERS.find((player) => player.seat === score.seat)?.name ?? score.seat;
+      const name = players.find((player) => player.seat === score.seat)?.name ?? score.seat;
       return `${name} ${score.delta > 0 ? '+' : ''}${score.delta}`;
     })
     .join(', ');
@@ -35,10 +38,11 @@ function scoresLine(result: Extract<TableEvent, { kind: 'result' }>): string {
  *  to paste into the chat that made the module. */
 export function TableEvents({ events }: { events: NumberedEvent[] }) {
   const { t } = useTranslation();
+  const players = useTestPlayers();
   if (events.length === 0) return null;
   const lineOf = (event: TableEvent) => {
     if (event.kind === 'result') {
-      return t('moduleTest.result', { summary: event.summary, scores: scoresLine(event) });
+      return t('moduleTest.result', { summary: event.summary, scores: scoresLine(event, players) });
     }
     const key = event.kind === 'threw' ? 'moduleTest.threw' : 'moduleTest.refused';
     return t(key, { copy: event.copy, reason: event.reason });

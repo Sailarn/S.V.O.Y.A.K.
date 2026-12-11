@@ -6,7 +6,7 @@ import { LocalTable } from '@/lib/modules/localTable';
 import { modulePage } from '@/lib/modules/modulePage';
 import type { TableEvent } from '@/lib/modules/tableTypes';
 import { TestTable } from '@/screens/modules/TestTable';
-import { TEST_PLAYERS } from '@/screens/modules/testTablePlayers';
+import { useTestPlayers } from '@/screens/modules/testTablePlayers';
 import type { PackAudio } from '@/screens/modules/useTableMediaUrl';
 
 /** A module cell played at a table of its own, with nobody but the one looking (D-155): «Тест
@@ -28,6 +28,7 @@ export function ModuleTable({
   packAudio?: PackAudio;
 }) {
   const { i18n } = useTranslation();
+  const players = useTestPlayers();
   // The table is made once per run: a new event handler each render must not remake it.
   const heard = useRef(onEvent);
   heard.current = onEvent;
@@ -39,7 +40,7 @@ export function ModuleTable({
           manifest: bundle.manifest,
           content,
           settings,
-          players: TEST_PLAYERS,
+          players,
           picker: 1,
           price,
           language,
@@ -47,7 +48,7 @@ export function ModuleTable({
         },
         (event) => heard.current(event),
       ),
-    [bundle, content, settings, price, language],
+    [bundle, content, settings, price, language, players],
   );
   useEffect(() => () => table.close(), [table]);
   const page = useMemo(() => modulePage(bundle), [bundle]);
