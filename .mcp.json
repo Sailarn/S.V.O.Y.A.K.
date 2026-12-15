@@ -2,7 +2,15 @@
   "mcpServers": {
     "playwright-test": {
       "command": "pnpm",
-      "args": ["--filter", "@svoyak/e2e", "exec", "playwright", "run-test-mcp-server"]
+      "args": [
+        "--filter",
+        "@svoyak/e2e",
+        "exec",
+        "playwright",
+        "run-test-mcp-server",
+        "-c",
+        "playwright.config.ts"
+      ]
     }
   }
 }
