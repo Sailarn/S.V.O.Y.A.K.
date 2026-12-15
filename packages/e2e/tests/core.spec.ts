@@ -150,13 +150,13 @@ test.describe('the core game', () => {
     for (const silence of silenced) silence();
     silenced = [];
     await expect(phonePlayerOnHost.getByRole('button', { name: t('seat.away') })).toBeVisible();
-    // The game pauses for him once the grace is up; only then does he come back.
+    // The game pauses for PhonePlayer once the grace is up; only then do they come back.
     const resume = table.desktopHost.page.getByRole('button', { name: t('hostPause.resume') });
     await expect(resume).toBeVisible();
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 
     await expect(phonePlayerOnHost.getByRole('button', { name: t('seat.away') })).toHaveCount(0);
-    // With him back, the host carries on.
+    // With PhonePlayer back, the host carries on.
     await resume.click();
     await cell(table.desktopPlayer.page, 'Content', 100).click();
     await next(table.desktopHost);

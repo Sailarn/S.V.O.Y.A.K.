@@ -17,7 +17,7 @@ test('a module cell plays in a real game: named on its card, its stage on every 
   await expect(desktopWatcher.page.getByText('Closest number')).toBeVisible();
   await next(desktopHost);
 
-  // The stage is the module's, on the TV as on every screen; the answer field is the game's.
+  // The stage is the module's, on the watcher's screen as on every screen; the answer field is the game's.
   const stage = desktopWatcher.page.frameLocator(`iframe[title="${REF}"]`);
   await expect(stage.getByText('The height of Hoverla, m?')).toBeVisible();
   await desktopPlayer.page.getByLabel(t('board.write.label'), { exact: true }).fill('2000');
