@@ -35,7 +35,7 @@ line in the Deploy workflow; another host without Ubuntu needs only Docker and
 
 ## Deploying
 
-A push to `main` runs CI (lint, typecheck, unit tests, e2e). When it passes, the Release
+A push to `main` runs CI (lint, typecheck, unit tests, e2e, and the image built and started). When it passes, the Release
 workflow cuts a version if the commits call for one (a tag and a GitHub release, by
 semantic-release), then runs the Deploy workflow — even if the release failed. Deploy:
 

@@ -202,7 +202,7 @@ Commits.
   [`handbook/qa.md`](handbook/qa.md).
 
 CI (lint, typecheck, unit tests, e2e, and the image built and started) runs on every push
-to `main`. A push to `main` that passes CI deploys to the hosted server.
+to `main` and every pull request into it. A push to `main` that passes CI deploys to the hosted server.
 
 Releases are cut by [semantic-release](https://semantic-release.gitbook.io) once CI passes
 on `main`: the commits since the last tag decide the version (`fix` a patch, `feat` a minor,
@@ -266,6 +266,7 @@ All optional, as environment variables for the server.
 | `SVOYAK_ADMIN_LOGINS_PER_15_MIN` | `5` | Sign-in attempts per address |
 | `SVOYAK_ADMIN_FAILURES_PER_HOUR` | `30` | Failed sign-ins from all addresses together |
 | `SVOYAK_SENTRY_DSN` | — | Where the server's errors are reported |
+| `SVOYAK_ENVIRONMENT` | `production` | The environment name the server's error reports are tagged with |
 | `SVOYAK_FREE_TRAFFIC_GB` | `10240` | The host's free traffic a month, for the budget |
 | `SVOYAK_TRAFFIC_PRICE_PER_GB` | `0.0085` | Its price past the free part, in USD |
 | `SVOYAK_FREE_UNTIL` | — | When the free hosting ends (a date), shown in the admin |

@@ -65,7 +65,7 @@ Every case was run live on 2026-12-12 against the e2e test server and client, in
 
 **Preconditions:** The seed has run. Round 1 is on the board, every score is 0, DesktopPlayer is choosing the next question.
 
-**File:** `packages/e2e/tests/core-loop/right-answer-scores-everywhere.spec.ts`
+**File:** `packages/e2e/tests/core.spec.ts` ("a question is picked, buzzed, judged and scored on every screen")
 
 **Steps:**
   1. Every screen: look at the board before anyone acts.
@@ -182,7 +182,7 @@ Every case was run live on 2026-12-12 against the e2e test server and client, in
 
 **Preconditions:** The seed has run. DesktopPlayer is choosing the next question. (Run live on Content 200 at 1×: the steps below use Content 100.)
 
-**File:** `packages/e2e/tests/core-loop/wrong-and-close.spec.ts`
+**File:** `packages/e2e/tests/core.spec.ts` ("a wrong answer that gives the other away ends the question, nobody else let in")
 
 **Steps:**
   1. DesktopPlayer clicks Content 100; DesktopHost clicks "Next" twice; PhonePlayer presses "Buzz in!".
@@ -274,7 +274,7 @@ Every case was run live on 2026-12-12 against the e2e test server and client, in
 
 **Preconditions:** The seed has run. DesktopPlayer is choosing the next question. (Run live on Answers 300, a plain question worth 300.)
 
-**File:** `packages/e2e/tests/core-loop/host-skips-question.spec.ts`
+**File:** `packages/e2e/tests/core.spec.ts` ("a question skipped by mistake is given to a player from its line in the chat"), in part
 
 **Steps:**
   1. DesktopPlayer clicks Content 100; DesktopHost clicks "Next" twice.
@@ -295,7 +295,7 @@ Every case was run live on 2026-12-12 against the e2e test server and client, in
 
 **Preconditions:** The seed has run. DesktopPlayer is choosing the next question. (Run live on Content 300: "Right +300" became "Right +600"; the steps below use Content 100.)
 
-**File:** `packages/e2e/tests/core-loop/double-right-answer.spec.ts`
+**File:** `packages/e2e/tests/core.spec.ts` ("the host doubles a right answer with one tap")
 
 **Steps:**
   1. DesktopPlayer clicks Content 100; DesktopHost clicks "Next" twice; PhonePlayer presses "Buzz in!".
@@ -376,7 +376,7 @@ Every case was run live on 2026-12-12 against the e2e test server and client, in
 
 **Preconditions:** The seed has run. PhonePlayer's page is a 390 x 844 touch viewport. DesktopPlayer is choosing the next question.
 
-**File:** `packages/e2e/tests/core-loop/phone-layout.spec.ts`
+**File:** `packages/e2e/tests/core.spec.ts` ("a buzz shows at once on the phone, and gives the button back if no verdict comes"), in part
 
 **Steps:**
   1. Look at PhonePlayer's screen on the board.
@@ -405,7 +405,7 @@ Every case was run live on 2026-12-12 against the e2e test server and client, in
 
 **Preconditions:** The seed has run. DesktopPlayer is choosing the next question.
 
-**File:** `packages/e2e/tests/core-loop/watcher-screen.spec.ts`
+**File:** `packages/e2e/tests/core.spec.ts` (TC-01's test checks DesktopWatcher's screen), in part
 
 **Steps:**
   1. Look at DesktopWatcher's screen on the board.

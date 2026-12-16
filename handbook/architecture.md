@@ -110,12 +110,12 @@ through a real server and real sockets (`rooms/live/harness.ts`).
   (`client/src/lib/preloadRound.ts`), and every screen reports how far it has got, so the
   host sees who is ready. A question's clips then play from the browser's cache.
 - **Playback is shared.** The host's screen drives one playback per clip (play, pause, seek);
-  every screen follows it and corrects itself when it drifts (`useQuestionMedia.ts`). Each
+  every screen follows it and corrects itself when it drifts (`client/src/lib/media/useQuestionMedia.ts`). Each
   device keeps its own volume.
 - **Links in a pack** (media on the web) are fetched by the server on request
   (`packs/fetchExternal.ts`), so the pack editor can turn them into files. They reach only
   the open internet — never the server's own machine or its network, unless
-  `SVOYAK_LINKS_PRIVATE=allow` — a few at a time, up to the pack's own size cap. For the
+  `SVOYAK_LINKS_PRIVATE=allow` — a few at a time, each up to the size limit of one file in a pack (50 MB). For the
   editor (`media/routes.ts`) only pictures, sound and video come through, streamed rather
   than held, a few at a time per address, within hourly and daily allowances; its ffmpeg
   converts one file at a time at the lowest priority.
