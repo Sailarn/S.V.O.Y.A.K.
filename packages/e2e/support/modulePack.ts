@@ -13,7 +13,7 @@ export interface CellModule {
   settings: object;
 }
 
-/** A pack whose first cell the module plays — «Numbers» for 100 — then an ordinary question,
+/** A pack whose first cell the module plays - «Numbers» for 100 - then an ordinary question,
  *  the module's files beside it: a `.svo`, as the editor saves one. */
 export function modulePack(module: CellModule): string {
   const build = mkdtempSync(join(tmpdir(), 'svoyak-module-pack-'));

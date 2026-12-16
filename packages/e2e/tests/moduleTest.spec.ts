@@ -32,7 +32,7 @@ test("a module paints the stage and the game's own controls run it: the buzzer, 
   await expect(host.getByText('The capital of Portugal?')).toBeVisible();
   await page.getByRole('button', { name: t('board.next'), exact: true }).click();
 
-  // Player 1 wins the buzzer and types; the host sees what they typed and the answer to go by —
+  // Player 1 wins the buzzer and types; the host sees what they typed and the answer to go by -
   // the answer in the host's panel only, never on a stage.
   await lookAs(page, PLAYER_1);
   await buzzer.click();

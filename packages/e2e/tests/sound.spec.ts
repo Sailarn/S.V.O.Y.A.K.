@@ -8,7 +8,7 @@ test('a screen whose sound is off says so, and one click turns it on', async ({ 
   // The click that joined was the tap that switched its sound on.
   await expect(soundOff).toHaveCount(0);
 
-  // Reopened with nobody touching it — as a watcher's screen left on in incognito after a reload.
+  // Reopened with nobody touching it - as a watcher's screen left on in incognito after a reload.
   await desktopWatcher.page.reload();
   await expect(soundOff).toBeVisible();
   await soundOff.click();
