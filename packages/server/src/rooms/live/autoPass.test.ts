@@ -67,7 +67,7 @@ describe('a player who is not in the game', () => {
     await host.next('room', (message) => message.room.game?.pausedSince != null);
     other.socket.send(JSON.stringify({ t: 'presence', hidden: true }));
     await new Promise((resolve) => setTimeout(resolve, 100));
-    host.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
+    other.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
     const view = await host.next('room', (message) =>
       message.room.feed.some((entry) => entry.text === 'settled'),
     );

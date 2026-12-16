@@ -563,7 +563,7 @@ describe('going to another round', () => {
     const { host, picker, other } = await playingRoom();
 
     picker.socket.send(JSON.stringify({ t: 'jump_to_round', roundIndex: 1 }));
-    host.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
+    picker.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
     const view = await other.next('room', (message) =>
       message.room.feed.some((entry) => entry.text === 'settled'),
     );

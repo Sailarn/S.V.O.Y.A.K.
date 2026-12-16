@@ -26,7 +26,7 @@ describe('showing the game’s QR code to the table', () => {
     const { host, picker, other } = await playingRoom();
 
     picker.socket.send(JSON.stringify({ t: 'show_share', shown: true }));
-    host.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
+    picker.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
     const view = await other.next('room', (message) =>
       message.room.feed.some((entry) => entry.text === 'settled'),
     );

@@ -49,7 +49,7 @@ describe('the picked cell announced first', () => {
     await other.next('room', (message) => message.room.game?.open != null);
 
     picker.socket.send(JSON.stringify({ t: 'show_question' }));
-    host.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
+    picker.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
     const view = await other.next('room', (message) =>
       message.room.feed.some((entry) => entry.text === 'settled'),
     );
@@ -122,7 +122,7 @@ describe('the host giving the turn to pick to someone else', () => {
     const { host, picker, other } = await playingRoom();
 
     picker.socket.send(JSON.stringify({ t: 'set_picker', seat: 2 }));
-    host.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
+    picker.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
     const view = await other.next('room', (message) =>
       message.room.feed.some((entry) => entry.text === 'settled'),
     );

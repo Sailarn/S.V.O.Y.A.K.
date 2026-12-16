@@ -78,7 +78,7 @@ describe('changing a verdict after the fact', () => {
     other.socket.send(
       JSON.stringify({ t: 'change_verdict', entryId, outcome: 'wrong', multiplier: 1 }),
     );
-    host.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
+    other.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
     const view = await picker.next('room', (message) =>
       message.room.feed.some((entry) => entry.text === 'settled'),
     );

@@ -48,7 +48,7 @@ describe('moving people between seats', () => {
     const { host, picker, other } = await playingRoom();
 
     picker.socket.send(JSON.stringify({ t: 'move_seat', from: 2, to: 1 }));
-    host.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
+    picker.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
     const view = await other.next('room', (message) =>
       message.room.feed.some((entry) => entry.text === 'settled'),
     );

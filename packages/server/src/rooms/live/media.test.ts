@@ -29,7 +29,7 @@ describe("a question's shared clip", () => {
     picker.socket.send(
       JSON.stringify({ t: 'control_media', part: 'question', action: 'pause', position: 4 }),
     );
-    host.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
+    picker.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
     const view = await other.next('room', (message) =>
       message.room.feed.some((entry) => entry.text === 'settled'),
     );

@@ -25,7 +25,9 @@ describe("a screen's preload progress", () => {
 
     picker.socket.send(progress(0, 100, 2));
     picker.socket.send(progress(0, 100, 0));
-    host.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
+    // The marker goes on the picker's own connection: one connection keeps its order, two
+    // do not, and a marker from another socket could overtake the progress under load.
+    picker.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
     const view = await other.next('room', (message) =>
       message.room.feed.some((entry) => entry.text === 'settled'),
     );
@@ -42,7 +44,7 @@ describe("a screen's preload progress", () => {
     const { host, picker, other } = await playingRoom();
 
     picker.socket.send(progress(1, 100));
-    host.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
+    picker.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
     const view = await other.next('room', (message) =>
       message.room.feed.some((entry) => entry.text === 'settled'),
     );

@@ -50,7 +50,7 @@ describe("going back to a question's earlier steps", () => {
     const { host, picker, other } = await steppedQuestion();
 
     picker.socket.send(JSON.stringify({ t: 'open_look_back' }));
-    host.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
+    picker.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
     const view = await picker.next('room', (message) =>
       message.room.feed.some((entry) => entry.text === 'settled'),
     );

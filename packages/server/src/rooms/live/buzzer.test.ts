@@ -224,7 +224,7 @@ describe('passing on a question', () => {
     picker.socket.send(JSON.stringify({ t: 'buzz', at: Date.now() }));
     // Past the collection window a counted press would have opened.
     await new Promise((resolve) => setTimeout(resolve, 300));
-    host.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
+    picker.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
     const view = await other.next('room', (message) =>
       message.room.feed.some((entry) => entry.text === 'settled'),
     );
