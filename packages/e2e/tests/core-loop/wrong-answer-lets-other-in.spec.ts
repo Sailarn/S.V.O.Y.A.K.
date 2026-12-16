@@ -25,9 +25,9 @@ test.describe('the core game loop', () => {
     await expect(desktopWatcher.page.getByText('What is 2 + 2?', { exact: false })).toBeVisible();
     await next(desktopHost);
     const phoneBuzz = phonePlayer.page.getByRole('button', { name: t('board.buzz.armed') });
-    const deskBuzz = desktopPlayer.page.getByRole('button', { name: t('board.buzz.armed') });
+    const desktopBuzz = desktopPlayer.page.getByRole('button', { name: t('board.buzz.armed') });
     await expect(phoneBuzz).toBeEnabled();
-    await expect(deskBuzz).toBeEnabled();
+    await expect(desktopBuzz).toBeEnabled();
 
     // 2. PhonePlayer presses "Buzz in!".
     await phoneBuzz.click();
@@ -55,13 +55,13 @@ test.describe('the core game loop', () => {
 
     // 4. DesktopHost clicks "Next".
     await next(desktopHost);
-    await expect(deskBuzz).toBeEnabled();
+    await expect(desktopBuzz).toBeEnabled();
     await expect(
       phonePlayer.page.getByRole('button', { name: t('board.buzz.wrong') }),
     ).toBeVisible();
 
     // 5. DesktopPlayer presses "Buzz in!".
-    await deskBuzz.click();
+    await desktopBuzz.click();
     await expect(hostPanel.getByText('DesktopPlayer', { exact: true })).toBeVisible();
     await expect(hostPanel.getByRole('button', { name: '1×' })).toHaveAttribute(
       'aria-pressed',

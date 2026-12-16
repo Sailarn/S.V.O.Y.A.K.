@@ -447,11 +447,11 @@ Which cases the e2e suite already runs, from `packages/e2e/tests/`. A case marke
 | TC-04 | `core-loop/both-wrong-nobody-wins.spec.ts` - written by the Playwright generator agent, then reviewed | Covered |
 | TC-05 | `core.spec.ts` - a wrong answer that gives the other away ends the question, nobody else let in | Covered |
 | TC-06 | `core-loop/false-start.spec.ts` - written by the Playwright generator agent, then reviewed | Covered |
-| TC-07 | - | Not covered |
-| TC-08 | - | Not covered |
+| TC-07 | `core-loop/simultaneous-presses.spec.ts` - written by the Playwright generator agent, then reviewed | Covered |
+| TC-08 | `core-loop/time-runs-out.spec.ts` - written by the Playwright generator agent, then reviewed | Covered |
 | TC-09 | `core.spec.ts` - a question skipped by mistake is given to a player from its line in the chat | Partly |
 | TC-10 | `core.spec.ts` - the host doubles a right answer with one tap | Covered |
-| TC-11 | - (`numbers.spec.ts` types an answer, but in a number question) | Not covered |
-| TC-12 | - | Not covered |
+| TC-11 | `core-loop/typed-answer.spec.ts` - written by the Playwright generator agent, then reviewed | Covered |
+| TC-12 | `core-loop/round-ends-next-begins.spec.ts` - written by the Playwright generator agent, then reviewed | Covered |
 | TC-13 | `core.spec.ts` - a buzz shows at once on the phone, and gives the button back if no verdict comes | Partly |
 | TC-14 | `core.spec.ts` - TC-01's test checks the score and the board on DesktopWatcher's screen | Partly |

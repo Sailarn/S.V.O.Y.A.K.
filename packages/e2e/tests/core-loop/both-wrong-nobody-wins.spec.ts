@@ -24,9 +24,9 @@ test.describe('the core game loop', () => {
     await expect(desktopWatcher.page.getByText('What is 2 + 2?', { exact: false })).toBeVisible();
     await next(desktopHost);
     const phoneBuzz = phonePlayer.page.getByRole('button', { name: t('board.buzz.armed') });
-    const deskBuzz = desktopPlayer.page.getByRole('button', { name: t('board.buzz.armed') });
+    const desktopBuzz = desktopPlayer.page.getByRole('button', { name: t('board.buzz.armed') });
     await expect(phoneBuzz).toBeEnabled();
-    await expect(deskBuzz).toBeEnabled();
+    await expect(desktopBuzz).toBeEnabled();
 
     // 2. PhonePlayer presses "Buzz in!"; DesktopHost clicks "Wrong -100".
     await phoneBuzz.click();
@@ -36,7 +36,7 @@ test.describe('the core game loop', () => {
 
     // 3. DesktopHost clicks "Next"; DesktopPlayer presses "Buzz in!"; DesktopHost clicks "Wrong -100".
     await next(desktopHost);
-    await deskBuzz.click();
+    await desktopBuzz.click();
     await verdictButton(desktopHost.page, 'reject', 100).click();
     for (const page of [...playerPages, desktopWatcher.page]) {
       await expect(page.getByText(t('board.reveal'), { exact: true })).toBeVisible();
