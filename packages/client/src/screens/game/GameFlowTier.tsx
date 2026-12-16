@@ -80,7 +80,7 @@ export function GameFlowTier({
             {t('roundEnd.next')}
           </Button>
           <span className="text-center text-fg-muted text-sm">
-            {t('lobby.readyCount', { ready, players: room.seatCount })}
+            {t('lobby.readyCount', { ready, players: room.seats.length })}
           </span>
         </PanelTier>
       );

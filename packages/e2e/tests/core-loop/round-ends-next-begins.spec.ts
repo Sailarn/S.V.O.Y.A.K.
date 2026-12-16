@@ -68,10 +68,15 @@ test.describe('the core game loop', () => {
         page.getByText(t('stats.roundShort', { number: 1 }), { exact: true }),
       ).toBeVisible();
       await expect(
-        page.getByText(t('lobby.readyCount', { ready: 0, players: 2 }), { exact: true }),
+        page.getByText(t('lobby.readyCount', { ready: 0, players: 2 }), { exact: true }).first(),
       ).toBeVisible();
       await expect(page.getByText(t('roundEnd.waiting'))).toBeVisible();
     }
+    // The host's panel counts the same two players as the stage, not the room's four seats:
+    // the regression check for a panel that once read "Ready 0 of 4".
+    await expect(
+      desktopHost.page.getByText(t('lobby.readyCount', { ready: 0, players: 2 }), { exact: true }),
+    ).toHaveCount(2);
     const desktopReady = desktopPlayer.page.getByRole('button', { name: t('lobby.imReady') });
     await expect(desktopReady).toBeVisible();
     await phonePlayer.page.getByRole('button', { name: t('lobby.panel') }).click();
@@ -87,7 +92,7 @@ test.describe('the core game loop', () => {
     ).toBeVisible();
     for (const page of everyPage) {
       await expect(
-        page.getByText(t('lobby.readyCount', { ready: 1, players: 2 }), { exact: true }),
+        page.getByText(t('lobby.readyCount', { ready: 1, players: 2 }), { exact: true }).first(),
       ).toBeVisible();
     }
     for (const page of desktopPages) {
