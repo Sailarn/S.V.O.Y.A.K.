@@ -20,7 +20,9 @@ async function phonePlayerAnswersFirstQuestion({
 }
 
 test.describe('the core game', () => {
-  test('a question is picked, buzzed, judged and scored on every screen', async ({ browser }) => {
+  test('a question is picked, buzzed, judged and scored on every screen', {
+    tag: '@smoke',
+  }, async ({ browser }) => {
     const table = await seatTable(browser);
 
     await phonePlayerAnswersFirstQuestion(table);

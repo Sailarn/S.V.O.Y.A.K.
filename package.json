@@ -16,6 +16,7 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "e2e": "pnpm --filter @svoyak/e2e e2e",
+    "e2e:smoke": "pnpm --filter @svoyak/e2e e2e --grep @smoke",
     "format": "biome format --write .",
     "check": "biome check --write .",
     "check:ci": "biome ci ."

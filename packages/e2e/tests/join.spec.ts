@@ -2,7 +2,9 @@ import { TEST_PACK } from '../support/globalSetup.ts';
 import { createGame, person } from '../support/table.ts';
 import { expect, test } from '../support/test.ts';
 
-test('a new public game shows up on an open join screen by itself', async ({ browser }) => {
+test('a new public game shows up on an open join screen by itself', { tag: '@smoke' }, async ({
+  browser,
+}) => {
   const name = `Game ${Date.now()}`;
   const guest = await person(browser, 'Guest', 'phone');
   const host = await person(browser, 'DesktopHost', 'desktop');

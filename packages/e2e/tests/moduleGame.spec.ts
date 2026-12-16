@@ -5,9 +5,9 @@ import { expect, test } from '../support/test.ts';
 
 const REF = CLOSEST_NUMBER.ref;
 
-test('a module cell plays in a real game: named on its card, its stage on every screen, the points the host accepts', async ({
-  browser,
-}) => {
+test('a module cell plays in a real game: named on its card, its stage on every screen, the points the host accepts', {
+  tag: '@smoke',
+}, async ({ browser }) => {
   const { desktopHost, desktopPlayer, phonePlayer, desktopWatcher } = await seatTable(
     browser,
     modulePack(CLOSEST_NUMBER),

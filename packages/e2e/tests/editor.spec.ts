@@ -155,7 +155,7 @@ test.describe('the pack editor', () => {
   });
 });
 
-test('a new pack is built, saved, and read by the game', async ({ browser }) => {
+test('a new pack is built, saved, and read by the game', { tag: '@smoke' }, async ({ browser }) => {
   const author = await person(browser, 'Author', 'desktop');
   const { page } = author;
   await withPackOnDisk(page);

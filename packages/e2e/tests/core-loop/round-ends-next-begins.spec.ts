@@ -18,7 +18,9 @@ const ROUND_TWO_THEME_NOTES = [
 ];
 
 test.describe('the core game loop', () => {
-  test('the last question closes the board and the next round begins', async ({ browser }) => {
+  test('the last question closes the board and the next round begins', { tag: '@smoke' }, async ({
+    browser,
+  }) => {
     const table = await seatTable(browser);
     const { desktopHost, desktopPlayer, phonePlayer, desktopWatcher } = table;
     const everyPage = [desktopHost.page, desktopPlayer.page, phonePlayer.page, desktopWatcher.page];
