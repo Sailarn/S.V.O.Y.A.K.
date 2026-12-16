@@ -99,6 +99,18 @@ export function cell(page: Page, theme: string, price: number): Locator {
     .getByText(String(price), { exact: true });
 }
 
+/** The minus sign the judging pad and the verdicts in the feed draw: a true minus, not a hyphen. */
+export const MINUS = '\u2212';
+
+/** The host's verdict button, «Right +100» or «Wrong −100», for a question worth `price`. */
+export function verdictButton(page: Page, verdict: 'accept' | 'reject', price: number): Locator {
+  const points = verdict === 'accept' ? `+${price}` : `${MINUS}${price}`;
+  return page.getByRole('button', {
+    name: `${t(`board.judge.${verdict}`)} ${points}`,
+    exact: true,
+  });
+}
+
 /** A seat's card in the row of seats, by who sits in it. */
 export function seat(page: Page, name: string): Locator {
   return page.locator('.group\\/seat').filter({ hasText: name });

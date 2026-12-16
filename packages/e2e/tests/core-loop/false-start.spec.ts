@@ -1,0 +1,55 @@
+// spec: packages/e2e/specs/core-loop.md TC-06
+import { t } from '../../support/i18n.ts';
+import { cell, expectScore, next, seatTable } from '../../support/table.ts';
+import { expect, test } from '../../support/test.ts';
+
+test.describe('the core game loop', () => {
+  test('a press before the buzzers open is a false start that locks the button for 3 seconds', async ({
+    browser,
+  }) => {
+    const table = await seatTable(browser);
+    const { desktopHost, desktopPlayer, phonePlayer, desktopWatcher } = table;
+    const judgePad = desktopHost.page.getByRole('group', { name: t('board.judge.multiplier') });
+    const phoneEarly = phonePlayer.page.getByRole('button', { name: t('board.buzz.early') });
+    const desktopEarly = desktopPlayer.page.getByRole('button', { name: t('board.buzz.early') });
+    const phonePenalty = phonePlayer.page.getByRole('button', { name: t('board.buzz.penalty') });
+    const phoneArmed = phonePlayer.page.getByRole('button', { name: t('board.buzz.armed') });
+    const desktopArmed = desktopPlayer.page.getByRole('button', { name: t('board.buzz.armed') });
+
+    // 1. DesktopPlayer clicks Content 100; DesktopHost clicks "Next" once.
+    await cell(desktopPlayer.page, 'Content', 100).click();
+    await next(desktopHost);
+    await expect(desktopWatcher.page.getByText('What is 2 + 2?', { exact: false })).toBeVisible();
+    for (const early of [phoneEarly, desktopEarly]) {
+      await expect(early).toBeEnabled();
+      await expect(early).toHaveText(t('board.buzz.armed'));
+    }
+
+    // 2. PhonePlayer presses the buzzer.
+    await phoneEarly.click();
+    await expect(phonePenalty).toBeDisabled();
+    await expect(desktopEarly).toBeEnabled();
+    await expect(judgePad).toHaveCount(0);
+
+    // 3. Within the 3 seconds, DesktopHost opens the buzzers and PhonePlayer presses again.
+    await next(desktopHost);
+    await expect(desktopArmed).toBeEnabled();
+    await phonePenalty.click({ force: true });
+    await expect(phonePenalty).toBeDisabled();
+    await expect(judgePad).toHaveCount(0);
+
+    // 4. Wait until the 3-second lock has run out.
+    await expect(phoneArmed).toBeEnabled({ timeout: 5_000 });
+
+    // 5. PhonePlayer presses "Buzz in!".
+    await phoneArmed.click();
+    await expect(
+      desktopHost.page.getByRole('complementary').getByText('PhonePlayer', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      desktopPlayer.page.getByRole('button', { name: t('board.buzz.lost') }),
+    ).toBeDisabled();
+    await expectScore(desktopHost.page, 'DesktopPlayer', 0);
+    await expectScore(desktopHost.page, 'PhonePlayer', 0);
+  });
+});

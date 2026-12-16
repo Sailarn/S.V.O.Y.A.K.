@@ -442,11 +442,11 @@ Which cases the e2e suite already runs, from `packages/e2e/tests/`. A case marke
 | Case | Covered by | Status |
 |---|---|---|
 | TC-01 | `core.spec.ts` - a question is picked, buzzed, judged and scored on every screen | Covered |
-| TC-02 | - | Not covered |
-| TC-03 | - | Not covered |
-| TC-04 | - | Not covered |
+| TC-02 | `core-loop/only-picker-picks.spec.ts` - written by the Playwright generator agent, then reviewed | Covered |
+| TC-03 | `core-loop/wrong-answer-lets-other-in.spec.ts` - written by the Playwright generator agent, then reviewed | Covered |
+| TC-04 | `core-loop/both-wrong-nobody-wins.spec.ts` - written by the Playwright generator agent, then reviewed | Covered |
 | TC-05 | `core.spec.ts` - a wrong answer that gives the other away ends the question, nobody else let in | Covered |
-| TC-06 | - | Not covered |
+| TC-06 | `core-loop/false-start.spec.ts` - written by the Playwright generator agent, then reviewed | Covered |
 | TC-07 | - | Not covered |
 | TC-08 | - | Not covered |
 | TC-09 | `core.spec.ts` - a question skipped by mistake is given to a player from its line in the chat | Partly |
