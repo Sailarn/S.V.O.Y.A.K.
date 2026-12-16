@@ -94,7 +94,7 @@ What each did here, and what needed a person:
 | Seat cards print a negative score with a hyphen, everything else with a true minus | Core-loop exploration | Open |
 | A late buzz after the table's 25 seconds still scores | Core-loop exploration | As meant: in a host-driven game the host ends the question |
 | A press after "Wrong" but before "Next" is a false start | Core-loop exploration | As meant: the signal comes with "Next" |
-| A flaky server test, failing 2 of 6 full runs: its "settled" marker went on another connection and could overtake what it waited for. Fifteen tests had the same shape, most of them negative tests that could pass without checking anything | A full unit run while writing this page | Fixed: no failure in 14 runs since |
+| A flaky server test, failing 2 of 6 full runs: its "settled" marker went on another connection and could overtake what it waited for. Sixteen other tests had the same shape, most of them negative tests that could pass without checking anything | A full unit run while writing this page | Fixed: no failure in 14 runs since |
 
 ## On a real phone
 
