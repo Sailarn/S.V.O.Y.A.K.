@@ -12,6 +12,8 @@ everyone joins by a link, a PIN or a QR code. The game is in Ukrainian, Russian 
   your own pack.
 - **Developers:** this file, then [`handbook/architecture.md`](handbook/architecture.md)
   for how it works.
+- **Testing:** [`handbook/qa.md`](handbook/qa.md) - what is tested at which level, the
+  written test plans, what they found, and a checklist for real phones.
 - **Hosting your own:** [`handbook/operations.md`](handbook/operations.md) — one machine with
   Docker, behind Caddy.
 
@@ -184,6 +186,9 @@ tokens instead of colours, no `any`, files kept short, constants instead of repe
 strings — are in [`CLAUDE.md`](CLAUDE.md), written for AI assistants and people alike.
 Tests live next to their source (`thing.ts` → `thing.test.ts`); commits follow Conventional
 Commits.
+
+How it is tested, with the test plans in `packages/e2e/specs/`, is in
+[`handbook/qa.md`](handbook/qa.md).
 
 CI (lint, typecheck, unit tests, e2e, and the image built and started) runs on every push
 to `main`. A push to `main` that passes CI deploys to the hosted server.

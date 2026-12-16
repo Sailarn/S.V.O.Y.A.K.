@@ -196,6 +196,9 @@ turn.
 
 ## Testing
 
+The levels, the test plans, what they found and the real-phone checklist are in
+[`qa.md`](qa.md). In short:
+
 - **Unit tests** next to their source, in every package (Vitest).
 - **The live layer** through a real server on a free port and real WebSockets
   (`rooms/live/harness.ts`).
