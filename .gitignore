@@ -28,5 +28,7 @@ data/
 # Claude Code: only the shared agents are public; locks and local settings stay out
 .claude/*
 !.claude/agents/
+!.claude/guides/
+CLAUDE.local.md
 # The Playwright test agents' console logs
 .playwright-mcp/

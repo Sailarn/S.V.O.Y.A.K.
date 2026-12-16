@@ -70,67 +70,17 @@ pnpm build           # production build
    into the README's table; a new data source whose licence asks for credit
    (as DB-IP's does) into About's licence section (`about.licence`); a change to what the server keeps into its terms (`about.terms`).
 
-## Client conventions
+## Rules that matter most
 
-- **Never hardcode a route.** Import from `@/routes`. Screens navigate with
-  `navigate(ROUTES.x)`.
-- **Never write a relative import.** `@/` maps to `packages/client/src`.
-- **Every string goes through i18next**, and lands in `uk`, `ru` and `en` at the same time
-  (D-37). A key missing from any language fails the test.
-- **Design tokens, not raw colours.** The handoff's tokens are Tailwind's theme: use
-  `bg-surface-2`, `text-fg-muted`, `border-line`. Tailwind's own palette is switched off, so
-  a colour that isn't in the design does not exist. Alpha tints use the arbitrary form
-  (`bg-[#F2445C14]`) exactly as the handoff specifies them.
-- **Desktop and phone are two layouts, not breakpoints.** The `desk:` and `phone:` variants
-  key off the class on the screen root. No media queries, no stretched single layout.
-- **Icons come from `@/components/core/Icon`,** which wraps Lucide with a named list. Add a
-  glyph to that list rather than importing Lucide directly or hand-writing SVG.
-- **Storage can always throw.** Every `localStorage` access is wrapped and the app works
-  with none (private mode). Same for anything in the browser that a viewer can deny.
+- **Never commit or push without explicit user instruction.** A push to `main` deploys.
+- **Every string goes through i18next**, in `uk`, `ru` and `en` at once.
+- **No `any`, no `!`, no `console.*`.** Biome blocks them.
+- **Never cite `D-xx` / `Q-xx` at the user**; describe the thing in plain words.
 
-## Testing
+## Guides
 
-- Tests live next to the source: `thing.ts` → `thing.test.ts`.
-- Arrange / Act / Assert with blank lines between sections, no comment headers.
-- `describe` per unit, `it` per case.
-- Assert on observable outcomes — returned values, call arguments — not internals.
+The rest of the conventions, loaded with this file:
 
-## Things to avoid
-
-- **No `any`**, **no `!` non-null assertions.** Fix the type at the source. Biome blocks both.
-- **No `console.*`** outside the server's startup log. Biome blocks it.
-- **No commented-out or dead code.** It belongs in git history.
-- **No separator line comments** (`// ─────`). A plain `// Section name` if grouping helps.
-- **No single-letter or abbreviated names.** `event` not `e`, `index` not `i` (except a
-  classic `for` loop), `language` not `lng`. `t` for `useTranslation` is the idiom and is fine.
-- **No inline styles for static values.** Inline `style` is only for values computed in JS.
-- **Single import per source.** `import { type Account, useAccount } from '@/state/account'`,
-  never a separate `import type` line from the same module.
-- **No file past ~200 lines.** Split it by what each part does. Tests, fixtures and a
-  file that says in its header why it must stay whole are the exceptions.
-- **No string repeated as a type, a path or a key.** An address, an endpoint, a set of names
-  used in more than one place is defined once — an `as const` object or array, its type
-  derived from it — and imported everywhere else.
-
-## Git
-
-- **Conventional commits**, in semantic-release's syntax: `feat(scope): …`, `fix(scope): …`,
-  `refactor(scope): …`, `chore(scope): …`, `docs(scope): …`, `test(scope): …`. Scopes are
-  package or area names: `client`, `server`, `protocol`, `siq`, `admin`, `e2e`, `repo`,
-  `i18n`, `entry`, `profile`. A push to main cuts a release from them and deploys it.
-- One coherent unit per commit.
-- **Never commit without explicit user instruction.**
-- **Never push without explicit user instruction.**
-- Remote: `git@github.com:Sailarn/S.V.O.Y.A.K..git`.
-
-## Skills
-
-| Situation | Skill |
-|---|---|
-| Starting a feature | `brainstorming` → `writing-plans` |
-| Executing a plan | `subagent-driven-development` |
-| Something broken | `systematic-debugging` |
-| Writing new code | `test-driven-development` |
-| Finishing up | `verification-before-completion` → `requesting-code-review` |
-| UI work | `frontend-design` |
-| Clean code review | `clean-functions`, `clean-names`, `clean-general` |
+@.claude/guides/client.md
+@.claude/guides/code-and-tests.md
+@.claude/guides/git-and-skills.md
