@@ -177,7 +177,8 @@ pnpm check       # Biome: lint and format, writing fixes
 pnpm check:ci    # Biome, no writes — must be clean before pushing
 pnpm typecheck   # tsc in every package
 pnpm test        # Vitest in every package
-pnpm e2e         # Playwright, headless Chromium, its own ports and data
+pnpm e2e         # Playwright: every test in Chromium, the smoke tests in WebKit too
+pnpm e2e:smoke   # the six @smoke tests, under a minute
 pnpm build       # production builds of the client and the admin
 ```
 

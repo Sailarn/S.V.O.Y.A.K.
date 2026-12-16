@@ -24,9 +24,21 @@ export default defineConfig({
   ...(process.env.CI ? { globalTimeout: 15 * 60_000 } : {}),
   use: {
     baseURL: `http://localhost:${APP_PORT}`,
-    browserName: 'chromium',
     trace: 'retain-on-failure',
   },
+  projects: [
+    // Every test, in Chromium.
+    { name: 'chromium', use: { browserName: 'chromium' } },
+    // The smoke tests again in WebKit, Safari's engine and most phones at a table: the whole
+    // table, phone included, plays in it.
+    // The pack editor is for Chrome on a computer, so its test stays out.
+    {
+      name: 'webkit',
+      grep: /@smoke/,
+      testIgnore: 'editor.spec.ts',
+      use: { browserName: 'webkit' },
+    },
+  ],
   webServer: [
     {
       // The data folder is emptied here, by the server's own start: Playwright starts its

@@ -44,7 +44,8 @@ Never cite `D-xx` / `Q-xx` at the user in conversation — describe the thing in
 ```
 pnpm dev             # server (7777) + client (5173, --host for phones on the LAN)
 pnpm test            # Vitest in every package
-pnpm e2e             # Playwright, headless Chromium, own ports (7788, 5174) and temp data
+pnpm e2e             # Playwright: all in Chromium, @smoke also in WebKit; own ports (7788, 5174), temp data
+pnpm e2e:smoke       # the @smoke tests only
 pnpm typecheck       # tsc in every package
 pnpm check           # Biome lint + format, writes fixes
 pnpm check:ci        # Biome, no writes — must be clean before pushing

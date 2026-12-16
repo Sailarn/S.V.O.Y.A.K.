@@ -7,6 +7,7 @@ import {
 } from '@playwright/test';
 import { TEST_PACK } from './globalSetup.ts';
 import { t } from './i18n.ts';
+import { withoutBlurInWebKit } from './noBlur.ts';
 
 /** New game's pack input, taking `.siq` and `.svo` — the form has another, for a rules file. */
 export const PACK_INPUT = 'input[type="file"][accept*=".siq"]';
@@ -40,6 +41,7 @@ export async function person(
   device: keyof typeof DEVICES,
 ): Promise<Person> {
   const context = await browser.newContext(DEVICES[device]);
+  await withoutBlurInWebKit(context);
   opened.push(context);
   await signIn(context, name);
   const page = await context.newPage();
