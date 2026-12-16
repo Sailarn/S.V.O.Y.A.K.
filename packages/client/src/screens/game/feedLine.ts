@@ -1,4 +1,5 @@
 import type { FeedEntry, FeedEvent } from '@svoyak/protocol';
+import { signed } from '@/screens/game/scoreText';
 
 type LineParams = Record<string, string | number>;
 
@@ -6,12 +7,6 @@ type LineParams = Record<string, string | number>;
 export interface LinePiece {
   key: string;
   params: LineParams;
-}
-
-/** A score change as the table reads it: `+300`, `−400` with a real minus, or `0`. */
-export function signed(amount: number): string {
-  if (amount > 0) return `+${amount}`;
-  return amount < 0 ? `−${Math.abs(amount)}` : '0';
 }
 
 /** What follows a question nobody scored on: who held the answer, who passed, who the host

@@ -38,7 +38,7 @@ test.describe('the core game loop', () => {
     for (const page of desktopPages) {
       await expectScore(page, 'PhonePlayer', -100);
       await expect(
-        seat(page, 'PhonePlayer').getByText(`${MINUS}100`, { exact: true }),
+        seat(page, 'PhonePlayer').getByText(`${MINUS}100`, { exact: true }).last(),
       ).toBeVisible();
     }
     await expect(

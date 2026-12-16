@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { scoreText } from '@/screens/game/scoreText';
 
 /** Every seat is the same box whether somebody sits in it or not: the strip is a row of
  *  places, and a free one must not be a smaller, quieter thing than a taken one. */
@@ -55,7 +56,7 @@ export function Name({ children, mine = false }: { children: ReactNode; mine?: b
 export function Score({ value }: { value: number }) {
   return (
     <span className="flex h-7 w-full items-center justify-center rounded-[5px] border-2 border-(--player-sum-border) bg-(--player-sum-bg) font-mono text-md font-bold tabular-nums">
-      {value}
+      {scoreText(value)}
     </span>
   );
 }

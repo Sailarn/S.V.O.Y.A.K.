@@ -2,8 +2,8 @@ import type { JudgeMultiplier, VerdictOutcome } from '@svoyak/protocol';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
-import { signed } from '@/screens/game/feedLine';
 import { MultiplierChoice } from '@/screens/game/MultiplierChoice';
+import { signed } from '@/screens/game/scoreText';
 import { withMultiplier } from '@/screens/game/verdictAmounts';
 
 /** A verdict button's own face: the word, and under it what it moves the score by. */

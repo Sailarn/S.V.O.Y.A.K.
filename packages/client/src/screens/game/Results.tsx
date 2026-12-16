@@ -12,18 +12,12 @@ import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/components/core/Avatar';
 import { Icon } from '@/components/core/Icon';
 import { cn } from '@/lib/cn';
+import { scoreText, signed } from '@/screens/game/scoreText';
 
 /** Ranked highest score first — ties keep whatever order the seats arrived in, same as
  *  any other stable sort. */
 export function standingsOf(seats: SeatView[]): SeatView[] {
   return [...seats].sort((left, right) => right.score - left.score);
-}
-
-/** A number with its sign, as a change reads: +800, −200, 0. */
-export function signed(value: number): string {
-  if (value > 0) return `+${value}`;
-  if (value < 0) return `−${Math.abs(value)}`;
-  return '0';
 }
 
 function changeTone(value: number): string {
@@ -94,7 +88,7 @@ export function ResultRows({
                 {signed(change)}
               </span>
             )}
-            <span className="font-mono font-bold tabular-nums">{seat.score}</span>
+            <span className="font-mono font-bold tabular-nums">{scoreText(seat.score)}</span>
           </div>
         );
       })}
@@ -144,7 +138,7 @@ export function ScoreDynamics({
                 <td className="max-w-32 truncate px-2 py-1.5 text-left">{seat.name}</td>
                 {scoreDynamics(stats, seat.seat).map((step) => (
                   <td key={step.round} className="px-2 py-1.5 text-right font-mono tabular-nums">
-                    <span className="block font-semibold">{step.score}</span>
+                    <span className="block font-semibold">{scoreText(step.score)}</span>
                     <span className={cn('block text-xs', changeTone(step.change))}>
                       {signed(step.change)}
                     </span>

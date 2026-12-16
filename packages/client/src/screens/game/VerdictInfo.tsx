@@ -13,8 +13,8 @@ import { Button } from '@/components/core/Button';
 import { Icon } from '@/components/core/Icon';
 import { cn } from '@/lib/cn';
 import { useEscapeKey } from '@/lib/useEscapeKey';
-import { signed } from '@/screens/game/feedLine';
 import { MultiplierChoice, offeredMultiplier } from '@/screens/game/MultiplierChoice';
+import { scoreText, signed } from '@/screens/game/scoreText';
 
 type Verdict = Extract<FeedDetail, { kind: 'verdict' }>;
 
@@ -81,7 +81,7 @@ function VerdictChanger({
       </span>
       <MultiplierChoice value={multiplier} onChange={setMultiplier} />
       <span className="font-mono tabular-nums">
-        {verdict.before} → {verdict.before + delta} ({signed(delta)})
+        {scoreText(verdict.before)} → {scoreText(verdict.before + delta)} ({signed(delta)})
       </span>
       <Button
         variant="primary"
@@ -150,7 +150,8 @@ export function VerdictInfo({
                   {verdict.changed ? ` · ${t('feed.info.changed')}` : null}
                 </span>
                 <span className="font-mono tabular-nums">
-                  {verdict.before} → {verdict.before + verdict.delta} ({signed(verdict.delta)})
+                  {scoreText(verdict.before)} → {scoreText(verdict.before + verdict.delta)} (
+                  {signed(verdict.delta)})
                 </span>
                 {changing ? (
                   <VerdictChanger

@@ -1,6 +1,6 @@
 import type { SeatView } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
-import { signed, standingsOf } from '@/screens/game/Results';
+import { standingsOf } from '@/screens/game/Results';
 
 function seat(overrides: Partial<SeatView>): SeatView {
   return {
@@ -29,13 +29,5 @@ describe('standingsOf', () => {
     standingsOf(seats);
 
     expect(seats.map((entry) => entry.seat)).toEqual([1, 2]);
-  });
-});
-
-describe('signed', () => {
-  it('reads as a change: a plus for a gain, a true minus for a loss, zero plain', () => {
-    expect(signed(800)).toBe('+800');
-    expect(signed(-200)).toBe('−200');
-    expect(signed(0)).toBe('0');
   });
 });

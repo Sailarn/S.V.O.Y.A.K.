@@ -58,7 +58,9 @@ test.describe('the core game loop', () => {
     await expect(buzzerOf(winner.page, 'board.buzz.wrong')).toBeVisible();
     for (const page of desktopPages) {
       await expectScore(page, winner.name, -100);
-      await expect(seat(page, winner.name).getByText(`${MINUS}100`, { exact: true })).toBeVisible();
+      await expect(
+        seat(page, winner.name).getByText(`${MINUS}100`, { exact: true }).last(),
+      ).toBeVisible();
     }
     await next(desktopHost);
     const loserBuzz = buzzerOf(loser.page, 'board.buzz.armed');

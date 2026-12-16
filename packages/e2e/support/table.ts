@@ -118,8 +118,12 @@ export function seat(page: Page, name: string): Locator {
 
 /** What a seat's card says the score is. Matched as the whole of an element's text, so the
  *  verdict's «+100» under it is never mistaken for the score. */
+/** A seat card's score, a negative one with the true minus: the regression check for the
+ *  seat cards once printing a hyphen where every verdict printed a minus. A verdict of the same
+ *  size reads the same under it, and the score comes first on the card. */
 export async function expectScore(page: Page, name: string, score: number): Promise<void> {
-  await expect(seat(page, name).getByText(String(score), { exact: true })).toBeVisible();
+  const printed = score < 0 ? `${MINUS}${Math.abs(score)}` : String(score);
+  await expect(seat(page, name).getByText(printed, { exact: true }).first()).toBeVisible();
 }
 
 export interface Table {

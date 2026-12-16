@@ -6,8 +6,8 @@ import { Button } from '@/components/core/Button';
 import { Icon } from '@/components/core/Icon';
 import { cn } from '@/lib/cn';
 import { useEscapeKey } from '@/lib/useEscapeKey';
-import { signed } from '@/screens/game/feedLine';
 import { MultiplierChoice } from '@/screens/game/MultiplierChoice';
+import { signed } from '@/screens/game/scoreText';
 import type { VerdictChanging } from '@/screens/game/VerdictInfo';
 
 type Unscored = Extract<FeedDetail, { kind: 'unscored' }>;

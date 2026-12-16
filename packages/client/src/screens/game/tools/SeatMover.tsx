@@ -6,6 +6,7 @@ import { Button } from '@/components/core/Button';
 import { IconButton } from '@/components/core/IconButton';
 import { Dialog } from '@/components/feedback/Dialog';
 import { cn } from '@/lib/cn';
+import { scoreText } from '@/screens/game/scoreText';
 
 /** Every seat of the room, who sits in it and what it holds — the seat's own score, and the
  *  nickname bound to it when that is not who sits there now. Tap the person to move, then
@@ -73,7 +74,7 @@ export function SeatMover({
                   </span>
                 ) : null}
               </span>
-              {seat ? <Badge>{seat.score}</Badge> : null}
+              {seat ? <Badge>{scoreText(seat.score)}</Badge> : null}
             </button>
             {mayRemove ? (
               <IconButton

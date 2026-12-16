@@ -2,7 +2,7 @@ import type { VerdictOutcome } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '@/components/core/Icon';
 import { cn } from '@/lib/cn';
-import { signed } from '@/screens/game/feedLine';
+import { signed } from '@/screens/game/scoreText';
 import type { SeatAnswer } from '@/screens/game/seatAnswers';
 
 const OUTCOME_ICONS: Record<VerdictOutcome, IconName> = {
