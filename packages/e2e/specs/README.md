@@ -4,6 +4,10 @@ Written test plans for the end-to-end suite. Each case has a priority, a type, t
 preconditions, steps with expected results, and the test that automates it. How they were
 made and what they found: [`handbook/qa.md`](../../../handbook/qa.md).
 
+The plans are the record of how the suite was designed. The core-loop plan was explored
+live by Playwright's planner agent; the rest were written from the tests that already
+covered them. The suite itself is plain Playwright, and a new test needs no agent.
+
 | Plan | Cases | Tests |
 |---|---|---|
 | [`core-loop.md`](core-loop.md) - one question from the board to the scores, and the end of a round | 14 | `core.spec.ts`, `core-loop/` |

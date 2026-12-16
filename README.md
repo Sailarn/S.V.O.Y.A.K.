@@ -1,5 +1,7 @@
 # S.V.O.Y.A.K.
 
+[![CI](https://github.com/Sailarn/S.V.O.Y.A.K./actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Sailarn/S.V.O.Y.A.K./actions/workflows/ci.yml)
+
 A team quiz in the SIGame format, played in the browser. A host reads the questions, players
 race to buzz in from their own computers or phones, and scores move over several rounds;
 at one table, a shared TV can show the board.
@@ -188,8 +190,16 @@ strings — are in [`CLAUDE.md`](CLAUDE.md), written for AI assistants and peopl
 Tests live next to their source (`thing.ts` → `thing.test.ts`); commits follow Conventional
 Commits.
 
-How it is tested, with the test plans in `packages/e2e/specs/`, is in
-[`handbook/qa.md`](handbook/qa.md).
+### Testing
+
+- **Over 1,700 unit tests** (Vitest) and **66 end-to-end tests** (Playwright), where a host,
+  two players (one on a phone layout) and a watcher play together in four browsers against
+  the real server. Five of the six smoke tests also run in WebKit, Safari's engine.
+- **Six written test plans** with 68 cases, in [`packages/e2e/specs/`](packages/e2e/specs/).
+- **Open bugs** are [issues labelled `bug`](https://github.com/Sailarn/S.V.O.Y.A.K./issues?q=label%3Abug),
+  each pinned, where it can be automated, by a test that turns red the day it is fixed.
+- How it all fits, how AI agents were used, what was found, and a checklist for real phones:
+  [`handbook/qa.md`](handbook/qa.md).
 
 CI (lint, typecheck, unit tests, e2e, and the image built and started) runs on every push
 to `main`. A push to `main` that passes CI deploys to the hosted server.
