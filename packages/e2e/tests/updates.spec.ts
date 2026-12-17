@@ -1,5 +1,5 @@
 import { t } from '../support/i18n.ts';
-import { cell, expectScore, next, seatTable } from '../support/table.ts';
+import { cell, expectScore, openBuzzers, seatTable } from '../support/table.ts';
 import { expect, test } from '../support/test.ts';
 
 /** A patch carries the few places that changed: a few hundred bytes, never the whole room
@@ -25,8 +25,7 @@ test('a screen is sent the room as it joins, then only patches while a question 
   await expect(cell(desktopWatcher.page, 'Content', 100)).toBeVisible();
 
   await cell(desktopPlayer.page, 'Content', 100).click();
-  await next(desktopHost);
-  await next(desktopHost);
+  await openBuzzers(desktopHost, 'What is 2 + 2?');
   await phonePlayer.page.getByRole('button', { name: t('board.buzz.armed') }).click();
   await desktopHost.page
     .getByRole('button', { name: new RegExp(`^${t('board.judge.accept')}`) })

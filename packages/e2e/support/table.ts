@@ -93,6 +93,20 @@ export async function next(host: Person): Promise<void> {
   await host.page.getByRole('button', { name: t('board.next'), exact: true }).click();
 }
 
+/**
+ * The host's two presses that open a picked question: «Next» shows it, then «Next» opens the
+ * buzzers. Each is a different button, so the second waits until the host's own screen shows
+ * the question; pressed sooner, it lands on the first button again and is dropped, and the
+ * buzzers never open. The question must not be on screen before, or the wait proves nothing.
+ */
+export async function openBuzzers(host: Person, question: string): Promise<void> {
+  const shown = host.page.getByText(question, { exact: false }).first();
+  await expect(shown).toBeHidden();
+  await next(host);
+  await expect(shown).toBeVisible();
+  await next(host);
+}
+
 /** A cell of the board: the row of its theme, then its price. */
 export function cell(page: Page, theme: string, price: number): Locator {
   return page

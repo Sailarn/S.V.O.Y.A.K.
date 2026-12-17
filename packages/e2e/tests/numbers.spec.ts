@@ -1,5 +1,5 @@
 import { t } from '../support/i18n.ts';
-import { cell, expectScore, next, seatTable } from '../support/table.ts';
+import { cell, expectScore, openBuzzers, seatTable } from '../support/table.ts';
 import { expect, test } from '../support/test.ts';
 
 test('a number answer is judged by the game: off by more than the margin is wrong, within it right', async ({
@@ -13,8 +13,7 @@ test('a number answer is judged by the game: off by more than the margin is wron
     await page.getByRole('button', { name: t('board.write.send') }).click();
   };
   await cell(desktopPlayer.page, 'Numbers', 100).click();
-  await next(desktopHost);
-  await next(desktopHost);
+  await openBuzzers(desktopHost, 'In what year did the First World War begin?');
 
   await buzz(phonePlayer.page).click();
   await answer(phonePlayer.page, '1920');

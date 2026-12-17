@@ -1,5 +1,13 @@
 import { t } from '../support/i18n.ts';
-import { cell, expectScore, next, seat, seatTable, type Table } from '../support/table.ts';
+import {
+  cell,
+  expectScore,
+  next,
+  openBuzzers,
+  seat,
+  seatTable,
+  type Table,
+} from '../support/table.ts';
 import { expect, test } from '../support/test.ts';
 
 /** DesktopPlayer picks «Content» 100, PhonePlayer buzzes first and is judged right. */
@@ -37,8 +45,7 @@ test.describe('the core game', () => {
   test('the host doubles a right answer with one tap', async ({ browser }) => {
     const table = await seatTable(browser);
     await cell(table.desktopPlayer.page, 'Content', 100).click();
-    await next(table.desktopHost);
-    await next(table.desktopHost);
+    await openBuzzers(table.desktopHost, 'What is 2 + 2?');
     await table.phonePlayer.page.getByRole('button', { name: t('board.buzz.armed') }).click();
 
     await table.desktopHost.page.getByRole('button', { name: '2×' }).click();
@@ -54,8 +61,7 @@ test.describe('the core game', () => {
   }) => {
     const table = await seatTable(browser);
     await cell(table.desktopPlayer.page, 'Content', 100).click();
-    await next(table.desktopHost);
-    await next(table.desktopHost);
+    await openBuzzers(table.desktopHost, 'What is 2 + 2?');
     await table.phonePlayer.page.getByRole('button', { name: t('board.buzz.armed') }).click();
 
     await table.desktopHost.page
@@ -76,8 +82,7 @@ test.describe('the core game', () => {
     const table = await seatTable(browser);
     const { desktopHost } = table;
     await cell(table.desktopPlayer.page, 'Content', 100).click();
-    await next(desktopHost);
-    await next(desktopHost);
+    await openBuzzers(desktopHost, 'What is 2 + 2?');
     // The buzzers are open before the host moves on, or «Next» would only open them.
     await expect(
       table.phonePlayer.page.getByRole('button', { name: t('board.buzz.armed') }),
@@ -108,8 +113,7 @@ test.describe('the core game', () => {
     });
     await page.reload();
     await cell(table.desktopPlayer.page, 'Content', 100).click();
-    await next(table.desktopHost);
-    await next(table.desktopHost);
+    await openBuzzers(table.desktopHost, 'What is 2 + 2?');
     const armed = page.getByRole('button', { name: t('board.buzz.armed') });
     await expect(armed).toBeEnabled();
 
