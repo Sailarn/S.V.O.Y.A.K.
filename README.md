@@ -14,8 +14,8 @@ everyone joins by a link, a PIN or a QR code. The game is in Ukrainian, Russian 
   your own pack.
 - **Developers:** this file, then [`handbook/architecture.md`](handbook/architecture.md)
   for how it works.
-- **Testing:** [`handbook/qa/`](handbook/qa/test-plan.md) - the test plan and the smoke
-  checklist.
+- **Testing:** [`handbook/qa/`](handbook/qa/test-plan.md) - the test plan, the test cases
+  and the smoke checklist.
 - **Hosting your own:** [`handbook/operations.md`](handbook/operations.md) — one machine with
   Docker, behind Caddy.
 
@@ -195,11 +195,12 @@ Commits.
 - **Over 1,700 unit tests** (Vitest) and **66 end-to-end tests** (Playwright), where a host,
   two players (one on a phone layout) and a watcher play together in four browsers against
   the real server. Five of the six smoke tests also run in WebKit, Safari's engine.
-- **Six written test plans** with 68 cases, in [`packages/e2e/specs/`](packages/e2e/specs/).
+- **68 written test cases** in six areas, each naming its test, in [`handbook/qa/test-cases.md`](handbook/qa/test-cases.md).
 - **Open bugs** are [issues labelled `bug`](https://github.com/Sailarn/S.V.O.Y.A.K./issues?q=label%3Abug),
   each pinned, where it can be automated, by a test that turns red the day it is fixed.
 - How it all fits and how AI agents are used: the [test plan](handbook/qa/test-plan.md),
-  with the [smoke checklist](handbook/qa/smoke-checklist.md) beside it.
+  with the [test cases](handbook/qa/test-cases.md) and the
+  [smoke checklist](handbook/qa/smoke-checklist.md) beside it.
 
 CI (lint, audit, typecheck, unit tests, e2e, and the image built and started) runs on every push
 to `main` and every pull request into it. A push to `main` that passes CI deploys to the hosted server.

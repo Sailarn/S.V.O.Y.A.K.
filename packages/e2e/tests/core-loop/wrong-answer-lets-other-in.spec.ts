@@ -1,4 +1,4 @@
-// spec: packages/e2e/specs/core-loop.md TC-03
+// spec: handbook/qa/test-cases.md TC-03
 import { t } from '../../support/i18n.ts';
 import {
   cell,

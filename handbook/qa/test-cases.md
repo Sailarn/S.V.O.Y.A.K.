@@ -1,0 +1,125 @@
+# Test cases
+
+The game's main flows as test cases, each with the Playwright test in `packages/e2e/tests/`
+that runs it on every push. Every case here is automated; a case covered only in part says
+so. What no case covers yet is listed at the end. How the levels, environments and bugs work
+is in the [test plan](test-plan.md).
+
+**Setup for every case.** The seed (`tests/seed.spec.ts`) makes a game from the test pack
+(`fixtures/test-pack/content.xml`), seats DesktopHost, DesktopPlayer, PhonePlayer and
+DesktopWatcher, and leaves round 1's board up with every score at 0 and DesktopPlayer to
+pick. "Every screen" means all four. The rules are a new game's defaults: 25 seconds to buzz
+in and 25 to answer, false starts on with a 3-second lock, a wrong answer costs the price,
+the first press wins, a right answer takes the turn to pick, and the host drives every step
+with "Next". Most cases use Content 100: "Text only. What is 2 + 2?", answer "4".
+
+## The core loop
+
+One plain question from the board to the scores, and the end of a round.
+
+| ID | Case | Expected | Test |
+|---|---|---|---|
+| TC-01 | A right answer | The question, the buzzers, one winner, the host's verdict; +100 on every screen and the turn to pick moves to the winner | `core.spec.ts` |
+| TC-02 | A player who isn't picking, or a watcher, clicks a cell | Nothing opens; the host may pick for the picker | `core-loop/only-picker-picks.spec.ts` |
+| TC-03 | A wrong answer | −100, the question stays; after "Next" the other player buzzes and scores | `core-loop/wrong-answer-lets-other-in.spec.ts` |
+| TC-04 | Both players wrong | The question closes by itself with the answer, −100 each, an "Appeal" for both, the turn to pick stays | `core-loop/both-wrong-nobody-wins.spec.ts` |
+| TC-05 | "Wrong - show the answer" | −100 and the answer at once; nobody else is let in | `core.spec.ts` |
+| TC-06 | A press before the signal | A false start: the button locks for 3 seconds and costs nothing; then the player may buzz | `core-loop/false-start.spec.ts` |
+| TC-07 | Two presses at once | Exactly one winner, the same on every screen; the loser can still buzz after a wrong answer | `core-loop/simultaneous-presses.spec.ts` |
+| TC-08 | Nobody presses | Nothing ends by itself in a host-driven game; the host's "Next" shows the answer and the feed says time's up | `core-loop/time-runs-out.spec.ts` |
+| TC-09 | The host ends a question early, then gives it to a player | The feed's "Give it to…" scores it for the chosen player; the turn to pick stays | `core.spec.ts` (in part) |
+| TC-10 | The host doubles a right answer | "2×" makes the pad ±200 and scores +200; the next question starts at "1×" | `core.spec.ts` |
+| TC-11 | A typed answer | Only the winner gets the field; the host sees the answer, the others see "sent"; the answer clock locks the field, not the question | `core-loop/typed-answer.spec.ts` |
+| TC-12 | The last question of a round | Results and "Ready 0 of 2" on every screen and the host's panel; the host may start before all are ready; round 2's board, scores kept, the lowest score picks first | `core-loop/round-ends-next-begins.spec.ts` |
+| TC-13 | The phone layout | Seat cards and chat in the "Panel" drawer; the buzzer row, false start, answer field and verdict fit the phone | `core.spec.ts` (in part) |
+| TC-14 | A watcher's screen | Follows every step with no buzzer, no controls and no host's answer card | `core.spec.ts` (in part) |
+
+## Joining and seats
+
+| ID | Case | Expected | Test |
+|---|---|---|---|
+| TC-20 | The host makes a private game from a pack | The host lands in the room | `support/table.ts` (`createGame`), in every table test |
+| TC-21 | Players and a watcher join by the room's link | Each takes their role and seat | `seed.spec.ts` |
+| TC-22 | The host starts the game | The host chooses who picks first; the board comes up | `seed.spec.ts` |
+| TC-23 | A new public game is made while the join screen is open | It shows up on the list by itself | `join.spec.ts` |
+| TC-24 | The host adds a seat and takes one away mid-game | The row of seats gets the new seat, then loses one | `seats.spec.ts` |
+| TC-25 | A player renames themselves mid-game | The host accepts the new name and every screen shows it | `names.spec.ts` |
+
+## Question kinds and appeals
+
+| ID | Case | Expected | Test |
+|---|---|---|---|
+| TC-30 | A number answer with a margin | The game judges it: outside the margin wrong, inside right | `numbers.spec.ts` |
+| TC-31 | A question for everyone | Every player writes; the host judges each silently and sums up at will | `everyone.spec.ts` |
+| TC-32 | A player judged wrong appeals | The table votes the answer right and the score turns round | `appeal.spec.ts` |
+
+## Connections, loading and sound
+
+| ID | Case | Expected | Test |
+|---|---|---|---|
+| TC-40 | A round starts | Every screen says in the chat when it has loaded the round's media | `preload.spec.ts` |
+| TC-41 | A screen joins mid-game | It gets the whole room once, then only small changes while a question plays | `updates.spec.ts` |
+| TC-42 | A press on a slow connection | It shows at once on the phone, and the button comes back if no verdict comes | `core.spec.ts` |
+| TC-43 | A phone back from the background, its connection dead | It is back in the game by itself; the game paused for it meanwhile | `core.spec.ts` |
+| TC-44 | A player reloads their phone | Back in their seat, score and all | `core.spec.ts` |
+| TC-45 | A screen whose sound the browser blocked | It says so, and one click turns sound on | `sound.spec.ts` |
+
+## Game modules
+
+| ID | Case | Expected | Test |
+|---|---|---|---|
+| TC-50 | A module on the test bench | It paints the stage and the game's own controls run it | `moduleTest.spec.ts` |
+| TC-51 | The host gives a verdict at half | The module gets it, and the host accepts the module's proposal | `moduleTest.spec.ts` |
+| TC-52 | The module prompt's own example | It plays: the closest guess takes the price | `moduleTest.spec.ts` |
+| TC-53 | A module whose code throws | The author is told which file and line | `moduleTest.spec.ts` |
+| TC-54 | A hostile module tries to get out of its frame | Every way it tries fails | `moduleSecurity.spec.ts` |
+| TC-55 | A module cell in a real game | Named on its card, its stage on every screen, the points the host accepts | `moduleGame.spec.ts` |
+| TC-56 | A reload mid-module | It carries on where it was | `moduleState.spec.ts` |
+| TC-57 | A game pause during a module | The module's own clock stands still on every screen, and runs on after | `moduleState.spec.ts` |
+| TC-58 | A song added from a module cell's own form | It goes into the pack and fills the fields about it | `moduleCell.spec.ts` |
+
+## The pack editor
+
+All in `editor.spec.ts`, one test each, except TC-89. TC-71 and TC-72 skip themselves on a
+machine without `ffmpeg`. The editor is for Chrome on a computer.
+
+| ID | Case | Expected |
+|---|---|---|
+| TC-60 | A pack is opened, renamed, undone and redone, and saved | The saved file has the change |
+| TC-61 | The page is gone with unsaved changes | They come back when the editor opens again |
+| TC-62 | A changed pack is closed | A dialog asks, with its three buttons on one line inside it |
+| TC-63 | A new pack is built and saved | The game reads it |
+| TC-64 | In tiles: «+», the panel, new rounds and themes | A question is added, edited and deleted; rounds and themes are added |
+| TC-65 | The prices form | It starts from the round: 200 by 200 in the second |
+| TC-66 | A theme's own question | It asks a question that has only a picture |
+| TC-67 | A question with a picture and options A to D | The game finds every file |
+| TC-68 | A picture in the short card | It keeps its shape and opens full screen |
+| TC-69 | A linked picture in the short card | It shows, marked as a link |
+| TC-70 | The pack's files list | It scrolls, keeps its rows whole and stays on screen |
+| TC-71 | A pack with a link and a WAV is normalized | The game finds every file |
+| TC-72 | A photo saved as a big PNG is normalized | It becomes a JPEG under the limit |
+| TC-73 | A question with a picture is copied into another pack | The picture comes too |
+| TC-74 | In the tree, a question dragged onto another pack's tab | It moves there |
+| TC-75 | In tiles, a question dragged onto another pack's tab | It lands where it is dropped |
+| TC-76 | A pack's tab dragged along the row | It moves to the new place |
+| TC-77 | In tiles, a question dropped on another theme | It moves to the theme's end, one undo away |
+| TC-78 | In the tree, a question dropped on another theme | It moves there |
+| TC-79 | In tiles, a round is folded | It stays folded across tabs; the selection's round is marked |
+| TC-80 | A question's tile in the tiles view | It opens the question |
+| TC-81 | A question is opened | It opens at a glance; an empty one opens in full |
+| TC-82 | The side panel | It lists the pack's pictures and how often each is used |
+| TC-83 | A warning is clicked | It jumps to its question |
+| TC-84 | The typography fix | Dots become an ellipsis and quotes «», one undo away |
+| TC-85 | The preview | It steps through a question as players see it |
+| TC-86 | A question above picture options in the preview | It is never cut off |
+| TC-87 | A theme marked to be played in order | The game opens one question at a time |
+| TC-88 | The menu on a phone | It has no editor |
+| TC-89 | The media editor, with no pack open | It cuts a song into two parts, each saved to the disk (`mediaEditor.spec.ts`) |
+
+## Not covered yet
+
+No case covers these in browsers yet; the server's unit and live tests cover most of them:
+cat in the bag, auction, no risk, stakes for everyone, lettered options, picture-point
+answers, the final round, the end of the game and its results, the host's pause button, the
+host's tools other than "Edit the board", the host-less game, joining by PIN or QR code, and
+the Ukrainian and Russian texts.

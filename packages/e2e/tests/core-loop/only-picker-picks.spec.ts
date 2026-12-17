@@ -1,4 +1,4 @@
-// spec: packages/e2e/specs/core-loop.md TC-02
+// spec: handbook/qa/test-cases.md TC-02
 import { t } from '../../support/i18n.ts';
 import { cell, seat, seatTable } from '../../support/table.ts';
 import { expect, test } from '../../support/test.ts';

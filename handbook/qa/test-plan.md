@@ -1,8 +1,7 @@
 # Test plan
 
 How S.V.O.Y.A.K. is tested: what is covered, at which level, against what environment, and
-when a change is ready to ship. The test cases live in the written plans in
-[`packages/e2e/specs/`](../../packages/e2e/specs/), the quick checks in the
+when a change is ready to ship. The test cases live in [test cases](test-cases.md), the quick checks in the
 [smoke checklist](smoke-checklist.md), the few checks by hand [below](#manual-checks), and
 open bugs in
 [GitHub issues labelled `bug`](https://github.com/Sailarn/S.V.O.Y.A.K./issues?q=label%3Abug).
@@ -100,7 +99,7 @@ A change is ready to merge when:
 - `pnpm check:ci`, `pnpm audit`, `pnpm typecheck` and `pnpm test` pass, and the end-to-end suite passes
   in both browsers (CI runs all of them).
 - A change on screen has been looked at in the desktop and the phone layout.
-- A new case in a plan has its test, or says why it is manual.
+- A new case in the [test cases](test-cases.md) has its test, or is one of the manual checks.
 - Any new bug found has a GitHub issue and, where it can be automated, a test that pins it.
 
 An open bug is pinned by a test marked `test.fail()`, which passes while the bug exists.
@@ -134,14 +133,14 @@ names it; a bug found while writing a test is never fixed quietly inside the tes
 
 ## How AI is used in QA
 
-The plans and part of the tests were made with
+The core-loop plan and part of the tests were made with
 [Playwright's test agents](https://playwright.dev/docs/test-agents), defined in
 `.claude/agents/`. Every agent starts from `packages/e2e/tests/seed.spec.ts`, which seats
 the table and starts a game of the test pack.
 
 | Agent | What it does | Used here |
 |---|---|---|
-| Planner | Explores the running app and writes a plan of scenarios | Played the core loop on all four screens and wrote [the core-loop plan](../../packages/e2e/specs/core-loop.md); what it found became bug reports |
+| Planner | Explores the running app and writes a plan of scenarios | Played the core loop on all four screens and wrote a plan, kept as generated in [`packages/e2e/specs/`](../../packages/e2e/specs/); what it found became bug reports |
 | Generator | Records tests from a plan, step by step in a live browser | Wrote the core-loop tests nothing covered (`tests/core-loop/`) |
 | Healer | Runs failing tests, debugs them and proposes fixes | Tried on tests broken on purpose |
 

@@ -1,4 +1,4 @@
-// spec: packages/e2e/specs/core-loop.md TC-07
+// spec: handbook/qa/test-cases.md TC-07
 import type { Page } from '@playwright/test';
 import { t } from '../../support/i18n.ts';
 import {
