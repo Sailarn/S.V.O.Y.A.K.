@@ -1,9 +1,9 @@
 # Test plan
 
 How S.V.O.Y.A.K. is tested: what is covered, at which level, against what environment, and
-when a change is ready to ship. The test cases live in [test cases](test-cases.md), the quick checks in the
-[smoke checklist](smoke-checklist.md), the few checks by hand [below](#manual-checks), and
-open bugs in
+when a change is ready to ship. The cases are in [test cases](test-cases.md), the quick
+checks in the [smoke checklist](smoke-checklist.md), the few checks by hand
+[below](#manual-checks), and open bugs in
 [GitHub issues labelled `bug`](https://github.com/Sailarn/S.V.O.Y.A.K./issues?q=label%3Abug).
 
 ## Scope
@@ -20,17 +20,14 @@ In scope, by risk:
 | Media and preloading | Questions are pictures, sound and video on a phone's network | E2E |
 | Game modules | Code from outside runs in every browser at the table | E2E with test modules (a hostile one included), unit. The official modules live in repos of their own |
 | Three languages | Ukrainian, Russian and English are all first-class | Unit (every key in all three) |
-| Server limits and capacity | One process holds every room | Unit (limits), load script by hand |
+| Server limits and capacity | One process holds every room | Unit (limits), load test |
 
-Out of scope for automation, checked by hand:
+By hand, because no test can reach them: a real phone's keyboard and notch, and installing
+the app. See [manual checks](#manual-checks).
 
-- Installing the app to a phone's home screen, and the phone layout against a real notch and
-  keyboard. See [manual checks](#manual-checks).
-- The hosted server. Automated tests never touch it yet; the
-  [after-deploy check](smoke-checklist.md#after-a-deploy-the-hosted-server) does, by hand.
-- Load: how many games a machine holds is measured with
-  `packages/server/src/testing/loadGame.ts`; the results are in
-  [`operations.md`](../operations.md).
+Not automated yet: the hosted server. Until an end-to-end set runs against it after each
+deploy, the [after-deploy check](smoke-checklist.md#after-a-deploy-the-hosted-server) is
+done by hand.
 
 ## Levels
 
@@ -40,6 +37,7 @@ Out of scope for automation, checked by hand:
 | Unit | Vitest, next to the source, in every package but `e2e` | Rules, scoring, pack reading, state, every string in all three languages |
 | Live server | `packages/server/src/rooms/live/` | A real server on a free port, real WebSockets, several clients at once |
 | End to end | `packages/e2e`, Playwright | A whole table plays through the real server and app, on desktop and phone layouts |
+| Load | `packages/server/src/testing/loadGame.ts` | Bots play whole games against a running server: how many games one machine holds. Run when the server or its machine changes; the results are in [`operations.md`](../operations.md) |
 | Manual | [Manual checks](#manual-checks) | What a browser driven by a test cannot reach |
 
 Every end-to-end test of a game seats four people, each in a browser of their own:
@@ -59,7 +57,7 @@ string does.
 |---|---|---|
 | Local, `pnpm e2e` | Writing and debugging tests | A server and app on ports of their own (7788, 5174), beside `pnpm dev`; a data folder in the system's temp folder, emptied as the server starts |
 | GitHub Actions, `CI` workflow | Every push to `main` and pull request into it, and on demand | Fresh each run |
-| The hosted server | The [after-deploy check](smoke-checklist.md#after-a-deploy-the-hosted-server), by hand | Real players; never used by automated tests |
+| The hosted server | The [after-deploy check](smoke-checklist.md#after-a-deploy-the-hosted-server), by hand for now; the load test when its machine changes | Real players; no automated test uses it yet |
 
 Browsers: every test in Chromium, and the [smoke tests](smoke-checklist.md) again in WebKit,
 Safari's engine. The pack editor's smoke test stays out of WebKit, because the editor is for
@@ -82,22 +80,24 @@ the app is one of the [manual checks](#manual-checks).
 
 ## Manual checks
 
-Kept to what a test can't reach. On an iPhone in Safari and an Android phone in Chrome; if a
-check fails, open a
+Kept to what a test can't reach, each done once and again only after a change to what it
+depends on. On an iPhone in Safari and an Android phone in Chrome; if a check fails, open a
 [bug report](https://github.com/Sailarn/S.V.O.Y.A.K./issues/new?template=bug.yml).
 
-- **Before a release that touches the phone:** install the app to the home screen. It opens
-  full screen and still joins by link.
-- **Once, after a change to the phone layout:** the on-screen keyboard for a typed or number
-  answer leaves the field and "Send" in view on the smallest phone at hand, and the "Panel"
-  button and the buzzer stay clear of the notch and the home bar.
+- **The keyboard,** after a change to the phone layout or the answer field: the on-screen
+  keyboard for a typed or number answer leaves the field and "Send" in view on the smallest
+  phone at hand.
+- **The notch and home bar,** after a change to the phone layout: the "Panel" button and the
+  buzzer stay clear of both.
+- **Installing,** after a change to the app's manifest or service worker: the app installs to
+  the home screen, opens full screen and still joins by link.
 
 ## Entry and exit criteria
 
 A change is ready to merge when:
 
-- `pnpm check:ci`, `pnpm audit`, `pnpm typecheck` and `pnpm test` pass, and the end-to-end suite passes
-  in both browsers (CI runs all of them).
+- `pnpm check:ci`, `pnpm audit`, `pnpm typecheck` and `pnpm test` pass, and the end-to-end
+  suite passes in both browsers (CI runs all of them).
 - A change on screen has been looked at in the desktop and the phone layout.
 - A new case in the [test cases](test-cases.md) has its test, or is one of the manual checks.
 - Any new bug found has a GitHub issue and, where it can be automated, a test that pins it.
