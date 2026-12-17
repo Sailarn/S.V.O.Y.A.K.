@@ -3,8 +3,8 @@
 How S.V.O.Y.A.K. is tested: what is covered, at which level, against what environment, and
 when a change is ready to ship. The test cases live in the written plans in
 [`packages/e2e/specs/`](../../packages/e2e/specs/), the quick checks in the
-[smoke checklist](smoke-checklist.md), the real-device checks in
-[manual phone checks](manual-phone-checks.md), and open bugs in
+[smoke checklist](smoke-checklist.md), the few checks by hand [below](#manual-checks), and
+open bugs in
 [GitHub issues labelled `bug`](https://github.com/Sailarn/S.V.O.Y.A.K./issues?q=label%3Abug).
 
 ## Scope
@@ -16,7 +16,7 @@ In scope, by risk:
 | The core loop: pick, read, buzz, judge, score | Every game is this, over and over | E2E, unit, live server |
 | Rounds and the final | A game has to reach its end | E2E (the first round into the second), unit and live server (every round and the final) |
 | Buzzer fairness | The faster press must win, whatever each device's clock says | E2E (presses at once), unit, live server |
-| Joining and seats: link, PIN, QR code, reconnecting | A player who can't get in or back in ends the evening | E2E, live server, manual (the camera) |
+| Joining and seats: link, PIN, QR code, reconnecting | A player who can't get in or back in ends the evening | E2E, live server; the in-app camera scanner is not tested yet |
 | Packs: reading `.siq` files and the pack editor | A pack that reads wrong spoils a whole game | Unit, E2E |
 | Media and preloading | Questions are pictures, sound and video on a phone's network | E2E |
 | Game modules | Code from outside runs in every browser at the table | E2E with test modules (a hostile one included), unit. The official modules live in repos of their own |
@@ -25,10 +25,10 @@ In scope, by risk:
 
 Out of scope for automation, checked by hand:
 
-- What only a real phone shows: the camera, the iPhone's ringer switch, installing to the
-  home screen. See [manual phone checks](manual-phone-checks.md).
-- The hosted server. Automated tests never touch it; the [after-deploy check](smoke-checklist.md#after-a-deploy-the-hosted-server-by-hand)
-  does, by hand.
+- Installing the app to a phone's home screen, and the phone layout against a real notch and
+  keyboard. See [manual checks](#manual-checks).
+- The hosted server. Automated tests never touch it yet; the
+  [after-deploy check](smoke-checklist.md#after-a-deploy-the-hosted-server) does, by hand.
 - Load: how many games a machine holds is measured with
   `packages/server/src/testing/loadGame.ts`; the results are in
   [`operations.md`](../operations.md).
@@ -41,7 +41,7 @@ Out of scope for automation, checked by hand:
 | Unit | Vitest, next to the source, in every package but `e2e` | Rules, scoring, pack reading, state, every string in all three languages |
 | Live server | `packages/server/src/rooms/live/` | A real server on a free port, real WebSockets, several clients at once |
 | End to end | `packages/e2e`, Playwright | A whole table plays through the real server and app, on desktop and phone layouts |
-| Manual | [Manual phone checks](manual-phone-checks.md) | What a browser on a laptop cannot show |
+| Manual | [Manual checks](#manual-checks) | What a browser driven by a test cannot reach |
 
 Every end-to-end test of a game seats four people, each in a browser of their own:
 
@@ -60,7 +60,7 @@ string does.
 |---|---|---|
 | Local, `pnpm e2e` | Writing and debugging tests | A server and app on ports of their own (7788, 5174), beside `pnpm dev`; a data folder in the system's temp folder, emptied as the server starts |
 | GitHub Actions, `CI` workflow | Every push to `main` and pull request into it, and on demand | Fresh each run |
-| The hosted server | The [after-deploy check](smoke-checklist.md), by hand | Real players; never used by automated tests |
+| The hosted server | The [after-deploy check](smoke-checklist.md#after-a-deploy-the-hosted-server), by hand | Real players; never used by automated tests |
 
 Browsers: every test in Chromium, and the [smoke tests](smoke-checklist.md) again in WebKit,
 Safari's engine. The pack editor's smoke test stays out of WebKit, because the editor is for
@@ -69,7 +69,7 @@ no GPU, and blur drawn in software makes every click time out. A real iPhone dra
 GPU, so this hides nothing a player sees.
 
 The end-to-end app runs from Vite's dev server, where the service worker is off. Installing
-the app is on the [manual phone checks](manual-phone-checks.md).
+the app is one of the [manual checks](#manual-checks).
 
 ## Test data
 
@@ -80,6 +80,18 @@ the app is on the [manual phone checks](manual-phone-checks.md).
 - Each test makes its own room; the server's data folder is emptied at the start of a run.
 - The server's per-address limits are off in the e2e run (the unit tests check them), and a
   dropped player counts as away after 5 seconds instead of a minute.
+
+## Manual checks
+
+Kept to what a test can't reach. On an iPhone in Safari and an Android phone in Chrome; if a
+check fails, open a
+[bug report](https://github.com/Sailarn/S.V.O.Y.A.K./issues/new?template=bug.yml).
+
+- **Before a release that touches the phone:** install the app to the home screen. It opens
+  full screen and still joins by link.
+- **Once, after a change to the phone layout:** the on-screen keyboard for a typed or number
+  answer leaves the field and "Send" in view on the smallest phone at hand, and the "Panel"
+  button and the buzzer stay clear of the notch and the home bar.
 
 ## Entry and exit criteria
 
