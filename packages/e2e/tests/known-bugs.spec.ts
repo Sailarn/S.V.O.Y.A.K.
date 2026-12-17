@@ -18,9 +18,7 @@ const ROUND_ONE = [
 const SHORT = { timeout: 5_000 };
 
 test.describe('known bugs', () => {
-  test('emptying the board with "Edit the board" ends the round (bug: issue not filed yet)', async ({
-    browser,
-  }) => {
+  test('emptying the board with "Edit the board" ends the round (bug #1)', async ({ browser }) => {
     test.fail(
       true,
       'The round end is only checked when a question closes, not after a board edit.',
@@ -38,7 +36,7 @@ test.describe('known bugs', () => {
     await expect(desktopHost.page.getByText(t('roundEnd.title', { number: 1 }))).toBeVisible(SHORT);
   });
 
-  test('the buzzer keeps its visible label "Buzz in!" in its name before the signal (bug: issue not filed yet)', async ({
+  test('the buzzer keeps its visible label "Buzz in!" in its name before the signal (bug #3)', async ({
     browser,
   }) => {
     test.fail(

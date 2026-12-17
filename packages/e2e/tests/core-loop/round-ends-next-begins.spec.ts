@@ -74,9 +74,9 @@ test.describe('the core game loop', () => {
       ).toBeVisible();
       await expect(page.getByText(t('roundEnd.waiting'))).toBeVisible();
     }
-    // Known bug (issue not filed yet): PhonePlayer, who answered last, keeps the pick mark on
-    // the round-end screen, where nobody can pick. This checks today's wrong behaviour; when the
-    // fix lands it fails, and the check goes and the issue closes.
+    // Known bug #4: PhonePlayer, who answered last, keeps the pick mark on the round-end
+    // screen, where nobody can pick. This checks today's wrong behaviour; when the fix lands it
+    // fails, and the check goes and the issue closes.
     await expect(
       seat(desktopWatcher.page, 'PhonePlayer').getByRole('button', { name: t('seat.picking') }),
     ).toBeVisible();
