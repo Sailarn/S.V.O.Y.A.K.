@@ -1,7 +1,8 @@
 # Test plans
 
-Written test plans for the end-to-end suite. Each case has a priority, a type, the roles,
-preconditions, steps with expected results, and the test that automates it. How they fit
+Written test plans for the end-to-end suite. Each case says what is expected and names the
+test that automates it; the core-loop plan does so in one table, the others still case by
+case with their steps. How they fit
 the rest of the testing: the [test plan](../../../handbook/qa/test-plan.md).
 
 The plans are the record of how the suite was designed. The core-loop plan was explored

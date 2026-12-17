@@ -141,7 +141,7 @@ the table and starts a game of the test pack.
 
 | Agent | What it does | Used here |
 |---|---|---|
-| Planner | Explores the running app and writes a plan of scenarios | Played the core loop on all four screens and wrote [the core-loop plan](../../packages/e2e/specs/core-loop.md); what it found is in its section 6 |
+| Planner | Explores the running app and writes a plan of scenarios | Played the core loop on all four screens and wrote [the core-loop plan](../../packages/e2e/specs/core-loop.md); what it found became bug reports |
 | Generator | Records tests from a plan, step by step in a live browser | Wrote the core-loop tests nothing covered (`tests/core-loop/`) |
 | Healer | Runs failing tests, debugs them and proposes fixes | Tried on tests broken on purpose |
 
