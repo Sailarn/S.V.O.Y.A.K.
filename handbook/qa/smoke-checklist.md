@@ -12,7 +12,7 @@ pnpm e2e:smoke
 ```
 
 It runs the same server, app and data as the full suite (see the
-[test plan](test-plan.md#environments)), in Chromium and again in WebKit, in under a minute.
+[test plan](test-plan.md#environments)), in Chromium and again in WebKit, in about a minute and a half.
 
 | Flow | Test |
 |---|---|
