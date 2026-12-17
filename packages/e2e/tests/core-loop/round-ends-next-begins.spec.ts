@@ -1,4 +1,6 @@
 // spec: handbook/qa/test-cases.md TC-12
+
+import type { Page } from '@playwright/test';
 import { t } from '../../support/i18n.ts';
 import { cell, expectScore, next, seat, seatTable, verdictButton } from '../../support/table.ts';
 import { expect, test } from '../../support/test.ts';
@@ -16,6 +18,32 @@ const ROUND_TWO_THEME_NOTES = [
   'An auction, for everyone and stakes for everyone.',
   'A line for the host, background music, several right answers, a cat you can keep, and withButton.',
 ];
+
+/**
+ * Starts noting, inside the page, which of `texts` have appeared, and returns a wait for all
+ * of them. A card that is up for under a second can pass between two of Playwright's polls on
+ * a slow machine; an observer in the page sees every change.
+ */
+async function noteWhenShown(page: Page, texts: readonly string[]) {
+  await page.evaluate((wanted) => {
+    const seen = new Set<string>();
+    const look = () => {
+      for (const text of wanted) if (document.body.textContent?.includes(text)) seen.add(text);
+    };
+    new MutationObserver(look).observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+    look();
+    Object.assign(window, { shownTexts: seen });
+  }, texts);
+  return () =>
+    page.waitForFunction(
+      (count) => (window as unknown as { shownTexts: Set<string> }).shownTexts.size === count,
+      texts.length,
+    );
+}
 
 test.describe('the core game loop', () => {
   test('the last question closes the board and the next round begins', { tag: '@smoke' }, async ({
@@ -110,6 +138,7 @@ test.describe('the core game loop', () => {
     }
 
     // 6. DesktopHost clicks "Next round" without waiting for PhonePlayer.
+    const allThemesShown = await noteWhenShown(desktopWatcher.page, ROUND_TWO_THEME_NOTES);
     await nextRound.click();
     for (const page of everyPage) {
       await expect(page.getByText(t('show.round', { number: 2 }), { exact: true })).toBeVisible();
@@ -126,10 +155,7 @@ test.describe('the core game loop', () => {
     ).toBeVisible();
 
     // 7. The themes pass by themselves, each with its note.
-    // A theme's card is up for under a second, so each is caught as it comes.
-    for (const note of ROUND_TWO_THEME_NOTES) {
-      await desktopWatcher.page.getByText(note, { exact: true }).waitFor();
-    }
+    await allThemesShown();
     for (const page of everyPage) {
       await expect(page.getByText(t('lobby.round', { current: 2, total: 3 }))).toBeVisible();
       await expect(cell(page, 'Cats', 600)).toBeVisible();
