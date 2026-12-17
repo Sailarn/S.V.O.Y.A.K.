@@ -14,8 +14,8 @@ everyone joins by a link, a PIN or a QR code. The game is in Ukrainian, Russian 
   your own pack.
 - **Developers:** this file, then [`handbook/architecture.md`](handbook/architecture.md)
   for how it works.
-- **Testing:** [`handbook/qa.md`](handbook/qa.md) - what is tested at which level, the
-  written test plans, what they found, and a checklist for real phones.
+- **Testing:** [`handbook/qa/`](handbook/qa/test-plan.md) - the test plan, the smoke
+  checklist and the checks on a real phone.
 - **Hosting your own:** [`handbook/operations.md`](handbook/operations.md) — one machine with
   Docker, behind Caddy.
 
@@ -180,7 +180,7 @@ pnpm check:ci    # Biome, no writes — must be clean before pushing
 pnpm typecheck   # tsc in every package
 pnpm test        # Vitest in every package
 pnpm e2e         # Playwright: every test in Chromium, the smoke tests in WebKit too
-pnpm e2e:smoke   # the six @smoke tests, under a minute
+pnpm e2e:smoke   # the @smoke tests, under a minute
 pnpm build       # production builds of the client and the admin
 ```
 
@@ -198,8 +198,9 @@ Commits.
 - **Six written test plans** with 68 cases, in [`packages/e2e/specs/`](packages/e2e/specs/).
 - **Open bugs** are [issues labelled `bug`](https://github.com/Sailarn/S.V.O.Y.A.K./issues?q=label%3Abug),
   each pinned, where it can be automated, by a test that turns red the day it is fixed.
-- How it all fits, how AI agents were used, what was found, and a checklist for real phones:
-  [`handbook/qa.md`](handbook/qa.md).
+- How it all fits and how AI agents are used: the [test plan](handbook/qa/test-plan.md),
+  with the [smoke checklist](handbook/qa/smoke-checklist.md) and the
+  [manual phone checks](handbook/qa/manual-phone-checks.md) beside it.
 
 CI (lint, typecheck, unit tests, e2e, and the image built and started) runs on every push
 to `main` and every pull request into it. A push to `main` that passes CI deploys to the hosted server.

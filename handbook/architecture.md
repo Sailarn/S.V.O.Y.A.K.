@@ -196,8 +196,8 @@ turn.
 
 ## Testing
 
-The levels, the test plans, what they found and the real-phone checklist are in
-[`qa.md`](qa.md). In short:
+The scope, levels, environments and bug handling are in the
+[test plan](qa/test-plan.md). In short:
 
 - **Unit tests** next to their source, in every package (Vitest).
 - **The live layer** through a real server on a free port and real WebSockets

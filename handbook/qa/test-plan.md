@@ -1,0 +1,165 @@
+# Test plan
+
+How S.V.O.Y.A.K. is tested: what is covered, at which level, against what environment, and
+when a change is ready to ship. The test cases live in the written plans in
+[`packages/e2e/specs/`](../../packages/e2e/specs/), the quick checks in the
+[smoke checklist](smoke-checklist.md), the real-device checks in
+[manual phone checks](manual-phone-checks.md), and open bugs in
+[GitHub issues labelled `bug`](https://github.com/Sailarn/S.V.O.Y.A.K./issues?q=label%3Abug).
+
+## Scope
+
+In scope, by risk:
+
+| Area | Why it matters | Level |
+|---|---|---|
+| The core loop: pick, read, buzz, judge, score | Every game is this, over and over | E2E, unit, live server |
+| Buzzer fairness | The faster press must win, whatever each device's clock says | Unit, manual (real phones) |
+| Joining and seats: link, PIN, QR code, reconnecting | A player who can't get in or back in ends the evening | E2E, live server, manual (QR, a locked phone) |
+| Packs: reading `.siq` files and the pack editor | A pack that reads wrong spoils a whole game | Unit, E2E |
+| Media and preloading | Questions are pictures, sound and video on a phone's network | E2E, manual (a slow network) |
+| Game modules | Code from outside runs in every browser at the table | E2E (a hostile module included), unit |
+| Three languages | Ukrainian, Russian and English are all first-class | Unit (every key in all three) |
+| Server limits and capacity | One process holds every room | Unit (limits), load script by hand |
+
+Out of scope for automation, checked by hand:
+
+- What only a real phone shows: the camera, sound after the first tap, inline video, touch,
+  the on-screen keyboard, a locked screen. See [manual phone checks](manual-phone-checks.md).
+- The hosted server. Automated tests never touch it; the [after-deploy check](smoke-checklist.md#after-a-deploy-the-hosted-server-by-hand)
+  does, by hand.
+- Load: how many games a machine holds is measured with
+  `packages/server/src/testing/loadGame.ts`; the results are in
+  [`operations.md`](../operations.md).
+
+## Levels
+
+| Level | Where | What it proves |
+|---|---|---|
+| Lint and types | Biome, `tsc` in every package | No `any`, no `!`, one style; the client and server agree on every message |
+| Unit | Vitest, next to the source, in every package | Rules, scoring, pack reading, state, every string in all three languages |
+| Live server | `packages/server/src/rooms/live/` | A real server on a free port, real WebSockets, several clients at once |
+| End to end | `packages/e2e`, Playwright | A whole table plays through the real server and app, on desktop and phone layouts |
+| Manual | [Manual phone checks](manual-phone-checks.md) | What a browser on a laptop cannot show |
+
+Every end-to-end test of a game seats four people, each in a browser of their own:
+
+- **DesktopHost** - 1440 x 900, runs the game.
+- **DesktopPlayer** - 1440 x 900.
+- **PhonePlayer** - 390 x 844, touch, the phone layout.
+- **DesktopWatcher** - 1440 x 900, watches, with no buzzer and no controls.
+
+The app runs in English, and every label a test looks for comes from the app's own strings
+through `t('key')`, never from test-only markup. A changed wording breaks no test; a missing
+string does.
+
+## Environments
+
+| Environment | Used for | Data |
+|---|---|---|
+| Local, `pnpm e2e` | Writing and debugging tests | A server and app on ports of their own (7788, 5174), beside `pnpm dev`; a data folder in the system's temp folder, emptied as the server starts |
+| GitHub Actions, `CI` workflow | Every push to `main` and pull request into it, and on demand | Fresh each run |
+| The hosted server | The [after-deploy check](smoke-checklist.md), by hand | Real players; never used by automated tests |
+
+Browsers: every test in Chromium, and the [smoke tests](smoke-checklist.md) again in WebKit,
+Safari's engine. The pack editor's smoke test stays out of WebKit, because the editor is for
+Chrome on a computer. WebKit runs with background blur switched off: a Linux CI runner has
+no GPU, and blur drawn in software makes every click time out. A real iPhone draws it on its
+GPU, so this hides nothing a player sees.
+
+The end-to-end app runs from Vite's dev server, where the service worker is off. Installing
+the app is on the [manual phone checks](manual-phone-checks.md).
+
+## Test data
+
+- The test pack is built from its sources in `fixtures/test-pack/` before each run: every
+  question type the game plays, with media of its own.
+- Game modules for the tests, a hostile and a broken one among them, are in
+  `packages/e2e/fixtures/`.
+- Each test makes its own room; the server's data folder is emptied at the start of a run.
+- The server's per-address limits are off in the e2e run (the unit tests check them), and a
+  dropped player counts as away after 5 seconds instead of a minute.
+
+## Entry and exit criteria
+
+A change is ready to merge when:
+
+- `pnpm check:ci`, `pnpm typecheck` and `pnpm test` pass, and the end-to-end suite passes
+  in both browsers (CI runs all of them).
+- A change on screen has been looked at in the desktop and the phone layout.
+- A new case in a plan has its test, or says why it is manual.
+- Any new bug found has a GitHub issue and, where it can be automated, a test that pins it.
+
+An open bug is pinned by a test marked `test.fail()`, which passes while the bug exists.
+When the bug is fixed the test fails, which is the signal to remove the mark and close the
+issue. Such a test fails on an assertion with a short timeout, because `test.fail()` does
+not excuse the test's own timeout. Where the same test also checks something that works, it
+asserts today's wrong behaviour instead, with a comment naming the bug. A fixed bug keeps
+its test as a regression test.
+
+## Defect management
+
+Severity describes the impact; priority describes how soon to fix it.
+
+| Severity | Meaning |
+|---|---|
+| Critical | A game is lost or can't be played |
+| Major | A game can't go on without a workaround |
+| Minor | Wrong, but the game goes on |
+| Trivial | Looks or reads wrong |
+
+| Priority | Meaning |
+|---|---|
+| P1 | Fix before the next release |
+| P2 | Fix soon, or when the area is next touched |
+| P3 | Backlog |
+
+Each bug is a GitHub issue from the bug form: environment, steps, expected and actual
+result, evidence and severity. The maintainer adds the priority, the cause and the
+decision. A bug is filed once its cause is found in the code, and fixed by a commit that
+names it; a bug found while writing a test is never fixed quietly inside the test change.
+
+## How AI is used in QA
+
+The plans and part of the tests were made with
+[Playwright's test agents](https://playwright.dev/docs/test-agents), defined in
+`.claude/agents/`. Every agent starts from `packages/e2e/tests/seed.spec.ts`, which seats
+the table and starts a game of the test pack.
+
+| Agent | What it does | Used here |
+|---|---|---|
+| Planner | Explores the running app and writes a plan of scenarios | Played the core loop on all four screens and wrote [the core-loop plan](../../packages/e2e/specs/core-loop.md); what it found is in its section 6 |
+| Generator | Records tests from a plan, step by step in a live browser | Wrote the core-loop tests nothing covered (`tests/core-loop/`) |
+| Healer | Runs failing tests, debugs them and proposes fixes | Tried on tests broken on purpose |
+
+The planner and generator drive one page as installed. The other three people at the table
+need their run-code tool, with a timeout on every snippet.
+
+A person reviews everything an agent produces before it is committed:
+
+- **Findings are checked against the code.** A bug is filed only after its cause is found.
+- **Generated tests are adapted, not pasted.** A negative check that runs before the server
+  could answer passes whatever the app does; such checks, copied helpers and short names
+  were rewritten.
+- **A failing test is not assumed to be an app bug,** nor the app's fault assumed away. When
+  the healer met a real app bug, it parked the test as `fixme`; the test was kept and the
+  bug pinned with `test.fail()` instead.
+
+Limits the agents work within:
+
+- They only use the local build and its throwaway data. The hosted server is never touched.
+- Each agent closes its browsers when it finishes, also when it stops early on an error.
+
+The rest of the code and tests were also written with an AI assistant (Claude Code), under
+the same review.
+
+## Risks
+
+- **Timing.** The game runs on timers: a 3-second lock after a wrong answer, a grace time
+  before a dropped player counts as away. Tests wait for what the screen shows, never for a
+  fixed time, and the e2e server shortens the grace time.
+- **Many browsers per test.** Each test is a whole table, so the suite runs one test at a
+  time, locally and in CI.
+- **Several connections.** A server test that waits for a message must mark "settled" on the
+  same connection it waits on; a marker sent on another one can overtake it and let a
+  negative test pass without checking anything.

@@ -1,8 +1,8 @@
 # Test plans
 
 Written test plans for the end-to-end suite. Each case has a priority, a type, the roles,
-preconditions, steps with expected results, and the test that automates it. How they were
-made and what they found: [`handbook/qa.md`](../../../handbook/qa.md).
+preconditions, steps with expected results, and the test that automates it. How they fit
+the rest of the testing: the [test plan](../../../handbook/qa/test-plan.md).
 
 The plans are the record of how the suite was designed. The core-loop plan was explored
 live by Playwright's planner agent; the rest were written from the tests that already
