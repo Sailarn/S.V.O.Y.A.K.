@@ -39,6 +39,10 @@ jobs:
       - name: Lint
         run: pnpm check:ci
 
+      # A known vulnerability in any dependency, ours or deeper, fails the run (see README).
+      - name: Audit
+        run: pnpm audit
+
       - name: Typecheck
         run: pnpm typecheck
 

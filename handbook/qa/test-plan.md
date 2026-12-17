@@ -97,7 +97,7 @@ check fails, open a
 
 A change is ready to merge when:
 
-- `pnpm check:ci`, `pnpm typecheck` and `pnpm test` pass, and the end-to-end suite passes
+- `pnpm check:ci`, `pnpm audit`, `pnpm typecheck` and `pnpm test` pass, and the end-to-end suite passes
   in both browsers (CI runs all of them).
 - A change on screen has been looked at in the desktop and the phone layout.
 - A new case in a plan has its test, or says why it is manual.

@@ -85,8 +85,8 @@ the server's machine, for the pack editor to convert video and sound.
 
 Every dependency is pinned to an exact version (`.npmrc` keeps `pnpm add` doing the same), so
 an install today builds what was tested; updating one is a commit of its own. A version is
-taken once it has been out for a week, not the day it ships. `pnpm audit` must report nothing:
-a fix deeper in the tree than our own dependencies is pinned in `pnpm.overrides` in the root
+taken once it has been out for a week, not the day it ships. `pnpm audit` must report nothing,
+and CI checks it on every push and once a week: a fix deeper in the tree than our own dependencies is pinned in `pnpm.overrides` in the root
 `package.json`, and dropped when the package that pulls it in catches up.
 
 ```sh
@@ -201,7 +201,7 @@ Commits.
 - How it all fits and how AI agents are used: the [test plan](handbook/qa/test-plan.md),
   with the [smoke checklist](handbook/qa/smoke-checklist.md) beside it.
 
-CI (lint, typecheck, unit tests, e2e, and the image built and started) runs on every push
+CI (lint, audit, typecheck, unit tests, e2e, and the image built and started) runs on every push
 to `main` and every pull request into it. A push to `main` that passes CI deploys to the hosted server.
 
 Releases are cut by [semantic-release](https://semantic-release.gitbook.io) once CI passes
