@@ -82,7 +82,7 @@ the app is one of the [manual checks](#manual-checks).
 
 Kept to what a test can't reach, each done once and again only after a change to what it
 depends on. On an iPhone in Safari and an Android phone in Chrome; if a check fails, open a
-[bug report](https://github.com/Sailarn/S.V.O.Y.A.K./issues/new?template=bug.yml).
+[bug report](https://github.com/Sailarn/S.V.O.Y.A.K./issues/new?template=bug_report.md).
 
 - **The keyboard,** after a change to the phone layout or the answer field: the on-screen
   keyboard for a typed or number answer leaves the field and "Send" in view on the smallest
@@ -100,7 +100,7 @@ A change is ready to merge when:
   suite passes in both browsers (CI runs all of them).
 - A change on screen has been looked at in the desktop and the phone layout.
 - A new case in the [test cases](test-cases.md) has its test, or is one of the manual checks.
-- Any new bug found has a GitHub issue (bug form, with severity and priority labels) and,
+- Any new bug found has a GitHub issue (bug template, with severity and priority labels) and,
   where it can be automated, a test that pins it with its issue number.
 
 An open bug is pinned by a test marked `test.fail()`, which passes while the bug exists.
@@ -128,10 +128,28 @@ Severity describes the impact; priority describes how soon to fix it.
 | P2 | Fix soon, or when the area is next touched |
 | P3 | Backlog |
 
-Each bug is a GitHub issue from the bug form: environment, steps, expected and actual
+Why this scale:
+
+- **Both axes are kept.** Many solo projects keep only one, because the same person rates
+  both. Here they differ often enough to matter:
+  [#1](https://github.com/Sailarn/S.V.O.Y.A.K./issues/1) is Major, since the round stays
+  stuck, but P2, because a host has to empty the board by hand to meet it and there is a
+  workaround.
+- **Severity has four levels**, a common size that needs no trimming.
+- **Priority has three levels.** "Fix when the area is next touched" and "backlog" would mean
+  the same thing for a single maintainer. RecipAI started with four and merged those two on
+  2026-12-16; this project uses three from the start.
+- The person who files a bug sets its severity. The maintainer sets its priority and gives a
+  reason when the two don't line up.
+- Labels on GitHub match the scale: `severity: critical|major|minor|trivial` and
+  `priority: P1|P2|P3`. They all exist even when no open issue uses one. RecipAI uses the
+  same levels and labels, with severity meanings written for its data and flows.
+
+Each bug is a GitHub issue from the bug template: environment, steps, expected and actual
 result, evidence and severity. The maintainer adds the priority, the cause and the
-decision, and the labels `severity: …` and `priority: …`. A bug is filed once its cause is found in the code, and fixed by a commit that
-names it; a bug found while writing a test is never fixed quietly inside the test change.
+decision, and the labels `severity: …` and `priority: …`. A bug is filed once its cause is
+found in the code, and fixed by a commit that names it; a bug found while writing a test is
+never fixed quietly inside the test change.
 
 ## How AI is used in QA
 

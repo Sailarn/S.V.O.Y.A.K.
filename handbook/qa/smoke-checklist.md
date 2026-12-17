@@ -34,5 +34,5 @@ on top of the tested code: the real domain and its HTTPS, the built app, a real 
 4. The server's log shows no new errors.
 
 If a step fails, open a
-[bug report](https://github.com/Sailarn/S.V.O.Y.A.K./issues/new?template=bug.yml) and decide
+[bug report](https://github.com/Sailarn/S.V.O.Y.A.K./issues/new?template=bug_report.md) and decide
 on a rollback before anything else.
