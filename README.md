@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/Sailarn/S.V.O.Y.A.K./actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Sailarn/S.V.O.Y.A.K./actions/workflows/ci.yml)
 
-A team quiz in the SIGame format, played in the browser. A host reads the questions, players
-race to buzz in from their own computers or phones, and scores move over several rounds;
-at one table, a shared TV can show the board.
+A team quiz in the SIGame format, played online in the browser. A host reads the questions,
+players race to buzz in from their own computers or phones, wherever each of them is, and
+scores move over several rounds; anyone else can watch on a screen of their own.
 It plays SIGame's own `.siq` packs. Playing needs no account and nothing to install:
 everyone joins by a link, a PIN or a QR code. The game is in Ukrainian, Russian and English.
 
