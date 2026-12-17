@@ -1,2 +1,5 @@
 packages:
   - packages/*
+
+# A version is taken once it has been out for a week (in minutes), not the day it ships.
+minimumReleaseAge: 10080

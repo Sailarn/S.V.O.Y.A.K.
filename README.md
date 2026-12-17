@@ -85,8 +85,11 @@ the server's machine, for the pack editor to convert video and sound.
 
 Every dependency is pinned to an exact version (`.npmrc` keeps `pnpm add` doing the same), so
 an install today builds what was tested; updating one is a commit of its own. A version is
-taken once it has been out for a week, not the day it ships. `pnpm audit` must report nothing,
-and CI checks it on every push and once a week: a fix deeper in the tree than our own dependencies is pinned in `pnpm.overrides` in the root
+taken once it has been out for a week, not the day it ships: pnpm resolves nothing newer
+(`minimumReleaseAge` in `pnpm-workspace.yaml`; a security fix younger than that is let in by
+name in `minimumReleaseAgeExclude`). `pnpm audit` must report nothing, and CI
+checks it on every push and once a week: a fix deeper in the tree than our own dependencies
+is pinned in `pnpm.overrides` in the root
 `package.json`, and dropped when the package that pulls it in catches up.
 
 ```sh
