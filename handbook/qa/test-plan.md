@@ -100,13 +100,15 @@ A change is ready to merge when:
   suite passes in both browsers (CI runs all of them).
 - A change on screen has been looked at in the desktop and the phone layout.
 - A new case in the [test cases](test-cases.md) has its test, or is one of the manual checks.
-- Any new bug found has a GitHub issue and, where it can be automated, a test that pins it.
+- Any new bug found has a GitHub issue (bug form, with severity and priority labels) and,
+  where it can be automated, a test that pins it with its issue number.
 
 An open bug is pinned by a test marked `test.fail()`, which passes while the bug exists.
 When the bug is fixed the test fails, which is the signal to remove the mark and close the
 issue. Such a test fails on an assertion with a short timeout, because `test.fail()` does
 not excuse the test's own timeout. Where the same test also checks something that works, it
-asserts today's wrong behaviour instead, with a comment naming the bug. A fixed bug keeps
+asserts today's wrong behaviour instead, with a comment naming the bug
+([#4](https://github.com/Sailarn/S.V.O.Y.A.K./issues/4)). A fixed bug keeps
 its test as a regression test.
 
 ## Defect management
@@ -128,7 +130,7 @@ Severity describes the impact; priority describes how soon to fix it.
 
 Each bug is a GitHub issue from the bug form: environment, steps, expected and actual
 result, evidence and severity. The maintainer adds the priority, the cause and the
-decision. A bug is filed once its cause is found in the code, and fixed by a commit that
+decision, and the labels `severity: …` and `priority: …`. A bug is filed once its cause is found in the code, and fixed by a commit that
 names it; a bug found while writing a test is never fixed quietly inside the test change.
 
 ## How AI is used in QA
@@ -140,7 +142,7 @@ the table and starts a game of the test pack.
 
 | Agent | What it does | Used here |
 |---|---|---|
-| Planner | Explores the running app and writes a plan of scenarios | Played the core loop on all four screens and wrote a plan, kept as generated in [`packages/e2e/specs/`](../../packages/e2e/specs/); what it found became bug reports |
+| Planner | Explores the running app and writes a plan of scenarios | Played the core loop on all four screens and wrote a plan, kept as generated in [`packages/e2e/specs/`](../../packages/e2e/specs/). On the way it found five bugs, now issues [#1](https://github.com/Sailarn/S.V.O.Y.A.K./issues/1) to [#5](https://github.com/Sailarn/S.V.O.Y.A.K./issues/5) |
 | Generator | Records tests from a plan, step by step in a live browser | Wrote the core-loop tests nothing covered (`tests/core-loop/`) |
 | Healer | Runs failing tests, debugs them and proposes fixes | Tried on tests broken on purpose |
 
