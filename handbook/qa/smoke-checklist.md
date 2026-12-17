@@ -23,11 +23,10 @@ It runs the same server, app and data as the full suite (see the
 | Game modules | `moduleGame.spec.ts`: a module cell plays in a real game |
 | Media | `preload.spec.ts`: every screen reports when it has loaded the round's media |
 
-## After a deploy: the hosted server, by hand
+## After a deploy: the hosted server
 
-On a computer and a phone, about 5 minutes. Only what the hosted server adds on top of the
-tested code: the real domain and its HTTPS, the built app, real phones on a real network.
-The game itself ran in the automated suite on the same code, so it isn't repeated here.
+By hand for now, about 5 minutes on a computer and a phone. Only what the hosted server adds
+on top of the tested code: the real domain and its HTTPS, the built app, a real network.
 
 1. The start screen shows the new version.
 2. The site loads over HTTPS, on the computer and the phone.

@@ -14,18 +14,19 @@ In scope, by risk:
 | Area | Why it matters | Level |
 |---|---|---|
 | The core loop: pick, read, buzz, judge, score | Every game is this, over and over | E2E, unit, live server |
-| Buzzer fairness | The faster press must win, whatever each device's clock says | Unit, manual (real phones) |
-| Joining and seats: link, PIN, QR code, reconnecting | A player who can't get in or back in ends the evening | E2E, live server, manual (QR, a locked phone) |
+| Rounds and the final | A game has to reach its end | E2E (the first round into the second), unit and live server (every round and the final) |
+| Buzzer fairness | The faster press must win, whatever each device's clock says | E2E (presses at once), unit, live server |
+| Joining and seats: link, PIN, QR code, reconnecting | A player who can't get in or back in ends the evening | E2E, live server, manual (the camera) |
 | Packs: reading `.siq` files and the pack editor | A pack that reads wrong spoils a whole game | Unit, E2E |
-| Media and preloading | Questions are pictures, sound and video on a phone's network | E2E, manual (a slow network) |
-| Game modules | Code from outside runs in every browser at the table | E2E (a hostile module included), unit |
+| Media and preloading | Questions are pictures, sound and video on a phone's network | E2E |
+| Game modules | Code from outside runs in every browser at the table | E2E with test modules (a hostile one included), unit. The official modules live in repos of their own |
 | Three languages | Ukrainian, Russian and English are all first-class | Unit (every key in all three) |
 | Server limits and capacity | One process holds every room | Unit (limits), load script by hand |
 
 Out of scope for automation, checked by hand:
 
-- What only a real phone shows: the camera, sound after the first tap, inline video, touch,
-  the on-screen keyboard, a locked screen. See [manual phone checks](manual-phone-checks.md).
+- What only a real phone shows: the camera, the iPhone's ringer switch, installing to the
+  home screen. See [manual phone checks](manual-phone-checks.md).
 - The hosted server. Automated tests never touch it; the [after-deploy check](smoke-checklist.md#after-a-deploy-the-hosted-server-by-hand)
   does, by hand.
 - Load: how many games a machine holds is measured with
@@ -37,7 +38,7 @@ Out of scope for automation, checked by hand:
 | Level | Where | What it proves |
 |---|---|---|
 | Lint and types | Biome, `tsc` in every package | No `any`, no `!`, one style; the client and server agree on every message |
-| Unit | Vitest, next to the source, in every package | Rules, scoring, pack reading, state, every string in all three languages |
+| Unit | Vitest, next to the source, in every package but `e2e` | Rules, scoring, pack reading, state, every string in all three languages |
 | Live server | `packages/server/src/rooms/live/` | A real server on a free port, real WebSockets, several clients at once |
 | End to end | `packages/e2e`, Playwright | A whole table plays through the real server and app, on desktop and phone layouts |
 | Manual | [Manual phone checks](manual-phone-checks.md) | What a browser on a laptop cannot show |
@@ -155,9 +156,10 @@ the same review.
 
 ## Risks
 
-- **Timing.** The game runs on timers: a 3-second lock after a wrong answer, a grace time
-  before a dropped player counts as away. Tests wait for what the screen shows, never for a
-  fixed time, and the e2e server shortens the grace time.
+- **Timing.** The game runs on timers: a 3-second lock after a false start, a grace time
+  before a dropped player counts as away. Tests wait for what the screen shows, and the e2e
+  server shortens the grace time. A fixed wait is used only to show that time passing
+  changes nothing.
 - **Many browsers per test.** Each test is a whole table, so the suite runs one test at a
   time, locally and in CI.
 - **Several connections.** A server test that waits for a message must mark "settled" on the
