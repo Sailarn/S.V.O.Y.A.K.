@@ -11,11 +11,23 @@
 - **Never push without explicit user instruction.**
 - Remote: `git@github.com:Sailarn/S.V.O.Y.A.K..git`.
 
+## Scripts
+
+`scripts/` holds reusable, tracked tooling only (`play.mjs`, `lanAddresses.mjs`). A one-off
+script (a data fix, a migration, a check run once) goes in `scripts/local/`, which is
+gitignored. When in doubt, it is a local script.
+
+## Tasks
+
+Tasks live on a private GitHub Projects board, not in a `TODO.md`. The flow is Backlog (later) or Todo, In
+Progress, Done, with Manual Review Required for what the owner must test or decide. Note the
+commit hashes in a finished card. Confirm with the user before creating or closing cards,
+unless told to manage the board.
+
 ## Skills
 
 | Situation | Skill |
 |---|---|
-| Starting a feature | `brainstorming` → `writing-plans` |
 | Executing a plan | `subagent-driven-development` |
 | Something broken | `systematic-debugging` |
 | Writing new code | `test-driven-development` |

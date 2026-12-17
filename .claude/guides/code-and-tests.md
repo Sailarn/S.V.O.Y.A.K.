@@ -6,6 +6,8 @@
 - Arrange / Act / Assert with blank lines between sections, no comment headers.
 - `describe` per unit, `it` per case.
 - Assert on observable outcomes — returned values, call arguments — not internals.
+- End-to-end conventions, the smoke tag, and how a bug gets a test: `handbook/qa/test-plan.md`.
+  A bug found while writing a test is filed, never fixed quietly inside the test change.
 
 ## Things to avoid
 

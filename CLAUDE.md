@@ -1,5 +1,8 @@
 # CLAUDE.md
 
+The working guide for Claude Code, and for people, in this repo. This file holds the
+essentials; the detailed conventions live in `.claude/guides/` and load with it.
+
 ## Project
 
 **S.V.O.Y.A.K** — a team quiz in the SIGame format: a host reads questions, players race to
@@ -49,6 +52,7 @@ pnpm e2e:smoke       # the @smoke tests only
 pnpm typecheck       # tsc in every package
 pnpm check           # Biome lint + format, writes fixes
 pnpm check:ci        # Biome, no writes — must be clean before pushing
+pnpm audit           # no known vulnerability in any dependency; CI checks it too
 pnpm build           # production build
 ```
 
@@ -76,10 +80,16 @@ pnpm build           # production build
 - **Every string goes through i18next**, in `uk`, `ru` and `en` at once.
 - **No `any`, no `!`, no `console.*`.** Biome blocks them.
 - **Never cite `D-xx` / `Q-xx` at the user**; describe the thing in plain words.
+- **The hosted server is read-only for AI.** Look at it (logs, health, Sentry) freely; change
+  it only when the user says so. Tests and test agents never touch it.
 
 ## Guides
 
-The rest of the conventions, loaded with this file:
+| Guide | Covers |
+|---|---|
+| `.claude/guides/client.md` | Routes, imports, strings, design tokens, layouts, icons, storage |
+| `.claude/guides/code-and-tests.md` | Test layout and style, and what to avoid in any code |
+| `.claude/guides/git-and-skills.md` | Commits, scripts, the task board, and which skill when |
 
 @.claude/guides/client.md
 @.claude/guides/code-and-tests.md

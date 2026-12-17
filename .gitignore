@@ -32,3 +32,6 @@ data/
 CLAUDE.local.md
 # The Playwright test agents' console logs
 .playwright-mcp/
+
+# One-off scripts, kept on disk, never committed
+scripts/local/
