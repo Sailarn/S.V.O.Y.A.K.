@@ -437,7 +437,7 @@
     "knownFile": "The server already has this pack — uploaded as “{{name}}”.",
     "knownQuestions": "The same questions as “{{name}}”, in a different file.",
     "watchersOnlySound": "Sounds and media on watchers' screens only",
-    "watchersOnlySoundHint": "for a game around a TV: game sounds and media play on watchers' screens, on the host's when there is no watcher; everyone else turns their own on; can be changed during the game",
+    "watchersOnlySoundHint": "for a game around one shared screen, a TV say: game sounds and media play on watchers' screens, on the host's when there is no watcher; everyone else turns their own on; can be changed during the game",
     "falseStartSeconds": "Button lock",
     "randomBuzzer": "Buzzer: random among the quick",
     "randomBuzzerHint": "As in SIGame: everyone who pressed within 0.3 s of the first has an equal chance. Off — the first to press answers.",
@@ -513,7 +513,7 @@
     "scan": "Scan the QR code",
     "scanCancel": "Cancel",
     "scanHint": {
-      "aim": "Point the camera at the game's QR code, on the TV or the host's screen.",
+      "aim": "Point the camera at the game's QR code, on the host's screen or a shared one.",
       "denied": "No camera: allow it in the browser's settings, or type the PIN.",
       "notAGame": "That isn't a game's code. Point at the game's QR code."
     }

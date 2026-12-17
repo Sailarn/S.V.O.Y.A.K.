@@ -22,7 +22,7 @@ import type { TableCell, TableCopy, TableEvent, TableScreen } from '@/lib/module
 import { initFor, type TableViews, viewOf } from '@/lib/modules/tableViews';
 
 // The game's side of the bridge, all in one browser (docs/03-modules.md §4, §9): «Тест модуля»
-// runs every copy of a module side by side — the host's (the brain), the players', the TV —
+// runs every copy of a module side by side — the host's (the brain), the players', a watcher's —
 // and this is what stands between them, as the server will in a game: it hands each copy its
 // start, carries the brain's views out and the others' inputs in, keeps the brain's state for
 // a reload, runs the timers and the buzzer, and checks the result.

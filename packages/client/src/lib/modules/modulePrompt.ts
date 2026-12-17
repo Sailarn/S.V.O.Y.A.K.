@@ -5,12 +5,12 @@ import { MODULE_API } from '@svoyak/protocol';
 // ~5k tokens, self-contained, for a model that knows nothing about the game and can't browse.
 // It carries the API version, so a module made from an old copy fails loudly.
 
-export const MODULE_PROMPT = `You are writing a module for S.V.O.Y.A.K, a quiz game played by a host and players on their phones, with a TV. A module is a new kind of question: it takes one cell of the board and paints that question's stage. Write it exactly to this spec (module API ${MODULE_API}). Ask me what the module should do if I haven't said. Before writing code, if I haven't said how points are won and lost — a right answer, a wrong one, nobody answering — ask me that too.
+export const MODULE_PROMPT = `You are writing a module for S.V.O.Y.A.K, a quiz game played online by a host and players, each on their own computer or phone, with any number of watchers. A module is a new kind of question: it takes one cell of the board and paints that question's stage. Write it exactly to this spec (module API ${MODULE_API}). Ask me what the module should do if I haven't said. Before writing code, if I haven't said how points are won and lost — a right answer, a wrong one, nobody answering — ask me that too.
 
 ## What you hand back
 A folder with:
 - module.json — the manifest (below)
-- index.html — one page; every screen (host, players, TV) loads it
+- index.html — one page; every screen (host, players, watchers) loads it
 - play.js, and style.css if you need it — linked from index.html by their names
 - assets/ — images, audio, video the module ships with, listed in module.json
 - screenshot.png, if you can — how the stage looks mid-question; the pack editor shows it
@@ -158,7 +158,7 @@ svoyak.ready().then((game) => {
 - Every control you switch on in game.controls is handled in onControl — «pass» included — and does what the rules say. host, all and each seat are lists: ['verdict'], never 'verdict'.
 - The host can always move on: while nothing is asked of them, 'next' is on.
 - No call is chained on a method that returns nothing: append, appendChild, prepend, replaceChildren, forEach, classList.add/remove, setAttribute.
-- draw works for every view: the host's, a player's, the TV's (all), and before anything happens.
+- draw works for every view: the host's, a player's, a watcher's (all), and before anything happens.
 - game.finish is reached exactly once on every way the question can end: someone right, everyone wrong, nobody answering, the host's «end».
 - A reload continues: everything the brain needs is in the state it saves.
 
