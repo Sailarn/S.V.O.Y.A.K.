@@ -11,6 +11,7 @@ import type {
 } from '@svoyak/protocol';
 import { FEED_KEPT, PIN_LENGTH } from '@svoyak/protocol';
 import { appealableIn } from './appeals.ts';
+import { numberGuessesFor } from './game/numberPrivacy.ts';
 import { privateTo, type Viewer } from './game/privacy.ts';
 import type { GameRecord } from './game/record.ts';
 import { viewOf } from './roomView.ts';
@@ -156,7 +157,10 @@ export function viewFor(room: RoomRecord, viewer: Viewer): RoomView {
   const open = view.game?.open;
   if (!view.game || !open) return view;
   const appealable = appealableIn(room);
-  const seen = privateTo(open, viewer);
+  const seen = numberGuessesFor(privateTo(open, viewer), {
+    host: viewer.host,
+    hints: room.rules.numberHint === true,
+  });
   // Only when somebody may: most questions never offer an appeal at all.
   const offered = appealable && appealable.mine.length + appealable.against.length > 0;
   return {

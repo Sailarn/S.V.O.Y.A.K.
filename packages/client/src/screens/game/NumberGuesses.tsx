@@ -3,8 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { offText, visibleGuesses } from '@/screens/game/numberView';
 
-/** A number question's guesses so far, each with whose it was and how far off: the wrong
- *  ones while the question runs, every one once the answer is shown. */
+/** A number question's guesses so far, each with whose it was: the wrong ones while the
+ *  question runs, with whether the answer is higher or lower when the room plays with that
+ *  hint; every one with how far off once the answer is shown (the host sees that throughout). */
 export function NumberGuesses({
   open,
   seatNames,
@@ -31,9 +32,13 @@ export function NumberGuesses({
           >
             <span className="truncate">{seatNames[guess.seat] ?? t('board.number.seat')}</span>
             <span className="font-mono font-bold tabular-nums">{guess.value}</span>
-            <span className="font-mono text-fg-muted text-xs tabular-nums">
-              {offText(guess.off)}
-            </span>
+            {guess.off !== undefined ? (
+              <span className="font-mono text-fg-muted text-xs tabular-nums">
+                {offText(guess.off)}
+              </span>
+            ) : guess.hint ? (
+              <span className="text-fg-muted text-xs">{t(`board.number.${guess.hint}`)}</span>
+            ) : null}
           </li>
         ))}
       </ul>

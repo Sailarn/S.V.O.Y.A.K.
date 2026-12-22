@@ -6,8 +6,12 @@
 export interface NumberGuess {
   seat: number;
   value: number;
-  off: number;
+  /** How far off, signed. Kept from the table until the answer is shown (D-224): the guess
+   *  minus this is the answer. The host, who sees the answer anyway, always has it. */
+  off?: number;
   right: boolean;
+  /** Where the answer lies from a wrong guess, when the room plays with the hint (D-224). */
+  hint?: 'higher' | 'lower';
 }
 
 /** A number question, on the open question: how far off still counts, and every judged

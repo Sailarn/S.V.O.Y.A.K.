@@ -36,7 +36,9 @@ On a phone it can be added to the home screen and opens like an app.
   questions answered by tapping a spot (hold your finger down for a magnifier to aim
   with; the host sees the right spot on a small copy of the picture); questions answered
   with a number (a phone brings up its number pad; a guess counts when it is within the
-  pack's margin, and the answer shows everyone's guess and how far off it was); and the
+  pack's margin; before the answer a wrong guess shows only itself, or with the host's
+  «Number questions: higher or lower» (`newGame.numberHint`) on, whether the answer is
+  higher or lower; the answer shows everyone's guess and how far off it was); and the
   final, themes struck off in turn.
 - **Pictures, sound and video** play on every screen at once. The round's media loads
   before it starts, so nothing waits mid-question; the host controls playback, and every

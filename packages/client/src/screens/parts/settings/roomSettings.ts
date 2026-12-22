@@ -161,6 +161,7 @@ export const ROOM_SETTINGS: readonly RoomSetting[] = [
   ruleSwitch('automatic', { tab: 'rules', live: false }),
   ruleSwitch('finalForEveryone', { tab: 'rules', live: false }),
   ruleSwitch('finalAllThemes', { tab: 'rules', live: false }),
+  ruleSwitch('numberHint', { tab: 'rules', live: true }),
   ruleSwitch('autoPause', { tab: 'rules', live: true }),
   ruleSwitch('watchersOnlySound', { tab: 'sound', live: true }),
 ];

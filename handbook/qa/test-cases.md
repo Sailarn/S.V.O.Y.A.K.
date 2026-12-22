@@ -51,7 +51,8 @@ One plain question from the board to the scores, and the end of a round.
 
 | ID | Case | Expected | Test |
 |---|---|---|---|
-| TC-30 | A number answer with a margin | The game judges it: outside the margin wrong, inside right | `numbers.spec.ts` |
+| TC-30 | A number answer with a margin | The game judges it: outside the margin wrong, inside right; before the answer the table sees the wrong guess but not how far off it was | `numbers.spec.ts` |
+| TC-100 | The host turns on «Number questions: higher or lower» (`newGame.numberHint`) mid-game; a wrong number guess | The table sees «answer is lower» (`board.number.lower`), still not how far off | `numbers.spec.ts` |
 | TC-31 | A question for everyone | Every player writes; the host judges each silently and sums up at will | `everyone.spec.ts` |
 | TC-32 | A player judged wrong appeals | The table votes the answer right and the score turns round | `appeal.spec.ts` |
 | TC-33 | A question with lettered options | The answering player taps a letter; the game judges it | `kinds.spec.ts` |

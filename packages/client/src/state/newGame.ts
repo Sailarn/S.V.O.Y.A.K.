@@ -16,6 +16,7 @@ export const DEFAULT_RULES: GameRules = {
   watchersOnlySound: false,
   finalForEveryone: false,
   finalAllThemes: false,
+  numberHint: false,
   buzzerMode: 'first',
   gameMode: 'classic',
   appeals: true,

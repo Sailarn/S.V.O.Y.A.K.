@@ -53,6 +53,10 @@ export const GameRules = z.object({
   partialText: z.boolean().optional(),
   /** SIGame's `ReadingSpeed`, characters a second; 20 when absent. */
   readingSpeed: z.number().int().min(READING_SPEED.min).max(READING_SPEED.max).optional(),
+  /** A wrong guess on a number question tells the table whether the answer is higher or
+   *  lower (D-224). Off, absent included: only the guess itself shows. The host may switch it
+   *  while the game runs. */
+  numberHint: z.boolean().optional(),
   /** A seated player dropping off or leaving mid-game pauses it for everyone (D-76). The
    *  host may switch it while the game runs. */
   autoPause: z.boolean(),
@@ -69,5 +73,6 @@ export const LiveRules = GameRules.pick({
   falseStart: true,
   falseStartSeconds: true,
   autoPause: true,
+  numberHint: true,
 });
 export type LiveRules = z.infer<typeof LiveRules>;
