@@ -127,11 +127,15 @@ What a phone brings that a desk does not, in the browser rather than by hand.
 | TC-90 | The phone's connection drops mid-question and comes back | With no reload, its "Pass" reaches the server: the host sees it passed | `phone.spec.ts` |
 | TC-91 | The phone's clock is five minutes slow | Its press is timed by the server clock it measured: a press 1.5 s in reads about 1.5 s, not 0.0 | `phone.spec.ts` |
 | TC-92 | A finger touches the buzzer and stays down | The buzz is in before the finger lifts; the buzzer does not zoom on a double tap | `phone.spec.ts` |
+| TC-93 | A phone joins on a slow mobile network, nothing in its cache | It still loads the round's media, and the chat says so | `phone.spec.ts` |
+| TC-94 | A video question on a phone | The video plays inline, never full screen | `phone.spec.ts` |
+| TC-95 | A sound question on a phone | The sound plays, unmuted, once the player has tapped | `phone.spec.ts` |
+| TC-96 | The room's QR code | It holds the room's link; the join screen's camera reads it and opens the room | `phone.spec.ts` |
 
 ## Not covered yet
 
 No case covers these in browsers yet; the server's unit and live tests cover most of them:
 cat in the bag, auction, no risk, stakes for everyone, lettered options, picture-point
 answers, a final of more than two themes, the host's pause button, the
-host's tools other than "Edit the board", the host-less game, joining by PIN or QR code, and
+host's tools other than "Edit the board", the host-less game, joining by PIN, and
 the Ukrainian and Russian texts.

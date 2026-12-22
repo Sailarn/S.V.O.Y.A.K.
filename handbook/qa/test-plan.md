@@ -13,11 +13,11 @@ In scope, by risk:
 | Area | Why it matters | Level |
 |---|---|---|
 | The core loop: pick, read, buzz, judge, score | Every game is this, over and over | E2E, unit, live server |
-| Rounds and the final | A game has to reach its end | E2E (the first round into the second), unit and live server (every round and the final) |
-| Buzzer fairness | The faster press must win, whatever each device's clock says | E2E (presses at once), unit, live server |
-| Joining and seats: link, PIN, QR code, reconnecting | A player who can't get in or back in ends the evening | E2E, live server; the in-app camera scanner is not tested yet |
+| Rounds and the final | A game has to reach its end | E2E (a whole short game: both rounds, the final and the results), unit and live server (every round and the final) |
+| Buzzer fairness | The faster press must win, whatever each device's clock says | E2E (presses at once, a phone clock five minutes slow, a touch that buzzes as it lands), unit, live server |
+| Joining and seats: link, PIN, QR code, reconnecting | A player who can't get in or back in ends the evening | E2E (the room's QR code read back, and scanned by the join screen through a fake camera; a dropped connection), live server |
 | Packs: reading `.siq` files and the pack editor | A pack that reads wrong spoils a whole game | Unit, E2E |
-| Media and preloading | Questions are pictures, sound and video on a phone's network | E2E |
+| Media and preloading | Questions are pictures, sound and video on a phone's network | E2E (a slow mobile network, video inline on a phone, sound after a tap) |
 | Game modules | Code from outside runs in every browser at the table | E2E with test modules (a hostile one included), unit. The official modules live in repos of their own |
 | Three languages | Ukrainian, Russian and English are all first-class | Unit (every key in all three) |
 | Server limits and capacity | One process holds every room | Unit (limits), load test |

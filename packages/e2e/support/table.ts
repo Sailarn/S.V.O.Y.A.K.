@@ -13,7 +13,7 @@ import { withoutBlurInWebKit } from './noBlur.ts';
 export const PACK_INPUT = 'input[type="file"][accept*=".siq"]';
 
 /** The two layouts a person can hold the game in. */
-const DEVICES = {
+export const DEVICES = {
   desktop: { viewport: { width: 1440, height: 900 } },
   phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
 } as const;
