@@ -3,11 +3,13 @@ import type { Socket } from 'node:net';
 import { DiagnosticReport } from '@svoyak/protocol';
 import type { WebSocket, WebSocketServer } from 'ws';
 import { present } from '../rooms/live/session.ts';
+import { sentViewStamp } from '../rooms/live/viewSync.ts';
 import { roomById } from '../rooms/store.ts';
 import { browserOf } from './browser.ts';
 import { byteSize } from './bytes.ts';
 import { clocksOf } from './flow.ts';
 import { moveNote } from './moves.ts';
+import { viewStep } from './viewStep.ts';
 import type { RoomLogs } from './writer.ts';
 
 /** How much of a browser's description the log keeps. */
@@ -191,6 +193,7 @@ export function watchSockets(sockets: WebSocketServer, logs: RoomLogs): Set<Scre
             report: report.data.kind,
             ...screen.who,
             ...report.data.data,
+            ...viewStep(report.data.data, sentViewStamp(socket)),
           });
         }
       };

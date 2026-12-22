@@ -24,3 +24,4 @@ export * from './share.ts';
 export * from './sounds.ts';
 export * from './stats.ts';
 export * from './viewPatch.ts';
+export * from './viewPrint.ts';

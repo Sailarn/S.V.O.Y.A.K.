@@ -91,10 +91,13 @@ function LockCover({ until, totalMs }: { until: number; totalMs: number }) {
 export function BuzzButton({
   state,
   onPress,
+  onAttempt,
   lock,
 }: {
   state: BuzzState;
   onPress: () => void;
+  /** Every press, whether or not the button takes it: for the diagnostics log. */
+  onAttempt?: () => void;
   lock?: { until: number; totalMs: number };
 }) {
   const { t } = useTranslation();
@@ -114,11 +117,14 @@ export function BuzzButton({
       // a keyboard press has no touch before it (`detail` 0) and is the press itself. A
       // disabled button still hears the touch, so the press checks for itself.
       onPointerDown={(event) => {
-        if (!pressable || (event.pointerType === 'mouse' && event.button !== 0)) return;
-        onPress();
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        onAttempt?.();
+        if (pressable) onPress();
       }}
       onClick={(event) => {
-        if (pressable && event.detail === 0) onPress();
+        if (event.detail !== 0) return;
+        onAttempt?.();
+        if (pressable) onPress();
       }}
       className={cn(
         // One height in every state, and the label on one line, so nothing on the row moves.

@@ -1,4 +1,6 @@
 import type { ClientMessage, DiagnosticReport, ServerMessage } from '@svoyak/protocol';
+import { onNoteForLog } from '@/lib/diagnostics/screenNotes';
+import { viewStamp } from '@/lib/diagnostics/viewStamp';
 import { onSoundChange, soundIsOn } from '@/lib/sound/soundBoard';
 import type { ConnectionState } from '@/net/connectionState';
 
@@ -18,6 +20,7 @@ export interface ReportedConnection {
   send: (message: ClientMessage) => void;
   subscribe: (listener: (state: ConnectionState) => void) => () => void;
   onMessage: (listener: (message: ServerMessage) => void) => () => void;
+  onDropped: (listener: (kind: ClientMessage['t']) => void) => () => void;
 }
 
 /** A pack file's name, from the address a media element plays it from; null for anything
@@ -90,6 +93,7 @@ export function startReporter(
       averageMs: Math.round(total / rtts.length),
       maxMs: Math.max(...rtts),
       samples: rtts.length,
+      ...viewStamp(),
     });
     rtts = [];
   }, RTT_REPORT_EVERY_MS);
@@ -119,12 +123,16 @@ export function startReporter(
   for (const type of MEDIA_EVENTS) page.addEventListener(type, onMedia, true);
 
   const stopSound = onSoundChange(() => report(soundIsOn() ? 'soundOn' : 'soundOff', {}));
+  const stopNotes = onNoteForLog((note) => report(note.kind, note.data));
+  const stopDropped = connection.onDropped((kind) => report('dropped', { t: kind }));
 
   return {
     stop: () => {
       stopState();
       stopMessages();
       stopSound();
+      stopNotes();
+      stopDropped();
       clearInterval(pinger);
       clearInterval(rttReporter);
       for (const type of MEDIA_EVENTS) page.removeEventListener(type, onMedia, true);

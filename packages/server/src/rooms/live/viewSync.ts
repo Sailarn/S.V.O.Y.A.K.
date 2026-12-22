@@ -1,4 +1,4 @@
-import { diffView, type RoomView } from '@svoyak/protocol';
+import { diffView, type RoomView, viewPrint } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
 
 /** The view a screen was sent last and its count (D-206): what the next patch is made
@@ -29,6 +29,14 @@ export function viewBuild(view: unknown): ViewBuild {
 export function viewSentWithJoin(socket: WebSocket, room: RoomView): void {
   const { feed: _feed, ...view } = room;
   sentViews.set(socket, { view: JSON.parse(JSON.stringify(view)), rev: 0 });
+}
+
+/** Which view this screen was sent last, and its fingerprint (D-223): what the log holds
+ *  up against the screen's own, to see a copy fallen out of step. Null before it joined. */
+export function sentViewStamp(socket: WebSocket): { rev: number; print: string } | null {
+  const sent = sentViews.get(socket);
+  if (!sent || typeof sent.view !== 'object' || sent.view === null) return null;
+  return { rev: sent.rev, print: viewPrint(sent.view) };
 }
 
 /** The whole room, for a screen with nothing to patch or that asked for it. */

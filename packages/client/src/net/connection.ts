@@ -30,6 +30,7 @@ export class ServerConnection {
   };
   private listeners = new Set<Listener>();
   private messageListeners = new Set<MessageListener>();
+  private droppedListeners = new Set<(kind: ClientMessage['t']) => void>();
   private socket: WebSocket | null = null;
   /** Asked for before the socket was ready — sent the moment it is. */
   private pending: ClientMessage[] = [];
@@ -68,6 +69,13 @@ export class ServerConnection {
     return () => this.messageListeners.delete(listener);
   }
 
+  /** Each message the screen could not send because its connection was not open — its
+   *  kind only, for the diagnostics log (D-223). Pings and the log's own reports are left out. */
+  onDropped(listener: (kind: ClientMessage['t']) => void): () => void {
+    this.droppedListeners.add(listener);
+    return () => this.droppedListeners.delete(listener);
+  }
+
   send(message: ClientMessage): void {
     if (this.socket?.readyState === WebSocket.OPEN) {
       this.socket.send(JSON.stringify(message));
@@ -80,6 +88,9 @@ export class ServerConnection {
     // Only the latest join is held: a phone offline for minutes asks again and again, and
     // the server needs to hear it once.
     if (message.t === 'join') this.pending = [message];
+    else if (message.t !== 'ping' && message.t !== 'diag') {
+      for (const listener of this.droppedListeners) listener(message.t);
+    }
   }
 
   connect(): void {
@@ -102,6 +113,9 @@ export class ServerConnection {
     });
 
     socket.addEventListener('message', (event) => {
+      // A socket already replaced can still deliver: its patches would mix with the new
+      // one's (D-223). Only the current socket is heard.
+      if (this.socket !== socket) return;
       this.clearProbe();
       this.heartbeat.heard();
       const message = parseServerMessage(String(event.data));

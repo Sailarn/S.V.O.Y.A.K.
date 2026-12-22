@@ -196,11 +196,11 @@ Commits.
 
 ### Testing
 
-- **Over 1,700 unit tests** (Vitest) and **88 end-to-end tests** (Playwright), where a host,
+- **Over 1,700 unit tests** (Vitest) and **89 end-to-end tests** (Playwright), where a host,
   two players (one on a phone layout) and a watcher play together in four browsers against
   the real server. Six of the seven smoke tests and four phone checks also run in WebKit,
   Safari's engine, and a small screenshot set of the desktop and phone layouts runs on a Mac.
-- **88 written test cases** in seven areas, each naming its test, in [`handbook/qa/test-cases.md`](handbook/qa/test-cases.md).
+- **89 written test cases** in seven areas, each naming its test, in [`handbook/qa/test-cases.md`](handbook/qa/test-cases.md).
 - **Open bugs** are [issues labelled `bug`](https://github.com/Sailarn/S.V.O.Y.A.K./issues?q=label%3Abug),
   each pinned, where it can be automated, by a test that turns red the day it is fixed.
 - How it all fits and how AI agents are used: the [test plan](handbook/qa/test-plan.md),
@@ -232,7 +232,7 @@ All optional, as environment variables for the server.
 | `SVOYAK_PUBLIC_URL` | - | The address links and QR codes use, instead of this machine's |
 | `SVOYAK_LAN_ADDRESSES` | - | This machine's addresses on its network, comma-separated, when the server runs in a container and sees only the container's; `pnpm docker:dev` sets it |
 | `SVOYAK_TRUST_PROXY` | - | `1` behind a reverse proxy: the client's address is read from `X-Forwarded-For` |
-| `SVOYAK_DIAGNOSTICS` | - | `1` keeps a per-room log of every screen's connection, round trips and media, every move with the clocks at that moment, and each step of a question's life, until a minute after the game ends; the admin reads it as a timeline and downloads it |
+| `SVOYAK_DIAGNOSTICS` | - | `1` keeps a per-room log of every screen's connection, round trips and media, every press of the buzzer and «Pass» (`board.buzz.pass`) with the button's state, every resync, each message a phone could not send, whether a phone's copy of the game matches the server's, every move with the clocks at that moment, and each step of a question's life, until a minute after the game ends; the admin reads it as a timeline and downloads it |
 | `SVOYAK_RELEASE` | - | The release's name, for Sentry and the admin; the image sets it |
 
 **The game**

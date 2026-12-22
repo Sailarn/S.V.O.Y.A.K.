@@ -1,6 +1,7 @@
 import type { ClientMessage, ServerMessage } from '@svoyak/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RTT_EVERY_MS, RTT_REPORT_EVERY_MS, startReporter } from '@/lib/diagnostics/reporter';
+import { noteForLog } from '@/lib/diagnostics/screenNotes';
 import type { ConnectionState } from '@/net/connectionState';
 
 /** A stand-in for the connection: what is sent, and a way to change its state or speak. */
@@ -8,6 +9,7 @@ function fakeConnection() {
   const sent: ClientMessage[] = [];
   const stateListeners = new Set<(state: ConnectionState) => void>();
   const messageListeners = new Set<(message: ServerMessage) => void>();
+  const droppedListeners = new Set<(kind: ClientMessage['t']) => void>();
   return {
     sent,
     send: (message: ClientMessage) => sent.push(message),
@@ -18,6 +20,13 @@ function fakeConnection() {
     onMessage: (listener: (message: ServerMessage) => void) => {
       messageListeners.add(listener);
       return () => messageListeners.delete(listener);
+    },
+    onDropped: (listener: (kind: ClientMessage['t']) => void) => {
+      droppedListeners.add(listener);
+      return () => droppedListeners.delete(listener);
+    },
+    drop: (kind: ClientMessage['t']) => {
+      for (const listener of droppedListeners) listener(kind);
     },
     become: (status: ConnectionState['status']) => {
       for (const listener of stateListeners) {
@@ -46,6 +55,23 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe('startReporter', () => {
+  it('reports each message the connection dropped, and what the screens note, once in the room', () => {
+    const connection = fakeConnection();
+    const reporter = startReporter(connection, new EventTarget());
+
+    connection.drop('buzz');
+    noteForLog('press', { button: 'buzz', state: 'armed' });
+    connection.hear(JOINED);
+
+    expect(reports(connection.sent)).toEqual(
+      expect.arrayContaining([
+        { t: 'diag', kind: 'dropped', data: { t: 'buzz' } },
+        { t: 'diag', kind: 'press', data: { button: 'buzz', state: 'armed' } },
+      ]),
+    );
+    reporter.stop();
+  });
+
   it('holds what it has to say until the screen is in its room', () => {
     const connection = fakeConnection();
     const page = new EventTarget();

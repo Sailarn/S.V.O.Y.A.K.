@@ -1,6 +1,8 @@
 import { applyPatch, mergeFeed } from '@svoyak/protocol';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import { deviceStorage } from '@/lib/deviceStorage';
+import { noteForLog } from '@/lib/diagnostics/screenNotes';
+import { readViewFrom } from '@/lib/diagnostics/viewStamp';
 import { connection } from '@/net/connection';
 import { joinMemory } from '@/state/joinMemory';
 import type { RoomState } from '@/state/room';
@@ -20,6 +22,7 @@ import { reportToRepeat, seatPreloadAfter } from '@/state/seatPreload';
 export function followServer(store: UseBoundStore<StoreApi<RoomState>>): void {
   /** Which of the server's views this screen holds (D-206): patches apply to that one only. */
   let viewRev = 0;
+  readViewFrom(() => ({ rev: viewRev, room: store.getState().room }));
   /** Keeps the store in step with what the server says, and remembers the way back. */
   connection.onMessage((message) => {
     if (message.t === 'joined') {
@@ -78,6 +81,7 @@ export function followServer(store: UseBoundStore<StoreApi<RoomState>>): void {
       // A patch for a view this screen does not hold would build a room that never was:
       // the whole room is asked for instead.
       if (!room || message.base !== viewRev) {
+        noteForLog('resync', { base: message.base, have: viewRev, rev: message.rev });
         connection.send({ t: 'resync' });
         return;
       }

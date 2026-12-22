@@ -2,6 +2,8 @@ import type { OpenQuestion } from '@svoyak/protocol';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
+import { noteForLog } from '@/lib/diagnostics/screenNotes';
+import { viewStamp } from '@/lib/diagnostics/viewStamp';
 import { useServerTimeReached } from '@/lib/useServerTimeReached';
 import { serverNow } from '@/net/connection';
 import { BuzzButton, type BuzzState } from '@/screens/game/BuzzButton';
@@ -54,26 +56,37 @@ export function MyBuzzer({
   // it never changes width.
   const passRow = racesForAnAnswerer(open.kind);
   const mayPass = passRow && !open.reveal && PASSABLE.has(state) && !paused;
+  // Every press goes in the log with what the button showed, taken or not (D-223): a button
+  // that "did nothing" is the first thing asked about.
+  const noteAttempt = (button: 'buzz' | 'pass') =>
+    noteForLog('press', { button, state, mayPass, ...viewStamp() });
 
   return (
     // Pass and buzzer share the row 30/70; alone, the buzzer takes all of it.
     <div className="flex h-16 shrink-0 gap-2">
       {passRow ? (
-        <Button
-          variant="secondary"
-          size="lg"
-          shortcut="pass"
-          disabled={!mayPass}
-          className="h-16 min-w-0 flex-3 basis-0 whitespace-nowrap px-2"
-          onClick={onPass}
+        // A disabled button hears no click, so the press is caught on the way down to it.
+        <span
+          className="flex min-w-0 flex-3 basis-0"
+          onPointerDownCapture={() => noteAttempt('pass')}
         >
-          {t('board.buzz.pass')}
-        </Button>
+          <Button
+            variant="secondary"
+            size="lg"
+            shortcut="pass"
+            disabled={!mayPass}
+            className="h-16 min-w-0 flex-1 whitespace-nowrap px-2"
+            onClick={onPass}
+          >
+            {t('board.buzz.pass')}
+          </Button>
+        </span>
       ) : null}
       <div className="min-w-0 flex-7 basis-0">
         <BuzzButton
           state={state}
           onPress={buzz}
+          onAttempt={() => noteAttempt('buzz')}
           {...(state === 'penalty' && lockUntil !== null
             ? { lock: { until: lockUntil, totalMs: falseStart.ms } }
             : {})}

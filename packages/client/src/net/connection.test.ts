@@ -149,6 +149,33 @@ describe('ServerConnection.checkNow', () => {
     expect(FakeSocket.made[0]?.sent.map((raw) => JSON.parse(raw).t)).toEqual(['join']);
   });
 
+  it('tells its listeners of each message it drops, but not of pings or the log’s reports', () => {
+    const connection = new ServerConnection();
+    const dropped: string[] = [];
+    connection.onDropped((kind) => dropped.push(kind));
+    connection.connect();
+
+    connection.send({ t: 'buzz', at: 1 });
+    connection.send({ t: 'ping', at: 1 });
+    connection.send({ t: 'diag', kind: 'rtt', data: {} });
+    connection.send({ t: 'pass_question' });
+
+    expect(dropped).toEqual(['buzz', 'pass_question']);
+  });
+
+  it('no longer hears a socket it has replaced', () => {
+    const { connection, socket: old } = connectedOnFakeSocket();
+    const heard: string[] = [];
+    connection.onMessage((message) => heard.push(message.t));
+    old.receive({ t: 'welcome', serverTime: 1 });
+    connection.checkNow();
+    vi.advanceTimersByTime(PROBE_TIMEOUT_MS + 1);
+
+    old.receive({ t: 'pong', at: 1, echo: 1 });
+
+    expect(heard).toEqual(['welcome']);
+  });
+
   it('sends one join when the connection is back, however many were asked for offline', () => {
     const connection = new ServerConnection();
     connection.connect();

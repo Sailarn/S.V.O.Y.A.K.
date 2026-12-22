@@ -15,6 +15,12 @@ export const DIAGNOSTIC_KINDS = [
   'mediaError',
   'soundOn',
   'soundOff',
+  // Every press of the buzzer or the pass button, with the button's state, sent or not.
+  'press',
+  // The screen asked for the whole room: a patch did not fit the view it holds.
+  'resync',
+  // A message the screen could not send: its connection was not open.
+  'dropped',
 ] as const;
 
 const Value = z.union([z.string().max(300), z.number(), z.boolean(), z.null()]);

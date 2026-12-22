@@ -67,6 +67,9 @@ export default defineConfig({
         SVOYAK_DATA_DIR: DATA_DIR,
         // The tests' stand-in internet is on this machine.
         SVOYAK_LINKS_PRIVATE: 'allow',
+        // The diagnostics log on, as on a hosted server: every run goes through it, and a
+        // test reads it back (pressLog.spec.ts).
+        SVOYAK_DIAGNOSTICS: '1',
         // A dropped player pauses the game well inside an expect's 10 s, not after a real
         // table's minute; a phone's reload, slow as it is on a CI runner, never counts as one.
         SVOYAK_AWAY_GRACE_SECONDS: '5',

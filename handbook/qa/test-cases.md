@@ -72,6 +72,7 @@ One plain question from the board to the scores, and the end of a round.
 | TC-43 | A phone back from the background, its connection dead | It is back in the game by itself; the game paused for it meanwhile | `core.spec.ts` |
 | TC-44 | A player reloads their phone | Back in their seat, score and all | `core.spec.ts` |
 | TC-45 | A screen whose sound the browser blocked | It says so, and one click turns sound on | `sound.spec.ts` |
+| TC-98 | A phone presses the buzzer before the signal, then «Pass» | Both presses are in the room's log with the button's state, and the phone's copy of the game matches the server's | `pressLog.spec.ts` |
 
 ## Game modules
 
@@ -89,7 +90,7 @@ One plain question from the board to the scores, and the end of a round.
 | TC-59 | The official template module in a real game | The picker answers, the host's verdict becomes the module's proposal, accepted it scores | `officialModules.spec.ts` (when the module repos are checked out beside this one) |
 | TC-60 | The official "Guess the Song" with no song named | The demo tune plays; a buzz on the first clip wins the whole price | `officialModules.spec.ts` (as above) |
 | TC-61 | The official "The Smartest" | Its stage opens on every screen, the show's name on it | `officialModules.spec.ts` (as above) |
-| TC-62 | Sound turned on in a module's clip, outside a game (the pack editor's preview, the test bench) | It stays on for the next clip | `moduleTest.spec.ts` |
+| TC-97 | Sound turned on in a module's clip, outside a game (the pack editor's preview, the test bench) | It stays on for the next clip | `moduleTest.spec.ts` |
 
 ## The pack editor
 
