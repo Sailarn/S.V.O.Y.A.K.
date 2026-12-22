@@ -30,7 +30,7 @@ One plain question from the board to the scores, and the end of a round.
 | TC-09 | The host ends a question early, then gives it to a player | The feed's "Give it to…" scores it for the chosen player; the turn to pick stays | `core.spec.ts` (in part) |
 | TC-10 | The host doubles a right answer | "2×" makes the pad ±200 and scores +200; the next question starts at "1×" | `core.spec.ts` |
 | TC-11 | A typed answer | Only the winner gets the field; the host sees the answer, the others see "sent"; the answer clock locks the field, not the question | `core-loop/typed-answer.spec.ts` |
-| TC-12 | The last question of a round | Results and "Ready 0 of 2" on every screen and the host's panel; the host may start before all are ready; round 2's board, scores kept, the lowest score picks first | `core-loop/round-ends-next-begins.spec.ts` |
+| TC-12 | The last question of a round | Results and "Ready 0 of 2" on every screen and the host's panel, with no seat marked as picking (bug #4); the host may start before all are ready; round 2's board, scores kept, the lowest score picks first | `core-loop/round-ends-next-begins.spec.ts` |
 | TC-13 | The phone layout | Seat cards and chat in the "Panel" drawer; the buzzer row, false start, answer field and verdict fit the phone | `core.spec.ts` (in part) |
 | TC-14 | A watcher's screen | Follows every step with no buzzer, no controls and no host's answer card | `core.spec.ts` (in part) |
 | TC-15 | The host takes every cell left off with "Edit the board" | The round ends at once, its results on every screen (bug #1) | `board-edit.spec.ts` |

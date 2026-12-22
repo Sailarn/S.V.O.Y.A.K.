@@ -82,7 +82,9 @@ test.describe('the core game loop', () => {
     await next(desktopHost);
     await expect(desktopWatcher.page.getByText('What is 2 + 2?', { exact: false })).toBeVisible();
     await next(desktopHost);
-    await phonePlayer.page.getByRole('button', { name: t('board.buzz.armed') }).click();
+    await phonePlayer.page
+      .getByRole('button', { name: t('board.buzz.armed'), exact: true })
+      .click();
     await verdictButton(desktopHost.page, 'accept', 100).click();
     for (const page of desktopPages) await expectScore(page, 'PhonePlayer', 100);
 
@@ -102,12 +104,11 @@ test.describe('the core game loop', () => {
       ).toBeVisible();
       await expect(page.getByText(t('roundEnd.waiting'))).toBeVisible();
     }
-    // Known bug #4: PhonePlayer, who answered last, keeps the pick mark on the round-end
-    // screen, where nobody can pick. This checks today's wrong behaviour; when the fix lands it
-    // fails, and the check goes and the issue closes.
-    await expect(
-      seat(desktopWatcher.page, 'PhonePlayer').getByRole('button', { name: t('seat.picking') }),
-    ).toBeVisible();
+    // Nobody picks on the round-end screen, so no seat carries the pick mark there: the
+    // regression check for bug #4, where PhonePlayer, who answered last, kept it.
+    await expect(desktopWatcher.page.getByRole('button', { name: t('seat.picking') })).toHaveCount(
+      0,
+    );
     // The host's panel counts the same two players as the stage, not the room's four seats:
     // the regression check for a panel that once read "Ready 0 of 4".
     await expect(
