@@ -2,6 +2,7 @@ import type { OpenQuestion } from '@svoyak/protocol';
 import { useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/core/Icon';
+import { CopyableText } from '@/components/feedback/CopyableText';
 import { Lightbox } from '@/components/feedback/Lightbox';
 import { cn } from '@/lib/cn';
 import { useMediaUrl } from '@/lib/media/mediaSource';
@@ -134,9 +135,11 @@ export function PromptItem({
     // trusting a stranger's pack with `dangerouslySetInnerHTML` (D-43).
     default:
       return (
-        <p className="max-w-[34ch] text-balance font-ui font-semibold text-fg desk:text-xl phone:text-md">
-          {read === undefined ? item.value : <ReadText text={item.value} read={read} />}
-        </p>
+        <CopyableText text={item.value}>
+          <p className="max-w-[34ch] text-balance font-ui font-semibold text-fg desk:text-xl phone:text-md">
+            {read === undefined ? item.value : <ReadText text={item.value} read={read} />}
+          </p>
+        </CopyableText>
       );
   }
 }

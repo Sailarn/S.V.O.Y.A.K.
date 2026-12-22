@@ -1,6 +1,7 @@
 import type { OpenQuestion, PointSpot } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/core/Icon';
+import { CopyableText } from '@/components/feedback/CopyableText';
 import { cn } from '@/lib/cn';
 import type { Followed } from '@/lib/media/useQuestionMedia';
 import { answerTextSize, partAnswer } from '@/screens/game/answerLayout';
@@ -37,9 +38,9 @@ function DetailedAnswer({
       {words.map((item, index) => (
         // The pack's own fixed answer content, in its own order.
         // biome-ignore lint/suspicious/noArrayIndexKey: see above.
-        <p key={index} className={cn(ANSWER_WORDS, size)}>
-          {item.value}
-        </p>
+        <CopyableText key={index} text={item.value}>
+          <p className={cn(ANSWER_WORDS, size)}>{item.value}</p>
+        </CopyableText>
       ))}
     </div>
   );
@@ -145,9 +146,9 @@ export function AnswerScreen({
       {point ? <RevealedPoint url={point.url} markers={point.markers} ring={point.ring} /> : null}
       {rightOptions.length === 0 && !detailed && !point
         ? reveal.right.map((answer) => (
-            <p key={answer} className={cn(ANSWER_WORDS, 'text-far-lg')}>
-              {answer}
-            </p>
+            <CopyableText key={answer} text={answer}>
+              <p className={cn(ANSWER_WORDS, 'text-far-lg')}>{answer}</p>
+            </CopyableText>
           ))
         : null}
       {detailed ? null : (

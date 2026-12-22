@@ -86,7 +86,7 @@ export function GameScreen({
   }, [room.name]);
 
   return (
-    <Screen>
+    <Screen className="sv-no-select">
       <GameBar room={room} soundOff={soundOff} phone={phone} onLeave={onLeave} />
 
       <div className="flex min-h-0 flex-1 gap-2 overflow-hidden p-2 desk:flex-row phone:flex-col">

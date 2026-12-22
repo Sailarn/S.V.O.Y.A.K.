@@ -211,3 +211,18 @@
     background: var(--bar-solid);
   }
 }
+
+/* The game screen is tapped fast, and a tap held a moment too long selected words or opened
+   the phone's own text menu. No selection there; the fields people type in keep theirs, and
+   the question's and answer's words offer «Copy» of their own (`CopyableText`). */
+.sv-no-select {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.sv-no-select :is(input, textarea, [contenteditable="true"]) {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}

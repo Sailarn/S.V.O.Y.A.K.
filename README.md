@@ -196,11 +196,11 @@ Commits.
 
 ### Testing
 
-- **Over 1,700 unit tests** (Vitest) and **92 end-to-end tests** (Playwright), where a host,
+- **Over 1,700 unit tests** (Vitest) and **93 end-to-end tests** (Playwright), where a host,
   two players (one on a phone layout) and a watcher play together in four browsers against
   the real server. Six of the seven smoke tests and four phone checks also run in WebKit,
   Safari's engine, and a small screenshot set of the desktop and phone layouts runs on a Mac.
-- **92 written test cases** in seven areas, each naming its test, in [`handbook/qa/test-cases.md`](handbook/qa/test-cases.md).
+- **93 written test cases** in seven areas, each naming its test, in [`handbook/qa/test-cases.md`](handbook/qa/test-cases.md).
 - **Open bugs** are [issues labelled `bug`](https://github.com/Sailarn/S.V.O.Y.A.K./issues?q=label%3Abug),
   each pinned, where it can be automated, by a test that turns red the day it is fixed.
 - How it all fits and how AI agents are used: the [test plan](handbook/qa/test-plan.md),
