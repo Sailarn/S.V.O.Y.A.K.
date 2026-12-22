@@ -59,7 +59,7 @@ string does.
 | Environment | Used for | Data |
 |---|---|---|
 | Local, `pnpm e2e` | Writing and debugging tests | A server and app on ports of their own (7788, 5174), beside `pnpm dev`; a data folder in the system's temp folder, emptied as the server starts |
-| GitHub Actions, `CI` workflow | Every push to `main` and pull request into it, and on demand | Fresh each run |
+| GitHub Actions, `CI` workflow; the e2e in three parts (`--shard`), each on its own machine at once | Every push to `main` and pull request into it, and on demand | Fresh each run |
 | The hosted server | The Live check workflow, daily and after each deploy; the [after-deploy check](smoke-checklist.md#after-a-deploy-the-hosted-server) by hand; the load test when its machine changes | Real players; the Live check opens one private room a run, which ends like any game |
 
 Browsers: every test in Chromium, and the [smoke tests](smoke-checklist.md) and the phone's own

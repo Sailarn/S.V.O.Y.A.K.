@@ -207,7 +207,7 @@ Commits.
   with the [test cases](handbook/qa/test-cases.md) and the
   [smoke checklist](handbook/qa/smoke-checklist.md) beside it.
 
-CI (lint, audit, typecheck, unit tests, e2e, and the image built and started) runs on every push
+CI (lint, audit, typecheck, unit tests, e2e in three parts at once, and the image built and started) runs on every push
 to `main` and every pull request into it. A push to `main` that passes CI deploys to the hosted server.
 
 Releases are cut by [semantic-release](https://semantic-release.gitbook.io) once CI passes
