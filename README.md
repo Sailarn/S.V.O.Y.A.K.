@@ -9,14 +9,14 @@ It plays SIGame's own `.siq` packs. Playing needs no account and nothing to inst
 everyone joins by a link, a PIN or a QR code. The game is in Ukrainian, Russian and English.
 
 - **Players:** what the game does and how to play it is in [`GUIDE.md`](GUIDE.md), and in
-  the app itself — «How to play» and «About», in all three languages.
-- **Play it:** [svoyak-game.duckdns.org](https://svoyak-game.duckdns.org) — free, bring
+  the app itself - «How to play» and «About», in all three languages.
+- **Play it:** [svoyak-game.duckdns.org](https://svoyak-game.duckdns.org) - free, bring
   your own pack.
 - **Developers:** this file, then [`handbook/architecture.md`](handbook/architecture.md)
   for how it works.
 - **Testing:** [`handbook/qa/`](handbook/qa/test-plan.md) - the test plan, the test cases
   and the smoke checklist.
-- **Hosting your own:** [`handbook/operations.md`](handbook/operations.md) — one machine with
+- **Hosting your own:** [`handbook/operations.md`](handbook/operations.md) - one machine with
   Docker, behind Caddy.
 
 | The menu | The board, with the players' scores | A question, with how fast each pressed |
@@ -108,7 +108,7 @@ signs in with `SVOYAK_ADMIN_USER` and `SVOYAK_ADMIN_PASSWORD_HASH` set for the s
 
 **In Docker instead**, with nothing installed but Docker:
 `docker compose -f compose.dev.yaml up --build` (`pnpm docker:dev`) starts the server, the
-web app and the admin on the same ports, each reloading as you edit — the repository is
+web app and the admin on the same ports, each reloading as you edit - the repository is
 mounted, the dependencies are built for Linux in volumes of their own. The admin signs in as `dev` / `dev`; every setting
 the development server runs with is stated in `compose.dev.yaml`. If edits don't reach the
 containers, start it with `SVOYAK_DEV_POLLING=true`. `pnpm docker:dev:down` stops it (`-v`
@@ -118,7 +118,7 @@ hands the server this machine's address; inside its container the server sees on
 container's. With plain `docker compose`, set `SVOYAK_LAN_ADDRESSES` yourself, or open the
 game by this machine's network address rather than `localhost`.
 
-**Running it for real:** the `Dockerfile` builds the whole game — server, app, admin — as
+**Running it for real:** the `Dockerfile` builds the whole game - server, app, admin - as
 one image, and `compose.yaml` runs it behind Caddy for HTTPS:
 
 ```sh
@@ -142,7 +142,7 @@ A pnpm monorepo, TypeScript throughout.
 
 | Package | What it is |
 |---|---|
-| `packages/protocol` | The client–server contract: every message as a zod schema, and the rules both sides share (scoring, question flow, the board) |
+| `packages/protocol` | The client-server contract: every message as a zod schema, and the rules both sides share (scoring, question flow, the board) |
 | `packages/siq` | The `.siq` pack reader and writer, with a legacy layer for older packs |
 | `packages/server` | One Node process: HTTP, WebSocket, the game engine, storage, limits, metrics |
 | `packages/client` | The players' app: React 19, Vite, Tailwind CSS v4, zustand, i18next. Installable as a PWA |
@@ -179,7 +179,7 @@ The full picture, with the reasons behind it: [`handbook/architecture.md`](handb
 
 ```sh
 pnpm check       # Biome: lint and format, writing fixes
-pnpm check:ci    # Biome, no writes — must be clean before pushing
+pnpm check:ci    # Biome, no writes - must be clean before pushing
 pnpm typecheck   # tsc in every package
 pnpm test        # Vitest in every package
 pnpm e2e         # Playwright: every test in Chromium, the smoke tests in WebKit too
@@ -187,18 +187,18 @@ pnpm e2e:smoke   # the @smoke tests, about two minutes
 pnpm build       # production builds of the client and the admin
 ```
 
-The conventions the code follows — strings through i18next in three languages, design
+The conventions the code follows - strings through i18next in three languages, design
 tokens instead of colours, no `any`, files kept short, constants instead of repeated
-strings — are in [`CLAUDE.md`](CLAUDE.md), written for AI assistants and people alike.
+strings - are in [`CLAUDE.md`](CLAUDE.md), written for AI assistants and people alike.
 Tests live next to their source (`thing.ts` → `thing.test.ts`); commits follow Conventional
 Commits.
 
 ### Testing
 
-- **Over 1,700 unit tests** (Vitest) and **73 end-to-end tests** (Playwright), where a host,
+- **Over 1,700 unit tests** (Vitest) and **80 end-to-end tests** (Playwright), where a host,
   two players (one on a phone layout) and a watcher play together in four browsers against
   the real server. Six of the seven smoke tests also run in WebKit, Safari's engine.
-- **77 written test cases** in seven areas, each naming its test, in [`handbook/qa/test-cases.md`](handbook/qa/test-cases.md).
+- **84 written test cases** in seven areas, each naming its test, in [`handbook/qa/test-cases.md`](handbook/qa/test-cases.md).
 - **Open bugs** are [issues labelled `bug`](https://github.com/Sailarn/S.V.O.Y.A.K./issues?q=label%3Abug),
   each pinned, where it can be automated, by a test that turns red the day it is fixed.
 - How it all fits and how AI agents are used: the [test plan](handbook/qa/test-plan.md),
@@ -225,22 +225,22 @@ All optional, as environment variables for the server.
 | `PORT` | `7777` | The server's port |
 | `HOST` | `0.0.0.0` | The address it listens on |
 | `SVOYAK_DATA_DIR` | `~/.svoyak` | Rooms, packs, sounds, logs, history |
-| `SVOYAK_CLIENT_DIR` | — | A built players' app to serve |
-| `SVOYAK_ADMIN_DIR` | — | A built admin to serve at `/admin` |
-| `SVOYAK_PUBLIC_URL` | — | The address links and QR codes use, instead of this machine's |
-| `SVOYAK_LAN_ADDRESSES` | — | This machine's addresses on its network, comma-separated, when the server runs in a container and sees only the container's; `pnpm docker:dev` sets it |
-| `SVOYAK_TRUST_PROXY` | — | `1` behind a reverse proxy: the client's address is read from `X-Forwarded-For` |
-| `SVOYAK_DIAGNOSTICS` | — | `1` keeps a per-room log of every screen's connection, round trips and media, every move with the clocks at that moment, and each step of a question's life, until a minute after the game ends; the admin reads it as a timeline and downloads it |
-| `SVOYAK_RELEASE` | — | The release's name, for Sentry and the admin; the image sets it |
+| `SVOYAK_CLIENT_DIR` | - | A built players' app to serve |
+| `SVOYAK_ADMIN_DIR` | - | A built admin to serve at `/admin` |
+| `SVOYAK_PUBLIC_URL` | - | The address links and QR codes use, instead of this machine's |
+| `SVOYAK_LAN_ADDRESSES` | - | This machine's addresses on its network, comma-separated, when the server runs in a container and sees only the container's; `pnpm docker:dev` sets it |
+| `SVOYAK_TRUST_PROXY` | - | `1` behind a reverse proxy: the client's address is read from `X-Forwarded-For` |
+| `SVOYAK_DIAGNOSTICS` | - | `1` keeps a per-room log of every screen's connection, round trips and media, every move with the clocks at that moment, and each step of a question's life, until a minute after the game ends; the admin reads it as a timeline and downloads it |
+| `SVOYAK_RELEASE` | - | The release's name, for Sentry and the admin; the image sets it |
 
 **The game**
 
 | Variable | Default | What it does |
 |---|---|---|
 | `SVOYAK_AWAY_GRACE_SECONDS` | `60` | How long a dropped player has before the game pauses for them |
-| `SVOYAK_PASS_GRACE_SECONDS` | `5` | How long a player may be out of the game (dropped, or in another app) before they count as passed on an open question — lifted if they come back while it is open |
+| `SVOYAK_PASS_GRACE_SECONDS` | `5` | How long a player may be out of the game (dropped, or in another app) before they count as passed on an open question - lifted if they come back while it is open |
 | `SVOYAK_SEAT_HOLD_SECONDS` | `180` | How long a dropped player stays on their seat; a newcomer may take it sooner |
-| `SVOYAK_LINKS_PRIVATE` | — | `allow` lets a pack's links reach this machine and its local network; off, they reach only the open internet |
+| `SVOYAK_LINKS_PRIVATE` | - | `allow` lets a pack's links reach this machine and its local network; off, they reach only the open internet |
 | `SVOYAK_ROOM_TTL_HOURS` | `24` | How long an empty room is kept |
 | `SVOYAK_PACK_TTL_HOURS` | `24` | How long a pack no room uses is kept |
 
@@ -265,15 +265,15 @@ All optional, as environment variables for the server.
 
 | Variable | Default | What it does |
 |---|---|---|
-| `SVOYAK_ADMIN_USER` | — | The admin's username |
-| `SVOYAK_ADMIN_PASSWORD_HASH` | — | Its password, as an scrypt hash; without it nobody can sign in |
+| `SVOYAK_ADMIN_USER` | - | The admin's username |
+| `SVOYAK_ADMIN_PASSWORD_HASH` | - | Its password, as an scrypt hash; without it nobody can sign in |
 | `SVOYAK_ADMIN_LOGINS_PER_15_MIN` | `5` | Sign-in attempts per address |
 | `SVOYAK_ADMIN_FAILURES_PER_HOUR` | `30` | Failed sign-ins from all addresses together |
-| `SVOYAK_SENTRY_DSN` | — | Where the server's errors are reported |
+| `SVOYAK_SENTRY_DSN` | - | Where the server's errors are reported |
 | `SVOYAK_ENVIRONMENT` | `production` | The environment name the server's error reports are tagged with |
 | `SVOYAK_FREE_TRAFFIC_GB` | `10240` | The host's free traffic a month, for the budget |
 | `SVOYAK_TRAFFIC_PRICE_PER_GB` | `0.0085` | Its price past the free part, in USD |
-| `SVOYAK_FREE_UNTIL` | — | When the free hosting ends (a date), shown in the admin |
+| `SVOYAK_FREE_UNTIL` | - | When the free hosting ends (a date), shown in the admin |
 
 To make a password hash, in `packages/server`:
 
@@ -283,7 +283,7 @@ node --import tsx -e "import('./src/admin/password.ts').then(m => console.log(m.
 
 ## Credits
 
-- [SIGame](https://github.com/VladimirKhil/SI) by Vladimir Khil — the format, its question
+- [SIGame](https://github.com/VladimirKhil/SI) by Vladimir Khil - the format, its question
   types and the rules this game follows, read from its source.
 - IP geolocation by [DB-IP](https://db-ip.com), CC BY 4.0.
 - Fonts: [Unbounded](https://fonts.google.com/specimen/Unbounded),
@@ -294,5 +294,5 @@ node --import tsx -e "import('./src/admin/password.ts').then(m => console.log(m.
 
 ## Licence
 
-MIT — see [`LICENSE`](LICENSE). A security problem is reported privately, as
+MIT - see [`LICENSE`](LICENSE). A security problem is reported privately, as
 [`SECURITY.md`](SECURITY.md) says.

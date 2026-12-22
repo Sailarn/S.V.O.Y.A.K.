@@ -13,7 +13,7 @@ they are built the way they are. Running it in public is in [`operations.md`](op
    HTTP │ (packs,  │ WebSocket /ws                        │ HTTP /api/admin
   media,│ rooms)   │ (every move, every update)           │
  ┌──────▼─────────┴──────────────────────────────────────▼──────┐
- │ packages/server — one Node process                           │
+ │ packages/server - one Node process                           │
  │  rooms in memory ── written to disk on every change          │
  │  packs on disk (.siq zips) ── media streamed out of them     │
  │  history in SQLite ── minutes, games, devices, places        │
@@ -27,7 +27,7 @@ server validates every incoming message against it before anything reads it.
 ## Rooms
 
 A room is one object (`RoomRecord`, `server/src/rooms/room.ts`): its settings, the people in
-it, the scores, the feed, and — once the host starts — the game (`GameRecord`). It lives in
+it, the scores, the feed, and - once the host starts - the game (`GameRecord`). It lives in
 a map in memory (`rooms/store.ts`) and is the only state a game has.
 
 - **One change at a time.** Node runs one message at a time, so a room never sees two moves
@@ -39,7 +39,7 @@ a map in memory (`rooms/store.ts`) and is the only state a game has.
   error shows on the stats page.
 - **A removed room is gone for good.** The host closing it, the owner, or a day with nobody
   in it removes it; a timer it still had running (a clock, a show card, the automatic game)
-  is cleared, and one that fires anyway changes nothing — the room is neither saved again
+  is cleared, and one that fires anyway changes nothing - the room is neither saved again
   nor told (`store.ts`: `onRoomRemoved`, `isRemoved`).
 - **A restart costs nobody their game.** On a clean shutdown every running game is paused
   and saved; after a crash, a game is paused as of its last save. Everyone's place is held
@@ -50,23 +50,23 @@ a map in memory (`rooms/store.ts`) and is the only state a game has.
   connected to is anyone's: a newcomer takes it at once, playing on with its score (an
   empty seat under their own name first), and a game with the automatic pause on pauses for
   a dropped player after a grace period (`SVOYAK_AWAY_GRACE_SECONDS`).
-- **Roles:** one host, the seats (2–10 players), any number of watchers. A role is the
+- **Roles:** one host, the seats (2-10 players), any number of watchers. A role is the
   person's choice, not the device's: a laptop, a phone or a TV can hold any of them. The
   host role is free the moment its holder is gone, as in SIGame.
 
 ## A move, start to finish
 
 1. A player's screen sends a message on its WebSocket, e.g. `{ t: 'buzz', at: … }`.
-2. `server.ts` takes it off the socket — past the connection's rate limit — and parses it
+2. `server.ts` takes it off the socket - past the connection's rate limit - and parses it
    with the protocol's schema. Anything that does not parse is dropped unread.
 3. `rooms/live/dispatch.ts` looks the type up in a table of handlers, one per message type
    (`rooms/live/*.ts`). The handler finds who sent it (`session.ts`: socket → room and
    member) and checks they may: the right role, their turn, the game not paused.
-4. The handler calls the game's own rules in `rooms/game/*.ts` — plain functions over the
+4. The handler calls the game's own rules in `rooms/game/*.ts` - plain functions over the
    `GameRecord` that decide what the move does: arm the buzzers, settle a race, judge an
    answer, move to the next step, end the round.
 5. `commit(room)` saves the room and broadcasts it: every member gets the room as they may
-   see it (`roomView.ts`, `game/privacy.ts` — a seat's private answer only to that seat and
+   see it (`roomView.ts`, `game/privacy.ts` - a seat's private answer only to that seat and
    the host), and only the feed lines that are new. A screen that already holds the room
    gets a patch against the view it has, not the whole room (`protocol/viewPatch.ts`).
 
@@ -82,7 +82,7 @@ through a real server and real sockets (`rooms/live/harness.ts`).
 - **That estimate** comes from bursts of ping round trips: the quickest of each burst is
   taken as the truest, repeated for the life of the connection (`client/src/net/clockSync.ts`).
 - **A buzz carries the screen's own estimate of when it was pressed.** The server clamps it
-  to what is possible — never before the buzzers opened, never after it arrived — and
+  to what is possible - never before the buzzers opened, never after it arrived - and
   collects buzzes over a short window before naming the winner, so a player on a slower
   network is not beaten by one on a faster network for pressing later. SIGame's random mode
   (anyone within the window, drawn at random) is a room rule.
@@ -114,8 +114,8 @@ through a real server and real sockets (`rooms/live/harness.ts`).
   device keeps its own volume.
 - **Links in a pack** (media on the web) are fetched by the server on request
   (`packs/fetchExternal.ts`), so the pack editor can turn them into files. They reach only
-  the open internet — never the server's own machine or its network, unless
-  `SVOYAK_LINKS_PRIVATE=allow` — a few at a time, each up to the size limit of one file in a pack (50 MB). For the
+  the open internet - never the server's own machine or its network, unless
+  `SVOYAK_LINKS_PRIVATE=allow` - a few at a time, each up to the size limit of one file in a pack (50 MB). For the
   editor (`media/routes.ts`) only pictures, sound and video come through, streamed rather
   than held, a few at a time per address, within hourly and daily allowances; its ffmpeg
   converts one file at a time at the lowest priority.
@@ -137,8 +137,8 @@ through a real server and real sockets (`rooms/live/harness.ts`).
 - **«About» and «How to play»** are pages laid out as data (`screens/about/pages.ts`) with
   their words in the locales: the game, its origin, the server's terms, the licence (with a link
   to the repository and the DB-IP credit its data asks for); and the players' guide.
-- **Keys on a computer:** a button can carry a `shortcut` action (`lib/shortcuts.ts`) — buzz,
-  pass, next, right, wrong, pause — held while it is on screen and enabled. Each action's
+- **Keys on a computer:** a button can carry a `shortcut` action (`lib/shortcuts.ts`) - buzz,
+  pass, next, right, wrong, pause - held while it is on screen and enabled. Each action's
   keys are the device's own (`state/keys.ts`, Settings → Keys on the desk layout), by the
   key's place on the keyboard. A key two buttons hold at once does nothing.
 - **Rules presets are a file of the host's own** (`lib/rulesPresetFile.ts`): the players
@@ -147,8 +147,8 @@ through a real server and real sockets (`rooms/live/harness.ts`).
   defaults. The browser keeps each preset saved or loaded as its file's text
   (`state/rulePresets.ts`), listed under the rules.
 - **Installable as a PWA** from its web manifest. A **service worker** (`src/sw.ts`, built as
-  its own bundle into `sw.js`) keeps the app's files on the device — the page asked of the
-  server first, the kept one used when the server is slow or away — and the round's media the
+  its own bundle into `sw.js`) keeps the app's files on the device - the page asked of the
+  server first, the kept one used when the server is slow or away - and the round's media the
   preload kept (`lib/offline/`), played from there a byte range at a time. One pack's media is
   kept at a time. API, socket and admin requests pass straight through.
 - **The first screen loads only what it needs:** the game, the pack inspector and the
@@ -162,13 +162,50 @@ through a real server and real sockets (`rooms/live/harness.ts`).
 An editor laid out like SIGame's SIQuester, in Chrome on a computer. It opens `.siq` files
 from disk (File System Access API), keeps a working copy in the browser's private file
 system while it edits, checks the pack, normalizes its media (links into files, formats
-every device plays — the server's ffmpeg when there is one), previews a question as the
+every device plays - the server's ffmpeg when there is one), previews a question as the
 players will see it, and saves back a file SIGame still opens. Its media editor
 (`screens/mediaEditor/`) takes a sound or a video from the disk, with no pack involved, cuts it
 into parts, mutes it, takes a video's sound out and crops it, and hands each part back as a
 download; the work is done on the server's ffmpeg (`media/editPlan.ts`): a copy where nothing else is asked,
 re-encoding only what a crop or a muted stretch needs, under the converter's one-at-a-time
 turn.
+
+## Modules and their sandbox
+
+A module is a small web page (`module.json`, `index.html`, `play.js`, its styles and
+assets, 10 MB at most) that plays one cell of a pack in a way the game itself doesn't: a
+"guess the song", a timed quick-fire set. A pack carries its modules beside its questions
+(`modules/<id>@<version>/` in a `.svo`), so a game needs nothing from outside to play one.
+The official modules live in repositories of their own; the game's tests play fixture modules
+of its own (`packages/e2e/fixtures/`), one of them built to try every way out of its frame.
+
+- **The manifest is checked before anything runs** (`checkManifest` in `packages/protocol`):
+  id, version, names and forms in all three languages, who plays, and the most a seat may win
+  or lose, as a multiple of the cell's price.
+- **The host's copy is the brain.** It alone has the cell's content, keeps the module's
+  state and decides. What it decides goes to the server (`rooms/live/module.ts`), which keeps
+  it with the room, so a reloaded host picks up where it was, and carries each screen the view
+  the brain chose for it. Every other screen only draws what it is shown.
+- **Everything anybody touches is the game's own.** The answer field, "Pass", the buzzer and
+  the host's verdict are the game's controls, which the module switches on; the server checks
+  each use before the brain hears of it. Timers and the buzzer run on the server.
+- **A result is a proposal.** When the module finishes, its scores come up for the host to
+  accept or decline (`rooms/live/moduleResult.ts`), capped by the manifest. The host can end a
+  module at any time; it then has three seconds to finish.
+- **The sandbox.** Each screen runs the module in an `<iframe sandbox="allow-scripts">`: an
+  origin of its own, no access to the game's page, storage or cookies. The game writes the
+  frame's page itself (`lib/modules/frameDocument.ts`), its own lines first so nothing the
+  module writes can undo them: a content policy under which no request leaves the frame (media
+  come in as `blob:` and `data:`), WebRTC and `sendBeacon` switched off, then the bridge, the
+  only way to talk to the game (`postMessage`, every message checked against
+  `packages/protocol`). The module's scripts and styles are put inline from its own files.
+- **A module that hangs is switched off.** The game asks the frame every two seconds whether
+  it still runs; six seconds without an answer and it is stopped (`lib/modules/frameWatch.ts`).
+  Where the frame shares the page's thread (Safari, most phones), a hang takes the page with
+  it; after the reload, a mark kept for the tab stops the same module from starting straight
+  back into it.
+- **Making one.** The pack editor's "Module test" runs a folder on a table of pretend players,
+  and "Make a module" copies a prompt with the whole API for any AI chat.
 
 ## The server's other parts
 
@@ -207,4 +244,4 @@ The scope, levels, environments and bug handling are in the
   role and layout (`DesktopHost`, `DesktopPlayer`, `PhonePlayer`, `DesktopWatcher`), and the app runs
   in English: selectors come from the English strings, never test-only markup.
 - **Load:** `packages/server/src/testing/loadGame.ts` plays whole games with bots against a
-  running server — see [`operations.md`](operations.md) for what it showed.
+  running server - see [`operations.md`](operations.md) for what it showed.
