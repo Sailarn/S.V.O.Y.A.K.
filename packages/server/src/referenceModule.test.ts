@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 const FIXTURES = [
   ['example-module', 'closest-number'],
   ['controls-module', 'controls-test'],
+  ['clips-module', 'two-clips'],
 ] as const;
 
 describe("the game's fixture modules", () => {

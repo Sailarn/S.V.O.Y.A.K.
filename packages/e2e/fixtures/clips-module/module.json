@@ -1,0 +1,12 @@
+{
+  "id": "two-clips",
+  "version": "1.0.0",
+  "api": 1,
+  "name": { "uk": "Два фрагменти", "ru": "Два фрагмента", "en": "Two clips" },
+  "players": { "min": 2 },
+  "content": { "type": "object", "properties": {} },
+  "settings": { "type": "object", "properties": {} },
+  "limits": { "maxScore": 1 },
+  "assets": [{ "name": "tone", "file": "assets/tone.wav", "type": "audio" }],
+  "example": {}
+}

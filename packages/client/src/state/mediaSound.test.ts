@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  choiceMade,
   MEDIA_SOUND_KEY,
   mediaSoundFor,
   readMediaPreference,
@@ -127,5 +128,25 @@ describe('readSoundOwners', () => {
         },
       }),
     ).toEqual({});
+  });
+});
+
+describe('choiceMade', () => {
+  const unmuted = { volume: 80, muted: false };
+
+  it('keeps the choice made in a game, and makes that game follow it from now on', () => {
+    const before = { preference: { volume: 80, muted: true }, owners: {} };
+
+    const after = choiceMade(before, 'room-1', unmuted);
+
+    expect(after).toEqual({ preference: unmuted, owners: { 'room-1': true } });
+  });
+
+  it('keeps the choice made outside any game, as on the pack editor’s preview, owning no game', () => {
+    const before = { preference: { volume: 80, muted: true }, owners: { 'room-1': true as const } };
+
+    const after = choiceMade(before, null, unmuted);
+
+    expect(after).toEqual({ preference: unmuted, owners: { 'room-1': true } });
   });
 });

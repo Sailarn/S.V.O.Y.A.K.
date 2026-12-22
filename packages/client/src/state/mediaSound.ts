@@ -70,24 +70,39 @@ export function mediaSoundFor(device: {
   return silenced ? { ...device.preference, muted: true } : device.preference;
 }
 
-interface MediaSoundState {
+interface MediaSoundChoice {
   preference: MediaPreference;
   owners: Record<string, true>;
+}
+
+/** What a choice on a player's own controls leaves behind: the browser's preference, and, in
+ *  a game, that game following it from now on. Outside any game (the pack editor's preview)
+ *  it is still the preference, so the next clip plays as the last one was left. */
+export function choiceMade(
+  before: MediaSoundChoice,
+  roomId: string | null,
+  preference: MediaPreference,
+): MediaSoundChoice {
+  if (roomId === null || before.owners[roomId]) return { preference, owners: before.owners };
+  const owners: Record<string, true> = { ...before.owners, [roomId]: true };
+  return { preference, owners };
+}
+
+interface MediaSoundState extends MediaSoundChoice {
   /** Somebody used a player's own controls: remember the choice, and from now on this game
    *  follows it rather than the host's switch. */
-  choose: (roomId: string, preference: MediaPreference) => void;
+  choose: (roomId: string | null, preference: MediaPreference) => void;
 }
 
 const useMediaSoundStore = create<MediaSoundState>((set, get) => ({
   preference: readMediaPreference(deviceStorage()),
   owners: readSoundOwners(deviceStorage()),
   choose: (roomId, preference) => {
-    store(MEDIA_SOUND_KEY, preference);
-    const owners: Record<string, true> = get().owners[roomId]
-      ? get().owners
-      : { ...get().owners, [roomId]: true };
-    if (owners !== get().owners) store(SOUND_OWNERS_KEY, owners);
-    set({ preference, owners });
+    const before = get();
+    const after = choiceMade(before, roomId, preference);
+    store(MEDIA_SOUND_KEY, after.preference);
+    if (after.owners !== before.owners) store(SOUND_OWNERS_KEY, after.owners);
+    set(after);
   },
 }));
 
@@ -107,8 +122,6 @@ export function useMediaSound(): {
 
   return {
     sound: mediaSoundFor({ preference, watchersOnlySound, role, owned, watcherPresent }),
-    choose: (chosen) => {
-      if (roomId !== null) chooseFor(roomId, chosen);
-    },
+    choose: (chosen) => chooseFor(roomId, chosen),
   };
 }

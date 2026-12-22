@@ -111,3 +111,32 @@ test('a module whose code throws: the author is told which file and line, ready 
 
   await expect(page.getByText(/play\.js, line 6, threw/).first()).toBeVisible();
 });
+
+const CLIPS = fileURLToPath(new URL('../fixtures/clips-module', import.meta.url));
+
+test('a sound turned on in one clip stays on in the next, outside any game: the regression check for the preview that muted every step', async ({
+  browser,
+}) => {
+  const { page } = await person(browser, 'Author', 'desktop');
+  // The browser's last choice was "muted".
+  await page.addInitScript(() =>
+    window.localStorage.setItem('svoyak.mediaSound', JSON.stringify({ volume: 100, muted: true })),
+  );
+  await page.goto('/editor/module-test');
+  await page.getByLabel(t('moduleTest.folder')).setInputFiles(CLIPS);
+  await page.getByRole('button', { name: t('moduleTest.run') }).click();
+  const volume = page.getByRole('button', { name: t('board.media.volume') });
+  await volume.click();
+  await page.getByRole('button', { name: t('board.media.unmute'), exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: t('board.media.mute'), exact: true }),
+  ).toBeVisible();
+
+  // The first clip ends, the player goes, and the second clip brings a new one.
+  await expect(volume).toBeHidden();
+  await volume.click();
+
+  await expect(
+    page.getByRole('button', { name: t('board.media.mute'), exact: true }),
+  ).toBeVisible();
+});

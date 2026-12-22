@@ -89,6 +89,7 @@ One plain question from the board to the scores, and the end of a round.
 | TC-59 | The official template module in a real game | The picker answers, the host's verdict becomes the module's proposal, accepted it scores | `officialModules.spec.ts` (when the module repos are checked out beside this one) |
 | TC-60 | The official "Guess the Song" with no song named | The demo tune plays; a buzz on the first clip wins the whole price | `officialModules.spec.ts` (as above) |
 | TC-61 | The official "The Smartest" | Its stage opens on every screen, the show's name on it | `officialModules.spec.ts` (as above) |
+| TC-62 | Sound turned on in a module's clip, outside a game (the pack editor's preview, the test bench) | It stays on for the next clip | `moduleTest.spec.ts` |
 
 ## The pack editor
 
