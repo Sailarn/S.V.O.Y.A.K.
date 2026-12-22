@@ -1,5 +1,5 @@
 import { t } from '../support/i18n.ts';
-import { cell, expectScore, seatTable } from '../support/table.ts';
+import { cell, expectScore, goToRound, seatTable } from '../support/table.ts';
 import { expect, test } from '../support/test.ts';
 
 test('the host judges everyone’s answers as they come, silently, and sums up at will, as in SIGame', async ({
@@ -9,17 +9,7 @@ test('the host judges everyone’s answers as they come, silently, and sums up a
   const answer = (page: typeof desktopPlayer.page) =>
     page.getByLabel(t('board.write.label'), { exact: true });
   // «Stakes» is the second round's.
-  await desktopHost.page.getByRole('button', { name: t('tools.short') }).click();
-  await desktopHost.page
-    .getByRole('button', { name: new RegExp(t('tools.items.round.title')) })
-    .click();
-  await desktopHost.page
-    .getByRole('button', {
-      name: new RegExp(t('tools.rounds.round', { number: 2, name: 'Specials' })),
-    })
-    .click();
-  await desktopHost.page.getByRole('button', { name: t('tools.rounds.go'), exact: true }).click();
-  await desktopHost.page.keyboard.press('Escape');
+  await goToRound(desktopHost, 2, 'Specials');
   await cell(desktopPlayer.page, 'Stakes', 300).click();
   // Card by card to the question, until everyone is writing.
   await expect(async () => {

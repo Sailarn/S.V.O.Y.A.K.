@@ -184,3 +184,26 @@ export async function startGame(host: Person, firstPicker: string): Promise<void
   }).toPass({ timeout: 30_000 });
   await picksFirst.click();
 }
+
+/** The host presses «Next», card by card, until `shown` is on screen: through a question's
+ *  kind card, its announcement and its text, however many of them it has. */
+export async function nextUntil(host: Person, shown: Locator): Promise<void> {
+  await expect(async () => {
+    if (await shown.isVisible()) return;
+    await host.page
+      .getByRole('button', { name: t('board.next'), exact: true })
+      .click({ timeout: 1_000 });
+    throw new Error('not there yet');
+  }).toPass({ timeout: 30_000 });
+}
+
+/** The host jumps to round `number`, `name`, with the host's tools. */
+export async function goToRound(host: Person, number: number, name: string): Promise<void> {
+  await host.page.getByRole('button', { name: t('tools.short') }).click();
+  await host.page.getByRole('button', { name: new RegExp(t('tools.items.round.title')) }).click();
+  await host.page
+    .getByRole('button', { name: new RegExp(t('tools.rounds.round', { number, name })) })
+    .click();
+  await host.page.getByRole('button', { name: t('tools.rounds.go'), exact: true }).click();
+  await host.page.keyboard.press('Escape');
+}

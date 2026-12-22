@@ -54,6 +54,13 @@ One plain question from the board to the scores, and the end of a round.
 | TC-30 | A number answer with a margin | The game judges it: outside the margin wrong, inside right | `numbers.spec.ts` |
 | TC-31 | A question for everyone | Every player writes; the host judges each silently and sums up at will | `everyone.spec.ts` |
 | TC-32 | A player judged wrong appeals | The table votes the answer right and the score turns round | `appeal.spec.ts` |
+| TC-33 | A question with lettered options | The answering player taps a letter; the game judges it | `kinds.spec.ts` |
+| TC-34 | A no-risk question | Only the picker answers; right pays double, wrong costs nothing | `kinds.spec.ts` |
+| TC-35 | A point on a picture | The player taps the spot; the game judges it by the margin | `kinds.spec.ts` |
+| TC-36 | A cat in the bag | The picker hands it to another player, who answers it alone | `kinds.spec.ts` |
+| TC-37 | An auction | The highest bid answers alone, for the bid | `kinds.spec.ts` |
+| TC-38 | Stakes for everyone | The question shows only once every player has staked | `kinds.spec.ts` |
+| TC-39 | The host's pause | Every screen says the host paused; resume lifts it | `kinds.spec.ts` |
 
 ## Connections, loading and sound
 
@@ -135,7 +142,5 @@ What a phone brings that a desk does not, in the browser rather than by hand.
 ## Not covered yet
 
 No case covers these in browsers yet; the server's unit and live tests cover most of them:
-cat in the bag, auction, no risk, stakes for everyone, lettered options, picture-point
-answers, a final of more than two themes, the host's pause button, the
-host's tools other than "Edit the board", the host-less game, joining by PIN, and
-the Ukrainian and Russian texts.
+a final of more than two themes, the host's tools other than "Edit the board" and the
+round jump, the host-less game, joining by PIN, and the Ukrainian and Russian texts.
