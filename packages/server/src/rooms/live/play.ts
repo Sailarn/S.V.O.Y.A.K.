@@ -5,14 +5,8 @@ import { pickQuestion, showQuestion } from '../game/pick.ts';
 import { setPicker } from '../game/pickClock.ts';
 import { controlPlayback } from '../game/playback.ts';
 import { liveQuestion } from '../game/record.ts';
-import {
-  closeQuestion,
-  gameEnded,
-  jumpToRound,
-  roundDetail,
-  roundFinished,
-} from '../game/rounds.ts';
-import { startRoundEnd, startShow } from '../game/show.ts';
+import { closeQuestion, jumpToRound, roundDetail } from '../game/rounds.ts';
+import { startShow } from '../game/show.ts';
 import { nextStep } from '../game/steps.ts';
 import { giveUpQuestion } from '../game/verdict.ts';
 import { beginPlay, restartGame, startGame } from '../lifecycle.ts';
@@ -20,6 +14,7 @@ import { note, type RoomRecord, seatName, takenSeats } from '../room.ts';
 import { closeRoundStats } from '../stats.ts';
 import { settleDecidedAppeal } from './appeal.ts';
 import { playNextFinalTheme, startFinalIfDue } from './final.ts';
+import { closeRoundIfOver } from './roundOver.ts';
 import { commit, isPickerOrHost, nameOf, packOf, senderOf } from './session.ts';
 import { scheduleShow } from './show.ts';
 
@@ -105,12 +100,7 @@ export async function continueFrom(room: RoomRecord): Promise<boolean> {
       return true;
     }
   }
-  if (roundFinished(game)) closeRoundStats(room, game.roundIndex);
-  if (gameEnded(game)) room.endedAt = Date.now();
-  // A round with nothing left shows its results (D-92), everyone saying when they are
-  // ready, until the host opens the next — which starts a final, or ends a game nobody
-  // qualifies to finish, once its show is over.
-  else if (roundFinished(game)) startRoundEnd(game);
+  closeRoundIfOver(room);
   commit(room);
   return true;
 }

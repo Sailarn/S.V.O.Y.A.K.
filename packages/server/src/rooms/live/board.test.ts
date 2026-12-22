@@ -46,4 +46,24 @@ describe('editing the board', () => {
     picker.close();
     other.close();
   });
+  it('ends the round once the host takes its last cells off', async () => {
+    const { host, picker, other } = await playingRoom();
+    const before = await picker.current('room', (message) => message.room.game !== null);
+    const cells = (before.room.game?.rounds[0]?.themes ?? []).flatMap((theme, themeIndex) =>
+      theme.questions.map((_, questionIndex) => ({ themeIndex, questionIndex })),
+    );
+
+    for (const cell of cells) {
+      host.socket.send(JSON.stringify({ t: 'set_cell', ...cell, played: true }));
+    }
+    const view = await picker.next(
+      'room',
+      (message) => message.room.game?.show?.step === 'roundEnd',
+    );
+
+    expect(view.room.game?.show?.step).toBe('roundEnd');
+    host.close();
+    picker.close();
+    other.close();
+  });
 });

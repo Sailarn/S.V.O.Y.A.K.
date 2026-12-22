@@ -33,6 +33,7 @@ One plain question from the board to the scores, and the end of a round.
 | TC-12 | The last question of a round | Results and "Ready 0 of 2" on every screen and the host's panel; the host may start before all are ready; round 2's board, scores kept, the lowest score picks first | `core-loop/round-ends-next-begins.spec.ts` |
 | TC-13 | The phone layout | Seat cards and chat in the "Panel" drawer; the buzzer row, false start, answer field and verdict fit the phone | `core.spec.ts` (in part) |
 | TC-14 | A watcher's screen | Follows every step with no buzzer, no controls and no host's answer card | `core.spec.ts` (in part) |
+| TC-15 | The host takes every cell left off with "Edit the board" | The round ends at once, its results on every screen (bug #1) | `board-edit.spec.ts` |
 
 ## Joining and seats
 

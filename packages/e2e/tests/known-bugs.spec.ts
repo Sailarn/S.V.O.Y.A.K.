@@ -7,35 +7,10 @@ import { t } from '../support/i18n.ts';
 import { cell, next, seatTable } from '../support/table.ts';
 import { expect, test } from '../support/test.ts';
 
-/** Every cell of round 1 in the test pack. */
-const ROUND_ONE = [
-  ...[100, 200, 300, 400, 500, 600].map((price) => ['Content', price] as const),
-  ...[100, 200, 300, 400, 500, 600].map((price) => ['Answers', price] as const),
-  ['Numbers', 100] as const,
-];
-
 /** Long enough for the server's answer to reach the screen, short of the test's own timeout. */
 const SHORT = { timeout: 5_000 };
 
 test.describe('known bugs', () => {
-  test('emptying the board with "Edit the board" ends the round (bug #1)', async ({ browser }) => {
-    test.fail(
-      true,
-      'The round end is only checked when a question closes, not after a board edit.',
-    );
-    const { desktopHost } = await seatTable(browser);
-
-    await desktopHost.page.getByRole('button', { name: t('tools.short') }).click();
-    await desktopHost.page.getByRole('button', { name: t('tools.items.board.title') }).click();
-    for (const [theme, price] of ROUND_ONE) await cell(desktopHost.page, theme, price).click();
-    await desktopHost.page.getByRole('button', { name: t('tools.board.done') }).click();
-
-    for (const [theme, price] of ROUND_ONE) {
-      await expect(cell(desktopHost.page, theme, price)).toHaveCount(0);
-    }
-    await expect(desktopHost.page.getByText(t('roundEnd.title', { number: 1 }))).toBeVisible(SHORT);
-  });
-
   test('the buzzer keeps its visible label "Buzz in!" in its name before the signal (bug #3)', async ({
     browser,
   }) => {
