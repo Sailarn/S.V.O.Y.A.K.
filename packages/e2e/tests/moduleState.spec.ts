@@ -4,7 +4,7 @@ import { CLOSEST_NUMBER, modulePack } from '../support/modulePack.ts';
 import { cell, next, seatTable } from '../support/table.ts';
 import { expect, test } from '../support/test.ts';
 
-const CLOCK = { fixture: 'clock-module', ref: 'clock-test@1.0.0', content: {}, settings: {} };
+const CLOCK = { folder: 'clock-module', ref: 'clock-test@1.0.0', content: {}, settings: {} };
 /** Long enough for a running clock of a tick every 100 ms to move on several times. */
 const STILL_MS = 1_500;
 

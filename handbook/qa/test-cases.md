@@ -86,6 +86,9 @@ One plain question from the board to the scores, and the end of a round.
 | TC-56 | A reload mid-module | It carries on where it was | `moduleState.spec.ts` |
 | TC-57 | A game pause during a module | The module's own clock stands still on every screen, and runs on after | `moduleState.spec.ts` |
 | TC-58 | A song added from a module cell's own form | It goes into the pack and fills the fields about it | `moduleCell.spec.ts` |
+| TC-59 | The official template module in a real game | The picker answers, the host's verdict becomes the module's proposal, accepted it scores | `officialModules.spec.ts` (when the module repos are checked out beside this one) |
+| TC-60 | The official "Guess the Song" with no song named | The demo tune plays; a buzz on the first clip wins the whole price | `officialModules.spec.ts` (as above) |
+| TC-61 | The official "The Smartest" | Its stage opens on every screen, the show's name on it | `officialModules.spec.ts` (as above) |
 
 ## The pack editor
 

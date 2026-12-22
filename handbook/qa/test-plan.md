@@ -18,7 +18,7 @@ In scope, by risk:
 | Joining and seats: link, PIN, QR code, reconnecting | A player who can't get in or back in ends the evening | E2E (the room's QR code read back, and scanned by the join screen through a fake camera; a dropped connection), live server |
 | Packs: reading `.siq` files and the pack editor | A pack that reads wrong spoils a whole game | Unit, E2E |
 | Media and preloading | Questions are pictures, sound and video on a phone's network | E2E (a slow mobile network, video inline on a phone, sound after a tap) |
-| Game modules | Code from outside runs in every browser at the table | E2E with test modules (a hostile one included), unit. The official modules live in repos of their own |
+| Game modules | Code from outside runs in every browser at the table | E2E with test modules (a hostile one included), unit. The official modules live in repos of their own, each with quick checks of its own (`node --test .tests/module.test.mjs`); the e2e plays them too where they are checked out beside this repo (`../svoyak-modules`, or `SVOYAK_MODULES_DIR`), and skips them elsewhere, as in CI |
 | Three languages | Ukrainian, Russian and English are all first-class | Unit (every key in all three) |
 | Server limits and capacity | One process holds every room | Unit (limits), load test |
 
