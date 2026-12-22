@@ -596,7 +596,9 @@
       "pass": "Pass",
       "changed": "changed",
       "change": "Change the verdict",
-      "apply": "Change"
+      "apply": "Change",
+      "module": "The module scored it",
+      "changePoints": "Change the points"
     },
     "falseStartOn": "{{who}}: a false start locks the button for {{seconds}} s",
     "falseStartOff": "{{who}}: false starts off",
@@ -625,7 +627,8 @@
     "appealRejected": "{{who}}'s appeal turned down",
     "appealRightOn": "{{who}}: {{subject}} may appeal again",
     "appealRightOff": "{{who}}: {{subject}} may no longer appeal",
-    "serverPaused": "The server paused the game"
+    "serverPaused": "The server paused the game",
+    "moduleScore": "{{subject}} {{change}} in the module"
   },
   "board": {
     "next": "Next",
@@ -1166,7 +1169,7 @@
     "host": {
       "title": "For the host",
       "charge": "<b>Every step is yours:</b> nothing moves on by itself unless you choose the automatic game. Pause at any time.",
-      "fix": "<b>Fix anything:</b> change a verdict later from the chat, give a question nobody took to someone after all, correct any score, choose who picks next, move players between seats, add or remove seats mid-game, jump to another round.",
+      "fix": "<b>Fix anything:</b> change a verdict or a module's points later from the chat, give a question nobody took to someone after all, correct any score, choose who picks next, move players between seats, add or remove seats mid-game, jump to another round.",
       "lookBack": "<b>Earlier slides:</b> on a question of several slides, let everyone go back to the earlier ones when the last one asks about something shown before.",
       "ready": "<b>Who's ready:</b> before each round you see how far every screen has loaded its media.",
       "sounds": "<b>Your own sounds:</b> add a sound for each moment — a right answer, the timer, a round's start. They stay on your device and can be passed to another host as one file.",

@@ -6,13 +6,11 @@ import {
   type VerdictOutcome,
   verdictDelta,
 } from '@svoyak/protocol';
-import { useCallback, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
-import { Icon } from '@/components/core/Icon';
 import { cn } from '@/lib/cn';
-import { useEscapeKey } from '@/lib/useEscapeKey';
+import { FeedInfoCard } from '@/screens/game/FeedInfoCard';
 import { MultiplierChoice, offeredMultiplier } from '@/screens/game/MultiplierChoice';
 import { scoreText, signed } from '@/screens/game/scoreText';
 
@@ -26,6 +24,8 @@ export interface VerdictChanging {
   seats: { seat: number; name: string }[];
   onChange: (entryId: string, outcome: VerdictOutcome, multiplier: number) => void;
   onAward: (award: Omit<AwardQuestion, 't'>) => void;
+  /** Sets a seat's points from a module cell again, from its line (D-225). */
+  onModuleScore: (entryId: string, delta: number) => void;
 }
 
 /** The same short words the judging pad uses, in its order. */
@@ -96,11 +96,8 @@ function VerdictChanger({
   );
 }
 
-/** The «i» behind a verdict line (handoff: ChatPanel — a score line stays one line, which
- *  question it came from sits behind an «i»): the question's theme and price, the verdict,
- *  and the score before and after — and, for the host, a way to change it (D-87). It opens
- *  as a small card in the middle of the screen, over a dimmed table: the feed scrolls and
- *  clips, and a card never is. A tap outside it, or Escape, closes it. */
+/** The «i» behind a verdict line (`FeedInfoCard`): the question's theme and price, the
+ *  verdict, and the score before and after — and, for the host, a way to change it (D-87). */
 export function VerdictInfo({
   entryId,
   verdict,
@@ -111,65 +108,39 @@ export function VerdictInfo({
   changing?: VerdictChanging;
 }) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
-  useEscapeKey(close);
 
   return (
-    <>
-      <button
-        type="button"
-        aria-label={t('feed.info.open')}
-        aria-expanded={open}
-        onClick={() => setOpen(true)}
-        className="flex size-5 cursor-pointer items-center justify-center rounded-full text-fg-muted hover:bg-white/8 hover:text-fg"
-      >
-        <Icon name={changing ? 'pencil' : 'info'} size={12} />
-      </button>
-      {open
-        ? createPortal(
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-              <button
-                type="button"
-                aria-label={t('inspector.close')}
-                className="absolute inset-0 cursor-default bg-(--scrim)"
-                onClick={close}
-              />
-              <div
-                role="dialog"
-                className="relative flex w-full max-w-72 flex-col gap-1 rounded-md border border-line bg-surface-2 p-3 text-fg-secondary text-sm shadow-2"
-              >
-                <span className="font-semibold text-fg">
-                  {verdict.subject} · {verdict.theme} · {verdict.price}
-                </span>
-                <span>
-                  {t(`feed.info.${verdict.outcome}`)}
-                  {verdict.multiplier === 1
-                    ? null
-                    : ` · ${t('feed.info.multiplier', { multiplier: verdict.multiplier })}`}
-                  {verdict.changed ? ` · ${t('feed.info.changed')}` : null}
-                </span>
-                <span className="font-mono tabular-nums">
-                  {scoreText(verdict.before)} → {scoreText(verdict.before + verdict.delta)} (
-                  {signed(verdict.delta)})
-                </span>
-                {changing ? (
-                  <VerdictChanger
-                    // A fresh choice whenever the verdict itself has changed under it.
-                    key={`${verdict.outcome}:${verdict.multiplier}`}
-                    verdict={verdict}
-                    penalty={changing.penalty}
-                    onApply={(outcome, multiplier) => {
-                      changing.onChange(entryId, outcome, multiplier);
-                      close();
-                    }}
-                  />
-                ) : null}
-              </div>
-            </div>,
-            document.body,
-          )
-        : null}
-    </>
+    <FeedInfoCard editable={changing !== undefined}>
+      {(close) => (
+        <>
+          <span className="font-semibold text-fg">
+            {verdict.subject} · {verdict.theme} · {verdict.price}
+          </span>
+          <span>
+            {t(`feed.info.${verdict.outcome}`)}
+            {verdict.multiplier === 1
+              ? null
+              : ` · ${t('feed.info.multiplier', { multiplier: verdict.multiplier })}`}
+            {verdict.changed ? ` · ${t('feed.info.changed')}` : null}
+          </span>
+          <span className="font-mono tabular-nums">
+            {scoreText(verdict.before)} → {scoreText(verdict.before + verdict.delta)} (
+            {signed(verdict.delta)})
+          </span>
+          {changing ? (
+            <VerdictChanger
+              // A fresh choice whenever the verdict itself has changed under it.
+              key={`${verdict.outcome}:${verdict.multiplier}`}
+              verdict={verdict}
+              penalty={changing.penalty}
+              onApply={(outcome, multiplier) => {
+                changing.onChange(entryId, outcome, multiplier);
+                close();
+              }}
+            />
+          ) : null}
+        </>
+      )}
+    </FeedInfoCard>
   );
 }

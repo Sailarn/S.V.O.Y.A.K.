@@ -345,11 +345,35 @@ describe('a module cell in a live room', () => {
     host.socket.send(JSON.stringify({ t: 'module_settle', accept: true }));
 
     const settled = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
-    const reasons = settled.room.feed
-      .filter((entry) => entry.event === 'scoreChanged')
-      .map((entry) => (entry.detail?.kind === 'score' ? entry.detail.reason : undefined));
-    expect(reasons).toEqual(['Не та пісня', 'Вгадано за 2 с']);
+    const lines = settled.room.feed.flatMap((entry) =>
+      entry.detail?.kind === 'moduleScore' ? [entry.detail] : [],
+    );
+    expect(lines.map((line) => [line.seat, line.delta, line.reason])).toEqual([
+      [1, -100, 'Не та пісня'],
+      [2, 100, 'Вгадано за 2 с'],
+    ]);
+    expect(settled.room.feed.some((entry) => entry.event === 'unscored')).toBe(false);
     expect(settled.room.game?.pickerSeat).toBe(2);
+  });
+
+  it('lets the host change a seat’s module points from its line: only that score moves, by the difference', async () => {
+    const { host, picker, out } = await moduleTable();
+    out({ t: 'finish', scores: [{ seat: 2, delta: 100 }], summary: 'Вгадано' });
+    await picker.next('room', (message) => message.room.game?.open?.module?.proposal != null);
+    host.socket.send(JSON.stringify({ t: 'module_settle', accept: true }));
+    const settled = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
+    const line = settled.room.feed.find((entry) => entry.detail?.kind === 'moduleScore');
+
+    host.socket.send(
+      JSON.stringify({ t: 'change_module_score', entryId: line?.id ?? '', delta: 50 }),
+    );
+    const changed = await picker.next('room', (message) =>
+      message.room.feed.some((entry) => entry.event === 'scoreChanged'),
+    );
+
+    expect(changed.room.seats.find((seat) => seat.seat === 2)?.score).toBe(50);
+    const after = changed.room.feed.find((entry) => entry.id === line?.id)?.detail;
+    expect(after?.kind === 'moduleScore' && [after.delta, after.changed]).toEqual([50, true]);
   });
 
   it("plays a cat's steps first: handed over, no answer clock, and the result scored as any", async () => {

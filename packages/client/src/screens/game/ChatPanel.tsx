@@ -6,6 +6,7 @@ import { IconButton } from '@/components/core/IconButton';
 import { cn } from '@/lib/cn';
 import { AwardInfo } from '@/screens/game/AwardInfo';
 import { feedLine, unscoredExtras } from '@/screens/game/feedLine';
+import { ModuleScoreInfo } from '@/screens/game/ModuleScoreInfo';
 import { UnreadBadge } from '@/screens/game/UnreadBadge';
 import { type VerdictChanging, VerdictInfo } from '@/screens/game/VerdictInfo';
 
@@ -60,6 +61,7 @@ function Line({ entry, changing }: { entry: FeedEntry; changing?: VerdictChangin
   const line = feedLine(entry);
   const verdict = entry.detail?.kind === 'verdict' ? entry.detail : null;
   const unscored = entry.detail?.kind === 'unscored' ? entry.detail : null;
+  const moduleScored = entry.detail?.kind === 'moduleScore' ? entry.detail : null;
   const extras = unscored ? unscoredExtras(unscored) : [];
   return (
     <p
@@ -67,6 +69,8 @@ function Line({ entry, changing }: { entry: FeedEntry; changing?: VerdictChangin
         'flex items-center gap-1.5 text-xs/[1.35] text-fg-muted',
         verdict?.outcome === 'right' && 'text-green-300',
         verdict?.outcome === 'wrong' && 'text-red-300',
+        moduleScored && moduleScored.delta > 0 && 'text-green-300',
+        moduleScored && moduleScored.delta < 0 && 'text-red-300',
       )}
     >
       <Icon name={lineIcon(entry)} size={12} />
@@ -75,6 +79,13 @@ function Line({ entry, changing }: { entry: FeedEntry; changing?: VerdictChangin
       </span>
       {verdict ? (
         <VerdictInfo entryId={entry.id} verdict={verdict} {...(changing ? { changing } : {})} />
+      ) : null}
+      {moduleScored ? (
+        <ModuleScoreInfo
+          entryId={entry.id}
+          scored={moduleScored}
+          {...(changing ? { onChange: changing.onModuleScore } : {})}
+        />
       ) : null}
       {unscored && changing && unscored.awarded === undefined ? (
         <AwardInfo entryId={entry.id} unscored={unscored} changing={changing} />

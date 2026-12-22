@@ -1,5 +1,6 @@
-import type { AwardQuestion, ChangeVerdict, SetScore } from '@svoyak/protocol';
+import type { AwardQuestion, ChangeModuleScore, ChangeVerdict, SetScore } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
+import { changeModuleScore } from '../moduleScores.ts';
 import { changeVerdict, correctScore } from '../scores.ts';
 import { awardQuestion } from '../unscored.ts';
 import { commit, nameOf, senderOf } from './session.ts';
@@ -34,5 +35,16 @@ export function handleAwardQuestion(socket: WebSocket, award: AwardQuestion): vo
 
   const { entryId, seat, outcome, multiplier } = award;
   if (!awardQuestion(sender.room, { entryId, seat, outcome, multiplier })) return;
+  commit(sender.room);
+}
+
+/** The host changes a seat's points from a module cell, from its line in the feed — while the
+ *  game is on, like changing a verdict. */
+export function handleChangeModuleScore(socket: WebSocket, change: ChangeModuleScore): void {
+  const sender = senderOf(socket, 'host');
+  if (!sender || sender.room.startedAt === null || sender.room.endedAt !== null) return;
+
+  const hostName = nameOf(sender.room, sender.presence);
+  if (!changeModuleScore(sender.room, change, hostName)) return;
   commit(sender.room);
 }

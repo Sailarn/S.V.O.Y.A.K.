@@ -5,7 +5,9 @@ import type { RoomRecord } from './room.ts';
 export interface CountedVerdict {
   round: number;
   seat: number;
-  outcome: VerdictOutcome;
+  /** `module`: points from a module cell (D-225) — counted as won or lost, never as an
+   *  answer right or wrong. */
+  outcome: VerdictOutcome | 'module';
   delta: number;
 }
 
@@ -28,7 +30,7 @@ function tally(room: RoomRecord, verdict: CountedVerdict, sign: 1 | -1): void {
   const { tallies } = roundOf(room, verdict.round);
   const seat: SeatTally = tallies[verdict.seat] ?? { right: 0, wrong: 0, won: 0, lost: 0 };
   if (verdict.outcome === 'right') seat.right += sign;
-  else seat.wrong += sign;
+  else if (verdict.outcome === 'wrong') seat.wrong += sign;
   if (verdict.delta > 0) seat.won += sign * verdict.delta;
   else seat.lost -= sign * verdict.delta;
   tallies[verdict.seat] = seat;

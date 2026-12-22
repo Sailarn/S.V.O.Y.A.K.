@@ -24,6 +24,15 @@ describe('countVerdict', () => {
     expect(room.stats[1]?.tallies[1]).toEqual({ right: 0, wrong: 1, won: 0, lost: 0 });
   });
 
+  it('counts a module cell’s points as won or lost, never as an answer', () => {
+    const room = seated();
+
+    countVerdict(room, { round: 0, seat: 1, outcome: 'module', delta: 150 });
+    countVerdict(room, { round: 0, seat: 1, outcome: 'module', delta: -50 });
+
+    expect(room.stats[0]?.tallies[1]).toEqual({ right: 0, wrong: 0, won: 150, lost: 50 });
+  });
+
   it('counts nothing for a pass: nobody answered', () => {
     const room = seated();
 

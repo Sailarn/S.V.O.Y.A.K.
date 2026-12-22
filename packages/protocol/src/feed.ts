@@ -41,6 +41,8 @@ export type FeedEvent =
   | 'verdictChanged'
   /** The host judged an answer inside a module (D-155): the module scores it itself. */
   | 'moduleJudged'
+  /** A seat's points from a module cell, once the host accepted its result (D-225). */
+  | 'moduleScore'
   | 'unscored'
   | 'nameAccepted'
   | 'preloaded';
@@ -123,6 +125,22 @@ export type FeedDetail =
    *  result, once accepted, moves the scores (D-153). `quiet` when the module sounds its own
    *  verdicts. */
   | { kind: 'moduleJudged'; subject: string; outcome: 'right' | 'wrong'; quiet?: boolean }
+  /** A seat's points from a module cell the host accepted (D-225): which cell, what they did
+   *  to the score, the module's own note — and, like a verdict, the host may change them. */
+  | {
+      kind: 'moduleScore';
+      subject: string;
+      seat: number;
+      /** The round it was played in, counted from 0. */
+      round: number;
+      theme: string;
+      price: number;
+      before: number;
+      delta: number;
+      reason?: string;
+      /** The host has changed it since; `delta` is what it is now. */
+      changed?: boolean;
+    }
   /** A seat the host added or removed; `subject` is who sat in a removed one, if anybody. */
   | { kind: 'seat'; seat: number; subject: string | null }
   /** Somebody's screen has loaded a round's media (D-134): the round, counted from 1, and

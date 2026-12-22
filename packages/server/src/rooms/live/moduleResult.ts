@@ -10,11 +10,11 @@ import { moduleFolder } from '@svoyak/siq';
 import type { WebSocket } from 'ws';
 import { readPackFile } from '../../packs/serve.ts';
 import { giveUpQuestion } from '../game/verdict.ts';
-import { note, type RoomRecord, seatName, takenSeats } from '../room.ts';
-import { addScore } from '../scores.ts';
+import { scoreModule } from '../moduleScores.ts';
+import { type RoomRecord, takenSeats } from '../room.ts';
 import { forgetWithRoom } from '../store.ts';
 import { endModule, liveModule, toBrain } from './moduleClock.ts';
-import { commit, nameOf, packOf, senderOf } from './session.ts';
+import { commit, packOf, senderOf } from './session.ts';
 
 // How a live module cell ends (D-153): the brain's result becomes the host's proposal, or the
 // host ends it and the brain has a moment to finish; then the host accepts or declines.
@@ -42,6 +42,13 @@ function priceOf(room: RoomRecord): number {
     game.rounds[game.roundIndex]?.themes[open.themeIndex]?.questions[open.questionIndex]?.price ??
     0;
   return answererPrice(open, board);
+}
+
+/** The open cell's theme, for its lines in the feed. */
+function themeOf(room: RoomRecord): string {
+  const game = room.game;
+  const open = game?.open;
+  return (open && game?.rounds[game.roundIndex]?.themes[open.themeIndex]?.name) || '';
 }
 
 /** The module's own limit on a seat's score (its manifest's `limits.maxScore`), read from the
@@ -120,23 +127,11 @@ export async function handleModuleSettle(socket: WebSocket, accept: boolean): Pr
   const pack = await packOf(room);
   if (!pack || !room.game || liveModule(room) !== module) return;
 
-  const who = nameOf(room, sender.presence);
   const { scores, summary } = module.proposal;
+  const cell = { theme: themeOf(room), price: priceOf(room) };
   for (const { seat, delta, note: scoreNote } of accept ? scores : []) {
-    const from = room.scores[seat] ?? 0;
-    addScore(room, seat, delta);
-    note(room, {
-      kind: 'event',
-      who,
-      event: 'scoreChanged',
-      detail: {
-        kind: 'score',
-        subject: seatName(room, seat) ?? '',
-        from,
-        to: from + delta,
-        ...((scoreNote ?? summary) ? { reason: scoreNote ?? summary } : {}),
-      },
-    });
+    const reason = scoreNote ?? summary;
+    scoreModule(room, { seat, delta, ...cell, ...(reason ? { reason } : {}) });
   }
   const winner = accept ? winnerOf(scores) : null;
   // Whoever won the cell picks next, as on any question (D-192).

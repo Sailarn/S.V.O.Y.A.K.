@@ -63,6 +63,7 @@ export interface HostCommands {
   changeVerdict: (entryId: string, outcome: VerdictOutcome, multiplier: number) => void;
   /** Gives a question nobody scored on to a seat after all, by its line in the feed. */
   awardQuestion: (award: Omit<AwardQuestion, 't'>) => void;
+  changeModuleScore: (entryId: string, delta: number) => void;
   /** Moves on from a decided question, revealed answer and all, back to the board. */
   continueGame: () => void;
   /** The host ends the question outright, crediting nobody — the clock ran out, everyone
@@ -123,6 +124,7 @@ export function hostCommands(isHost: () => boolean): HostCommands {
     changeVerdict: (entryId, outcome, multiplier) =>
       send({ t: 'change_verdict', entryId, outcome, multiplier }),
     awardQuestion: (award) => send({ t: 'award', ...award }),
+    changeModuleScore: (entryId, delta) => send({ t: 'change_module_score', entryId, delta }),
     continueGame: () => send({ t: 'continue' }),
     giveUp: () => send({ t: 'give_up' }),
     chooseStriker: (seat) => send({ t: 'choose_striker', seat }),

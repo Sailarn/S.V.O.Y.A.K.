@@ -198,7 +198,10 @@ of its own (`packages/e2e/fixtures/`), one of them built to try every way out of
   each use before the brain hears of it. Timers and the buzzer run on the server.
 - **A result is a proposal.** When the module finishes, its scores come up for the host to
   accept or decline (`rooms/live/moduleResult.ts`), capped by the manifest. The host can end a
-  module at any time; it then has three seconds to finish.
+  module at any time; it then has three seconds to finish. Accepted, each player's points
+  become a line of their own in the feed (`rooms/moduleScores.ts`), counted in the statistics
+  as won or lost, never as an answer right or wrong; the host can change them from that line,
+  as a verdict, and only that score moves. A module cell writes no «nobody scored» line.
 - **The sandbox.** Each screen runs the module in an `<iframe sandbox="allow-scripts">`: an
   origin of its own, no access to the game's page, storage or cookies. The game writes the
   frame's page itself (`lib/modules/frameDocument.ts`), its own lines first so nothing the

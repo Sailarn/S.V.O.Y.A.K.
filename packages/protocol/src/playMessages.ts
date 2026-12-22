@@ -111,6 +111,14 @@ export const ChangeVerdict = z.object({
   multiplier: JudgeMultiplier,
 });
 
+/** The host changes a seat's points from a module cell, from its line in the feed (D-225):
+ *  only that seat's score moves, by the difference. */
+export const ChangeModuleScore = z.object({
+  t: z.literal('change_module_score'),
+  entryId: z.string().min(1).max(64),
+  delta: z.number().int().min(-1_000_000).max(1_000_000),
+});
+
 /** The host gives a question nobody scored on to a player after all, from its line in the
  *  feed: whoever it was, right or wrong, at a multiplier — a real verdict, scored and
  *  counted like any other, that the feed then shows like any other. Host only. */
@@ -219,6 +227,7 @@ export type SubmitAnswer = z.infer<typeof SubmitAnswer>;
 export type StrikeTheme = z.infer<typeof StrikeTheme>;
 export type JudgeSeat = z.infer<typeof JudgeSeat>;
 export type ChangeVerdict = z.infer<typeof ChangeVerdict>;
+export type ChangeModuleScore = z.infer<typeof ChangeModuleScore>;
 export type AwardQuestion = z.infer<typeof AwardQuestion>;
 export type ContinueGame = z.infer<typeof ContinueGame>;
 export type GiveUp = z.infer<typeof GiveUp>;

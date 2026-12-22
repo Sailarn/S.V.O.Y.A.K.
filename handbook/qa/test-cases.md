@@ -86,6 +86,7 @@ One plain question from the board to the scores, and the end of a round.
 | TC-53 | A module whose code throws | The author is told which file and line | `moduleTest.spec.ts` |
 | TC-54 | A hostile module tries to get out of its frame | Every way it tries fails | `moduleSecurity.spec.ts` |
 | TC-55 | A module cell in a real game | Named on its card, its stage on every screen, the points the host accepts | `moduleGame.spec.ts` |
+| TC-101 | The host accepts a module's result, then changes one player's points from their line in the chat | Each player's points are a line of their own, «nobody scored» is not written, and only that score moves | `moduleGame.spec.ts` |
 | TC-56 | A reload mid-module | It carries on where it was | `moduleState.spec.ts` |
 | TC-57 | A game pause during a module | The module's own clock stands still on every screen, and runs on after | `moduleState.spec.ts` |
 | TC-58 | A song added from a module cell's own form | It goes into the pack and fills the fields about it | `moduleCell.spec.ts` |

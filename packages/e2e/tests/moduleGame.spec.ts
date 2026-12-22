@@ -36,3 +36,43 @@ test('a module cell plays in a real game: named on its card, its stage on every 
   await next(desktopHost);
   await expect(cell(desktopWatcher.page, 'Numbers', 100)).toHaveCount(0);
 });
+
+test('@phone a module’s points are lines of their own, which the host changes like a verdict', async ({
+  browser,
+}) => {
+  const { desktopHost, desktopPlayer, phonePlayer, desktopWatcher } = await seatTable(
+    browser,
+    modulePack(CLOSEST_NUMBER),
+  );
+  await cell(desktopPlayer.page, 'Numbers', 100).click();
+  await next(desktopHost);
+  await desktopPlayer.page.getByLabel(t('board.write.label'), { exact: true }).fill('2000');
+  await desktopPlayer.page.getByRole('button', { name: t('board.write.send') }).click();
+  await phonePlayer.page.getByLabel(t('board.write.label'), { exact: true }).fill('1500');
+  await phonePlayer.page.getByRole('button', { name: t('board.write.send') }).click();
+  await desktopHost.page.getByRole('button', { name: t('module.accept') }).click();
+  await expectScore(desktopWatcher.page, 'DesktopPlayer', 100);
+
+  await desktopHost.page.getByRole('button', { name: t('chat.title') }).click();
+  const line = t('feed.moduleScore', { subject: 'DesktopPlayer', change: '+100' });
+  await expect(desktopHost.page.getByText(line)).toBeVisible();
+  // No «nobody scored» line for a module cell: its «give it to» would score it twice.
+  await expect(
+    desktopHost.page.getByRole('button', { name: t('feed.unscored.award') }),
+  ).toHaveCount(0);
+  await desktopHost.page
+    .getByRole('button', { name: t('feed.info.open') })
+    .last()
+    .click();
+  const card = desktopHost.page.getByRole('dialog');
+  await card.getByLabel(t('feed.info.changePoints')).fill('50');
+  await card.getByRole('button', { name: t('feed.info.apply') }).click();
+
+  await expectScore(desktopWatcher.page, 'DesktopPlayer', 50);
+  await desktopWatcher.page.getByRole('button', { name: t('chat.title') }).click();
+  await expect(
+    desktopWatcher.page.getByText(
+      t('feed.moduleScore', { subject: 'DesktopPlayer', change: '+50' }),
+    ),
+  ).toBeVisible();
+});

@@ -42,7 +42,9 @@ function holderOf(room: RoomRecord, open: Open): string | null {
 export function noteUnscored(room: RoomRecord): void {
   const game = room.game;
   const open = game?.open;
-  if (!game || !open?.reveal) return;
+  // A module cell scores by its own result, line by line (D-225): no line saying nobody
+  // scored, whose «give it to» would score it twice.
+  if (!game || !open?.reveal || open.module) return;
   const key = questionKey(game, open);
   if (room.unscoredNoted === key) return;
   room.unscoredNoted = key;

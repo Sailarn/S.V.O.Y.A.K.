@@ -85,8 +85,8 @@ On a phone it can be added to the home screen and opens like an app.
 
 - **You're in charge of every step:** nothing moves on by itself unless you choose the
   automatic game. Pause at any time, or start over.
-- **Fix anything:** change a verdict after the fact from the chat, give a question nobody
-  answered to someone after all, correct any score, choose who picks next, move players
+- **Fix anything:** change a verdict after the fact from the chat, or the points a module
+  gave a player, give a question nobody answered to someone after all, correct any score, choose who picks next, move players
   between seats, add or remove seats mid-game, jump to another round.
 - **Earlier slides:** on a question of several slides, let everyone go back to the earlier
   ones when the last one asks about something shown before.

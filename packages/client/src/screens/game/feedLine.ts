@@ -60,6 +60,11 @@ export function feedLine(entry: FeedEntry): LinePiece {
         key: 'feed.verdict',
         params: { ...params, subject: detail.subject, change: signed(detail.delta) },
       };
+    case 'moduleScore':
+      return {
+        key: 'feed.moduleScore',
+        params: { ...params, subject: detail.subject, change: signed(detail.delta) },
+      };
     case 'score':
       return {
         key: detail.reason ? 'feed.scoreChangedBecause' : 'feed.scoreChanged',
