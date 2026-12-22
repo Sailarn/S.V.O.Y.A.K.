@@ -758,7 +758,8 @@
       "answer": "Answer",
       "sent": "Spot sent — you can change it while the clock runs",
       "judge": "Check the spots",
-      "broken": "This picture-point question is broken in the pack — it plays as a plain one; judge it yourself."
+      "broken": "This picture-point question is broken in the pack — it plays as a plain one; judge it yourself.",
+      "fullScreen": "Open the picture full screen"
     },
     "number": {
       "judge": "Check the numbers",
@@ -1146,7 +1147,7 @@
     },
     "play": {
       "title": "What you can play",
-      "kinds": "<b>Every SIGame question kind:</b> plain questions; the cat in the bag; auctions; no-risk questions; questions for everyone and for everyone's stake; lettered choices shown one at a time; picture questions answered by tapping a spot (hold your finger down for a magnifier to aim with); questions answered with a number, counted right when close enough, everyone's guess and how far off it was shown with the answer (before it, a wrong guess shows only itself, or whether the answer is higher or lower if the host switches that on); and the final, its themes struck off in turn.",
+      "kinds": "<b>Every SIGame question kind:</b> plain questions; the cat in the bag; auctions; no-risk questions; questions for everyone and for everyone's stake; lettered choices shown one at a time; picture questions answered by tapping a spot (hold your finger down for a magnifier to aim with; with the answer, a tap opens the picture full screen with the right spot and everyone's taps); questions answered with a number, counted right when close enough, everyone's guess and how far off it was shown with the answer (before it, a wrong guess shows only itself, or whether the answer is higher or lower if the host switches that on); and the final, its themes struck off in turn.",
       "media": "<b>Pictures, sound and video</b> play on every screen at once. A round's media loads before it starts, so nothing waits mid-question; the host controls playback, and every device keeps its own volume.",
       "older": "<b>Older packs</b>, from earlier versions of SIGame, open too."
     },

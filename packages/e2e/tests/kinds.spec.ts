@@ -45,8 +45,10 @@ test.describe('a question', () => {
     await expectScore(desktopWatcher.page, 'DesktopPlayer', 0);
   });
 
-  test('with a point on a picture is answered by tapping the spot', async ({ browser }) => {
-    const { desktopHost, desktopPlayer, desktopWatcher } = await seatTable(browser);
+  test('@phone with a point on a picture is answered by tapping the spot, and its answer opens full screen with the taps', async ({
+    browser,
+  }) => {
+    const { desktopHost, desktopPlayer, phonePlayer, desktopWatcher } = await seatTable(browser);
     await cell(desktopPlayer.page, 'Answers', 600).click();
     const buzzer = desktopPlayer.page.getByRole('button', {
       name: t('board.buzz.armed'),
@@ -74,6 +76,14 @@ test.describe('a question', () => {
       .click();
 
     await expectScore(desktopWatcher.page, 'DesktopPlayer', 600);
+    // The map is read up close: on a TV and on a phone it opens full screen, the tap on it.
+    for (const { page } of [desktopWatcher, phonePlayer]) {
+      await page.getByRole('button', { name: t('board.point.fullScreen') }).click();
+      const full = page.getByRole('dialog', { name: t('board.point.fullScreen') });
+      await expect(full.getByText('DesktopPlayer', { exact: true })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(full).toHaveCount(0);
+    }
   });
 });
 

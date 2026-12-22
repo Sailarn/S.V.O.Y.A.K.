@@ -34,7 +34,8 @@ On a phone it can be added to the home screen and opens like an app.
   someone else, sometimes at a price they choose); auctions; no-risk questions; questions
   for everyone and for everyone's stake; lettered choices, shown one at a time; picture
   questions answered by tapping a spot (hold your finger down for a magnifier to aim
-  with; the host sees the right spot on a small copy of the picture); questions answered
+  with; the host sees the right spot on a small copy of the picture; with the answer, a
+  tap opens the picture full screen with the right spot and everyone's taps); questions answered
   with a number (a phone brings up its number pad; a guess counts when it is within the
   pack's margin; before the answer a wrong guess shows only itself, or with the host's
   «Number questions: higher or lower» (`newGame.numberHint`) on, whether the answer is

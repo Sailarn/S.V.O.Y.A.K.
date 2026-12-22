@@ -5,9 +5,10 @@ import { cn } from '@/lib/cn';
 import type { Followed } from '@/lib/media/useQuestionMedia';
 import { answerTextSize, partAnswer } from '@/screens/game/answerLayout';
 import type { MediaBarMode } from '@/screens/game/MediaBar';
-import { type PointMarker, PointPicture } from '@/screens/game/PointPicture';
+import type { PointMarker } from '@/screens/game/PointPicture';
 import { PromptItem } from '@/screens/game/PromptItem';
 import type { PlacedItem } from '@/screens/game/promptStep';
+import { RevealedPoint } from '@/screens/game/RevealedPoint';
 import { StepContent } from '@/screens/game/StepContent';
 
 type Revealed = NonNullable<OpenQuestion['reveal']>;
@@ -141,7 +142,7 @@ export function AnswerScreen({
       {detailed ? (
         <DetailedAnswer packId={packId} content={reveal.content} media={answerMedia} />
       ) : null}
-      {point ? <PointPicture url={point.url} markers={point.markers} ring={point.ring} /> : null}
+      {point ? <RevealedPoint url={point.url} markers={point.markers} ring={point.ring} /> : null}
       {rightOptions.length === 0 && !detailed && !point
         ? reveal.right.map((answer) => (
             <p key={answer} className={cn(ANSWER_WORDS, 'text-far-lg')}>
