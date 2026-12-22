@@ -26,7 +26,7 @@ test('a screen is sent the room as it joins, then only patches while a question 
 
   await cell(desktopPlayer.page, 'Content', 100).click();
   await openBuzzers(desktopHost, 'What is 2 + 2?');
-  await phonePlayer.page.getByRole('button', { name: t('board.buzz.armed') }).click();
+  await phonePlayer.page.getByRole('button', { name: t('board.buzz.armed'), exact: true }).click();
   await desktopHost.page
     .getByRole('button', { name: new RegExp(`^${t('board.judge.accept')}`) })
     .click();

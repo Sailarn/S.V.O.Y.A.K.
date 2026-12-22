@@ -12,7 +12,7 @@ test('a player judged wrong appeals, the table votes the answer right, and the s
   // step before instead of opening the buzzers.
   await expect(phonePlayer.page.getByText('What is 2 + 2?', { exact: false })).toBeVisible();
   await next(desktopHost);
-  await phonePlayer.page.getByRole('button', { name: t('board.buzz.armed') }).click();
+  await phonePlayer.page.getByRole('button', { name: t('board.buzz.armed'), exact: true }).click();
   await desktopHost.page.getByRole('button', { name: t('board.judge.rejectAndClose') }).click();
   await expectScore(desktopWatcher.page, 'PhonePlayer', -100);
 

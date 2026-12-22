@@ -38,6 +38,18 @@ describe('translations', () => {
       );
     }
   });
+
+  // A name that starts with the label on screen (WCAG 2.5.3): a voice user says what they see.
+  it.each(LANGUAGES)(
+    '%s names the buzzer before the signal by its visible label first',
+    (language) => {
+      const tree = resources[language] as Tree;
+
+      expect(valueAt(tree, 'board.buzz.early').startsWith(valueAt(tree, 'board.buzz.armed'))).toBe(
+        true,
+      );
+    },
+  );
 });
 
 describe('detectLanguage', () => {

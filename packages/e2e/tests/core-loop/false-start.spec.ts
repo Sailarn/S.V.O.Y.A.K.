@@ -13,8 +13,14 @@ test.describe('the core game loop', () => {
     const phoneEarly = phonePlayer.page.getByRole('button', { name: t('board.buzz.early') });
     const desktopEarly = desktopPlayer.page.getByRole('button', { name: t('board.buzz.early') });
     const phonePenalty = phonePlayer.page.getByRole('button', { name: t('board.buzz.penalty') });
-    const phoneArmed = phonePlayer.page.getByRole('button', { name: t('board.buzz.armed') });
-    const desktopArmed = desktopPlayer.page.getByRole('button', { name: t('board.buzz.armed') });
+    const phoneArmed = phonePlayer.page.getByRole('button', {
+      name: t('board.buzz.armed'),
+      exact: true,
+    });
+    const desktopArmed = desktopPlayer.page.getByRole('button', {
+      name: t('board.buzz.armed'),
+      exact: true,
+    });
 
     // 1. DesktopPlayer clicks Content 100; DesktopHost clicks "Next" once.
     await cell(desktopPlayer.page, 'Content', 100).click();
@@ -23,6 +29,8 @@ test.describe('the core game loop', () => {
     for (const early of [phoneEarly, desktopEarly]) {
       await expect(early).toBeEnabled();
       await expect(early).toHaveText(t('board.buzz.armed'));
+      // Its name starts with the label it shows (WCAG 2.5.3): the regression check for bug #3.
+      await expect(early).toHaveAccessibleName(new RegExp(`^${t('board.buzz.armed')}`));
     }
 
     // 2. PhonePlayer presses the buzzer.

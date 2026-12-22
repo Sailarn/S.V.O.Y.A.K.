@@ -24,8 +24,14 @@ test.describe('the core game loop', () => {
     await next(desktopHost);
     await expect(desktopWatcher.page.getByText('What is 2 + 2?', { exact: false })).toBeVisible();
     await next(desktopHost);
-    const phoneBuzz = phonePlayer.page.getByRole('button', { name: t('board.buzz.armed') });
-    const desktopBuzz = desktopPlayer.page.getByRole('button', { name: t('board.buzz.armed') });
+    const phoneBuzz = phonePlayer.page.getByRole('button', {
+      name: t('board.buzz.armed'),
+      exact: true,
+    });
+    const desktopBuzz = desktopPlayer.page.getByRole('button', {
+      name: t('board.buzz.armed'),
+      exact: true,
+    });
     await expect(phoneBuzz).toBeEnabled();
     await expect(desktopBuzz).toBeEnabled();
 

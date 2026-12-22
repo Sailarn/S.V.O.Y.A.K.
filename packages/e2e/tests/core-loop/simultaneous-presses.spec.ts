@@ -19,7 +19,8 @@ test.describe('the core game loop', () => {
     const desktopPages = [desktopHost.page, desktopPlayer.page, desktopWatcher.page];
     const hostPanel = desktopHost.page.getByRole('complementary');
     const pressTime = new RegExp(`^${t('seat.pressSeconds', { seconds: '\\d+\\.\\d+' })}$`);
-    const buzzerOf = (page: Page, key: string) => page.getByRole('button', { name: t(key) });
+    const buzzerOf = (page: Page, key: string) =>
+      page.getByRole('button', { name: t(key), exact: true });
 
     // 1. DesktopPlayer clicks Content 100; DesktopHost clicks "Next" twice.
     await cell(desktopPlayer.page, 'Content', 100).click();

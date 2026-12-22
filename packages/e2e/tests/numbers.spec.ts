@@ -7,7 +7,7 @@ test('a number answer is judged by the game: off by more than the margin is wron
 }) => {
   const { desktopHost, desktopPlayer, phonePlayer, desktopWatcher } = await seatTable(browser);
   const buzz = (page: typeof desktopPlayer.page) =>
-    page.getByRole('button', { name: t('board.buzz.armed') });
+    page.getByRole('button', { name: t('board.buzz.armed'), exact: true });
   const answer = async (page: typeof desktopPlayer.page, value: string) => {
     await page.getByLabel(t('board.write.label'), { exact: true }).fill(value);
     await page.getByRole('button', { name: t('board.write.send') }).click();

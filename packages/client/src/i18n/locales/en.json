@@ -636,7 +636,7 @@
       "lost": "Too slow",
       "wrong": "Wrong answer",
       "penalty": "False start",
-      "early": "Not the signal yet — pressing now is a false start",
+      "early": "Buzz in! Not the signal yet: pressing now is a false start",
       "pass": "Pass",
       "passed": "Passed"
     },

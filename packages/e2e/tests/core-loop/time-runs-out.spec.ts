@@ -22,7 +22,9 @@ test.describe('the core game loop', () => {
     await expect(question).toBeVisible();
     await next(desktopHost);
     for (const page of [desktopPlayer.page, phonePlayer.page]) {
-      await expect(page.getByRole('button', { name: t('board.buzz.armed') })).toBeEnabled();
+      await expect(
+        page.getByRole('button', { name: t('board.buzz.armed'), exact: true }),
+      ).toBeEnabled();
     }
 
     // 2. Nobody presses. Wait 27 seconds.

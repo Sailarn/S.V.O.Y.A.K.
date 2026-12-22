@@ -753,7 +753,9 @@ test('the preview steps through a question as players see it', async ({ browser 
   await next.click();
   await expect(preview.getByRole('button', { name: t('board.options.magnify') })).toBeVisible();
   await next.click();
-  await expect(preview.getByRole('button', { name: t('board.buzz.armed') })).toBeDisabled();
+  await expect(
+    preview.getByRole('button', { name: t('board.buzz.armed'), exact: true }),
+  ).toBeDisabled();
   await next.click();
   await expect(preview.getByText('Circle')).toBeVisible();
   await expect(next).toBeDisabled();

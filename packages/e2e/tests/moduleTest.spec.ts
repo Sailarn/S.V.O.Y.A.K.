@@ -26,7 +26,7 @@ test("a module paints the stage and the game's own controls run it: the buzzer, 
   await page.getByRole('button', { name: t('moduleTest.run') }).click();
   const host = page.frameLocator(`iframe[title="${t('moduleTest.host')}"]`);
   const watcher = page.frameLocator(`iframe[title="${t('moduleTest.watcher')}"]`);
-  const buzzer = page.getByRole('button', { name: t('board.buzz.armed') });
+  const buzzer = page.getByRole('button', { name: t('board.buzz.armed'), exact: true });
 
   // The example fills the content; the host's «Next» opens the buzzer.
   await expect(host.getByText('The capital of Portugal?')).toBeVisible();
@@ -63,7 +63,7 @@ test("the host gives a module's verdict at half, and accepts its proposal: only 
   await page.getByRole('button', { name: t('moduleTest.run') }).click();
   await page.getByRole('button', { name: t('board.next'), exact: true }).click();
   await lookAs(page, PLAYER_2);
-  await page.getByRole('button', { name: t('board.buzz.armed') }).click();
+  await page.getByRole('button', { name: t('board.buzz.armed'), exact: true }).click();
   await lookAs(page, t('moduleTest.host'));
   await page.getByRole('button', { name: '0.5×' }).click();
   await page.getByRole('button', { name: t('board.judge.accept'), exact: true }).click();

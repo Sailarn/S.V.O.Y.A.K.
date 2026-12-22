@@ -21,7 +21,7 @@ async function phonePlayerAnswersFirstQuestion({
   await next(desktopHost);
   await expect(desktopWatcher.page.getByText('What is 2 + 2?', { exact: false })).toBeVisible();
   await next(desktopHost);
-  await phonePlayer.page.getByRole('button', { name: t('board.buzz.armed') }).click();
+  await phonePlayer.page.getByRole('button', { name: t('board.buzz.armed'), exact: true }).click();
   await desktopHost.page
     .getByRole('button', { name: new RegExp(`^${t('board.judge.accept')}`) })
     .click();
@@ -46,7 +46,9 @@ test.describe('the core game', () => {
     const table = await seatTable(browser);
     await cell(table.desktopPlayer.page, 'Content', 100).click();
     await openBuzzers(table.desktopHost, 'What is 2 + 2?');
-    await table.phonePlayer.page.getByRole('button', { name: t('board.buzz.armed') }).click();
+    await table.phonePlayer.page
+      .getByRole('button', { name: t('board.buzz.armed'), exact: true })
+      .click();
 
     await table.desktopHost.page.getByRole('button', { name: '2×' }).click();
     await table.desktopHost.page
@@ -62,7 +64,9 @@ test.describe('the core game', () => {
     const table = await seatTable(browser);
     await cell(table.desktopPlayer.page, 'Content', 100).click();
     await openBuzzers(table.desktopHost, 'What is 2 + 2?');
-    await table.phonePlayer.page.getByRole('button', { name: t('board.buzz.armed') }).click();
+    await table.phonePlayer.page
+      .getByRole('button', { name: t('board.buzz.armed'), exact: true })
+      .click();
 
     await table.desktopHost.page
       .getByRole('button', { name: t('board.judge.rejectAndClose') })
@@ -70,7 +74,7 @@ test.describe('the core game', () => {
 
     await expectScore(table.desktopWatcher.page, 'PhonePlayer', -100);
     await expect(
-      table.desktopPlayer.page.getByRole('button', { name: t('board.buzz.armed') }),
+      table.desktopPlayer.page.getByRole('button', { name: t('board.buzz.armed'), exact: true }),
     ).toHaveCount(0);
     await next(table.desktopHost);
     await expect(cell(table.desktopWatcher.page, 'Content', 100)).toHaveCount(0);
@@ -85,7 +89,7 @@ test.describe('the core game', () => {
     await openBuzzers(desktopHost, 'What is 2 + 2?');
     // The buzzers are open before the host moves on, or «Next» would only open them.
     await expect(
-      table.phonePlayer.page.getByRole('button', { name: t('board.buzz.armed') }),
+      table.phonePlayer.page.getByRole('button', { name: t('board.buzz.armed'), exact: true }),
     ).toBeEnabled();
     await next(desktopHost);
 
@@ -114,7 +118,7 @@ test.describe('the core game', () => {
     await page.reload();
     await cell(table.desktopPlayer.page, 'Content', 100).click();
     await openBuzzers(table.desktopHost, 'What is 2 + 2?');
-    const armed = page.getByRole('button', { name: t('board.buzz.armed') });
+    const armed = page.getByRole('button', { name: t('board.buzz.armed'), exact: true });
     await expect(armed).toBeEnabled();
 
     deaf = true;
