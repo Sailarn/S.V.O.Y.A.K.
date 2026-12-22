@@ -1,17 +1,20 @@
+import { questionClocks } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
-import { backFromAway, mayPass, passForAway } from '../game/race.ts';
+import { lockOnReturn, passDueAt } from '../game/awayRule.ts';
+import { mayPass, passForAway } from '../game/race.ts';
 import { liveQuestion } from '../game/record.ts';
 import { giveUpQuestion } from '../game/verdict.ts';
 import { type Member, type RoomRecord, takenSeats } from '../room.ts';
 import { onRoomRemoved } from '../store.ts';
 import { commit, packOf, senderOf } from './session.ts';
 
-// A player who isn't in the game passes (D-195, D-201): while it runs, a seated player whose
-// phone has dropped or shows another app passes on the open question once they have been gone
-// a moment — the table doesn't wait on a seat nobody is at. Only for now: back while the
-// question is still open, they may buzz again once a false start's lock has run.
+// The away rule (D-222): a seated player whose phone has dropped or shows another app, while
+// a question waits on them. Gone for less than the grace counts for nothing. Gone longer and
+// back before halfway through the think time: their buzzer is held as a false start holds it.
+// Still gone at halfway: they pass on the question for good — the table doesn't wait on a
+// seat nobody is at.
 
-/** How long a player may be gone before they pass: a glance at another app and straight back
+/** How long a player may be gone before it counts: a glance at another app and straight back
  *  costs nothing. `SVOYAK_PASS_GRACE_SECONDS` sets it for a server. */
 const DEFAULT_PASS_GRACE_SECONDS = 5;
 
@@ -26,73 +29,94 @@ function goneSince(member: Member): number | null {
   return member.hiddenSince ?? null;
 }
 
-/** One pending pass per gone player, keyed by room and token. */
-const passTimers = new Map<string, NodeJS.Timeout>();
+/** One pending pass per gone player, keyed by room and token, with when it is due. */
+const passTimers = new Map<string, { timer: NodeJS.Timeout; due: number }>();
+/** Since when each player was last seen gone, to tell on their return how long it was. */
+const lastGone = new Map<string, number>();
 onRoomRemoved((roomId) => {
-  for (const [key, timer] of passTimers) {
+  for (const [key, pending] of passTimers) {
     if (!key.startsWith(`${roomId}:`)) continue;
-    clearTimeout(timer);
+    clearTimeout(pending.timer);
     passTimers.delete(key);
   }
+  for (const key of lastGone.keys()) if (key.startsWith(`${roomId}:`)) lastGone.delete(key);
 });
 
-/** The seat a gone player would pass for now, or null: a running game, a question that is
- *  live and raced for, not a module's, and a seat that may still pass on it. */
-function seatToPass(room: RoomRecord, member: Member): number | null {
+/** The open question a seat is still in, if the away rule applies to it now: a running,
+ *  unpaused game, a live question that is not a module's, and a seat that may still pass. */
+function questionFor(room: RoomRecord, member: Member) {
   const game = room.game;
   if (!game || game.pausedSince != null || room.endedAt !== null) return null;
   const open = liveQuestion(game);
-  if (!open || open.module || member.seat === null || goneSince(member) === null) return null;
-  return mayPass(open, member.seat) ? member.seat : null;
+  if (!open || open.module || member.seat === null) return null;
+  return mayPass(open, member.seat) ? { open, seat: member.seat } : null;
 }
 
 async function passForGone(room: RoomRecord, token: string): Promise<void> {
   const member = room.members.find((entry) => entry.token === token);
-  const seat = member ? seatToPass(room, member) : null;
+  const question = member && goneSince(member) !== null ? questionFor(room, member) : null;
   const game = room.game;
-  if (seat === null || !game) return;
-  if (passForAway(game, seat, [...takenSeats(room)]) === 'nobodyLeft') {
+  if (!question || !game) return;
+  if (passForAway(game, question.seat, [...takenSeats(room)]) === 'nobodyLeft') {
     const pack = await packOf(room);
     if (pack && room.game) giveUpQuestion(room.game, pack);
   }
   commit(room);
 }
 
-/** Lifts the away pass of every seated player who is back while the question is still open,
- *  holding their button as a false start would. */
-function liftForReturned(room: RoomRecord): void {
-  const open = room.game ? liveQuestion(room.game) : null;
-  if (!open?.awayPassed?.length) return;
-  const lock = { ms: room.rules.falseStartSeconds * 1000, now: Date.now() };
-  for (const member of room.members) {
-    if (member.seat !== null && goneSince(member) === null) backFromAway(open, member.seat, lock);
-  }
+function cancelPass(key: string): void {
+  clearTimeout(passTimers.get(key)?.timer);
+  passTimers.delete(key);
 }
 
-/** Sets a pass going for every seated player who is gone while a question waits on them, at
- *  the end of their grace; drops the ones no longer needed, and lifts the pass of anyone back.
- *  Called with every change to the room, so a question that opens with somebody already gone
- *  is covered too. */
+/** Sets this gone player's pass for when it falls due, or moves it if that has changed. */
+function schedulePass(room: RoomRecord, member: Member, since: number): void {
+  const key = `${room.roomId}:${member.token}`;
+  const question = questionFor(room, member);
+  const thinkMs = question ? questionClocks(question.open, room.rules).thinkSeconds * 1000 : 0;
+  const due = question
+    ? passDueAt(question.open, thinkMs, { since, graceMs: passGraceMs() })
+    : null;
+  if (due !== null && passTimers.get(key)?.due === due) return;
+  cancelPass(key);
+  if (due === null) return;
+  const timer = setTimeout(
+    () => {
+      passTimers.delete(key);
+      void passForGone(room, member.token);
+    },
+    Math.max(0, due - Date.now()),
+  );
+  timer.unref();
+  passTimers.set(key, { timer, due });
+}
+
+/** A player back after being gone the whole grace, on a question they are still in: their
+ *  buzzer held for the false-start seconds from now. */
+function lockIfLongGone(room: RoomRecord, member: Member, since: number): void {
+  const now = Date.now();
+  const question = questionFor(room, member);
+  if (!question || now - since < passGraceMs()) return;
+  lockOnReturn(question.open, question.seat, { ms: room.rules.falseStartSeconds * 1000, now });
+}
+
+/** Keeps every seated player's away rule in step with the room: a pass set for each one gone,
+ *  moved or dropped as the question's clock and their presence change, and a lock for each
+ *  one back. Called with every change to the room, a return included, so a question that
+ *  opens with somebody already gone is covered too. */
 export function syncAutoPass(room: RoomRecord): void {
-  liftForReturned(room);
   for (const member of room.members) {
     const key = `${room.roomId}:${member.token}`;
     const since = goneSince(member);
-    if (seatToPass(room, member) === null || since === null) {
-      clearTimeout(passTimers.get(key));
-      passTimers.delete(key);
+    if (since !== null) {
+      lastGone.set(key, since);
+      schedulePass(room, member, since);
       continue;
     }
-    if (passTimers.has(key)) continue;
-    const timer = setTimeout(
-      () => {
-        passTimers.delete(key);
-        void passForGone(room, member.token);
-      },
-      Math.max(0, since + passGraceMs() - Date.now()),
-    );
-    timer.unref();
-    passTimers.set(key, timer);
+    cancelPass(key);
+    const wasGoneSince = lastGone.get(key);
+    lastGone.delete(key);
+    if (wasGoneSince !== undefined) lockIfLongGone(room, member, wasGoneSince);
   }
 }
 

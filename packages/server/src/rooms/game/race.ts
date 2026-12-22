@@ -63,7 +63,7 @@ export function isFalseStartLocked(open: OpenQuestion, seat: number, now: number
 }
 
 /** Whether a seat is out of this question's race: shut out by a wrong answer, passed, or
- *  passed for being away while it is (D-201). */
+ *  passed for being away (D-222). */
 export function isOut(open: OpenQuestion, seat: number): boolean {
   return (
     open.lockedOut.includes(seat) ||
@@ -93,27 +93,14 @@ export function passQuestion(game: GameRecord, seat: number, seatedSeats: number
   return afterPass(open, seatedSeats);
 }
 
-/** A seated player away from the game passes for now (D-201): the table no longer waits on
- *  them, but `backFromAway` lifts it. The same refusals and outcome as `passQuestion`. */
+/** A seated player still away at halfway through the question passes on it (D-222), for
+ *  good: back or not, they are out of this one. The same refusals and outcome as
+ *  `passQuestion`. */
 export function passForAway(game: GameRecord, seat: number, seatedSeats: number[]): PassOutcome {
   const open = liveQuestion(game);
   if (!open || !mayPass(open, seat)) return null;
   open.awayPassed = [...(open.awayPassed ?? []), seat];
   return afterPass(open, seatedSeats);
-}
-
-/** A player passed for being away is back while the question is still open (D-201): the pass
- *  is lifted, and their button held for `lockMs` as a false start holds it — coming back
- *  to buzz gains nothing over staying. Says whether there was a pass to lift. */
-export function backFromAway(
-  open: OpenQuestion,
-  seat: number,
-  lock: { ms: number; now: number },
-): boolean {
-  if (!(open.awayPassed ?? []).includes(seat)) return false;
-  open.awayPassed = (open.awayPassed ?? []).filter((other) => other !== seat);
-  open.falseStartUntil[seat] = lock.now + lock.ms;
-  return true;
 }
 
 /** Whether a seat may still pass on this question: one that races for its answerer, the seat

@@ -8,10 +8,21 @@ import { useServerTimeReached } from '@/lib/useServerTimeReached';
 import { serverNow } from '@/net/connection';
 import { BuzzButton, type BuzzState } from '@/screens/game/BuzzButton';
 import { buzzStateFor, PRESS_SHOWN_MS, racesForAnAnswerer } from '@/screens/game/buzzState';
+import { useConnection } from '@/state/connection';
 
 /** The buzzer's states in which this seat may still pass: before the signal, armed, held
  *  by a false start, or watching another seat answer. */
-const PASSABLE: ReadonlySet<BuzzState> = new Set(['locked', 'early', 'armed', 'penalty', 'lost']);
+const PASSABLE: ReadonlySet<BuzzState> = new Set([
+  'locked',
+  'early',
+  'armed',
+  'penalty',
+  'back',
+  'lost',
+]);
+
+/** The states that hold the button for a moment, with a cover counting it down. */
+const HELD: ReadonlySet<BuzzState> = new Set(['penalty', 'back']);
 
 /** This seat's own buzzer for the open question — including the moment a false-start lock
  *  on it runs out (D-69), when it changes by itself, without anything new from the server. */
@@ -34,6 +45,7 @@ export function MyBuzzer({
 }) {
   const { t } = useTranslation();
   const lockUntil = open.falseStartUntil[seat] ?? null;
+  const online = useConnection((connection) => connection.status === 'online');
   // Re-renders when the lock runs out; the state itself is read from the clock right now.
   useServerTimeReached(lockUntil);
   // This phone's own press, shown at once — remembered for this question's race only.
@@ -42,7 +54,7 @@ export function MyBuzzer({
   const pressedAt = press?.race === race ? press.at : null;
   useServerTimeReached(pressedAt === null ? null : pressedAt + PRESS_SHOWN_MS);
   const state = buzzStateFor(
-    { ...open, paused, falseStart: falseStart.on, now: serverNow(), pressedAt },
+    { ...open, paused, falseStart: falseStart.on, now: serverNow(), pressedAt, online },
     seat,
   );
   const buzz = () => {
@@ -87,7 +99,7 @@ export function MyBuzzer({
           state={state}
           onPress={buzz}
           onAttempt={() => noteAttempt('buzz')}
-          {...(state === 'penalty' && lockUntil !== null
+          {...(HELD.has(state) && lockUntil !== null
             ? { lock: { until: lockUntil, totalMs: falseStart.ms } }
             : {})}
         />

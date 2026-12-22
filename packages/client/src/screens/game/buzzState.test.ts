@@ -77,6 +77,36 @@ describe('buzzStateFor', () => {
   });
 });
 
+describe('buzzStateFor for a player who was away', () => {
+  it('says they were passed for being away, for the rest of the question', () => {
+    expect(buzzStateFor({ ...armed, awayPassed: [1] }, 1)).toBe('away');
+    expect(buzzStateFor({ ...armed, awayPassed: [1] }, 2)).toBe('armed');
+  });
+
+  it('says they are back, not a false start, while the return holds the button', () => {
+    const back = { ...armed, falseStartUntil: { 1: 7_000 }, backUntil: { 1: 7_000 } };
+
+    expect(buzzStateFor(back, 1)).toBe('back');
+  });
+
+  it('says a false start when a later early press holds the button again', () => {
+    const later = { ...armed, falseStartUntil: { 1: 9_000 }, backUntil: { 1: 7_000 } };
+
+    expect(buzzStateFor(later, 1)).toBe('penalty');
+  });
+});
+
+describe('buzzStateFor while this phone has no connection', () => {
+  it('waits for the line instead of inviting a press', () => {
+    expect(buzzStateFor({ ...armed, online: false }, 1)).toBe('connecting');
+    expect(buzzStateFor({ ...unarmed, falseStart: true, online: false }, 1)).toBe('connecting');
+  });
+
+  it('still says what the server decided', () => {
+    expect(buzzStateFor({ ...wonBySeatOne, online: false }, 2)).toBe('lost');
+  });
+});
+
 describe('buzzStateFor right after this phone pressed', () => {
   it('shows the press at once, before the server has decided', () => {
     expect(buzzStateFor({ ...armed, pressedAt: 4_900 }, 1)).toBe('pressed');

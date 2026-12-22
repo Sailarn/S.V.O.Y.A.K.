@@ -196,11 +196,11 @@ Commits.
 
 ### Testing
 
-- **Over 1,700 unit tests** (Vitest) and **89 end-to-end tests** (Playwright), where a host,
+- **Over 1,700 unit tests** (Vitest) and **90 end-to-end tests** (Playwright), where a host,
   two players (one on a phone layout) and a watcher play together in four browsers against
   the real server. Six of the seven smoke tests and four phone checks also run in WebKit,
   Safari's engine, and a small screenshot set of the desktop and phone layouts runs on a Mac.
-- **89 written test cases** in seven areas, each naming its test, in [`handbook/qa/test-cases.md`](handbook/qa/test-cases.md).
+- **90 written test cases** in seven areas, each naming its test, in [`handbook/qa/test-cases.md`](handbook/qa/test-cases.md).
 - **Open bugs** are [issues labelled `bug`](https://github.com/Sailarn/S.V.O.Y.A.K./issues?q=label%3Abug),
   each pinned, where it can be automated, by a test that turns red the day it is fixed.
 - How it all fits and how AI agents are used: the [test plan](handbook/qa/test-plan.md),
@@ -240,7 +240,7 @@ All optional, as environment variables for the server.
 | Variable | Default | What it does |
 |---|---|---|
 | `SVOYAK_AWAY_GRACE_SECONDS` | `60` | How long a dropped player has before the game pauses for them |
-| `SVOYAK_PASS_GRACE_SECONDS` | `5` | How long a player may be out of the game (dropped, or in another app) before they count as passed on an open question - lifted if they come back while it is open |
+| `SVOYAK_PASS_GRACE_SECONDS` | `5` | How long a player may be out of the game (dropped, or in another app) during a question before it counts: back before halfway through the time to buzz, their button is locked for the false-start time; still away at halfway, they pass on that question for good |
 | `SVOYAK_SEAT_HOLD_SECONDS` | `180` | How long a dropped player stays on their seat; a newcomer may take it sooner |
 | `SVOYAK_LINKS_PRIVATE` | - | `allow` lets a pack's links reach this machine and its local network; off, they reach only the open internet |
 | `SVOYAK_ROOM_TTL_HOURS` | `24` | How long an empty room is kept |

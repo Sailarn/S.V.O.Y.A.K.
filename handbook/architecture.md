@@ -50,6 +50,13 @@ a map in memory (`rooms/store.ts`) and is the only state a game has.
   connected to is anyone's: a newcomer takes it at once, playing on with its score (an
   empty seat under their own name first), and a game with the automatic pause on pauses for
   a dropped player after a grace period (`SVOYAK_AWAY_GRACE_SECONDS`).
+- **Away during a question** (`rooms/live/autoPass.ts`, `rooms/game/awayRule.ts`): a seated
+  player dropped or in another app for longer than `SVOYAK_PASS_GRACE_SECONDS` is passed
+  for good once halfway through the question's time to buzz (`thinkDeadline`, which moves
+  with every pause); back before that, their button is locked for the false-start time and
+  marked `backUntil`, so their phone says it is a return, not a false start. Not while the
+  game is paused, nor on a module's question. Coming back goes through the room's commit,
+  so the rule meets a returning phone at once.
 - **Roles:** one host, the seats (2-10 players), any number of watchers. A role is the
   person's choice, not the device's: a laptop, a phone or a TV can hold any of them. The
   host role is free the moment its holder is gone, as in SIGame.

@@ -73,6 +73,7 @@ One plain question from the board to the scores, and the end of a round.
 | TC-44 | A player reloads their phone | Back in their seat, score and all | `core.spec.ts` |
 | TC-45 | A screen whose sound the browser blocked | It says so, and one click turns sound on | `sound.spec.ts` |
 | TC-98 | A phone presses the buzzer before the signal, then «Pass» | Both presses are in the room's log with the button's state, and the phone's copy of the game matches the server's | `pressLog.spec.ts` |
+| TC-99 | A phone shows another app during a question, past the grace: back before halfway, then away again past it | «Welcome back» (`board.buzz.back`) holds the button, then it opens; past halfway it says «Away - passed» (`board.buzz.away`) and stays so | `awayRule.spec.ts` |
 
 ## Game modules
 

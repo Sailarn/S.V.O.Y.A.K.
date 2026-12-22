@@ -15,7 +15,10 @@ export type BuzzState =
   | 'lost'
   | 'wrong'
   | 'passed'
-  | 'penalty';
+  | 'away'
+  | 'penalty'
+  | 'back'
+  | 'connecting';
 
 const TONE: Record<BuzzState, string> = {
   locked: 'bg-surface-3 text-fg-secondary cursor-not-allowed',
@@ -38,6 +41,18 @@ const TONE: Record<BuzzState, string> = {
   // Locked by an early press for a moment (D-69): yellow underneath, a red cover over it
   // that shrinks away from both edges as the lock runs out (`LockCover`).
   penalty: 'cursor-not-allowed bg-gold-400 text-[#FFE3E7] [text-shadow:0_1px_2px_#05070BCC]',
+  // Still away at halfway (D-222): out of this question, as calmly as a pass.
+  away: 'bg-surface-2 text-fg-secondary cursor-not-allowed',
+  // Back after being away (D-222): held like a false start, under a calm cover, not a red one.
+  back: 'cursor-not-allowed bg-gold-400 text-[#FFE3E7] [text-shadow:0_1px_2px_#05070BCC]',
+  // The phone's connection is down: a press would be lost, so the button waits with it.
+  connecting: 'bg-surface-3 text-fg-secondary cursor-not-allowed',
+};
+
+/** The colour of the cover a held button counts down under. */
+const COVER: Partial<Record<BuzzState, string>> = {
+  penalty: 'bg-red-500',
+  back: 'bg-surface-3',
 };
 
 const ICON: Record<BuzzState, IconName> = {
@@ -50,13 +65,16 @@ const ICON: Record<BuzzState, IconName> = {
   lost: 'x',
   wrong: 'x',
   passed: 'hand',
+  away: 'circle-slash',
   penalty: 'hourglass',
+  back: 'hourglass',
+  connecting: 'wifi-off',
 };
 
 /** The red cover over a false-started button, drawn from the real deadline every frame
  *  (the same way the stage's ring is, D-56): full width when the lock starts, shrinking from
  *  both edges to nothing as it runs out, uncovering the yellow underneath. */
-function LockCover({ until, totalMs }: { until: number; totalMs: number }) {
+function LockCover({ until, totalMs, tone }: { until: number; totalMs: number; tone: string }) {
   const cover = useRef<HTMLSpanElement>(null);
 
   useLayoutEffect(() => {
@@ -77,7 +95,7 @@ function LockCover({ until, totalMs }: { until: number; totalMs: number }) {
     <span
       ref={cover}
       aria-hidden="true"
-      className="absolute inset-0 origin-center rounded-lg bg-red-500"
+      className={cn('absolute inset-0 origin-center rounded-lg', tone)}
     />
   );
 }
@@ -86,8 +104,8 @@ function LockCover({ until, totalMs }: { until: number; totalMs: number }) {
  *  whole viewport (D-30's frame stays put; there is no separate phone screen for this
  *  yet). `pressed` is local and instant, from the touch itself; `thinking` arrives from the server once the
  *  collection window closes (`docs/12-question-engine.md`'s `armBuzzers`); `won`/`wrong`
- *  only exist once the host has actually judged. A false start (`penalty`) carries its
- *  `lock`, for the cover that counts it down. */
+ *  only exist once the host has actually judged. A false start (`penalty`) and a return from
+ *  being away (`back`) carry their `lock`, for the cover that counts it down. */
 export function BuzzButton({
   state,
   onPress,
@@ -132,7 +150,9 @@ export function BuzzButton({
         TONE[state],
       )}
     >
-      {lock ? <LockCover until={lock.until} totalMs={lock.totalMs} /> : null}
+      {lock ? (
+        <LockCover until={lock.until} totalMs={lock.totalMs} tone={COVER[state] ?? 'bg-red-500'} />
+      ) : null}
       <span className="relative flex min-w-0 items-center gap-2">
         <Icon name={ICON[state]} size={20} />
         <span className="truncate">{label}</span>

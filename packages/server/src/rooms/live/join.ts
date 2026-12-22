@@ -5,7 +5,7 @@ import { logRefusedJoin } from '../../logs/joinLog.ts';
 import { admit, forget } from '../members.ts';
 import { freeRoles, holderOf, type Member, type RoomRecord, viewFor } from '../room.ts';
 import { roomById } from '../store.ts';
-import { broadcast, type Presence, present, send, viewerOf } from './session.ts';
+import { broadcast, commit, type Presence, present, send, viewerOf } from './session.ts';
 import { viewSentWithJoin } from './viewSync.ts';
 
 function mayTakeRole(room: RoomRecord, role: Role): boolean {
@@ -161,5 +161,7 @@ export function handleJoin(socket: WebSocket, request: JoinRoom): void {
   present.set(socket, presence);
 
   sendJoined(socket, room, { member: admission.member, presence });
-  broadcast(room);
+  // Through the room's commit, not a bare broadcast: a player coming back during a question
+  // meets the away rule (D-222) at once.
+  commit(room);
 }

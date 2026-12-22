@@ -46,6 +46,20 @@ function buildArchive(xml: string, files: Record<string, string> = {}): Buffer {
   return readFileSync(join(build, 'pack.siq'));
 }
 
+/** The rules a test room plays by unless it asks for others. */
+export const TEST_RULES: CreateRoom['rules'] = {
+  thinkSeconds: 25,
+  answerSeconds: 25,
+  falseStart: true,
+  falseStartSeconds: 3,
+  penalty: true,
+  automatic: false,
+  watchersOnlySound: false,
+  finalForEveryone: false,
+  autoPause: true,
+  soundMap: DEFAULT_SOUND_MAP,
+};
+
 export async function createRoom(overrides: Partial<CreateRoom> = {}): Promise<CreatedRoom> {
   const body: CreateRoom = {
     name: 'Гра у четвер',
@@ -53,18 +67,7 @@ export async function createRoom(overrides: Partial<CreateRoom> = {}): Promise<C
     players: 2,
     // In the game list, so tests can read a room back from it; private is asked for.
     listed: true,
-    rules: {
-      thinkSeconds: 25,
-      answerSeconds: 25,
-      falseStart: true,
-      falseStartSeconds: 3,
-      penalty: true,
-      automatic: false,
-      watchersOnlySound: false,
-      finalForEveryone: false,
-      autoPause: true,
-      soundMap: DEFAULT_SOUND_MAP,
-    },
+    rules: TEST_RULES,
     ...overrides,
   };
   const response = await fetch(`${base}${ROOMS_PATH}`, {

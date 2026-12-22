@@ -58,10 +58,13 @@ On a phone it can be added to the home screen and opens like an app.
   up as if read aloud, its lines laid out from the start, at a speed the host sets (and previews) in «New
   game» → Time; the buttons open by themselves once it is all on screen. Pressing before
   that is a false start.
-- **Pass** when you don't know: the question ends once everyone has passed. A player who
-  isn't in the game — dropped, or in another app — counts as passed after a few seconds, so
-  nobody waits on them; back while the question is still open, they may buzz again after a
-  short lock, as after a false start. On the seats, a player who passed is grey; one who isn't here is dark red.
+- **Pass** when you don't know: the question ends once everyone has passed. A player out of
+  the game (dropped, or in another app) for more than a few seconds while a question is
+  open: back before halfway through the time to buzz, their button is locked for a moment,
+  as after a false start («Welcome back», `board.buzz.back`); still away at halfway, they
+  pass on that question for good, back or not («Away - passed», `board.buzz.away`), so
+  nobody waits on them. While a phone has no connection its button says «Connecting…»
+  (`board.buzz.connecting`) rather than inviting a press that would be lost. On the seats, a player who passed is grey; one who isn't here is dark red.
 - **Typed answers:** on questions for everyone each player writes their own; the host
   marks them, and they are revealed together.
 - **Appeals:** a player who thinks the host judged wrongly can appeal; the table votes,

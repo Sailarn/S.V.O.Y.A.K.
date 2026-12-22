@@ -25,7 +25,10 @@ export const PRESS_SHOWN_MS = 2_000;
  *  a room that plays with false starts leaves the button pressable (`early`) — that press is
  *  the false start. */
 export function buzzStateFor(
-  question: Pick<OpenQuestion, 'race' | 'lockedOut' | 'passed' | 'falseStartUntil' | 'reveal'> & {
+  question: Pick<
+    OpenQuestion,
+    'race' | 'lockedOut' | 'passed' | 'awayPassed' | 'falseStartUntil' | 'backUntil' | 'reveal'
+  > & {
     /** The server's clock right now, to tell a running false-start lock from a spent one. */
     now: number;
     /** The host has the game paused: nothing may be pressed, whatever else is true. */
@@ -36,19 +39,27 @@ export function buzzStateFor(
     /** When this phone pressed, on the server's clock: shown at once as `pressed` until the
      *  server's verdict, which takes a round trip and the collection window. */
     pressedAt?: number | null;
+    /** This phone's connection is open: a press now would reach the server. */
+    online?: boolean;
   },
   seat: number,
 ): BuzzState {
-  const { race, lockedOut, passed, falseStartUntil, reveal, now } = question;
-  const { paused = false, falseStart = false, pressedAt = null } = question;
+  const { race, lockedOut, passed, awayPassed = [], falseStartUntil, reveal, now } = question;
+  const { paused = false, falseStart = false, pressedAt = null, online = true } = question;
   if (lockedOut.includes(seat)) return 'wrong';
   if (passed.includes(seat)) return 'passed';
+  if (awayPassed.includes(seat)) return 'away';
   if (race?.winnerSeat != null) {
     if (race.winnerSeat !== seat) return 'lost';
     return reveal ? 'won' : 'thinking';
   }
-  if ((falseStartUntil[seat] ?? 0) > now) return 'penalty';
+  const lockUntil = falseStartUntil[seat] ?? 0;
+  // Coming back after being away holds the button as a false start does (D-222); only the
+  // words differ.
+  if (lockUntil > now) return question.backUntil?.[seat] === lockUntil ? 'back' : 'penalty';
   if (reveal || paused) return 'locked';
+  // A press now would be dropped on the way: the button says it is waiting for the line.
+  if (!online) return 'connecting';
   const pressable = race ? 'armed' : falseStart ? 'early' : 'locked';
   const justPressed = pressedAt !== null && now - pressedAt < PRESS_SHOWN_MS;
   return pressable !== 'locked' && justPressed ? 'pressed' : pressable;
