@@ -183,7 +183,7 @@ pnpm check:ci    # Biome, no writes — must be clean before pushing
 pnpm typecheck   # tsc in every package
 pnpm test        # Vitest in every package
 pnpm e2e         # Playwright: every test in Chromium, the smoke tests in WebKit too
-pnpm e2e:smoke   # the @smoke tests, about a minute and a half
+pnpm e2e:smoke   # the @smoke tests, about two minutes
 pnpm build       # production builds of the client and the admin
 ```
 
@@ -197,8 +197,8 @@ Commits.
 
 - **Over 1,700 unit tests** (Vitest) and **66 end-to-end tests** (Playwright), where a host,
   two players (one on a phone layout) and a watcher play together in four browsers against
-  the real server. Five of the six smoke tests also run in WebKit, Safari's engine.
-- **69 written test cases** in six areas, each naming its test, in [`handbook/qa/test-cases.md`](handbook/qa/test-cases.md).
+  the real server. Six of the seven smoke tests also run in WebKit, Safari's engine.
+- **70 written test cases** in six areas, each naming its test, in [`handbook/qa/test-cases.md`](handbook/qa/test-cases.md).
 - **Open bugs** are [issues labelled `bug`](https://github.com/Sailarn/S.V.O.Y.A.K./issues?q=label%3Abug),
   each pinned, where it can be automated, by a test that turns red the day it is fixed.
 - How it all fits and how AI agents are used: the [test plan](handbook/qa/test-plan.md),

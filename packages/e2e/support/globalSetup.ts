@@ -12,8 +12,20 @@ export const TEST_PACK = join(
   'svoyak-test.siq',
 );
 
-/** Before a run: the test pack built from its sources. (The last run's rooms and packs are
+/** The short pack: two short rounds and a final, text only, for a whole game. */
+export const SHORT_PACK = join(
+  import.meta.dirname,
+  '..',
+  '..',
+  '..',
+  'fixtures',
+  'short-pack',
+  'svoyak-short.siq',
+);
+
+/** Before a run: the test packs built from their sources. (The last run's rooms and packs are
  *  cleared by the server's own start, in `playwright.config.ts`.) */
 export default function globalSetup(): void {
   execFileSync(join(TEST_PACK, '..', 'build.sh'));
+  execFileSync(join(SHORT_PACK, '..', 'build.sh'));
 }

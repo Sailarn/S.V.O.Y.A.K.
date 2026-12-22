@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package name="S.V.O.Y.A.K - short pack" version="5" id="7b1d2c3e-4f5a-4b6c-8d7e-9f0a1b2c3d4e" date="22.12.2026" difficulty="1" language="en-US" xmlns="https://github.com/VladimirKhil/SI/blob/master/assets/siq_5.xsd">
+  <info>
+    <authors>
+      <author>Test Author</author>
+    </authors>
+    <comments>The smallest whole game: two short rounds and a final of two themes, text only.</comments>
+  </info>
+  <rounds>
+    <round name="Opening">
+      <themes>
+        <theme name="Sums">
+          <questions>
+            <question price="100">
+              <params>
+                <param name="question" type="content">
+                  <item>What is 1 + 1?</item>
+                </param>
+              </params>
+              <right>
+                <answer>2</answer>
+              </right>
+            </question>
+            <question price="200">
+              <params>
+                <param name="question" type="content">
+                  <item>What is 2 + 3?</item>
+                </param>
+              </params>
+              <right>
+                <answer>5</answer>
+              </right>
+            </question>
+          </questions>
+        </theme>
+      </themes>
+    </round>
+    <round name="Closing">
+      <themes>
+        <theme name="Colours">
+          <questions>
+            <question price="300">
+              <params>
+                <param name="question" type="content">
+                  <item>What colour is the sky on a clear day?</item>
+                </param>
+              </params>
+              <right>
+                <answer>Blue</answer>
+              </right>
+            </question>
+          </questions>
+        </theme>
+      </themes>
+    </round>
+    <round name="Final" type="final">
+      <themes>
+        <theme name="Planets">
+          <questions>
+            <question price="0">
+              <params>
+                <param name="question" type="content">
+                  <item>The largest planet of the Solar System?</item>
+                </param>
+              </params>
+              <right>
+                <answer>Jupiter</answer>
+              </right>
+            </question>
+          </questions>
+        </theme>
+        <theme name="Rivers">
+          <questions>
+            <question price="0">
+              <params>
+                <param name="question" type="content">
+                  <item>The longest river of Africa?</item>
+                </param>
+              </params>
+              <right>
+                <answer>Nile</answer>
+              </right>
+            </question>
+          </questions>
+        </theme>
+      </themes>
+    </round>
+  </rounds>
+</package>

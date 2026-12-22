@@ -34,6 +34,7 @@ One plain question from the board to the scores, and the end of a round.
 | TC-13 | The phone layout | Seat cards and chat in the "Panel" drawer; the buzzer row, false start, answer field and verdict fit the phone | `core.spec.ts` (in part) |
 | TC-14 | A watcher's screen | Follows every step with no buzzer, no controls and no host's answer card | `core.spec.ts` (in part) |
 | TC-15 | The host takes every cell left off with "Edit the board" | The round ends at once, its results on every screen (bug #1) | `board-edit.spec.ts` |
+| TC-16 | A whole game of the short pack | Two rounds with their results and standings, round 2's start with the lower score to pick, the final's strike, stakes and written answers, the host's verdicts, and "Game over" with the final standings, on every screen | `whole-game.spec.ts` |
 
 ## Joining and seats
 
@@ -121,6 +122,6 @@ machine without `ffmpeg`. The editor is for Chrome on a computer.
 
 No case covers these in browsers yet; the server's unit and live tests cover most of them:
 cat in the bag, auction, no risk, stakes for everyone, lettered options, picture-point
-answers, the final round, the end of the game and its results, the host's pause button, the
+answers, a final of more than two themes, the host's pause button, the
 host's tools other than "Edit the board", the host-less game, joining by PIN or QR code, and
 the Ukrainian and Russian texts.
