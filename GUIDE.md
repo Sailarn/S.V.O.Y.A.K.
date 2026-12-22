@@ -43,7 +43,8 @@ On a phone it can be added to the home screen and opens like an app.
   final, themes struck off in turn.
 - **Pictures, sound and video** play on every screen at once. The round's media loads
   before it starts, so nothing waits mid-question; the host controls playback, and every
-  device keeps its own volume.
+  device keeps its own volume. A pack's note on an answer (often its authors and sources)
+  waits behind a small «i» in the answer's corner.
 - **Older packs** (from earlier SIGame versions) open too.
 
 ## For the table

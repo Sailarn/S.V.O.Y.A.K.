@@ -1,18 +1,27 @@
 import { type ReactNode, useCallback, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Icon } from '@/components/core/Icon';
+import { Icon, type IconName } from '@/components/core/Icon';
+import { cn } from '@/lib/cn';
 import { useEscapeKey } from '@/lib/useEscapeKey';
 
-/** The «i» behind a score line in the feed (handoff: ChatPanel — a score line stays one line,
- *  where it came from sits behind an «i»; a pencil for the host, who may change it). It opens
- *  as a small card in the middle of the screen, over a dimmed table: the feed scrolls and
- *  clips, and a card never is. A tap outside it, or Escape, closes it. */
-export function FeedInfoCard({
-  editable,
+/** What opens the card: its words for a screen reader, its glyph, and whether it sits in a
+ *  corner of the stage (a finger's size) rather than at the end of a line in the feed. */
+export interface InfoTrigger {
+  label: string;
+  icon: IconName;
+  corner?: boolean;
+}
+
+/** A small card behind an «i» (handoff: ChatPanel — a score line stays one line, where it came
+ *  from sits behind an «i»; a pencil for the host, who may change it). It opens in the middle
+ *  of the screen, over a dimmed table: the feed scrolls and clips, and a card never is. A tap
+ *  outside it, or Escape, closes it. */
+export function InfoCard({
+  trigger,
   children,
 }: {
-  editable: boolean;
+  trigger: InfoTrigger;
   /** The card's content, given the way to close it once a change is made. */
   children: (close: () => void) => ReactNode;
 }) {
@@ -25,12 +34,15 @@ export function FeedInfoCard({
     <>
       <button
         type="button"
-        aria-label={t('feed.info.open')}
+        aria-label={trigger.label}
         aria-expanded={open}
         onClick={() => setOpen(true)}
-        className="flex size-5 cursor-pointer items-center justify-center rounded-full text-fg-muted hover:bg-white/8 hover:text-fg"
+        className={cn(
+          'flex cursor-pointer items-center justify-center rounded-full text-fg-muted hover:bg-white/8 hover:text-fg',
+          trigger.corner ? 'size-9' : 'size-5',
+        )}
       >
-        <Icon name={editable ? 'pencil' : 'info'} size={12} />
+        <Icon name={trigger.icon} size={trigger.corner ? 18 : 12} />
       </button>
       {open
         ? createPortal(

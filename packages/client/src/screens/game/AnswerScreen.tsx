@@ -5,6 +5,7 @@ import { CopyableText } from '@/components/feedback/CopyableText';
 import { cn } from '@/lib/cn';
 import type { Followed } from '@/lib/media/useQuestionMedia';
 import { answerTextSize, partAnswer } from '@/screens/game/answerLayout';
+import { InfoCard } from '@/screens/game/InfoCard';
 import type { MediaBarMode } from '@/screens/game/MediaBar';
 import type { PointMarker } from '@/screens/game/PointPicture';
 import { PromptItem } from '@/screens/game/PromptItem';
@@ -110,7 +111,7 @@ export function AnswerScreen({
 
   return (
     // Exactly the stage's height: its images fill what the text leaves them, never more.
-    <div className="flex h-full min-h-0 w-full flex-col items-center justify-center gap-3 text-center">
+    <div className="relative flex h-full min-h-0 w-full flex-col items-center justify-center gap-3 text-center">
       {answeredRight ? (
         <span className="flex items-center gap-1.5 font-bold text-(--cyan-400)">
           <Icon name="check" size={16} />
@@ -160,7 +161,14 @@ export function AnswerScreen({
         />
       )}
       {reveal.comment ? (
-        <p className="max-w-xl whitespace-pre-line text-fg-secondary text-sm">{reveal.comment}</p>
+        // Usually the authors and sources: kept to a corner, for whoever wants them.
+        <span className="absolute top-0 right-0">
+          <InfoCard trigger={{ label: t('board.answerNote'), icon: 'info', corner: true }}>
+            {() => (
+              <p className="whitespace-pre-line text-left text-fg-secondary">{reveal.comment}</p>
+            )}
+          </InfoCard>
+        </span>
       ) : null}
     </div>
   );

@@ -10,7 +10,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { cn } from '@/lib/cn';
-import { FeedInfoCard } from '@/screens/game/FeedInfoCard';
+import { InfoCard } from '@/screens/game/InfoCard';
 import { MultiplierChoice, offeredMultiplier } from '@/screens/game/MultiplierChoice';
 import { scoreText, signed } from '@/screens/game/scoreText';
 
@@ -96,7 +96,7 @@ function VerdictChanger({
   );
 }
 
-/** The «i» behind a verdict line (`FeedInfoCard`): the question's theme and price, the
+/** The «i» behind a verdict line (`InfoCard`): the question's theme and price, the
  *  verdict, and the score before and after — and, for the host, a way to change it (D-87). */
 export function VerdictInfo({
   entryId,
@@ -110,7 +110,7 @@ export function VerdictInfo({
   const { t } = useTranslation();
 
   return (
-    <FeedInfoCard editable={changing !== undefined}>
+    <InfoCard trigger={{ label: t('feed.info.open'), icon: changing ? 'pencil' : 'info' }}>
       {(close) => (
         <>
           <span className="font-semibold text-fg">
@@ -141,6 +141,6 @@ export function VerdictInfo({
           ) : null}
         </>
       )}
-    </FeedInfoCard>
+    </InfoCard>
   );
 }

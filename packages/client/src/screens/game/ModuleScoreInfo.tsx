@@ -2,7 +2,7 @@ import type { FeedDetail } from '@svoyak/protocol';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
-import { FeedInfoCard } from '@/screens/game/FeedInfoCard';
+import { InfoCard } from '@/screens/game/InfoCard';
 import { parseScore } from '@/screens/game/parseScore';
 import { scoreText, signed } from '@/screens/game/scoreText';
 
@@ -26,7 +26,7 @@ export function ModuleScoreInfo({
   const delta = parseScore(draft);
 
   return (
-    <FeedInfoCard editable={onChange !== undefined}>
+    <InfoCard trigger={{ label: t('feed.info.open'), icon: onChange ? 'pencil' : 'info' }}>
       {(close) => (
         <>
           <span className="font-semibold text-fg">
@@ -70,6 +70,6 @@ export function ModuleScoreInfo({
           ) : null}
         </>
       )}
-    </FeedInfoCard>
+    </InfoCard>
   );
 }
