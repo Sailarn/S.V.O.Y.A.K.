@@ -2,13 +2,14 @@ import type { BoardRound, GameStats, Role, SeatView } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
 import { ResultRows, ScoreDynamics } from '@/screens/game/Results';
 
-/** How much of the game actually got played, across every round including the final —
- *  the same `played` flags the board itself is built from, just counted. */
+/** How much of the game actually got played, across every round including the final: the
+ *  questions whose answer was shown. A cell only taken off (a final theme struck, the host's
+ *  edit of the board) does not count. */
 export function questionsPlayedIn(rounds: BoardRound[]): number {
   return rounds
     .flatMap((round) => round.themes)
     .flatMap((theme) => theme.questions)
-    .filter((question) => question.played).length;
+    .filter((question) => question.opened).length;
 }
 
 /** Drawn where the board was, once the last round has nothing left to play (D-50: the

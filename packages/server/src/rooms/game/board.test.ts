@@ -11,6 +11,7 @@ describe('setCellPlayed', () => {
 
     expect(setCellPlayed(game, CELL, true)).toBe(true);
     expect(game.rounds[0]?.themes[0]?.questions[1]?.played).toBe(true);
+    expect(game.rounds[0]?.themes[0]?.questions[1]?.opened).toBeUndefined();
   });
 
   it('puts a played cell back on the board', () => {

@@ -3,7 +3,10 @@
  *  is picked, which is a later engine step (`docs/12-question-engine.md`). */
 export interface BoardQuestion {
   price: number;
+  /** Off the board: answered, struck in a final, or taken off by the host. */
   played: boolean;
+  /** Its answer was shown: played for real, not only taken off. What the end screen counts. */
+  opened?: true;
 }
 
 export interface BoardTheme {

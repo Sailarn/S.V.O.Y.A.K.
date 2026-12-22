@@ -43,7 +43,7 @@ describe('judgeAnswer', () => {
     const result = judgeAnswer(game, pack, [1, 2], { outcome: 'right' });
 
     expect(result).toEqual({ winnerSeat: 2, price: 100 });
-    expect(game.rounds[0]?.themes[0]?.questions[0]?.played).toBe(true);
+    expect(game.rounds[0]?.themes[0]?.questions[0]).toMatchObject({ played: true, opened: true });
     expect(game.open?.reveal).toEqual({
       right: pack.rounds[0]?.themes[0]?.questions[0]?.right,
       content: pack.rounds[0]?.themes[0]?.questions[0]?.answerContent,

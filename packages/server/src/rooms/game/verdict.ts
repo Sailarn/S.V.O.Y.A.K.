@@ -38,6 +38,7 @@ function revealAndSpend(
     ...(spot ? { point: { x: spot.x, y: spot.y } } : {}),
   };
   cells.boardQuestion.played = true;
+  cells.boardQuestion.opened = true;
 }
 
 /** A verdict as the host gives it: right, wrong or pass, when, and whether a wrong one

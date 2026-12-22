@@ -113,6 +113,8 @@ describe('strikeTheme', () => {
 
     expect(strikeTheme(game, finalPack, { striker: 2, themeIndex: 0 })).toBe(true);
     expect(game.rounds[1]?.themes[0]?.questions.every((cell) => cell.played)).toBe(true);
+    // Struck, not played: the end screen leaves it out of the questions played.
+    expect(game.rounds[1]?.themes[0]?.questions.some((cell) => cell.opened)).toBe(false);
     expect(strikersNow(game)).toEqual([1]);
   });
 

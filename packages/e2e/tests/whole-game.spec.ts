@@ -134,9 +134,8 @@ test('a whole game is played through to the final and its results', { tag: '@smo
   await next(desktopHost);
   for (const page of everyPage) {
     await expect(page.getByText(t('end.title'), { exact: true }).first()).toBeVisible();
-    // Known bug: the final's struck theme counts as played, so four questions read as five.
-    // This checks today's wrong count; when the fix lands it fails, and the check moves to 4.
-    await expect(page.getByText(t('end.questionsPlayed', { count: 5 }))).toBeVisible();
+    // Three questions and the final's one theme played; the theme struck off does not count.
+    await expect(page.getByText(t('end.questionsPlayed', { count: 4 }))).toBeVisible();
     await expect(standingsOf(page, t('end.standings'))).toHaveText(
       /DesktopPlayer[\s\S]*800[\s\S]*PhonePlayer[\s\S]*0/,
     );
