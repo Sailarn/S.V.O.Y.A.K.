@@ -16,6 +16,8 @@ export const PLAYERS = Number(playerArg);
 export const WATCHERS = Number(watcherArg);
 /** Games played at once, each its own room and table. */
 export const GAMES = Number(gameArg);
+/** The bots' rooms, private, by this name: `SVOYAK_BOT_ROOM` names the daily check's. */
+export const ROOM_NAME = process.env.SVOYAK_BOT_ROOM ?? 'Навантаження';
 export const REPORT_EVERY_MS = 60_000;
 /** How long the host waits on a state that does not move before giving the question up. */
 export const STUCK_MS = 6_000;

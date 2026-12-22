@@ -24,8 +24,9 @@ import {
   WATCHERS,
 } from './load/settings.ts';
 
-/** One room and its table, played to its end. Hands back its screens, for the report. */
-async function playGame(packId: string, pack: Pack, everyone: Screen[]): Promise<void> {
+/** One room and its table, played to its end. Its screens join `everyone`, for the report;
+ *  hands back whether the game reached its end. */
+async function playGame(packId: string, pack: Pack, everyone: Screen[]): Promise<boolean> {
   const room = await openRoom(packId);
   say(`room ${room.pin}: ${PLAYERS} players, ${WATCHERS} watchers`);
 
@@ -107,6 +108,7 @@ async function playGame(packId: string, pack: Pack, everyone: Screen[]): Promise
   say(
     `${room.pin} over: ${host.room?.phase} after ${Math.round((Date.now() - startedAt) / 1000)} s`,
   );
+  return host.room?.phase === 'ended';
 }
 
 async function main(): Promise<void> {
@@ -125,10 +127,18 @@ async function main(): Promise<void> {
   const everyone: Screen[] = [];
   const startedAt = Date.now();
   const reporting = setInterval(() => report(startedAt, everyone), REPORT_EVERY_MS);
-  await Promise.all(Array.from({ length: GAMES }, () => playGame(packId, pack, everyone)));
+  const ended = await Promise.all(
+    Array.from({ length: GAMES }, () => playGame(packId, pack, everyone)),
+  );
   clearInterval(reporting);
   report(startedAt, everyone);
   for (const one of everyone) one.socket.close();
+  // A game that never reached its end fails the run: the daily check on the hosted server
+  // reads this as its answer.
+  if (ended.includes(false)) {
+    say(`${ended.filter((done) => !done).length} of ${ended.length} games did not end`);
+    process.exitCode = 1;
+  }
 }
 
 main().catch((error: unknown) => {

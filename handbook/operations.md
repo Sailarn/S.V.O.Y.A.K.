@@ -83,6 +83,13 @@ failures an hour from all addresses):
 - **Hosting budget and limits**, the data folder on disk, **Months** (this month beside the
   last), CSV downloads of the history, and **SIGame's own numbers** beside ours.
 
+**The Live check** (GitHub Actions, `live-check.yml`) runs daily at 05:00 UTC and after
+each deploy, and by hand: bots play one whole game of the short pack in a private room named
+«Live check» (two players, one watcher, no media), then Playwright opens the app on a desk and
+a phone (`pnpm e2e:live`, `SVOYAK_LIVE_URL` for another address). A red run is the first sign
+the deploy broke a game. Its rooms count in the admin's numbers like any game, under that name.
+GitHub stops a schedule after 60 days without a commit; a push or a run by hand starts it again.
+
 **Errors** go to Sentry (project «svoyak»), tagged `app: server`, `client` or `admin` and with
 the release, browser stacks mapped to the source.
 

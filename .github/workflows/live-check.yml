@@ -1,0 +1,78 @@
+name: Live check
+
+# The hosted server, checked as a table would use it: bots play one whole game of the short
+# pack in a private room (two players, one watcher), then a desk's and a phone's browser open
+# the app. Daily, after each deploy (the Release workflow calls it), and by hand. It reads and
+# plays, nothing else: the one room it opens is private and ends like any game.
+on:
+  schedule:
+    - cron: '0 5 * * *'
+  workflow_call:
+  workflow_dispatch:
+
+concurrency:
+  group: live-check
+  cancel-in-progress: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  LIVE_URL: https://svoyak-game.duckdns.org
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    name: Live check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: A whole bot game on the hosted server
+        env:
+          SVOYAK_BOT_ROOM: Live check
+        run: |
+          pack="$(sh fixtures/short-pack/build.sh)"
+          pnpm --filter @svoyak/server exec tsx src/testing/loadGame.ts "$LIVE_URL" "$pack" 2 1 1 no-media
+
+      - name: Read Playwright version
+        id: playwright
+        run: echo "version=$(pnpm --filter @svoyak/e2e exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        id: browsers
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium-webkit
+
+      - name: Install Chromium and WebKit
+        if: steps.browsers.outputs.cache-hit != 'true'
+        run: pnpm --filter @svoyak/e2e exec playwright install --with-deps chromium webkit
+
+      - name: Install Chromium and WebKit system libraries
+        if: steps.browsers.outputs.cache-hit == 'true'
+        run: pnpm --filter @svoyak/e2e exec playwright install-deps chromium webkit
+
+      - name: The app on a desk and a phone
+        env:
+          SVOYAK_LIVE_URL: ${{ env.LIVE_URL }}
+        run: pnpm e2e:live
+
+      - name: Keep traces of a failed check
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-check-traces
+          path: packages/e2e/test-results/
+          retention-days: 7

@@ -82,7 +82,8 @@ pnpm build           # production build
 - **No `any`, no `!`, no `console.*`.** Biome blocks them.
 - **Never cite `D-xx` / `Q-xx` at the user**; describe the thing in plain words.
 - **The hosted server is read-only for AI.** Look at it (logs, health, Sentry) freely; change
-  it only when the user says so. Tests and test agents never touch it.
+  it only when the user says so. Tests and test agents never touch it; the one exception is
+  the Live check workflow the owner set up (a daily private bot game and a look at the app).
 
 ## Guides
 

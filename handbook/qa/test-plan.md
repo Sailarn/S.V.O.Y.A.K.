@@ -25,9 +25,12 @@ In scope, by risk:
 By hand, because no test can reach them: a real phone's keyboard and notch, and installing
 the app. See [manual checks](#manual-checks).
 
-Not automated yet: the hosted server. Until an end-to-end set runs against it after each
-deploy, the [after-deploy check](smoke-checklist.md#after-a-deploy-the-hosted-server) is
-done by hand.
+The hosted server has a check of its own, the Live check workflow
+(`.github/workflows/live-check.yml`), daily and after each deploy: bots play one whole game of
+the short pack in a private room (`packages/server/src/testing/loadGame.ts`, which fails when
+a game doesn't reach its end), then a desk's and a phone's browser open the app
+(`packages/e2e/live/`, `pnpm e2e:live`). What it can't see, a real game on a real phone, stays
+in the [after-deploy check](smoke-checklist.md#after-a-deploy-the-hosted-server), by hand.
 
 ## Levels
 
@@ -57,7 +60,7 @@ string does.
 |---|---|---|
 | Local, `pnpm e2e` | Writing and debugging tests | A server and app on ports of their own (7788, 5174), beside `pnpm dev`; a data folder in the system's temp folder, emptied as the server starts |
 | GitHub Actions, `CI` workflow | Every push to `main` and pull request into it, and on demand | Fresh each run |
-| The hosted server | The [after-deploy check](smoke-checklist.md#after-a-deploy-the-hosted-server), by hand for now; the load test when its machine changes | Real players; no automated test uses it yet |
+| The hosted server | The Live check workflow, daily and after each deploy; the [after-deploy check](smoke-checklist.md#after-a-deploy-the-hosted-server) by hand; the load test when its machine changes | Real players; the Live check opens one private room a run, which ends like any game |
 
 Browsers: every test in Chromium, and the [smoke tests](smoke-checklist.md) and the phone's own
 checks (tagged `@phone`) again in WebKit, Safari's engine. The phone checks that need what only
@@ -186,7 +189,8 @@ A person reviews everything an agent produces before it is committed:
 
 Limits the agents work within:
 
-- They only use the local build and its throwaway data. The hosted server is never touched.
+- They only use the local build and its throwaway data. The hosted server is never touched;
+  only the Live check workflow, which the owner set up, plays on it.
 - Each agent closes its browsers when it finishes, also when it stops early on an error.
 
 The rest of the code and tests were also written with an AI assistant (Claude Code), under

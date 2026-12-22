@@ -60,3 +60,12 @@ jobs:
       contents: read
     uses: ./.github/workflows/deploy.yml
     secrets: inherit
+
+  # The hosted server looked at once the new release is up: a bot game and the app.
+  live-check:
+    name: Live check
+    needs: deploy
+    if: ${{ !cancelled() && needs.deploy.result == 'success' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/live-check.yml

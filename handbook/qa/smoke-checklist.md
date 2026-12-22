@@ -26,8 +26,9 @@ It runs the same server, app and data as the full suite (see the
 
 ## After a deploy: the hosted server
 
-By hand for now, about 5 minutes on a computer and a phone. Only what the hosted server adds
-on top of the tested code: the real domain and its HTTPS, the built app, a real network.
+The Live check workflow does part of this by itself after each deploy and daily: a whole bot
+game on the server, and the app opened over HTTPS on a desk and a phone. What is left is by
+hand, about 5 minutes on a computer and a phone: what only a person on a real phone sees.
 
 1. The start screen shows the new version.
 2. The site loads over HTTPS, on the computer and the phone.

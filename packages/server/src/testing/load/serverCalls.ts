@@ -7,7 +7,7 @@ import {
   type PackUploadResult,
   ROOMS_PATH,
 } from '@svoyak/protocol';
-import { base, PLAYERS, packFile, RULES } from './settings.ts';
+import { base, PLAYERS, packFile, ROOM_NAME, RULES } from './settings.ts';
 import { media } from './tally.ts';
 
 /** What the bots ask the server over HTTP: the pack, a room, a round's media. */
@@ -30,7 +30,7 @@ export async function openRoom(packId: string): Promise<CreatedRoom> {
   const response = await fetch(`${base}${ROOMS_PATH}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ name: 'Навантаження', packId, players: PLAYERS, rules: RULES }),
+    body: JSON.stringify({ name: ROOM_NAME, packId, players: PLAYERS, rules: RULES }),
   });
   if (response.status !== 201) throw new Error(`room: ${response.status} ${await response.text()}`);
   return (await response.json()) as CreatedRoom;
