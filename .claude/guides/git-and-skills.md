@@ -13,7 +13,7 @@
 
 ## Scripts
 
-`scripts/` holds reusable, tracked tooling only (`play.mjs`, `lanAddresses.mjs`). A one-off
+`scripts/` holds reusable, tracked tooling only (`play.mjs`, `lanAddresses.mjs`, `docKeys.mjs`). A one-off
 script (a data fix, a migration, a check run once) goes in `scripts/local/`, which is
 gitignored. When in doubt, it is a local script.
 

@@ -9,7 +9,7 @@ It plays SIGame's own `.siq` packs. Playing needs no account and nothing to inst
 everyone joins by a link, a PIN or a QR code. The game is in Ukrainian, Russian and English.
 
 - **Players:** what the game does and how to play it is in [`GUIDE.md`](GUIDE.md), and in
-  the app itself - «How to play» and «About», in all three languages.
+  the app itself - «How to play» (`menu.guide`) and «About» (`bar.about`), in all three languages.
 - **Play it:** [svoyak-game.duckdns.org](https://svoyak-game.duckdns.org) - free, bring
   your own pack.
 - **Developers:** this file, then [`handbook/architecture.md`](handbook/architecture.md)
@@ -98,7 +98,7 @@ pnpm dev
 ```
 
 `pnpm dev` starts the server on port 7777 and the web app on 5173, open to the local
-network. Open `http://localhost:5173`, choose «New game», upload a `.siq` pack and create
+network. Open `http://localhost:5173`, choose «New game» (`menu.newGame`), upload a `.siq` pack and create
 the game; other devices on the same Wi-Fi join by the QR code or the PIN. No packs are included.
 A test pack with every question type is built from `fixtures/test-pack` (`./build.sh`).
 
@@ -179,7 +179,7 @@ The full picture, with the reasons behind it: [`handbook/architecture.md`](handb
 
 ```sh
 pnpm check       # Biome: lint and format, writing fixes
-pnpm check:ci    # Biome, no writes - must be clean before pushing
+pnpm check:ci    # Biome, no writes, and the docs' quoted UI texts against their keys - must be clean before pushing
 pnpm typecheck   # tsc in every package
 pnpm test        # Vitest in every package
 pnpm e2e         # Playwright: every test in Chromium, the smoke and phone tests in WebKit too
@@ -196,7 +196,7 @@ Commits.
 
 ### Testing
 
-- **Over 1,700 unit tests** (Vitest) and **87 end-to-end tests** (Playwright), where a host,
+- **Over 1,700 unit tests** (Vitest) and **88 end-to-end tests** (Playwright), where a host,
   two players (one on a phone layout) and a watcher play together in four browsers against
   the real server. Six of the seven smoke tests and four phone checks also run in WebKit,
   Safari's engine, and a small screenshot set of the desktop and phone layouts runs on a Mac.

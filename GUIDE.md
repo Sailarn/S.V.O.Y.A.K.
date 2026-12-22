@@ -1,6 +1,6 @@
 # S.V.O.Y.A.K. — the players' guide
 
-The same guide is in the app, under «How to play», in English, Ukrainian and Russian.
+The same guide is in the app, under «How to play» (`menu.guide`), in English, Ukrainian and Russian.
 
 S.V.O.Y.A.K. is a team quiz you play together in the browser — online, each from home, or
 at one table. A host reads the questions, players race to press the buzzer on their own
@@ -12,12 +12,12 @@ On a phone it can be added to the home screen and opens like an app.
 
 ## A game in five steps
 
-1. **The host opens «New game»**, chooses a pack (a `.siq` file), sets the game up in its
+1. **The host opens «New game»** (`menu.newGame`), chooses a pack (a `.siq` file), sets the game up in its
    tabs — Game, Access, Rules, Time, Sound — and creates it. A running game's settings use
    the same tabs.
 2. **Everyone joins** by scanning the QR code, opening the link, or typing the six-digit
    PIN. Each person picks a role: **player**, **watcher** (watches without playing) or
-   **host**. In the installed app, «Scan the QR code» on the join screen reads the code
+   **host**. In the installed app, «Scan the QR code» (`join.scan`) on the join screen reads the code
    with the camera, so the game opens in the app rather than the browser. A tap on the
    lobby's QR code shows it big.
 3. **The host starts.** Each round opens with its themes; then the player whose turn it is
@@ -69,7 +69,7 @@ On a phone it can be added to the home screen and opens like an app.
 - **Turn-taking:** instead of the right answer taking the turn, the turn passes around the
   table — SIGame's own mode.
 - **Dropped connection?** Come back to the same link: you get your seat, name and score
-  back. Lost the link? «My games» in the menu lists every game this browser was in that the
+  back. Lost the link? «My games» (`myGames.title`) in the menu lists every game this browser was in that the
   server still keeps. If a player drops mid-game, the game can pause until they return.
 - **A voice chat link** (Discord, Meet, Telegram…) can be shown to everyone.
 - **Private by default:** a game is reached by its link or PIN only; the host can list it
@@ -100,7 +100,7 @@ On a computer, in Chrome, the **pack editor** is laid out like SIGame's SIQueste
 `.siq` files, edit every question type, move rounds, themes and questions between packs,
 check the pack, convert its media into formats every device plays, preview a question as
 the players will see it, and save a file SIGame still opens. Its **media editor** (the
-«Media editor» button at the top) takes any sound or video from your disk — no pack needs to
+«Media editor» (`mediaEditor.title`) button at the top) takes any sound or video from your disk — no pack needs to
 be open — cuts it into parts, mutes it whole or over stretches, takes a video's sound out and
 crops its picture. Each part is saved back to your disk as a file of its own; the original is
 left as it was.
@@ -110,7 +110,7 @@ left as it was.
 - **Your games:** the home screen remembers the games you were in, so you can get back to
   one in a tap.
 - **Languages:** English, Ukrainian and Russian, switched in the settings.
-- **Keys on a computer:** Space to buzz in, / to pass. The host: → for «Next», = for right,
+- **Keys on a computer:** Space to buzz in, / to pass. The host: → for «Next» (`board.next`), = for right,
   − for wrong, P to pause. Change them in Settings → Keys.
 - **Privacy:** no account needed, no ads. A finished game and its pack are deleted a day after
   everyone has left.
@@ -127,7 +127,7 @@ clips, loaded ahead, while a question's words and its answer arrive only when th
 host can show the voice chat link on everyone's screen.
 
 **The sound doesn't play.** Browsers start muted until you click or touch the page: tap
-the «sound is off» button once.
+the «sound is off» (`settings.soundOff`) button once.
 
 **A pack won't open.** It must be a SIGame `.siq` file. Very large packs take longer to
 upload and to load on every screen; a pack with lighter media plays more smoothly.

@@ -21,7 +21,7 @@
     "e2e:live": "pnpm --filter @svoyak/e2e exec playwright test -c playwright.live.config.ts",
     "format": "biome format --write .",
     "check": "biome check --write .",
-    "check:ci": "biome ci ."
+    "check:ci": "biome ci . && node scripts/docKeys.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.3",

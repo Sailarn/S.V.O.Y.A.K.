@@ -24,7 +24,7 @@ One plain question from the board to the scores, and the end of a round.
 | TC-03 | A wrong answer | −100, the question stays; after "Next" the other player buzzes and scores | `core-loop/wrong-answer-lets-other-in.spec.ts` |
 | TC-04 | Both players wrong | The question closes by itself with the answer, −100 each, an "Appeal" for both, the turn to pick stays | `core-loop/both-wrong-nobody-wins.spec.ts` |
 | TC-05 | "Wrong - show the answer" | −100 and the answer at once; nobody else is let in | `core.spec.ts` |
-| TC-06 | A press before the signal | The button's name starts with its label, "Buzz in!" (bug #3); the press is a false start: the button locks for 3 seconds and costs nothing; then the player may buzz | `core-loop/false-start.spec.ts` |
+| TC-06 | A press before the signal | The button's name starts with its label, "Buzz in!" (`board.buzz.armed`) (bug #3); the press is a false start: the button locks for 3 seconds and costs nothing; then the player may buzz | `core-loop/false-start.spec.ts` |
 | TC-07 | Two presses at once | Exactly one winner, the same on every screen; the loser can still buzz after a wrong answer | `core-loop/simultaneous-presses.spec.ts` |
 | TC-08 | Nobody presses | Nothing ends by itself in a host-driven game; the host's "Next" shows the answer and the feed says time's up | `core-loop/time-runs-out.spec.ts` |
 | TC-09 | The host ends a question early, then gives it to a player | The feed's "Give it to…" scores it for the chosen player; the turn to pick stays | `core.spec.ts` (in part) |

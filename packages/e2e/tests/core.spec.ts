@@ -42,6 +42,38 @@ test.describe('the core game', () => {
     await expect(cell(table.desktopWatcher.page, 'Content', 100)).toHaveCount(0);
   });
 
+  test("the watcher's screen follows the question with no control of its own (TC-14)", async ({
+    browser,
+  }) => {
+    const { desktopHost, desktopPlayer, desktopWatcher } = await seatTable(browser);
+    const watcher = desktopWatcher.page;
+    const controls = [
+      t('board.next'),
+      t('hostPause.pause'),
+      t('tools.short'),
+      t('board.buzz.armed'),
+    ];
+
+    await cell(desktopPlayer.page, 'Content', 100).click();
+    await next(desktopHost);
+    await next(desktopHost);
+
+    await expect(watcher.getByText('What is 2 + 2?', { exact: false })).toBeVisible();
+    // The same controls are there, on the screens that have them.
+    await expect(
+      desktopHost.page.getByRole('button', { name: t('board.next'), exact: true }),
+    ).toBeVisible();
+    await expect(
+      desktopPlayer.page.getByRole('button', { name: t('board.buzz.armed'), exact: true }),
+    ).toBeVisible();
+    for (const name of controls) {
+      await expect(watcher.getByRole('button', { name, exact: true })).toHaveCount(0);
+    }
+    await expect(
+      watcher.getByRole('button', { name: new RegExp(`^${t('board.judge.accept')}`) }),
+    ).toHaveCount(0);
+  });
+
   test('the host doubles a right answer with one tap', async ({ browser }) => {
     const table = await seatTable(browser);
     await cell(table.desktopPlayer.page, 'Content', 100).click();

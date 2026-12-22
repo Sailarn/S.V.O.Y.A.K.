@@ -457,6 +457,6 @@ Which cases the e2e suite already runs, from `packages/e2e/tests/`. A case marke
 | TC-09 | `core.spec.ts` - a question skipped by mistake is given to a player from its line in the chat | Partly |
 | TC-10 | `core.spec.ts` - the host doubles a right answer with one tap | Covered |
 | TC-11 | - (`numbers.spec.ts` types an answer, but in a number question) | Not covered |
-| TC-12 | - | Not covered |
-| TC-13 | `core.spec.ts` - a buzz shows at once on the phone, and gives the button back if no verdict comes | Partly |
-| TC-14 | `core.spec.ts` - TC-01's test checks the score and the board on DesktopWatcher's screen | Partly |
+| TC-12 | `whole-game.spec.ts` - a whole game played through both rounds, the board closing and the next round's themes shown | Covered |
+| TC-13 | `core.spec.ts` - a buzz shows at once on the phone; `phone.spec.ts` - pass, touch buzz, video, sound and QR on a phone (also in WebKit); `visual.spec.ts` - the phone's board and lobby on screenshots | Partly (not every moment's layout) |
+| TC-14 | `core.spec.ts` - the watcher's screen shows the question with no host or player control, and TC-01's test checks its score and board | Covered (the steps after the first buzz rest on TC-01's scores) |

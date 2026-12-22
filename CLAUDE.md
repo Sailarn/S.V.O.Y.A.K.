@@ -27,7 +27,8 @@ so they exist only on the author's machine; code comments cite them as `D-xx`.
 
 The committed docs are for everyone else: `README.md` for developers, `GUIDE.md` for players,
 `handbook/` for how the system works and runs. They are in English only, and say what is true
-now, in plain words, without `D-xx`. Players read the guide in their own language inside the
+now, in plain words, without `D-xx`. The app's own words quoted in them carry their
+locale key: «Next» (`board.next`); `pnpm check:ci` checks the key exists and reads so. Players read the guide in their own language inside the
 app («How to play», «About»): text there is written in English first, then Ukrainian, then
 Russian.
 
@@ -52,7 +53,7 @@ pnpm e2e:visual      # the screenshot set, Mac only (--update-snapshots to take 
 pnpm e2e:smoke       # the @smoke tests only
 pnpm typecheck       # tsc in every package
 pnpm check           # Biome lint + format, writes fixes
-pnpm check:ci        # Biome, no writes — must be clean before pushing
+pnpm check:ci        # Biome, no writes, and docs' «Text» (`key`) quotes — must be clean before pushing
 pnpm audit           # no known vulnerability in any dependency; CI checks it too
 pnpm build           # production build
 ```
