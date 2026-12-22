@@ -182,8 +182,9 @@ pnpm check       # Biome: lint and format, writing fixes
 pnpm check:ci    # Biome, no writes - must be clean before pushing
 pnpm typecheck   # tsc in every package
 pnpm test        # Vitest in every package
-pnpm e2e         # Playwright: every test in Chromium, the smoke tests in WebKit too
+pnpm e2e         # Playwright: every test in Chromium, the smoke and phone tests in WebKit too
 pnpm e2e:smoke   # the @smoke tests, about two minutes
+pnpm e2e:visual  # the screenshot set, on a Mac (--update-snapshots after a change meant to show)
 pnpm build       # production builds of the client and the admin
 ```
 
@@ -195,9 +196,10 @@ Commits.
 
 ### Testing
 
-- **Over 1,700 unit tests** (Vitest) and **83 end-to-end tests** (Playwright), where a host,
+- **Over 1,700 unit tests** (Vitest) and **86 end-to-end tests** (Playwright), where a host,
   two players (one on a phone layout) and a watcher play together in four browsers against
-  the real server. Six of the seven smoke tests also run in WebKit, Safari's engine.
+  the real server. Six of the seven smoke tests and four phone checks also run in WebKit,
+  Safari's engine, and a small screenshot set of the desktop and phone layouts runs on a Mac.
 - **87 written test cases** in seven areas, each naming its test, in [`handbook/qa/test-cases.md`](handbook/qa/test-cases.md).
 - **Open bugs** are [issues labelled `bug`](https://github.com/Sailarn/S.V.O.Y.A.K./issues?q=label%3Abug),
   each pinned, where it can be automated, by a test that turns red the day it is fixed.

@@ -19,9 +19,9 @@ import {
 import { expect, test } from '../support/test.ts';
 
 test.describe('a phone', () => {
-  test('passes on a question after its connection dropped and came back, with no reload', async ({
-    browser,
-  }) => {
+  test('passes on a question after its connection dropped and came back, with no reload', {
+    tag: '@phone',
+  }, async ({ browser }) => {
     const table = await seatTable(browser);
     const { page } = table.phonePlayer;
     // PhonePlayer's connections go through a relay the test can cut, as a phone's flaky Wi-Fi
@@ -51,9 +51,9 @@ test.describe('a phone', () => {
       seat(table.desktopHost.page, 'PhonePlayer').getByRole('button', { name: t('seat.passed') }),
     ).toBeVisible();
   });
-  test('whose clock is five minutes slow has its press timed by the server clock', async ({
-    browser,
-  }) => {
+  test('whose clock is five minutes slow has its press timed by the server clock', {
+    tag: '@phone',
+  }, async ({ browser }) => {
     const table = await seatTable(browser);
     const { desktopHost, desktopPlayer, phonePlayer } = table;
     // A buzz carries the device's own press time, corrected by the server clock it measured.
@@ -142,13 +142,21 @@ test.describe('a phone', () => {
     ).toBeVisible({ timeout: 120_000 });
   });
 
-  test('plays a question’s video inline, never full screen', async ({ browser }) => {
+  test('plays a question’s video inline, never full screen', { tag: '@phone' }, async ({
+    browser,
+  }) => {
     const table = await seatTable(browser);
     const { desktopHost, desktopPlayer, phonePlayer } = table;
     await cell(desktopPlayer.page, 'Content', 500).click();
     await next(desktopHost);
     const video = phonePlayer.page.locator('video');
     await expect(video).toHaveCount(1);
+    // The pack's video is H.264, which a browser built without it (some Linux builds) can't
+    // play at all: there the test has nothing to check.
+    const playsH264 = await video.evaluate(
+      (element: HTMLVideoElement) => element.canPlayType('video/mp4; codecs="avc1.42E01E"') !== '',
+    );
+    test.skip(!playsH264, 'this browser build plays no H.264');
 
     const startedAt = await video.evaluate((element: HTMLVideoElement) => element.currentTime);
     await expect(async () => {
@@ -159,7 +167,10 @@ test.describe('a phone', () => {
     expect(await video.evaluate((element: HTMLVideoElement) => element.playsInline)).toBe(true);
     expect(await phonePlayer.page.evaluate(() => document.fullscreenElement)).toBeNull();
   });
-  test('plays a question’s sound once the player has tapped', async ({ browser }) => {
+
+  test('plays a question’s sound once the player has tapped', { tag: '@phone' }, async ({
+    browser,
+  }) => {
     const table = await seatTable(browser);
     const { desktopHost, desktopPlayer, phonePlayer } = table;
     await cell(desktopPlayer.page, 'Content', 400).click();

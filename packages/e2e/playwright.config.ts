@@ -9,6 +9,8 @@ const APP_PORT = 5174;
 export const DATA_DIR = join(tmpdir(), 'svoyak-e2e');
 
 const repo = join(import.meta.dirname, '..', '..');
+/** The screenshot set runs where its pictures were taken: a Mac, never CI. */
+const VISUAL = process.platform === 'darwin' && !process.env.CI;
 
 export default defineConfig({
   testDir: 'tests',
@@ -16,7 +18,6 @@ export default defineConfig({
   // A whole table of browsers plays each test; one test at a time keeps them honest.
   workers: 1,
   timeout: 60_000,
-  expect: { timeout: 10_000 },
   // On CI a failure is also marked on its line in GitHub, and a stray `test.only` fails the run.
   reporter: process.env.CI ? [['list'], ['github']] : [['list']],
   forbidOnly: Boolean(process.env.CI),
@@ -26,18 +27,31 @@ export default defineConfig({
     baseURL: `http://localhost:${APP_PORT}`,
     trace: 'retain-on-failure',
   },
+  // The screenshot set (`@visual`): still pictures, a hair of smoothing allowed.
+  expect: {
+    timeout: 10_000,
+    toHaveScreenshot: { animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.01 },
+  },
   projects: [
     // Every test, in Chromium.
-    { name: 'chromium', use: { browserName: 'chromium' } },
+    { name: 'chromium', grepInvert: /@visual/, use: { browserName: 'chromium' } },
     // The smoke tests again in WebKit, Safari's engine and most phones at a table: the whole
-    // table, phone included, plays in it.
+    // table, phone included, plays in it. With them the phone's own checks (`@phone`), those
+    // that need nothing only Chromium has (its DevTools protocol, its fake camera).
     // The pack editor is for Chrome on a computer, so its test stays out.
     {
       name: 'webkit',
-      grep: /@smoke/,
+      grep: /@smoke|@phone/,
       testIgnore: 'editor.spec.ts',
       use: { browserName: 'webkit' },
     },
+    // The screenshot set, on a Mac only: its pictures are a Mac's (`pnpm e2e:visual`).
+    ...(VISUAL
+      ? [
+          { name: 'visual-chromium', grep: /@visual/, use: { browserName: 'chromium' as const } },
+          { name: 'visual-webkit', grep: /@visual/, use: { browserName: 'webkit' as const } },
+        ]
+      : []),
   ],
   webServer: [
     {

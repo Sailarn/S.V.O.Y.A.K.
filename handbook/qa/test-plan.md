@@ -59,11 +59,18 @@ string does.
 | GitHub Actions, `CI` workflow | Every push to `main` and pull request into it, and on demand | Fresh each run |
 | The hosted server | The [after-deploy check](smoke-checklist.md#after-a-deploy-the-hosted-server), by hand for now; the load test when its machine changes | Real players; no automated test uses it yet |
 
-Browsers: every test in Chromium, and the [smoke tests](smoke-checklist.md) again in WebKit,
-Safari's engine. The pack editor's smoke test stays out of WebKit, because the editor is for
+Browsers: every test in Chromium, and the [smoke tests](smoke-checklist.md) and the phone's own
+checks (tagged `@phone`) again in WebKit, Safari's engine. The phone checks that need what only
+Chromium has (its DevTools protocol for touch and a slow network, its fake camera) stay in
+Chromium. The pack editor's smoke test stays out of WebKit, because the editor is for
 Chrome on a computer. WebKit runs with background blur switched off: a Linux CI runner has
 no GPU, and blur drawn in software makes every click time out. A real iPhone draws it on its
 GPU, so this hides nothing a player sees.
+
+A small screenshot set (`visual.spec.ts`, `pnpm e2e:visual`) keeps pictures of the menu, the
+lobby and the board, in the desktop and phone layouts, in Chromium and WebKit. Pictures differ
+from one system to another, so it runs on a Mac only, never in CI; a change meant to show is
+taken again with `--update-snapshots` and looked at in the diff.
 
 The end-to-end app runs from Vite's dev server, where the service worker is off. Installing
 the app is one of the [manual checks](#manual-checks).
