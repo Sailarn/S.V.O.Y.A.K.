@@ -51,4 +51,11 @@ test('every press on the buzzer and «Pass» is in the log, with the button’s 
         expect.objectContaining({ button: 'pass', inStep: true }),
       ]),
     );
+
+  // Each line names the phone's player by the id that stays theirs, and their browser.
+  const presses = logLines(roomId).filter((line) => line.report === 'press');
+  const players = new Set(presses.map((line) => line.player));
+  expect(players.size).toBe(1);
+  expect([...players][0]).toMatch(/^[0-9a-f]{12}$/);
+  expect(presses.every((line) => line.name === 'PhonePlayer' && line.browser)).toBe(true);
 });

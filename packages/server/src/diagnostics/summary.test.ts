@@ -32,6 +32,19 @@ describe('summarize', () => {
     ]);
   });
 
+  it('keeps a player who renamed as one screen, under the name they go by now', () => {
+    const summary = summarize(
+      log(
+        { kind: 'connection', event: 'joined', agent: IPHONE, player: 'p1', ...OKSANA },
+        { kind: 'pass', player: 'p1', ...OKSANA, name: 'Ксеня' },
+        { kind: 'connection', event: 'closed', code: 1001, player: 'p1', ...OKSANA, name: 'Ксеня' },
+      ),
+    );
+
+    expect(summary.screens).toHaveLength(1);
+    expect(summary.screens[0]).toMatchObject({ name: 'Ксеня', joins: 1 });
+  });
+
   it('puts the media a browser fetched on its screen, and a failed file on the timeline', () => {
     const summary = summarize(
       log(

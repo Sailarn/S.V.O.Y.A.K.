@@ -1,3 +1,4 @@
+import { playerIdOf } from '../rooms/members.ts';
 import type { RoomRecord } from '../rooms/room.ts';
 import { everyRoom } from '../rooms/store.ts';
 import { type Screen, sinceLast } from './sockets.ts';
@@ -31,6 +32,7 @@ function stateOf(room: RoomRecord): Record<string, unknown> {
         }
       : null,
     members: room.members.map((member) => ({
+      player: playerIdOf(member),
       name: member.name,
       role: member.role,
       seat: member.seat,
@@ -78,7 +80,7 @@ export function watchRooms(screens: Set<Screen>, logs: RoomLogs): () => void {
       for (const room of activeRooms()) {
         const traffic = [...screens]
           .filter((screen) => screen.roomId === room.roomId)
-          .map((screen) => ({ screen: screen.id, ...screen.who, ...sinceLast(screen) }));
+          .map((screen) => ({ screen: screen.id, ...screen.whoNow(), ...sinceLast(screen) }));
         logs.note(room.roomId, { kind: 'state', ...stateOf(room), traffic });
       }
     } catch {

@@ -226,7 +226,7 @@ of its own (`packages/e2e/fixtures/`), one of them built to try every way out of
 | `metrics/` | The minute history (SQLite), games, devices and places, the month view, SIGame's numbers |
 | `geo/` | Country and city of an address, from an on-disk table built from DB-IP |
 | `admin/` | The admin's API: sign-in, sessions, the overview, history, games, the switch |
-| `diagnostics/` | A per-room log of every screen's connection, round trips and media; every press of the buzzer and the pass button with the button's state, taken or not; every resync and each message a phone could not send; a fingerprint of each phone's copy of the game beside the server's (`inStep`); and every judged tap on a picture with how far off it was, read back per game |
+| `diagnostics/` | A per-room log of every screen's connection, round trips and media; every press of the buzzer and the pass button with the button's state, taken or not; every resync and each message a phone could not send; a fingerprint of each phone's copy of the game beside the server's (`inStep`); and every judged tap on a picture with how far off it was, read back per game. Each line names a person by a random id of their own (`playerId`, made when they first join, kept through reconnects and renames, never the token), their browser, and the name they go by at that moment; the game's summary counts a person by that id |
 | `monitoring/` | Errors to Sentry, tagged with the release |
 | `storage/` | The data folder, and how long rooms and packs are kept |
 

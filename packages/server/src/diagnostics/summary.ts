@@ -52,15 +52,18 @@ export function summarize(log: string): GameSummary {
     }
   }
 
-  /** Screens by person, as their name and role say: a reconnect is the same screen. */
+  /** Screens by person, by the id that stays theirs (a log from before there were ids: by
+   *  role and name): a reconnect is the same screen, and so is a rename. */
   const screens = new Map<string, ScreenSummary>();
   /** Which person a browser cookie belongs to, for the media it fetched. */
   const byBrowser = new Map<string, ScreenSummary>();
   const problems: Problem[] = [];
-  const keyOf = (line: Line) => `${text(line.role)}:${text(line.name)}`;
+  const keyOf = (line: Line) => text(line.player) || `${text(line.role)}:${text(line.name)}`;
   const screenOf = (line: Line) => {
     const key = keyOf(line);
     const screen = screens.get(key) ?? emptyScreen(line);
+    // The name they go by now: the latest line has it.
+    if (text(line.name)) screen.name = text(line.name);
     screens.set(key, screen);
     return screen;
   };

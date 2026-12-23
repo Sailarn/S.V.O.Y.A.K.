@@ -1,7 +1,19 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import type { FeedEvent, Role } from '@svoyak/protocol';
 import { type Member, note, type RoomRecord, seatFor } from './room.ts';
 import { remember } from './store.ts';
+
+/** A player id: short, random, and nothing like the token. */
+function newPlayerId(): string {
+  return randomBytes(6).toString('hex');
+}
+
+/** The id the logs know this person by — given now to a place saved before there were ids,
+ *  and kept from then on. */
+export function playerIdOf(member: Member): string {
+  member.playerId ??= newPlayerId();
+  return member.playerId;
+}
 
 /** Who is in a room, and how they come, go and drop off — each change written through
  *  `remember`, so the room's file and its watchers hear of it. */
@@ -42,6 +54,7 @@ export function admit(
 
   const member: Member = {
     token: randomUUID(),
+    playerId: newPlayerId(),
     role,
     seat,
     name: person.name,

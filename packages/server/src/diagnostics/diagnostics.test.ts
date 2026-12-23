@@ -10,6 +10,7 @@ import {
   racedWonByOther,
   useLiveServer,
 } from '../rooms/live/harness.ts';
+import { roomById } from '../rooms/store.ts';
 import { startDiagnostics } from './index.ts';
 import { roomLogDir } from './writer.ts';
 
@@ -99,6 +100,32 @@ describe('the diagnostics log', () => {
     expect(lines).toContainEqual(
       expect.objectContaining({ kind: 'presence', hidden: true, seat: 2 }),
     );
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('names a player by an id that outlives a rename, with the name they go by at each line, and never their token', async () => {
+    const { room, host, picker, other } = await openQuestion();
+    const joined = (await logOf(room.roomId)).find(
+      (line) => line.event === 'joined' && line.seat === 1,
+    );
+
+    picker.socket.send(JSON.stringify({ t: 'profile', name: 'Нове імʼя', pic: null }));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    picker.socket.send(JSON.stringify({ t: 'pass_question' }));
+    const lines = await logOf(room.roomId);
+
+    const pass = lines.find((line) => line.kind === 'pass');
+    expect(typeof joined?.player).toBe('string');
+    expect(pass).toEqual(
+      expect.objectContaining({ player: joined?.player, name: 'Нове імʼя', seat: 1 }),
+    );
+    expect(pass?.browser).toBeDefined();
+    const log = JSON.stringify(lines);
+    for (const member of roomById(room.roomId)?.members ?? []) {
+      expect(log).not.toContain(member.token);
+    }
     host.close();
     picker.close();
     other.close();

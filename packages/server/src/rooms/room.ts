@@ -20,6 +20,10 @@ import { viewOf } from './roomView.ts';
  *  same seat from the same browser (D-28). */
 export interface Member {
   token: string;
+  /** Who this is, for the logs: random, made when they first join, kept through reconnects
+   *  and renames, never the token — a log may be read by someone who must not be able to
+   *  act as them. None on a place saved before there were ids (`playerIdOf`). */
+  playerId?: string;
   role: Role;
   /** A player's seat; host and watchers have none. */
   seat: number | null;
