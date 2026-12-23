@@ -4,7 +4,7 @@ import { cell, expectScore, next, seatTable } from '../../support/table.ts';
 import { expect, test } from '../../support/test.ts';
 
 test.describe('the core game loop', () => {
-  test('a press before the buzzers open is a false start that locks the button for 3 seconds', async ({
+  test('@phone a press before the buzzers open is a false start that locks the button for 3 seconds', async ({
     browser,
   }) => {
     const table = await seatTable(browser);

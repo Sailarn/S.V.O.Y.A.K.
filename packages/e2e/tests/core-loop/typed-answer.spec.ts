@@ -15,7 +15,7 @@ import { expect, test } from '../../support/test.ts';
 const PAST_THE_ANSWER_TIME = 30_000;
 
 test.describe('the core game loop', () => {
-  test('the player who buzzed in types the answer and the host sees it', async ({ browser }) => {
+  test('@phone the player who buzzed in types the answer and the host sees it', async ({ browser }) => {
     test.setTimeout(120_000);
     const table = await seatTable(browser);
     const { desktopHost, desktopPlayer, phonePlayer, desktopWatcher } = table;
