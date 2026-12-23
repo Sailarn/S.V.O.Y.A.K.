@@ -63,11 +63,11 @@ game.controls({ answering, hostAnswer, host, all, seats: { 2: … } })  // the g
 //   hostAnswer: the right answer, shown in the host's own panel beside the verdict (or null)
 //   host: a LIST of 'verdict' (right/wrong), 'multiplier' (with the verdict: the host may give 0.5×, 1× or 2×, as on any question)
 //         and/or 'next' («Next»: the host moves the module on — a longer clip, the next round)
-//   all / seats: LISTS of 'answer' (a text field), 'pass', 'choose' (pick a player) — a seat without its own gets all
+//   all / seats: LISTS of 'answer' (a text field), 'pass' (sit this step out), 'passAll' (sit out the rest of the cell, nothing lost), 'choose' (pick a player) — a seat without its own gets all
 //   verdictSound: false — the game's own right/wrong sounds stay off; your module sounds its verdicts with media.cue
 //   e.g. while someone answers: game.controls({ answering: 2, hostAnswer: 'Queen', host: ['verdict'] })
 //        while waiting:         game.controls({ host: ['next'] })
-game.onControl((from, control, value, multiplier) => …)  // control: 'answer' (value: the text), 'pass', 'choose' (value: a seat), 'right', 'wrong', 'next'
+game.onControl((from, control, value, multiplier) => …)  // control: 'answer' (value: the text), 'pass', 'passAll', 'choose' (value: a seat), 'right', 'wrong', 'next'
 //   multiplier: on 'right' and 'wrong' when 'multiplier' is on — 0.5, 1 or 2; multiply the points you give or take by it
 game.onInput((from, data) => …)          // a tap inside a stage; from: { role, seat }
 game.timer.start(name, ms) / .pause(name) / .resume(name) / .stop(name)

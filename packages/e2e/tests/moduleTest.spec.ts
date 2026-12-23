@@ -54,6 +54,41 @@ test("a module paints the stage and the game's own controls run it: the buzzer, 
   await expect(watcher.getByText('Lisbon')).toHaveCount(0);
 });
 
+test('a module that offers «Pass the whole question» gets the buzzer on top and both passes under it', async ({
+  browser,
+}) => {
+  const { page } = await person(browser, 'Author', 'desktop');
+  await page.goto('/editor/module-test');
+  await page.getByLabel(t('moduleTest.folder')).setInputFiles(CONTROLS);
+  await page.getByRole('button', { name: t('moduleTest.run') }).click();
+  const watcher = page.frameLocator(`iframe[title="${t('moduleTest.watcher')}"]`);
+  const buzzer = page.getByRole('button', { name: t('board.buzz.armed'), exact: true });
+  const pass = page.getByRole('button', { name: t('board.buzz.pass'), exact: true });
+  const passAll = page.getByRole('button', { name: t('module.passAll'), exact: true });
+  await page.getByRole('button', { name: t('board.next'), exact: true }).click();
+
+  await lookAs(page, PLAYER_1);
+  await buzzer.click();
+  // Answering now, the buzzer waits; it stays where it was, on top.
+  await expect(pass).toBeEnabled();
+  await expect(passAll).toBeEnabled();
+  const top = await page
+    .getByRole('button', { name: t('board.buzz.locked'), exact: true })
+    .boundingBox();
+  const [passBox, passAllBox] = [await pass.boundingBox(), await passAll.boundingBox()];
+  expect(passBox?.y).toBe(passAllBox?.y);
+  expect(top?.y ?? 0).toBeLessThan(passBox?.y ?? 0);
+  await passAll.click();
+
+  // Out of the question, losing nothing; the other player passes on the step, and nobody is left.
+  await expect(buzzer).toHaveCount(0);
+  await lookAs(page, PLAYER_2);
+  await buzzer.click();
+  await pass.click();
+  await lookAs(page, t('moduleTest.watcher'));
+  await expect(watcher.getByText('nobody')).toBeVisible();
+});
+
 test("the host gives a module's verdict at half, and accepts its proposal: only then the seats' points move", async ({
   browser,
 }) => {

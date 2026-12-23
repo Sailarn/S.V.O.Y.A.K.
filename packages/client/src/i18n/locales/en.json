@@ -1096,7 +1096,8 @@
     "hung": "The module stopped responding and has been switched off on this screen. The host can end the module and score it by hand.",
     "heavy": "The module was overloading this device and has been switched off on this screen. The host can end the module and score it by hand.",
     "held": "The page reloaded while this module was playing. If it froze the page, don't start it again — the host can end the module.",
-    "startAgain": "Start the module again"
+    "startAgain": "Start the module again",
+    "passAll": "Pass the whole question"
   },
   "service": {
     "noNewGames": "The server is not taking new games for now. Games already on play to their end.",
@@ -1156,6 +1157,7 @@
       "title": "What you can play",
       "kinds": "<b>Every SIGame question kind:</b> plain questions; the cat in the bag; auctions; no-risk questions; questions for everyone and for everyone's stake; lettered choices shown one at a time; picture questions answered by tapping a spot (hold your finger down for a magnifier to aim with; with the answer, a tap opens the picture full screen with the right spot and everyone's taps); questions answered with a number, counted right when close enough, everyone's guess and how far off it was shown with the answer (before it, a wrong guess shows only itself, or whether the answer is higher or lower if the host switches that on); and the final, its themes struck off in turn.",
       "media": "<b>Pictures, sound and video</b> play on every screen at once. A round's media loads before it starts, so nothing waits mid-question; the host controls playback, and every device keeps its own volume. A pack's note on an answer, often its authors and sources, waits behind a small «i» in the answer's corner.",
+      "modules": "<b>Modules</b>, small games inside a cell, use the game's own buttons. One may offer «Pass the whole question» under the buzzer: you sit out the rest of it and lose nothing.",
       "older": "<b>Older packs</b>, from earlier versions of SIGame, open too."
     },
     "table": {

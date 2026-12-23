@@ -6,8 +6,9 @@ import type { ControlChoice } from './moduleCell.ts';
 // before the brain hears of any use.
 
 /** The game's own controls a module may switch on for a player (D-155): the answer field,
- *  «Пас», and choosing another player. The buzzer is the race's (`race.open`). */
-export const PlayerControl = z.enum(['answer', 'pass', 'choose']);
+ *  «Пас» (on this step), «Pass the whole question» (`passAll`: out of the rest of the cell,
+ *  with nothing lost), and choosing another player. The buzzer is the race's (`race.open`). */
+export const PlayerControl = z.enum(['answer', 'pass', 'passAll', 'choose']);
 export type PlayerControl = z.infer<typeof PlayerControl>;
 
 /** The game's own controls a module may switch on for the host: the verdict (✓ / ✗), the

@@ -110,6 +110,23 @@ describe('a module cell in a live room', () => {
     });
   });
 
+  it("carries a player's pass on the whole question to the brain when their seat has it", async () => {
+    const { host, picker, out } = await moduleTable();
+    out({ t: 'controls', controls: { seats: { '1': ['pass', 'passAll'] } } });
+    await picker.next('room', (message) =>
+      Boolean(message.room.game?.open?.module?.controls.seats['1']?.includes('passAll')),
+    );
+
+    picker.socket.send(JSON.stringify({ t: 'module_use', control: 'passAll' }));
+
+    const heard = await host.next('module_in');
+    expect(heard.message).toEqual({
+      t: 'control',
+      from: { role: 'player', seat: 1 },
+      control: 'passAll',
+    });
+  });
+
   it("carries the host's multiplier on a verdict to the brain when the module offers it", async () => {
     const { host, picker, out } = await moduleTable();
     out({ t: 'controls', controls: { answering: 1, host: ['verdict', 'multiplier'] } });

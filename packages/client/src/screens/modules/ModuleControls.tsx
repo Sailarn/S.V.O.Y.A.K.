@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { Input } from '@/components/forms/Input';
+import { cn } from '@/lib/cn';
 import type { TablePlayer, TableScreen } from '@/lib/modules/tableTypes';
 import { BuzzButton } from '@/screens/game/BuzzButton';
 
@@ -41,35 +42,69 @@ function AnswerField({ onUse }: { onUse: ControlUser }) {
   );
 }
 
+/** What the buzzer row offers this seat now. */
+interface BuzzOffer {
+  racing: boolean;
+  mayPass: boolean;
+  mayPassAll: boolean;
+  /** The module offers «Pass the whole question» in this cell: the buzzer takes a row of its
+   *  own, both passes the row under it. */
+  wholePass: boolean;
+}
+
 /** «Пас» and the buzzer on one row, as on any question: «Пас» greyed out while the module
  *  doesn't offer it, the buzzer locked while no race is open for this seat, so neither ever
- *  moves the other. */
+ *  moves the other. In a cell that offers «Pass the whole question», the buzzer is on top, the
+ *  full width, and the two passes share the row under it. */
 function BuzzRow({
-  racing,
-  mayPass,
+  offer,
   onUse,
   onPress,
 }: {
-  racing: boolean;
-  mayPass: boolean;
+  offer: BuzzOffer;
   onUse: ControlUser;
   onPress: () => void;
 }) {
   const { t } = useTranslation();
+  const pass = (
+    <Button
+      variant="secondary"
+      size="lg"
+      shortcut="pass"
+      disabled={!offer.mayPass}
+      className={cn(
+        'min-w-0 basis-0 whitespace-nowrap px-2',
+        offer.wholePass ? 'h-12 flex-1' : 'h-16 flex-3',
+      )}
+      onClick={() => onUse({ control: 'pass' })}
+    >
+      {t('board.buzz.pass')}
+    </Button>
+  );
+  const buzzer = <BuzzButton state={offer.racing ? 'armed' : 'locked'} onPress={onPress} />;
+  if (!offer.wholePass) {
+    return (
+      <div className="flex h-16 shrink-0 gap-2">
+        {pass}
+        <div className="min-w-0 flex-7 basis-0">{buzzer}</div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex h-16 shrink-0 gap-2">
-      <Button
-        variant="secondary"
-        size="lg"
-        shortcut="pass"
-        disabled={!mayPass}
-        className="h-16 min-w-0 flex-3 basis-0 whitespace-nowrap px-2"
-        onClick={() => onUse({ control: 'pass' })}
-      >
-        {t('board.buzz.pass')}
-      </Button>
-      <div className="min-w-0 flex-7 basis-0">
-        <BuzzButton state={racing ? 'armed' : 'locked'} onPress={onPress} />
+    <div className="flex shrink-0 flex-col gap-2">
+      <div className="h-16">{buzzer}</div>
+      <div className="flex gap-2">
+        {pass}
+        <Button
+          variant="secondary"
+          size="lg"
+          disabled={!offer.mayPassAll}
+          className="h-12 min-w-0 flex-1 basis-0 whitespace-normal px-2 text-center leading-tight"
+          onClick={() => onUse({ control: 'passAll' })}
+        >
+          {t('module.passAll')}
+        </Button>
       </div>
     </div>
   );
@@ -95,10 +130,14 @@ export function PlayerModuleControls({
   const on = seatControls(screen.controls, seat);
   const racing = screen.race?.includes(seat) ?? false;
   const mayPass = on.includes('pass');
-  // Once the module has used the buzzer row, it stays for the rest of the cell: a row that
-  // came and went with each clip would push everything around it.
+  const mayPassAll = on.includes('passAll');
+  // Once the module has used the buzzer row, or offered the whole pass, the row stays as it is
+  // for the rest of the cell: a row that came and went with each clip would push everything
+  // around it.
   const [buzzRow, setBuzzRow] = useState(false);
-  if ((racing || mayPass) && !buzzRow) setBuzzRow(true);
+  const [wholePass, setWholePass] = useState(false);
+  if ((racing || mayPass || mayPassAll) && !buzzRow) setBuzzRow(true);
+  if (mayPassAll && !wholePass) setWholePass(true);
   if (!buzzRow && on.length === 0) return null;
 
   return (
@@ -120,7 +159,11 @@ export function PlayerModuleControls({
       ) : null}
       {on.includes('answer') ? <AnswerField onUse={onUse} /> : null}
       {buzzRow ? (
-        <BuzzRow racing={racing} mayPass={mayPass} onUse={onUse} onPress={onPress} />
+        <BuzzRow
+          offer={{ racing, mayPass, mayPassAll, wholePass }}
+          onUse={onUse}
+          onPress={onPress}
+        />
       ) : null}
     </div>
   );

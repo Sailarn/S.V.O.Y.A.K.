@@ -193,9 +193,10 @@ of its own (`packages/e2e/fixtures/`), one of them built to try every way out of
   state and decides. What it decides goes to the server (`rooms/live/module.ts`), which keeps
   it with the room, so a reloaded host picks up where it was, and carries each screen the view
   the brain chose for it. Every other screen only draws what it is shown.
-- **Everything anybody touches is the game's own.** The answer field, "Pass", the buzzer and
-  the host's verdict are the game's controls, which the module switches on; the server checks
-  each use before the brain hears of it. Timers and the buzzer run on the server.
+- **Everything anybody touches is the game's own.** The answer field, "Pass" (on this step),
+  "Pass the whole question", the buzzer and the host's verdict are the game's controls, which
+  the module switches on; the server checks each use before the brain hears of it. A cell that
+  offers the whole pass puts the buzzer on a row of its own, both passes under it. Timers and the buzzer run on the server.
 - **A result is a proposal.** When the module finishes, its scores come up for the host to
   accept or decline (`rooms/live/moduleResult.ts`), capped by the manifest. The host can end a
   module at any time; it then has three seconds to finish. Accepted, each player's points

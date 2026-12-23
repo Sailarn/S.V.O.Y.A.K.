@@ -143,7 +143,7 @@ export const ModuleOut = z.object({ t: z.literal('module_out'), message: FromMod
 /** A player or the host uses one of the game's controls the module switched on. */
 export const ModuleUse = z.object({
   t: z.literal('module_use'),
-  control: z.enum(['answer', 'pass', 'choose', 'right', 'wrong', 'next']),
+  control: z.enum(['answer', 'pass', 'passAll', 'choose', 'right', 'wrong', 'next']),
   value: z.union([z.string().max(200), z.number().int()]).optional(),
   /** The host's multiplier on a verdict, where the module switched the choice on. */
   multiplier: JudgeMultiplierStep.optional(),

@@ -96,7 +96,8 @@ export function handleModuleUse(socket: WebSocket, use: ControlChoice): void {
     module.answers = { ...module.answers, [from.seat]: use.value };
   }
   // A judged or passed answer is done with: the next one starts with nothing typed.
-  if (use.control === 'right' || use.control === 'wrong' || use.control === 'pass') {
+  const done = ['right', 'wrong', 'pass', 'passAll'];
+  if (done.includes(use.control)) {
     module.answers = {};
   }
   // The room hears the verdict as on any question — the feed's line, and the wrong answer's

@@ -162,7 +162,7 @@ export const ToModule = z.discriminatedUnion('t', [
   z.object({
     t: z.literal('control'),
     from: z.object({ role: z.enum(['host', 'player']), seat: z.number().int().nullable() }),
-    control: z.enum(['answer', 'pass', 'choose', 'right', 'wrong', 'next']),
+    control: z.enum(['answer', 'pass', 'passAll', 'choose', 'right', 'wrong', 'next']),
     /** The answer typed, or the seat chosen. */
     value: z.union([z.string(), z.number()]).optional(),
     /** The host's multiplier on a verdict — 0.5, 1 or 2 — where the module switched the

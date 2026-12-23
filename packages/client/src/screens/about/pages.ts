@@ -19,7 +19,7 @@ export const GUIDE_PAGE: DocPage = {
   sections: [
     { id: 'start', text: ['what', 'nothing'] },
     { id: 'steps', steps: ['create', 'join', 'begin', 'question', 'final'] },
-    { id: 'play', points: ['kinds', 'media', 'older'] },
+    { id: 'play', points: ['kinds', 'media', 'modules', 'older'] },
     {
       id: 'table',
       points: [

@@ -71,6 +71,33 @@ test.describe('an official module', () => {
     await expectScore(desktopWatcher.page, 'DesktopPlayer', 100);
   });
 
+  test('@phone guess the song: a player passes on the whole song and is out of it, losing nothing; with everyone out, nobody got it', async ({
+    browser,
+  }) => {
+    const module = official('guess-song', { artist: 'Demo', title: 'Paper Satellites' });
+    const { desktopHost, desktopPlayer, phonePlayer, desktopWatcher } = await seatTable(
+      browser,
+      modulePack(module),
+    );
+    await cell(desktopPlayer.page, 'Numbers', 100).click();
+    await next(desktopHost);
+    const stage = desktopWatcher.page.frameLocator(`iframe[title="${module.ref}"]`);
+    await expect(stage.getByText('GUESS THE SONG')).toBeVisible();
+
+    await phonePlayer.page.getByRole('button', { name: t('module.passAll'), exact: true }).click();
+    await expect(stage.getByText('PASSED THE SONG')).toBeVisible();
+    await expect(
+      phonePlayer.page.getByRole('button', { name: t('module.passAll'), exact: true }),
+    ).toBeDisabled();
+    await desktopPlayer.page
+      .getByRole('button', { name: t('module.passAll'), exact: true })
+      .click();
+
+    await expect(stage.getByText('Nobody got it')).toBeVisible();
+    await desktopHost.page.getByRole('button', { name: t('module.accept') }).click();
+    await expectScore(desktopWatcher.page, 'PhonePlayer', 0);
+  });
+
   test('the smartest: its stage opens on every screen, the show’s name on it', async ({
     browser,
   }) => {

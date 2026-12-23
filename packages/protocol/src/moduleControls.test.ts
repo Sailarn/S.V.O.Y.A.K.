@@ -13,6 +13,21 @@ describe('controlAllowed', () => {
     expect(controlAllowed(withHost(['verdict']), HOST, 'right')).toBe(true);
     expect(controlAllowed(withHost(['multiplier']), HOST, 'right')).toBe(false);
   });
+
+  it('lets a player pass on the whole question only when their seat has it on, apart from «Pass»', () => {
+    const controls: ModuleControls = {
+      ...NO_MODULE_CONTROLS,
+      seats: { '1': ['pass'], '2': ['pass', 'passAll'] },
+    };
+    const seat = (number: number) => ({ role: 'player', seat: number }) as const;
+
+    const allowed = [
+      controlAllowed(controls, seat(1), 'passAll'),
+      controlAllowed(controls, seat(2), 'passAll'),
+    ];
+
+    expect(allowed).toEqual([false, true]);
+  });
 });
 
 describe('controlMessage', () => {

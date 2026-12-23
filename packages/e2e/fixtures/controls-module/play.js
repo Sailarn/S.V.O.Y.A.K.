@@ -1,7 +1,8 @@
 // The game's own e2e fixture, not a module to ship: every control the game draws for a module,
 // in one question. The host's «Next» opens the buzzer; the winner answers (typed or aloud) or
-// passes; a wrong answer or a pass locks that seat out and reopens the buzzer for the rest; the
-// host's verdict, at the multiplier they chose, ends it with a proposal.
+// passes, on the step or on the whole question; a wrong answer or either pass locks that seat
+// out and reopens the buzzer for the rest; the host's verdict, at the multiplier they chose,
+// ends it with a proposal.
 
 const screen = document.getElementById('screen');
 
@@ -24,7 +25,7 @@ svoyak.ready().then((game) => {
       answering: state.answering,
       hostAnswer: game.content?.answer ?? null,
       host: ['verdict', 'multiplier'],
-      seats: { [state.answering]: ['answer', 'pass'] },
+      seats: { [state.answering]: ['answer', 'pass', 'passAll'] },
     };
   }
 
@@ -72,7 +73,7 @@ svoyak.ready().then((game) => {
       }
       if (state.stage !== 'racing' || state.answering === null) return;
       if (control === 'right') finish(state.answering, multiplier ?? 1);
-      if (control === 'wrong' || control === 'pass') lockOut();
+      if (control === 'wrong' || control === 'pass' || control === 'passAll') lockOut();
     });
     game.onRace((seat) => {
       if (state.stage !== 'racing') return;
