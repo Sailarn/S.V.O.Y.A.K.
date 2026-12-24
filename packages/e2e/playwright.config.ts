@@ -2,11 +2,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { defineConfig } from '@playwright/test';
 
-/** The test server and app run on ports of their own, beside `pnpm dev`. */
-const SERVER_PORT = 7788;
-const APP_PORT = 5174;
+/** The test server and app run on ports of their own, beside `pnpm dev`. A run in another
+ *  slot (`SVOYAK_E2E_SLOT`, 0 to 9) has its own ports, data and results, so parts of the suite
+ *  can run side by side on one computer. */
+const SLOT = Number(process.env.SVOYAK_E2E_SLOT ?? 0);
+const SERVER_PORT = 7788 + SLOT;
+const APP_PORT = 5174 + SLOT;
 /** A data folder of the run's own, emptied as its server starts. */
-export const DATA_DIR = join(tmpdir(), 'svoyak-e2e');
+export const DATA_DIR = join(tmpdir(), `svoyak-e2e-${SLOT}`);
 
 const repo = join(import.meta.dirname, '..', '..');
 /** The screenshot set runs where its pictures were taken: a Mac, never CI. */
@@ -14,6 +17,7 @@ const VISUAL = process.platform === 'darwin' && !process.env.CI;
 
 export default defineConfig({
   testDir: 'tests',
+  outputDir: `test-results/slot-${SLOT}`,
   globalSetup: './support/globalSetup.ts',
   // A whole table of browsers plays each test; one test at a time keeps them honest.
   workers: 1,
