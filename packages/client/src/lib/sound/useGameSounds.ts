@@ -11,6 +11,7 @@ import {
   gameSoundsPlayHere,
   PRESENTATION_MOMENTS,
   presenting,
+  resultMoments,
   soundMomentsBetween,
 } from '@/lib/sound/soundMoments';
 import { useRoom } from '@/state/room';
@@ -20,7 +21,8 @@ import { useSoundSet } from '@/state/soundSet';
 /** Plays the game's sounds on this device as their moments happen (D-89): each through the
  *  room's own mapping, at this device's general volume, where the device's switch and the
  *  room's rule say they play. The final's thinking music fades with the writing it
- *  accompanies; a presentation's sound, with the next one or the presentation's end. A room seen for the first time plays nothing — joining is not a moment. Says whether
+ *  accompanies; a presentation's sound, with the next one or the presentation's end; how a
+ *  question went, with the next result (D-228). A room seen for the first time plays nothing — joining is not a moment. Says whether
  *  this device should be playing them but its sound is off — never tapped since the page
  *  opened, or put to sleep (D-136). */
 export function useGameSounds(room: RoomView): { soundOff: boolean } {
@@ -31,6 +33,7 @@ export function useGameSounds(room: RoomView): { soundOff: boolean } {
   const previous = useRef<RoomView | null>(null);
   const thinking = useRef<PlayingSound | null>(null);
   const presentation = useRef<PlayingSound | null>(null);
+  const result = useRef<PlayingSound | null>(null);
   const plays = gameSoundsPlayHere(
     { gameSounds, gameSoundsChosen },
     { watchersOnlySound: room.rules.watchersOnlySound, role, watcherPresent: room.watchers > 0 },
@@ -75,12 +78,23 @@ export function useGameSounds(room: RoomView): { soundOff: boolean } {
         presentation.current = playing;
       }
     }
+    const resultSound = resultMoments(before, room)
+      .map((moment) => room.rules.soundMap[moment])
+      .find((id) => id != null);
+    if (resultSound) {
+      result.current?.fadeOut();
+      result.current = playSound(
+        { kind: 'room', roomId: room.roomId, id: resultSound },
+        volume / 100,
+      );
+    }
   }, [room, plays, volume]);
 
   useEffect(
     () => () => {
       thinking.current?.stop();
       presentation.current?.stop();
+      result.current?.stop();
     },
     [],
   );

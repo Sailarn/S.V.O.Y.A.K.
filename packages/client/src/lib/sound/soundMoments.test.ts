@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   gameSoundsPlayHere,
   presenting,
+  resultMoments,
   type SoundView,
   soundMomentsBetween,
 } from '@/lib/sound/soundMoments.ts';
@@ -117,51 +118,73 @@ describe('soundMomentsBetween', () => {
     ]);
   });
 
-  it('applauds a right answer — the big applause from 2000 — and boos a wrong one', () => {
+  it('marks the end of the game', () => {
+    expect(soundMomentsBetween(board, { ...board, phase: 'ended' })).toEqual(['winner']);
+  });
+});
+
+describe('resultMoments', () => {
+  const shown = { ...question, reveal: revealed };
+  const judgedInside = (outcome: 'right' | 'wrong', quiet = false): FeedEntry => ({
+    id: 'judged',
+    at: 0,
+    kind: 'event',
+    who: 'Ведучий',
+    event: 'moduleJudged',
+    detail: { kind: 'moduleJudged', subject: 'Оксана', outcome, ...(quiet ? { quiet } : {}) },
+  });
+
+  it('applauds a right answer, the big applause from 2000, or the plain one where the set has no big one', () => {
     const before = withOpen(question);
 
-    expect(soundMomentsBetween(before, withOpen(question, [verdict('a', 'right', 500)]))).toEqual([
+    expect(resultMoments(before, withOpen(shown, [verdict('a', 'right', 500)]))).toEqual(['right']);
+    expect(resultMoments(before, withOpen(shown, [verdict('b', 'right', 2000)]))).toEqual([
+      'rightBig',
       'right',
     ]);
-    expect(soundMomentsBetween(before, withOpen(question, [verdict('b', 'right', 2000)]))).toEqual([
-      'rightBig',
-    ]);
-    expect(soundMomentsBetween(before, withOpen(question, [verdict('c', 'wrong', -300)]))).toEqual([
-      'wrong',
-    ]);
   });
 
-  it('boos a wrong answer the host judges inside a module, and keeps the applause for its result', () => {
-    const judged = (id: string, outcome: 'right' | 'wrong'): FeedEntry => ({
-      id,
-      at: 0,
-      kind: 'event',
-      who: 'Ведучий',
-      event: 'moduleJudged',
-      detail: { kind: 'moduleJudged', subject: 'Оксана', outcome },
-    });
+  it('boos a wrong answer the question goes on after', () => {
+    const after = withOpen(question, [verdict('a', 'wrong', -300)]);
+
+    expect(resultMoments(withOpen(question), after)).toEqual(['wrong']);
+  });
+
+  it('makes one sound of a wrong answer that ends the question: «wrong», else «nobody»', () => {
+    const auction = { ...question, kind: 'stake' as const };
+    const after = withOpen({ ...auction, reveal: revealed }, [verdict('a', 'wrong', -300)]);
+
+    expect(resultMoments(withOpen(auction), after)).toEqual(['wrong', 'nobody']);
+  });
+
+  it('makes one sound of everyone’s answers judged at once', () => {
+    const before = withOpen(question);
+    const allWrong = [verdict('a', 'wrong', -300), verdict('b', 'wrong', -300)];
+    const oneRight = [...allWrong, verdict('c', 'right', 300)];
+    const oneBig = [...oneRight, verdict('d', 'right', 2500)];
+
+    expect(resultMoments(before, withOpen(shown, allWrong))).toEqual(['wrong', 'nobody']);
+    expect(resultMoments(before, withOpen(shown, oneRight))).toEqual(['right']);
+    expect(resultMoments(before, withOpen(shown, oneBig))).toEqual(['rightBig', 'right']);
+  });
+
+  it('says nobody got it when the answer shows with no answer to judge, and not otherwise', () => {
+    const won = { ...shown, verdicts: { 1: { outcome: 'right' as const, delta: 300 } } };
+
+    expect(resultMoments(withOpen(question), withOpen(shown))).toEqual(['nobody']);
+    expect(resultMoments(withOpen(question), withOpen(won))).toEqual([]);
+    expect(resultMoments(withOpen(shown), withOpen(shown))).toEqual([]);
+  });
+
+  it('boos a wrong answer the host judges inside a module, unless the module sounds its own', () => {
     const before = withOpen(question);
 
-    expect(soundMomentsBetween(before, withOpen(question, [judged('a', 'wrong')]))).toEqual([
-      'wrong',
-    ]);
-    expect(soundMomentsBetween(before, withOpen(question, [judged('b', 'right')]))).toEqual([]);
+    expect(resultMoments(before, withOpen(question, [judgedInside('wrong')]))).toEqual(['wrong']);
+    expect(resultMoments(before, withOpen(question, [judgedInside('right')]))).toEqual([]);
+    expect(resultMoments(before, withOpen(question, [judgedInside('wrong', true)]))).toEqual([]);
   });
 
-  it('stays quiet on a wrong answer inside a module that sounds its own verdicts', () => {
-    const quiet: FeedEntry = {
-      id: 'q',
-      at: 0,
-      kind: 'event',
-      who: 'Ведучий',
-      event: 'moduleJudged',
-      detail: { kind: 'moduleJudged', subject: 'Оксана', outcome: 'wrong', quiet: true },
-    };
-
-    expect(soundMomentsBetween(withOpen(question), withOpen(question, [quiet]))).toEqual([]);
-  });
-
-  it("applauds a module cell's accepted result, and says nobody got one that moved nothing", () => {
+  it("applauds the points of a module's accepted result, and says nobody got one without any", () => {
     const module = {
       ref: 'speed-round@0.1.0',
       settings: {},
@@ -170,34 +193,32 @@ describe('soundMomentsBetween', () => {
       timers: {},
       proposal: { scores: [{ seat: 1, delta: 700 }], summary: '7 / 10' },
     };
-    const playing = { ...question, module };
-    const done = { ...playing, reveal: revealed };
-    const scored: FeedEntry = {
-      id: 's',
+    const playing = withOpen({ ...question, module });
+    const done = { ...question, module, reveal: revealed };
+    const scored = (id: string, delta: number): FeedEntry => ({
+      id,
       at: 0,
       kind: 'event',
-      who: 'Ведучий',
-      event: 'scoreChanged',
-      detail: { kind: 'score', subject: 'Оксана', from: 0, to: 700 },
-    };
+      who: 'Оксана',
+      event: 'moduleScore',
+      detail: {
+        kind: 'moduleScore',
+        subject: 'Оксана',
+        seat: 1,
+        round: 0,
+        theme: 'Кіно',
+        price: 300,
+        before: 0,
+        delta,
+      },
+    });
 
-    expect(soundMomentsBetween(withOpen(playing), withOpen(done, [scored]))).toEqual(['right']);
-    expect(soundMomentsBetween(withOpen(playing), withOpen(done))).toEqual(['nobody']);
-  });
-
-  it('says nobody got it when the answer shows with no right verdict — and not otherwise', () => {
-    const shown = { ...question, reveal: revealed };
-    const won = {
-      ...shown,
-      verdicts: { 1: { outcome: 'right' as const, delta: 300 } },
-    };
-
-    expect(soundMomentsBetween(withOpen(question), withOpen(shown))).toEqual(['nobody']);
-    expect(soundMomentsBetween(withOpen(question), withOpen(won))).toEqual([]);
-  });
-
-  it('marks the end of the game', () => {
-    expect(soundMomentsBetween(board, { ...board, phase: 'ended' })).toEqual(['winner']);
+    expect(resultMoments(playing, withOpen(done, [scored('a', 700)]))).toEqual(['right']);
+    expect(resultMoments(playing, withOpen(done, [scored('a', -100), scored('b', 2000)]))).toEqual([
+      'rightBig',
+      'right',
+    ]);
+    expect(resultMoments(playing, withOpen(done))).toEqual(['nobody']);
   });
 });
 
