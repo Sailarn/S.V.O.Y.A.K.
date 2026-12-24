@@ -20,12 +20,14 @@ export type BuzzState =
   | 'back'
   | 'connecting';
 
+/** Before the buzzers open: the button's outline alone, waiting to be filled (D-230). */
+const OUTLINE = 'border-2 border-line-strong shadow-none';
+
 const TONE: Record<BuzzState, string> = {
   locked: 'bg-surface-3 text-fg-secondary cursor-not-allowed',
-  // Not open yet, but the room plays with false starts: SIGame's plain button, looking and
-  // reading exactly as when it is open — the signal is the stage's frame, not the button,
-  // and pressing before it is the false start (D-152).
-  early: 'bg-gold-400 text-ink-1000 cursor-pointer hover:bg-gold-300 active:bg-(--gold-600)',
+  // Not open yet, but the room plays with false starts: an outline of the button it is about to
+  // be, filled with gold by the signal. Pressing before that is the false start (D-230).
+  early: `${OUTLINE} text-fg cursor-pointer hover:bg-white/6 active:bg-white/10`,
   armed: 'bg-gold-400 text-ink-1000 cursor-pointer hover:bg-gold-300 active:bg-(--gold-600)',
   // A press darkens the button and never moves it: the row stays exactly where it is.
   pressed: 'cursor-default bg-(--gold-600) text-ink-1000',
@@ -38,8 +40,9 @@ const TONE: Record<BuzzState, string> = {
   wrong: 'bg-surface-2 text-fg-secondary cursor-not-allowed',
   // Passed on this question by choice (D-82): out, and as calm as a wrong answer.
   passed: 'bg-surface-2 text-fg-secondary cursor-not-allowed',
-  // Locked by an early press for a moment (D-69): yellow underneath, a red cover over it
-  // that shrinks away from both edges as the lock runs out (`LockCover`).
+  // Locked by an early press for a moment (D-69): the gold button underneath, or its outline
+  // while the buzzers are closed, and a red cover over it that shrinks away from both edges as
+  // the lock runs out (`LockCover`).
   penalty: 'cursor-not-allowed bg-gold-400 text-[#FFE3E7] [text-shadow:0_1px_2px_#05070BCC]',
   // Still away at halfway (D-222): out of this question, as calmly as a pass.
   away: 'bg-surface-2 text-fg-secondary cursor-not-allowed',
@@ -77,11 +80,13 @@ interface BuzzLock {
   until: number;
   totalMs: number;
   frozenAt: number | null;
+  /** The buzzers are open under it: gold shows as the cover shrinks, else the outline. */
+  open: boolean;
 }
 
 /** The red cover over a false-started button, drawn from the real deadline every frame
  *  (the same way the stage's ring is, D-56): full width when the lock starts, shrinking from
- *  both edges to nothing as it runs out, uncovering the yellow underneath. */
+ *  both edges to nothing as it runs out, uncovering the button underneath. */
 function LockCover({ lock, tone }: { lock: BuzzLock; tone: string }) {
   const { until, totalMs, frozenAt } = lock;
   const cover = useRef<HTMLSpanElement>(null);
@@ -128,8 +133,8 @@ export function BuzzButton({
   lock?: BuzzLock;
 }) {
   const { t } = useTranslation();
-  // Before the signal the button says what it says after it (see `early`); only a screen
-  // reader, which can't see the frame flash either, is told it is not the signal yet.
+  // Before the signal the button says what it says after it; only a screen reader, which
+  // can't see it is still an outline, is told it is not the signal yet.
   const label = t(`board.buzz.${state === 'early' ? 'armed' : state}`);
   const pressable = state === 'armed' || state === 'early';
   useShortcut('buzz', onPress, pressable);
@@ -157,6 +162,7 @@ export function BuzzButton({
         // One height in every state, and the label on one line, so nothing on the row moves.
         'relative flex h-16 w-full shrink-0 items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-lg px-2 font-ui font-bold text-md shadow-2 transition-colors',
         TONE[state],
+        lock && !lock.open && `${OUTLINE} bg-transparent`,
       )}
     >
       {lock ? <LockCover lock={lock} tone={COVER[state] ?? 'bg-red-500'} /> : null}

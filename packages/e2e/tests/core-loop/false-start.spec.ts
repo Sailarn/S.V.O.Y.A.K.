@@ -29,6 +29,8 @@ test.describe('the core game loop', () => {
     for (const early of [phoneEarly, desktopEarly]) {
       await expect(early).toBeEnabled();
       await expect(early).toHaveText(t('board.buzz.armed'));
+      // An outline until the signal: nothing fills the button yet.
+      await expect(early).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
       // Its name starts with the label it shows (WCAG 2.5.3): the regression check for bug #3.
       await expect(early).toHaveAccessibleName(new RegExp(`^${t('board.buzz.armed')}`));
     }
@@ -42,6 +44,7 @@ test.describe('the core game loop', () => {
     // 3. Within the 3 seconds, DesktopHost opens the buzzers and PhonePlayer presses again.
     await next(desktopHost);
     await expect(desktopArmed).toBeEnabled();
+    await expect(desktopArmed).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await phonePenalty.click({ force: true });
     await expect(phonePenalty).toBeDisabled();
     await expect(judgePad).toHaveCount(0);

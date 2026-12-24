@@ -59,7 +59,7 @@ On a phone it can be added to the home screen and opens like an app.
   others, so a small delay in someone's connection doesn't take the race from whoever
   pressed first. Each card shows how many seconds after the buttons opened its player
   pressed - a press after the race was won too. Pressing too early can lock your button for a moment -
-  the host's choice. A «random» mode picks among everyone who pressed almost together, as
+  the host's choice; the button is then only an outline until the buttons open, and fills with gold when they do. A «random» mode picks among everyone who pressed almost together, as
   in SIGame.
 - **Questions read out:** with SIGame's «read the question» rule on, a question's text comes
   up as if read aloud, its lines laid out from the start, at a speed the host sets (and previews) in «New

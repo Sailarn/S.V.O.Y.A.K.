@@ -69,7 +69,7 @@ function BuzzRow({
   const { t } = useTranslation();
   const pass = (
     <Button
-      variant="secondary"
+      variant="danger"
       size="lg"
       shortcut="pass"
       disabled={!offer.mayPass}
@@ -98,7 +98,7 @@ function BuzzRow({
       <div className="flex gap-2">
         {pass}
         <Button
-          variant="secondary"
+          variant="danger"
           size="lg"
           disabled={!offer.mayPassAll}
           className="h-12 min-w-0 flex-1 basis-0 whitespace-normal px-2 text-center leading-tight"

@@ -62,5 +62,6 @@ export function buzzStateFor(
   if (!online) return 'connecting';
   const pressable = race ? 'armed' : falseStart ? 'early' : 'locked';
   const justPressed = pressedAt !== null && now - pressedAt < PRESS_SHOWN_MS;
-  return pressable !== 'locked' && justPressed ? 'pressed' : pressable;
+  // An early press is no press of the open button: its outline waits for the lock instead.
+  return pressable === 'armed' && justPressed ? 'pressed' : pressable;
 }

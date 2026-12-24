@@ -92,7 +92,7 @@ export function MyBuzzer({
           onPointerDownCapture={() => noteAttempt('pass')}
         >
           <Button
-            variant="secondary"
+            variant="danger"
             size="lg"
             shortcut="pass"
             disabled={!mayPass}
@@ -109,7 +109,14 @@ export function MyBuzzer({
           onPress={buzz}
           onAttempt={() => noteAttempt('buzz')}
           {...(HELD.has(state) && lockUntil !== null
-            ? { lock: { until: lockUntil, totalMs: falseStart.ms, frozenAt: pausedSince } }
+            ? {
+                lock: {
+                  until: lockUntil,
+                  totalMs: falseStart.ms,
+                  frozenAt: pausedSince,
+                  open: open.race !== null,
+                },
+              }
             : {})}
         />
       </div>

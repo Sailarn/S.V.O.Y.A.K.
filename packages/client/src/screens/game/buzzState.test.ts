@@ -108,9 +108,12 @@ describe('buzzStateFor while this phone has no connection', () => {
 });
 
 describe('buzzStateFor right after this phone pressed', () => {
+  it('keeps the outline after an early press: it is no press of the open button', () => {
+    expect(buzzStateFor({ ...unarmed, falseStart: true, pressedAt: 4_900 }, 1)).toBe('early');
+  });
+
   it('shows the press at once, before the server has decided', () => {
     expect(buzzStateFor({ ...armed, pressedAt: 4_900 }, 1)).toBe('pressed');
-    expect(buzzStateFor({ ...unarmed, falseStart: true, pressedAt: 4_900 }, 1)).toBe('pressed');
   });
 
   it('gives the button back if no verdict came in time — a press can be lost on the way', () => {
