@@ -58,7 +58,7 @@ One plain question from the board to the scores, and the end of a round.
 | TC-33 | A question with lettered options | The answering player taps a letter; the game judges it | `kinds.spec.ts` |
 | TC-34 | A no-risk question | Only the picker answers; right pays double, wrong costs nothing | `kinds.spec.ts` |
 | TC-35 | A point on a picture | The player taps the spot; the game judges it by the margin; with the answer, the TV and a phone open the picture full screen with the tap on it | `kinds.spec.ts` |
-| TC-36 | A cat in the bag | The picker hands it to another player, who answers it alone | `kinds.spec.ts` |
+| TC-36 | A cat in the bag | The picker chooses from the players, each with their picture, name and score; the one chosen answers it alone | `kinds.spec.ts` |
 | TC-37 | An auction | The highest bid answers alone, for the bid | `kinds.spec.ts` |
 | TC-38 | Stakes for everyone | The question shows only once every player has staked | `kinds.spec.ts` |
 | TC-39 | The host's pause | Every screen says the host paused; resume lifts it | `kinds.spec.ts` |

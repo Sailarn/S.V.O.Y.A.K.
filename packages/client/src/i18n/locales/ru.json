@@ -675,7 +675,7 @@
       "theme": "Тема: {{theme}}",
       "range": "от {{minimum}} до {{maximum}}",
       "gift": "{{name}} получает баллы без вопроса",
-      "keep": "{{name}} — себе",
+      "keep": "Оставить себе",
       "handsOverOrKeeps": "{{name}} отдаёт этот вопрос кому-то или оставляет себе"
     },
     "stake": {

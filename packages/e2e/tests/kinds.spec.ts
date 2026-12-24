@@ -94,7 +94,7 @@ test.describe('in the second round, a question', () => {
     const { desktopHost, desktopPlayer, desktopWatcher } = await seatTable(browser);
     await goToRound(desktopHost, 2, 'Specials');
     await cell(desktopPlayer.page, 'Cats', 100).click();
-    const handTo = desktopPlayer.page.getByRole('button', { name: 'PhonePlayer', exact: true });
+    const handTo = desktopPlayer.page.getByRole('button', { name: /^PhonePlayer 0/ });
     await nextUntil(desktopHost, handTo);
 
     await handTo.click();

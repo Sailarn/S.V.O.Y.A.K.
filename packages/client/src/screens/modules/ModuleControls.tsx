@@ -6,6 +6,7 @@ import { Input } from '@/components/forms/Input';
 import { cn } from '@/lib/cn';
 import type { TablePlayer, TableScreen } from '@/lib/modules/tableTypes';
 import { BuzzButton, type BuzzState } from '@/screens/game/BuzzButton';
+import { PlayerPick } from '@/screens/game/PlayerPick';
 
 const MAX_ANSWER = 200;
 
@@ -149,16 +150,10 @@ export function PlayerModuleControls({
       {on.includes('choose') ? (
         <div className="flex flex-col items-center gap-2">
           <span className="text-fg-secondary text-sm">{t('module.choose')}</span>
-          <div className="flex flex-wrap justify-center gap-2">
-            {players.map((player) => (
-              <Button
-                key={player.seat}
-                onClick={() => onUse({ control: 'choose', value: player.seat })}
-              >
-                {player.name}
-              </Button>
-            ))}
-          </div>
+          <PlayerPick
+            players={players}
+            onPick={(chosen) => onUse({ control: 'choose', value: chosen })}
+          />
         </div>
       ) : null}
       {on.includes('answer') ? <AnswerField onUse={onUse} /> : null}

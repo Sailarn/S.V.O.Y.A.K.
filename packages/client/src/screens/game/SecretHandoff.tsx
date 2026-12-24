@@ -1,7 +1,7 @@
 import type { OpenQuestion, SeatView } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/core/Button';
 import { Icon } from '@/components/core/Icon';
+import { PlayerPick } from '@/screens/game/PlayerPick';
 
 /** What a public-price cat is worth, and under which theme, told before it is given away. */
 function PublicPrice({ open }: { open: Pick<OpenQuestion, 'secretPrice' | 'secretTheme'> }) {
@@ -50,7 +50,7 @@ export function SecretHandoff({
   const choices = open.secretKeepable ? seats : seats.filter((seat) => seat.seat !== pickerSeat);
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col items-center justify-center gap-4 overflow-y-auto p-3 text-center">
+    <div className="flex h-full min-h-0 w-full flex-col items-center justify-center-safe gap-4 overflow-y-auto p-3 text-center">
       <Icon name="package" size={48} />
       <div className="flex flex-col gap-1">
         <span className="font-display font-bold text-xl tracking-display">
@@ -64,15 +64,18 @@ export function SecretHandoff({
         </span>
       </div>
       {canChoose ? (
-        <div className="flex flex-col items-center gap-2">
+        <div className="flex w-full flex-col items-center gap-2">
           <span className="sv-label">{t('board.secret.choose')}</span>
-          <div className="flex flex-wrap justify-center gap-2">
-            {choices.map((seat) => (
-              <Button key={seat.seat} variant="secondary" onClick={() => onChoose(seat.seat)}>
-                {seat.seat === pickerSeat ? t('board.secret.keep', { name: seat.name }) : seat.name}
-              </Button>
-            ))}
-          </div>
+          <PlayerPick
+            players={choices.map(({ seat, name, pic, score }) => ({
+              seat,
+              name,
+              pic,
+              score,
+              ...(seat === pickerSeat ? { note: t('board.secret.keep') } : {}),
+            }))}
+            onPick={onChoose}
+          />
         </div>
       ) : null}
     </div>

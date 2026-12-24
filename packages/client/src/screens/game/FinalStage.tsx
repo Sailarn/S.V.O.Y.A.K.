@@ -1,8 +1,8 @@
 import type { GameView, SeatView } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/core/Button';
 import { Icon } from '@/components/core/Icon';
 import { cn } from '@/lib/cn';
+import { PlayerPick } from '@/screens/game/PlayerPick';
 
 /** SIGame's final on the board (D-73): its themes, the struck ones crossed out, and whose turn
  *  it is to strike the next. Whoever has the turn — or the host, for them — taps a theme to
@@ -60,13 +60,10 @@ export function FinalStage({
         </span>
       </div>
       {tied && isHost ? (
-        <div className="flex flex-wrap justify-center gap-2">
-          {final.strikers.map((seat) => (
-            <Button key={seat} variant="secondary" onClick={() => onChooseStriker(seat)}>
-              {nameOf(seat)}
-            </Button>
-          ))}
-        </div>
+        <PlayerPick
+          players={seats.filter((entry) => final.strikers.includes(entry.seat))}
+          onPick={onChooseStriker}
+        />
       ) : null}
       <ul className="grid w-full max-w-2xl grid-cols-1 gap-2 desk:grid-cols-2">
         {round.themes.map((theme, themeIndex) => {
