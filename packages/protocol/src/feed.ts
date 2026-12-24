@@ -1,5 +1,6 @@
 import type { QuestionKind } from '@svoyak/siq';
 import type { VerdictOutcome } from './game.ts';
+import { MAX_SEATS, type Role } from './rooms.ts';
 
 /** What happened in the room. The entry carries its pieces, never a finished sentence:
  *  three people in the same room may be reading three different languages (D-37). */
@@ -157,15 +158,35 @@ export interface FeedEntry {
   text?: string;
   event?: FeedEvent;
   detail?: FeedDetail;
+  /** Who a chat line's speaker is in the room. */
+  role?: Role;
+  /** The colours of the players the line names, by name, as they were when it was written:
+   *  each one of `PLAYER_COLORS`, counted from 0. */
+  colors?: Record<string, number>;
 }
 
-/** How much of the feed the room carries. Enough to see what happened while you were
- *  making tea, not a transcript. */
+/** How many colours there are to tell players apart by: one for each seat a room may have. */
+export const PLAYER_COLORS = MAX_SEATS;
+
+/** How much of the feed the room carries, of what people said and of what happened each.
+ *  Enough to see what went on while you were making tea, not a transcript. */
 export const FEED_KEPT = 100;
+
+/** The feed with its oldest lines dropped past `FEED_KEPT` messages and as many events, each
+ *  counted apart, so a busy game never pushes out what people said (D-229). */
+export function trimFeed(feed: FeedEntry[]): FeedEntry[] {
+  const messages = feed.filter((entry) => entry.kind === 'chat').length;
+  const extra = { chat: messages - FEED_KEPT, event: feed.length - messages - FEED_KEPT };
+  if (extra.chat <= 0 && extra.event <= 0) return feed;
+  return feed.filter((entry) => {
+    extra[entry.kind] -= 1;
+    return extra[entry.kind] < 0;
+  });
+}
 
 /** The feed a screen holds, brought up to date by the lines a room update carries — each new
  *  or changed since the update before (D-133): a line it has is replaced where it stands,
- *  a new one goes at the end, and only the newest `FEED_KEPT` are kept, as on the server. */
+ *  a new one goes at the end, and the oldest are dropped as on the server (`trimFeed`). */
 export function mergeFeed(feed: FeedEntry[], lines: FeedEntry[]): FeedEntry[] {
   if (lines.length === 0) return feed;
   const changed = new Map(lines.map((entry) => [entry.id, entry]));
@@ -174,5 +195,5 @@ export function mergeFeed(feed: FeedEntry[], lines: FeedEntry[]): FeedEntry[] {
     changed.delete(entry.id);
     return replacement ?? entry;
   });
-  return [...updated, ...changed.values()].slice(-FEED_KEPT);
+  return trimFeed([...updated, ...changed.values()]);
 }

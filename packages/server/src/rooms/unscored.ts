@@ -6,6 +6,7 @@ import {
 } from '@svoyak/protocol';
 import { clockNow } from './game/pause.ts';
 import { boardCellOf, type GameRecord } from './game/record.ts';
+import { colorsOf } from './playerColors.ts';
 import { note, type RoomRecord, seatName, takenSeats } from './room.ts';
 import { scoreVerdict } from './scores.ts';
 
@@ -86,5 +87,6 @@ export function awardQuestion(room: RoomRecord, award: Omit<AwardQuestion, 't'>)
   const delta = verdictDelta(room.rules, questionKind, { outcome, price, multiplier });
   scoreVerdict(room, { seat, outcome, questionKind, delta, multiplier, theme, price, round });
   entry.detail = { ...detail, awarded: subject };
+  entry.colors = { ...entry.colors, ...colorsOf(room, { who: subject }).colors };
   return true;
 }

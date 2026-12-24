@@ -96,6 +96,8 @@ One plain question from the board to the scores, and the end of a round.
 | TC-60 | The official "Guess the Song" with no song named | The demo tune plays; a buzz on the first clip wins the whole price | `officialModules.spec.ts` (as above) |
 | TC-104 | A module offers «Pass the whole question» (`module.passAll`) | The buzzer sits on top, «Pass» and the whole pass under it; the whole pass takes that player out of the question, and their buzzer says «Passed» (`board.buzz.passed`) | `moduleTest.spec.ts` |
 | TC-105 | In the official "Guess the Song", on a phone, a player passes on the whole song, then the other | The stage lists who passed the song, and their buzzer says «Passed» (`board.buzz.passed`), after a reload too; with nobody left, nobody got it and nobody loses points | `officialModules.spec.ts` (as above) |
+| TC-106 | Players talk in the chat, on a computer and a phone | Each player's name has its own colour, the same after a reload; "Chat" holds only what people say, "Events" only what happened, with no typing field; a message meanwhile is counted on "Chat"; the tab chosen survives a reload | `chat.spec.ts` |
+| TC-107 | More messages than fit | The chat stays at the newest one, unless its reader has scrolled up | `chat.spec.ts` |
 | TC-61 | The official "The Smartest" | Its stage opens on every screen, the show's name on it | `officialModules.spec.ts` (as above) |
 | TC-97 | Sound turned on in a module's clip, outside a game (the pack editor's preview, the test bench) | It stays on for the next clip | `moduleTest.spec.ts` |
 

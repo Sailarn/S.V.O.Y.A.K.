@@ -114,6 +114,19 @@
   --color-red-400: var(--red-400);
   --color-red-300: var(--red-300);
   --color-amber-300: var(--amber-300);
+  --color-violet-300: var(--violet-300);
+
+  /* Players' names in the chat, one each (D-229). */
+  --color-player-1: var(--player-1);
+  --color-player-2: var(--player-2);
+  --color-player-3: var(--player-3);
+  --color-player-4: var(--player-4);
+  --color-player-5: var(--player-5);
+  --color-player-6: var(--player-6);
+  --color-player-7: var(--player-7);
+  --color-player-8: var(--player-8);
+  --color-player-9: var(--player-9);
+  --color-player-10: var(--player-10);
 
   --shadow-1: var(--shadow-1);
   --shadow-2: var(--shadow-2);

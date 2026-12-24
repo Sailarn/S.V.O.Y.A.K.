@@ -52,6 +52,19 @@
   --amber-500: #e07e00;
   --amber-400: #ff9f1c;
   --amber-300: #ffc078;
+  --violet-300: #c98ae8; /* an appeal, in words */
+
+  /* Who said it: players' names in the chat. None reads as a verdict, a warning or gold. */
+  --player-1: #5cb8ff;
+  --player-2: #ee6bf5;
+  --player-3: #3fd6d0;
+  --player-4: #b9b4ff;
+  --player-5: #c9e04a;
+  --player-6: #d8c3b0;
+  --player-7: #8297ff;
+  --player-8: #bdf0ff;
+  --player-9: #ff9ee0;
+  --player-10: #c08aa8;
 
   /* ── Semantic aliases: use these in components ── */
   /* The chassis is navy, not neutral grey. The board is deep blue, so a blue-grey

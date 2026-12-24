@@ -28,6 +28,18 @@ describe('mergeFeed', () => {
     expect(merged[0]?.id).toBe('old-1');
   });
 
+  it('counts what people said apart from what happened, as the room does', () => {
+    const many = Array.from(
+      { length: FEED_KEPT },
+      (_, index): FeedEntry => ({ ...line(`event-${index}`), kind: 'event' }),
+    );
+
+    const merged = mergeFeed([line('said'), ...many], [{ ...line('new'), kind: 'event' }]);
+
+    expect(merged).toHaveLength(FEED_KEPT + 1);
+    expect(merged.slice(0, 2).map((entry) => entry.id)).toEqual(['said', 'event-1']);
+  });
+
   it('hands back the same list when nothing changed', () => {
     const feed = [line('a')];
 

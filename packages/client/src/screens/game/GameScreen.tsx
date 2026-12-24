@@ -11,6 +11,7 @@ import { useTimerRing } from '@/lib/useTimerRing';
 import { AppealBanner, AppealVote } from '@/screens/game/Appeal';
 import { activeTimer, pickTimer } from '@/screens/game/activeTimer';
 import { ChatPanel } from '@/screens/game/ChatPanel';
+import { useChatTab } from '@/screens/game/chatTab';
 import { useChatUnread } from '@/screens/game/chatUnread';
 import { GameBar } from '@/screens/game/GameBar';
 import { GameStage } from '@/screens/game/GameStage';
@@ -64,7 +65,8 @@ export function GameScreen({
   const [chatOpen, setChatOpen] = useState(false);
   // Kept here, not in the chat: it has to keep counting while the chat — or the whole
   // panel — is folded, and show on whichever launcher is on screen.
-  const unread = useChatUnread(room.feed, panelOpen && chatOpen);
+  const [chatTab, setChatTab] = useChatTab();
+  const unread = useChatUnread(room.feed, panelOpen && chatOpen && chatTab !== 'events');
   useIndexable(false);
 
   const ready = room.seats.filter((seat) => seat.ready).length;
@@ -175,6 +177,8 @@ export function GameScreen({
                       }
                     : {})}
                   open={chatOpen}
+                  tab={chatTab}
+                  onTab={setChatTab}
                   onToggle={() => setChatOpen((open) => !open)}
                   onSay={say}
                   unread={unread}

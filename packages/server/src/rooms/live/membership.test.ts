@@ -215,7 +215,10 @@ describe('the feed', () => {
       message.room.feed.some((entry) => entry.text === 'привіт'),
     );
 
-    expect(view.room.feed.at(-1)).toMatchObject({ kind: 'chat', who: 'Оксана', text: 'привіт' });
+    expect(view.room.feed.at(-1)).toMatchObject({
+      ...{ kind: 'chat', who: 'Оксана', text: 'привіт' },
+      ...{ role: 'player', colors: { Оксана: 0 } },
+    });
     host.close();
     player.close();
   });

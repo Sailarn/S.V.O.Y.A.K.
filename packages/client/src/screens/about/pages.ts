@@ -31,6 +31,7 @@ export const GUIDE_PAGE: DocPage = {
         'turns',
         'dropped',
         'copy',
+        'chat',
         'voice',
         'private',
       ],

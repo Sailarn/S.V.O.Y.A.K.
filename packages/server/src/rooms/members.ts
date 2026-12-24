@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { FeedEvent, Role } from '@svoyak/protocol';
+import { colorOf } from './playerColors.ts';
 import { type Member, note, type RoomRecord, seatFor } from './room.ts';
 import { remember } from './store.ts';
 
@@ -98,8 +99,9 @@ export function forget(
   event: FeedEvent | null = 'left',
 ): void {
   const leaving = room.members.find((member) => member.token === token);
-  room.members = room.members.filter((member) => member.token !== token);
+  // Said while they are still in the room, so the line has their colour.
   if (leaving && event) note(room, { kind: 'event', who: leaving.name, event });
+  room.members = room.members.filter((member) => member.token !== token);
   remember(room);
 }
 
@@ -116,6 +118,13 @@ export function say(room: RoomRecord, token: string, text: string): void {
   const member = room.members.find((entry) => entry.token === token);
   if (!member) return;
 
-  note(room, { kind: 'chat', who: member.name, text });
+  note(room, {
+    kind: 'chat',
+    who: member.name,
+    text,
+    role: member.role,
+    // From the person, not their name: two people may share one.
+    colors: member.role === 'player' ? { [member.name]: colorOf(room, member) } : {},
+  });
   remember(room);
 }

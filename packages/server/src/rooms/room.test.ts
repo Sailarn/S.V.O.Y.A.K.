@@ -160,10 +160,10 @@ describe('the feed', () => {
     const room = roomWith([]);
 
     note(room, { kind: 'event', who: 'Оксана', event: 'joined' });
-    note(room, { kind: 'chat', who: 'Оксана', text: 'привіт' });
+    note(room, { kind: 'chat', who: 'Оксана', text: 'привіт', role: 'player' });
 
     expect(room.feed.map((entry) => entry.kind)).toEqual(['event', 'chat']);
-    expect(room.feed.at(-1)).toMatchObject({ who: 'Оксана', text: 'привіт' });
+    expect(room.feed.at(-1)).toMatchObject({ who: 'Оксана', text: 'привіт', role: 'player' });
   });
 
   it('collapses one person going and coming repeatedly into a single line', () => {
@@ -185,15 +185,27 @@ describe('the feed', () => {
     expect(room.feed).toHaveLength(2);
   });
 
-  it('never grows past the last hundred lines', () => {
+  it('never grows past the last hundred messages', () => {
     const room = roomWith([]);
 
     for (let line = 0; line < FEED_KEPT + 20; line += 1) {
-      note(room, { kind: 'chat', who: 'Оксана', text: `line ${line}` });
+      note(room, { kind: 'chat', who: 'Оксана', text: `line ${line}`, role: 'player' });
     }
 
     expect(room.feed).toHaveLength(FEED_KEPT);
     expect(room.feed[0]).toMatchObject({ text: 'line 20' });
+  });
+
+  it('keeps what people said however much happens after it', () => {
+    const room = roomWith([]);
+    note(room, { kind: 'chat', who: 'Оксана', text: 'привіт', role: 'player' });
+
+    for (let line = 0; line < FEED_KEPT + 20; line += 1) {
+      note(room, { kind: 'event', who: `Гість ${line}`, event: 'joined' });
+    }
+
+    expect(room.feed).toHaveLength(FEED_KEPT + 1);
+    expect(room.feed[0]).toMatchObject({ text: 'привіт' });
   });
 });
 

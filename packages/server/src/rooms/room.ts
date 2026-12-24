@@ -9,11 +9,12 @@ import type {
   RoomListing,
   RoomView,
 } from '@svoyak/protocol';
-import { FEED_KEPT, PIN_LENGTH } from '@svoyak/protocol';
+import { PIN_LENGTH, trimFeed } from '@svoyak/protocol';
 import { appealableIn } from './appeals.ts';
 import { numberGuessesFor } from './game/numberPrivacy.ts';
 import { privateTo, type Viewer } from './game/privacy.ts';
 import type { GameRecord } from './game/record.ts';
+import { colorsOf } from './playerColors.ts';
 import { viewOf } from './roomView.ts';
 
 /** One person's claim on a place in the room. The token is how they come back to the
@@ -32,6 +33,9 @@ export interface Member {
   connected: boolean;
   /** Said they are ready to play. Only players ever set it. */
   ready: boolean;
+  /** A player's own colour in the chat (D-229): theirs for as long as they are in the room,
+   *  through a rename and a change of seat. */
+  color?: number;
   /** When they dropped, while they are away: the place is held for them only so long
    *  (D-107). */
   awaySince?: number;
@@ -66,7 +70,7 @@ export interface RoomRecord {
   /** Nickname bound to each seat when the game began (D-28). */
   bound: Record<number, string>;
   scores: Record<number, number>;
-  /** Chat and events, oldest first, trimmed to the last hundred. */
+  /** Chat and events, oldest first, trimmed to the last hundred of each. */
   feed: FeedEntry[];
   /** Null until the host starts the game (D-30); one actor holding the board and whose
    *  turn it is, persisted with the rest of the room. */
@@ -115,7 +119,7 @@ export function createRoom(request: CreateRoom, packName: string): RoomRecord {
 export function note(
   room: RoomRecord,
   entry:
-    | { kind: 'chat'; who: string; text: string }
+    | { kind: 'chat'; who: string; text: string; role: Role; colors?: Record<string, number> }
     | { kind: 'event'; who: string; event: FeedEvent; detail?: FeedDetail },
 ): void {
   // A room read back from an older file has no feed at all.
@@ -136,8 +140,8 @@ export function note(
     return;
   }
 
-  room.feed.push({ id: randomUUID(), at: Date.now(), ...entry });
-  if (room.feed.length > FEED_KEPT) room.feed = room.feed.slice(-FEED_KEPT);
+  room.feed.push({ id: randomUUID(), at: Date.now(), ...entry, ...colorsOf(room, entry) });
+  room.feed = trimFeed(room.feed);
 }
 
 export function phaseOf(room: RoomRecord): RoomView['phase'] {

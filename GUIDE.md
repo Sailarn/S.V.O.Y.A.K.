@@ -86,6 +86,9 @@ On a phone it can be added to the home screen and opens like an app.
   server still keeps. If a player drops mid-game, the game can pause until they return.
 - **No stray selection:** fast taps never select words on the game screen. To copy a question
   or an answer, right-click it, or hold a finger on it, and choose «Copy» (`board.copy`).
+- **Chat and events:** three tabs: «All» (`chat.tabs.all`), «Chat» (`chat.tabs.chat`) for what
+  people say and «Events» (`chat.tabs.events`) for what happened; your browser remembers which
+  one you chose. Every player's name has a colour of its own, points won are green and lost red.
 - **A voice chat link** (Discord, Meet, Telegram…) can be shown to everyone.
 - **Private by default:** a game is reached by its link or PIN only; the host can list it
   among the open games, and give it a password.
