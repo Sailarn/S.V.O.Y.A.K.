@@ -6,6 +6,9 @@ import { Icon } from '@/components/core/Icon';
 import { AmountField } from '@/components/forms/AmountField';
 import { bidRange } from '@/screens/game/bidChoice';
 
+/** «Pass» and «All in» share a row evenly; «Pass» alone takes all of it. */
+const HALF = 'min-w-0 flex-1 basis-0 px-2';
+
 /** Any amount the bidder may name (D-86): typed in, within the allowed range on the
  *  auction's own steps, and the bid itself — just the button when only one amount is
  *  allowed. */
@@ -29,7 +32,7 @@ function BidChooser({
           onAmount={setAmount}
         />
       ) : null}
-      <Button variant="accept" block onClick={() => onBid(amount)}>
+      <Button variant="accept" size="lg" block onClick={() => onBid(amount)}>
         {t('board.stake.bid', { amount })}
       </Button>
     </>
@@ -68,7 +71,7 @@ export function StakeAuction({
   const canPass = stake.highBid !== null;
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col items-center justify-center gap-4 overflow-y-auto p-3 text-center">
+    <div className="flex h-full min-h-0 w-full flex-col items-center justify-center-safe gap-4 overflow-y-auto p-3 text-center">
       <Icon name="gavel" size={48} />
       <div className="flex flex-col gap-1">
         <span className="font-display font-bold text-xl tracking-display">
@@ -92,15 +95,21 @@ export function StakeAuction({
               onBid={onBid}
             />
           ) : null}
-          <div className="flex flex-wrap justify-center gap-2">
+          {/* The two that end a bidder's part in it, well apart: a wrong tap costs the auction. */}
+          <div className="flex gap-4">
+            {/* The opening bid can't be passed on: «Pass» waits, greyed out, in its place. */}
+            <Button
+              variant="danger"
+              size="lg"
+              className={HALF}
+              disabled={!canPass}
+              onClick={onPass}
+            >
+              {t('board.stake.pass')}
+            </Button>
             {canAllIn ? (
-              <Button variant="secondary" onClick={() => onBid(turnScore)}>
+              <Button variant="primary" size="lg" className={HALF} onClick={() => onBid(turnScore)}>
                 {t('board.stake.allIn', { amount: turnScore })}
-              </Button>
-            ) : null}
-            {canPass ? (
-              <Button variant="ghost" onClick={onPass}>
-                {t('board.stake.pass')}
               </Button>
             ) : null}
           </div>

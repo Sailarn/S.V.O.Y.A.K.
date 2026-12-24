@@ -28,7 +28,7 @@ function OwnStake({ score, onStake }: { score: number; onStake: (amount: number)
           {t('board.stakeAll.place', { amount })}
         </Button>
         {maximum > 0 ? (
-          <Button variant="secondary" onClick={() => onStake(maximum)}>
+          <Button variant="primary" onClick={() => onStake(maximum)}>
             {t('board.stakeAll.allIn', { amount: maximum })}
           </Button>
         ) : null}
