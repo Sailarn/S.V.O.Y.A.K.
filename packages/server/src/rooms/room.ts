@@ -81,6 +81,8 @@ export interface RoomRecord {
   shareShown: boolean;
   /** The last question checked for a line saying nobody scored on it, so it gets one once. */
   unscoredNoted?: string;
+  /** The open question and the heading written for it (D-231); absent with none open. */
+  questionNoted?: { key: string; entryId: string };
 }
 
 export function newPin(): string {
@@ -114,14 +116,14 @@ export function createRoom(request: CreateRoom, packName: string): RoomRecord {
   };
 }
 
-/** Writes one line into the room's feed. The oldest lines fall off the end rather than
+/** Writes one line into the room's feed and hands back its id. The oldest lines fall off the end rather than
  *  a game growing a transcript nobody reads. */
 export function note(
   room: RoomRecord,
   entry:
     | { kind: 'chat'; who: string; text: string; role: Role; colors?: Record<string, number> }
-    | { kind: 'event'; who: string; event: FeedEvent; detail?: FeedDetail },
-): void {
+    | { kind: 'event'; who: string; event: FeedEvent; detail?: FeedDetail; question?: string },
+): string {
   // A room read back from an older file has no feed at all.
   room.feed ??= [];
 
@@ -137,11 +139,13 @@ export function note(
     last.event === entry.event
   ) {
     room.feed[room.feed.length - 1] = { ...last, at: Date.now() };
-    return;
+    return last.id;
   }
 
-  room.feed.push({ id: randomUUID(), at: Date.now(), ...entry, ...colorsOf(room, entry) });
+  const id = randomUUID();
+  room.feed.push({ id, at: Date.now(), ...entry, ...colorsOf(room, entry) });
   room.feed = trimFeed(room.feed);
+  return id;
 }
 
 export function phaseOf(room: RoomRecord): RoomView['phase'] {

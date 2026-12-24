@@ -4,6 +4,7 @@ import type { WebSocket } from 'ws';
 import { noteRoomSent } from '../../metrics/perRoom.ts';
 import { readPack } from '../../packs/serve.ts';
 import type { Viewer } from '../game/privacy.ts';
+import { noteQuestion } from '../questionLines.ts';
 import { type RoomRecord, viewFor } from '../room.ts';
 import { forgetWithRoom, isRemoved, remember, roomById } from '../store.ts';
 import { noteUnscored } from '../unscored.ts';
@@ -89,7 +90,9 @@ export function commit(room: RoomRecord): void {
   // A timer the room had running, firing after the room was removed: nothing to save, nobody
   // to tell, and no clock to start again.
   if (isRemoved(room)) return;
-  // Every way a question ends passes through here: one place to see it ended unscored.
+  // Every way a question comes up or ends passes through here: one place for its heading,
+  // and to see it ended unscored.
+  noteQuestion(room);
   noteUnscored(room);
   syncStepClock(room);
   syncReadingClock(room);

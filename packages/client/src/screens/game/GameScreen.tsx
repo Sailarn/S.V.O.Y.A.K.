@@ -52,9 +52,8 @@ export function GameScreen({
   const setReady = useRoom((state) => state.setReady);
   const say = useRoom((state) => state.say);
   const reportPreload = useRoom((state) => state.reportPreload);
-  const changeVerdict = useRoom((state) => state.changeVerdict);
+  const changeScore = useRoom((state) => state.changeScore);
   const awardQuestion = useRoom((state) => state.awardQuestion);
-  const changeModuleScore = useRoom((state) => state.changeModuleScore);
   const showShare = useRoom((state) => state.showShare);
   // The panel and the chat are optional, not hidden: collapsed, each leaves its own
   // labelled way back in the same place. Open on a desk, out of the way on a phone.
@@ -165,14 +164,13 @@ export function GameScreen({
               >
                 <ChatPanel
                   feed={room.feed}
-                  {...(role === 'host'
+                  {...(role === 'host' && room.phase === 'playing'
                     ? {
                         changing: {
                           penalty: room.rules.penalty,
                           seats: room.seats.map(({ seat, name }) => ({ seat, name })),
-                          onChange: changeVerdict,
+                          onChange: changeScore,
                           onAward: awardQuestion,
-                          onModuleScore: changeModuleScore,
                         },
                       }
                     : {})}

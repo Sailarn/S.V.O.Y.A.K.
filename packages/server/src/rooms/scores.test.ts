@@ -30,6 +30,8 @@ describe('correctScore', () => {
     expect(room.feed.at(-1)?.detail).toEqual({
       kind: 'score',
       subject: 'Оксана',
+      seat: 1,
+      round: 0,
       from: 0,
       to: 500,
       reason: 'апеляція',
@@ -58,7 +60,7 @@ describe('correctScore', () => {
 
     correctScore(room, { seat: 2, score: -100 }, 'Богдан');
 
-    expect(room.feed.at(-1)?.detail).toEqual({ kind: 'score', subject: 'Ігор', from: 0, to: -100 });
+    expect(room.feed.at(-1)?.detail).toMatchObject({ subject: 'Ігор', seat: 2, from: 0, to: -100 });
   });
 
   it('refuses a seat nobody ever played, and a score that does not change', () => {

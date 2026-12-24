@@ -27,7 +27,7 @@ One plain question from the board to the scores, and the end of a round.
 | TC-06 | A press before the signal | The button's name starts with its label, "Buzz in!" (`board.buzz.armed`) (bug #3); it is only an outline until the buzzers open, then filled; the press is a false start: the button locks for 3 seconds and costs nothing; then the player may buzz. A pause holds the lock still | `core-loop/false-start.spec.ts` |
 | TC-07 | Two presses at once | Exactly one winner, the same on every screen; the loser can still buzz after a wrong answer | `core-loop/simultaneous-presses.spec.ts` |
 | TC-08 | Nobody presses | Nothing ends by itself in a host-driven game; the host's "Next" shows the answer and the feed says time's up | `core-loop/time-runs-out.spec.ts` |
-| TC-09 | The host ends a question early, then gives it to a player | The feed's "Give it to…" scores it for the chosen player; the turn to pick stays | `core.spec.ts` (in part) |
+| TC-09 | The host ends a question early, then gives it to a player | "Give it to…" on the question's heading in the feed scores it for the chosen player; the turn to pick stays | `core.spec.ts` (in part) |
 | TC-10 | The host doubles a right answer | "2×" makes the pad ±200 and scores +200; the next question starts at "1×" | `core.spec.ts` |
 | TC-11 | A typed answer | Only the winner gets the field; the host sees the answer, the others see "sent"; the answer clock locks the field, not the question | `core-loop/typed-answer.spec.ts` |
 | TC-12 | The last question of a round | Results and "Ready 0 of 2" on every screen and the host's panel, with no seat marked as picking (bug #4); the host may start before all are ready; round 2's board, scores kept, the lowest score picks first | `core-loop/round-ends-next-begins.spec.ts` |
@@ -88,7 +88,7 @@ One plain question from the board to the scores, and the end of a round.
 | TC-55 | A module cell in a real game | Named on its card, its stage on every screen, the points the host accepts | `moduleGame.spec.ts` |
 | TC-102 | A player triple-clicks the question, then right-clicks it; on a phone, holds a finger on it | Nothing is selected, the chat's field still selects; «Copy» (`board.copy`) puts the question on the clipboard | `copyText.spec.ts` |
 | TC-103 | The answer to a question whose pack has a note on it | The note is not on screen; the «i» in the answer's corner opens it, Escape closes it | `answerNote.spec.ts` |
-| TC-101 | The host accepts a module's result, then changes one player's points from their line in the chat | Each player's points are a line of their own, «nobody scored» is not written, and only that score moves | `moduleGame.spec.ts` |
+| TC-101 | The host accepts a module's result, then changes one player's line in the chat: another number, wrong, right | Each player's points are a line of their own and only that score moves; the other player, with no line, can still be given points | `moduleGame.spec.ts` |
 | TC-56 | A reload mid-module | It carries on where it was | `moduleState.spec.ts` |
 | TC-57 | A game pause during a module | The module's own clock stands still on every screen, and runs on after | `moduleState.spec.ts` |
 | TC-58 | A song added from a module cell's own form | It goes into the pack and fills the fields about it | `moduleCell.spec.ts` |
@@ -98,6 +98,8 @@ One plain question from the board to the scores, and the end of a round.
 | TC-105 | In the official "Guess the Song", on a phone, a player passes on the whole song, then the other | The stage lists who passed the song, and their buzzer says «Passed» (`board.buzz.passed`), after a reload too; with nobody left, nobody got it and nobody loses points | `officialModules.spec.ts` (as above) |
 | TC-106 | Players talk in the chat, on a computer and a phone | Each player's name has its own colour, the same after a reload; "Chat" holds only what people say, "Events" only what happened, with no typing field; a message meanwhile is counted on "Chat"; the tab chosen survives a reload | `chat.spec.ts` |
 | TC-107 | More messages than fit | The chat stays at the newest one, unless its reader has scrolled up | `chat.spec.ts` |
+| TC-108 | The host changes an answer's line: wrong, a pass, another number, and right again | The score follows each time and ends where it was | `scoreLines.spec.ts` |
+| TC-109 | The host gives points from an earlier question's heading | In "Events" the new line stands under that heading, before what happened since | `scoreLines.spec.ts` |
 | TC-61 | The official "The Smartest" | Its stage opens on every screen, the show's name on it | `officialModules.spec.ts` (as above) |
 | TC-97 | Sound turned on in a module's clip, outside a game (the pack editor's preview, the test bench) | It stays on for the next clip | `moduleTest.spec.ts` |
 

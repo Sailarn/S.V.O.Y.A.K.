@@ -208,7 +208,7 @@ describe('feedLine', () => {
     });
   });
 
-  it('reads a question nobody scored on by how it ended, with who held it, passed and got it', () => {
+  it('reads a question nobody scored on by how it ended, with who held it and who passed', () => {
     const entry: FeedEntry = {
       id: 'e1',
       at: 0,
@@ -224,7 +224,6 @@ describe('feedLine', () => {
         ending: 'skipped',
         holder: 'Петро',
         passed: ['Оля', 'Ігор'],
-        awarded: 'Петро',
       },
     };
     const detail = entry.detail?.kind === 'unscored' ? entry.detail : null;
@@ -236,7 +235,22 @@ describe('feedLine', () => {
     expect(detail && unscoredExtras(detail)).toEqual([
       { key: 'feed.unscored.holder', params: { name: 'Петро' } },
       { key: 'feed.unscored.passes', params: { names: 'Оля, Ігор' } },
-      { key: 'feed.unscored.awarded', params: { name: 'Петро' } },
     ]);
+  });
+
+  it('says whether the host changed a verdict or only its points', () => {
+    const changed = (from: 'right' | null, to: 'right' | 'wrong' | null): string =>
+      feedLine({
+        ...{ id: 'e1', at: 0, kind: 'event', who: 'Богдан', event: 'verdictChanged' },
+        detail: {
+          ...{ kind: 'verdictChange', subject: 'Оля', delta: -100 },
+          from: { outcome: from },
+          to: { outcome: to },
+        },
+      }).key;
+
+    expect(changed('right', 'wrong')).toBe('feed.verdictChanged');
+    expect(changed('right', 'right')).toBe('feed.pointsChanged');
+    expect(changed(null, null)).toBe('feed.pointsChanged');
   });
 });

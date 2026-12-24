@@ -3,6 +3,7 @@ export * from './appeals.ts';
 export * from './board.ts';
 export * from './diagnostics.ts';
 export * from './feed.ts';
+export * from './feedKept.ts';
 export * from './game.ts';
 export * from './hostMessages.ts';
 export * from './httpApi.ts';

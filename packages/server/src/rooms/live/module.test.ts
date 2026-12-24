@@ -402,10 +402,10 @@ describe('a module cell in a live room', () => {
     const line = settled.room.feed.find((entry) => entry.detail?.kind === 'moduleScore');
 
     host.socket.send(
-      JSON.stringify({ t: 'change_module_score', entryId: line?.id ?? '', delta: 50 }),
+      JSON.stringify({ t: 'change_score', entryId: line?.id ?? '', outcome: null, delta: 50 }),
     );
     const changed = await picker.next('room', (message) =>
-      message.room.feed.some((entry) => entry.event === 'scoreChanged'),
+      message.room.feed.some((entry) => entry.event === 'verdictChanged'),
     );
 
     expect(changed.room.seats.find((seat) => seat.seat === 2)?.score).toBe(50);

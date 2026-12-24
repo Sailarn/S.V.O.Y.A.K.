@@ -7,9 +7,10 @@ import { TabStrip } from '@/components/core/TabStrip';
 import { ChatField } from '@/screens/game/ChatField';
 import { ChatLine } from '@/screens/game/ChatLine';
 import { CHAT_TABS, type ChatTab, linesFor } from '@/screens/game/chatTab';
+import { byQuestion, inOrder, seatsWithoutLine } from '@/screens/game/feedGroups';
+import type { ScoreChanging } from '@/screens/game/scoreChange';
 import { UnreadBadge } from '@/screens/game/UnreadBadge';
 import { useFollowNewest } from '@/screens/game/useFollowNewest';
-import type { VerdictChanging } from '@/screens/game/VerdictInfo';
 
 /** What people said and what happened in the room, together or apart. Never taken away:
  *  collapsed it leaves a labelled launcher with its unread count in the same place. */
@@ -25,8 +26,8 @@ export function ChatPanel({
   fullScreen = false,
 }: {
   feed: FeedEntry[];
-  /** The host's way to change a verdict from its line (D-87); absent for everyone else. */
-  changing?: VerdictChanging;
+  /** The host's way to change scores from their lines (D-231); absent for everyone else. */
+  changing?: ScoreChanging;
   open: boolean;
   tab: ChatTab;
   onTab: (tab: ChatTab) => void;
@@ -42,6 +43,13 @@ export function ChatPanel({
   const { t } = useTranslation();
   const list = useRef<HTMLDivElement>(null);
   const lines = linesFor(feed, tab);
+  const placed = tab === 'events' ? byQuestion(lines) : inOrder(lines);
+  const changingAt = ({ id, detail }: FeedEntry) => {
+    if (!changing) return {};
+    if (detail?.kind !== 'question') return { changing };
+    const seats = seatsWithoutLine(changing.seats, { feed, heading: id });
+    return { changing: { ...changing, seats } };
+  };
   const { onScroll, follow } = useFollowNewest(list, {
     view: open ? tab : '',
     newest: lines.at(-1)?.id,
@@ -94,8 +102,8 @@ export function ChatPanel({
             {t(tab === 'chat' ? 'chat.noMessages' : 'chat.empty')}
           </p>
         ) : null}
-        {lines.map((entry) => (
-          <ChatLine key={entry.id} entry={entry} {...(changing ? { changing } : {})} />
+        {placed.map(({ entry, nested }) => (
+          <ChatLine key={entry.id} entry={entry} nested={nested} {...changingAt(entry)} />
         ))}
       </div>
 

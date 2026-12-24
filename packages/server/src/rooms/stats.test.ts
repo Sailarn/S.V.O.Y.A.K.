@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { member, roomWith } from './roomFixture.ts';
-import { changeVerdict, scoreVerdict } from './scores.ts';
+import { changeScoreLine } from './scoreLines.ts';
+import { scoreVerdict } from './scores.ts';
 import { closeRoundStats, countVerdict } from './stats.ts';
 
 const seated = () => roomWith([member({ seat: 1, name: 'Оксана' }), member({ seat: 2 })]);
@@ -49,7 +50,7 @@ describe('a verdict the host changes', () => {
     closeRoundStats(room, 0);
     const entryId = room.feed.find((entry) => entry.event === 'verdict')?.id ?? '';
 
-    changeVerdict(room, { entryId, outcome: 'right', multiplier: 1 }, 'Ведучий');
+    changeScoreLine(room, { entryId, outcome: 'right', delta: 300 }, 'Ведучий');
 
     expect(room.stats[0]?.tallies[1]).toEqual({ right: 1, wrong: 0, won: 300, lost: 0 });
     expect(room.stats[0]?.scoresAfter?.[1]).toBe(300);

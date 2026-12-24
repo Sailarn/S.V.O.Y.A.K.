@@ -75,7 +75,9 @@ test.describe('the core game loop', () => {
     await expect(
       feed.getByText(t('feed.unscored.wrong', { theme: 'Content', price: 100 })),
     ).toBeVisible();
-    await expect(feed.getByRole('button', { name: t('feed.unscored.award') })).toBeVisible();
+    // Both have a line of their own to change, so there is nobody left to give it to.
+    await expect(feed.getByRole('button', { name: t('feed.info.open') })).toHaveCount(2);
+    await expect(feed.getByRole('button', { name: t('feed.award.open') })).toHaveCount(0);
 
     // 5. DesktopHost clicks "Next".
     await next(desktopHost);

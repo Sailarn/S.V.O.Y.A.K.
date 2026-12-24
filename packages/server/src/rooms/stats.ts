@@ -40,6 +40,18 @@ export function countVerdict(room: RoomRecord, verdict: CountedVerdict): void {
   tally(room, verdict, 1);
 }
 
+/** Moves a seat's score by `delta` in every round over since `round`, as kept for the score's
+ *  course through the game. */
+export function shiftScoresAfter(
+  room: RoomRecord,
+  { round, seat, delta }: Pick<CountedVerdict, 'round' | 'seat' | 'delta'>,
+): void {
+  for (const [ended, entry] of Object.entries(statsOf(room))) {
+    if (Number(ended) < round || !entry.scoresAfter) continue;
+    entry.scoresAfter[seat] = (entry.scoresAfter[seat] ?? 0) + delta;
+  }
+}
+
 /** A verdict the host changed (D-87): the old one comes out of the tally, the new one goes
  *  in, and every score kept for a round over since then moves by the difference. */
 export function recountVerdict(
@@ -48,11 +60,7 @@ export function recountVerdict(
 ): void {
   tally(room, change.from, -1);
   tally(room, change.to, 1);
-  const difference = change.to.delta - change.from.delta;
-  for (const [round, entry] of Object.entries(statsOf(room))) {
-    if (Number(round) < change.to.round || !entry.scoresAfter) continue;
-    entry.scoresAfter[change.to.seat] = (entry.scoresAfter[change.to.seat] ?? 0) + difference;
-  }
+  shiftScoresAfter(room, { ...change.to, delta: change.to.delta - change.from.delta });
 }
 
 /** Keeps every seat's score as it stood when the round was over — or left for another

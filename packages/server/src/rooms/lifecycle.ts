@@ -1,6 +1,7 @@
 import type { Pack } from '@svoyak/siq';
 import { startGameRecord } from './game/record.ts';
 import { type RoomRecord, takenSeats } from './room.ts';
+import { closeScoreLines } from './scoreLines.ts';
 
 /** A room's game from its start to a restart: seats bound, the board built from the pack,
  *  and all of it undone when the host starts over. */
@@ -34,6 +35,8 @@ export function restartGame(room: RoomRecord): void {
   room.game = null;
   room.stats = {};
   delete room.unscoredNoted;
+  delete room.questionNoted;
+  closeScoreLines(room);
 }
 
 /** Builds the board from the pack the moment play begins. Separate from `startGame`

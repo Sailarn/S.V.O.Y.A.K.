@@ -1,5 +1,6 @@
 import { MAX_SEATS, MIN_SEATS } from '@svoyak/protocol';
 import { note, type RoomRecord } from './room.ts';
+import { shiftScoreLines } from './scoreLines.ts';
 
 /** The host puts people back where they belong (D-64): whoever sits in seat `from` moves
  *  to seat `to`, and whoever sat there — if anybody — moves the other way. People move;
@@ -81,6 +82,7 @@ export function removeSeat(
     round.tallies = closedUp(round.tallies, seat);
     if (round.scoresAfter) round.scoresAfter = closedUp(round.scoresAfter, seat);
   }
+  shiftScoreLines(room, seat);
   room.seats -= 1;
 
   if (game && game.pickerSeat !== null) {

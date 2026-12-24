@@ -58,12 +58,7 @@ import {
 } from './play.ts';
 import { handlePreloadProgress } from './preload.ts';
 import { handleSetLiveRules } from './rules.ts';
-import {
-  handleAwardQuestion,
-  handleChangeModuleScore,
-  handleChangeVerdict,
-  handleSetScore,
-} from './scores.ts';
+import { handleAwardQuestion, handleChangeScore, handleSetScore } from './scores.ts';
 import {
   handleAcceptName,
   handleAddSeat,
@@ -142,8 +137,7 @@ const HANDLERS: { [Type in ClientMessage['t']]: Handler<Type> } = {
   pause: (socket, message) => handlePause(socket, message.paused),
   jump_to_round: (socket, message) => handleJumpToRound(socket, message.roundIndex),
   set_score: (socket, message) => handleSetScore(socket, message),
-  change_verdict: (socket, message) => handleChangeVerdict(socket, message),
-  change_module_score: (socket, message) => handleChangeModuleScore(socket, message),
+  change_score: (socket, message) => handleChangeScore(socket, message),
   award: (socket, message) => handleAwardQuestion(socket, message),
   profile: (socket, message) => handleUpdateProfile(socket, message),
   watch_rooms: (socket, message) => handleWatchRooms(socket, message.on),

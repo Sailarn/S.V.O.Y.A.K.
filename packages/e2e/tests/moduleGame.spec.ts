@@ -1,5 +1,6 @@
 import { t } from '../support/i18n.ts';
 import { CLOSEST_NUMBER, modulePack } from '../support/modulePack.ts';
+import { changeLine } from '../support/scoreLines.ts';
 import { cell, expectScore, next, seatTable } from '../support/table.ts';
 import { expect, test } from '../support/test.ts';
 
@@ -56,10 +57,6 @@ test('@phone a module’s points are lines of their own, which the host changes 
   await desktopHost.page.getByRole('button', { name: t('chat.title') }).click();
   const line = t('feed.moduleScore', { subject: 'DesktopPlayer', change: '+100' });
   await expect(desktopHost.page.getByText(line)).toBeVisible();
-  // No «nobody scored» line for a module cell: its «give it to» would score it twice.
-  await expect(
-    desktopHost.page.getByRole('button', { name: t('feed.unscored.award') }),
-  ).toHaveCount(0);
   await desktopHost.page
     .getByRole('button', { name: t('feed.info.open') })
     .last()
@@ -67,8 +64,22 @@ test('@phone a module’s points are lines of their own, which the host changes 
   const card = desktopHost.page.getByRole('dialog');
   await card.getByLabel(t('feed.info.changePoints')).fill('50');
   await card.getByRole('button', { name: t('feed.info.apply') }).click();
-
   await expectScore(desktopWatcher.page, 'DesktopPlayer', 50);
+
+  // Marked wrong, it costs the question's price until the host types another number.
+  await changeLine(desktopHost.page, 'reject');
+  await expectScore(desktopWatcher.page, 'DesktopPlayer', -100);
+  await changeLine(desktopHost.page, 'accept', 50);
+  await expectScore(desktopWatcher.page, 'DesktopPlayer', 50);
+
+  // PhonePlayer has no line under the question, so the host may still give them points for it.
+  await desktopHost.page.getByRole('button', { name: t('feed.award.open') }).click();
+  await expect(card.getByRole('button', { name: 'DesktopPlayer', exact: true })).toHaveCount(0);
+  await card.getByRole('button', { name: 'PhonePlayer', exact: true }).click();
+  await card.getByRole('button', { name: t('feed.award.apply') }).click();
+  await expectScore(desktopWatcher.page, 'PhonePlayer', 100);
+  await expect(desktopHost.page.getByRole('button', { name: t('feed.award.open') })).toHaveCount(0);
+
   await desktopWatcher.page.getByRole('button', { name: t('chat.title') }).click();
   await expect(
     desktopWatcher.page.getByText(

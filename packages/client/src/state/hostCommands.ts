@@ -1,5 +1,6 @@
 import type {
   AwardQuestion,
+  ChangeScore,
   ClientMessage,
   LiveRules,
   PlaybackAction,
@@ -60,10 +61,9 @@ export interface HostCommands {
   /** Sums up an everyone-answers question, a seat without a mark wrong (D-132). */
   finishAnswers: () => void;
   /** Changes a verdict already given, by its line in the feed (D-87). */
-  changeVerdict: (entryId: string, outcome: VerdictOutcome, multiplier: number) => void;
+  changeScore: (change: Omit<ChangeScore, 't'>) => void;
   /** Gives a question nobody scored on to a seat after all, by its line in the feed. */
   awardQuestion: (award: Omit<AwardQuestion, 't'>) => void;
-  changeModuleScore: (entryId: string, delta: number) => void;
   /** Moves on from a decided question, revealed answer and all, back to the board. */
   continueGame: () => void;
   /** The host ends the question outright, crediting nobody — the clock ran out, everyone
@@ -121,10 +121,8 @@ export function hostCommands(isHost: () => boolean): HostCommands {
     judgeSeat: (seat, outcome, multiplier) => send({ t: 'judge_seat', seat, outcome, multiplier }),
     endWriting: () => send({ t: 'end_writing' }),
     finishAnswers: () => send({ t: 'finish_answers' }),
-    changeVerdict: (entryId, outcome, multiplier) =>
-      send({ t: 'change_verdict', entryId, outcome, multiplier }),
+    changeScore: (change) => send({ t: 'change_score', ...change }),
     awardQuestion: (award) => send({ t: 'award', ...award }),
-    changeModuleScore: (entryId, delta) => send({ t: 'change_module_score', entryId, delta }),
     continueGame: () => send({ t: 'continue' }),
     giveUp: () => send({ t: 'give_up' }),
     chooseStriker: (seat) => send({ t: 'choose_striker', seat }),

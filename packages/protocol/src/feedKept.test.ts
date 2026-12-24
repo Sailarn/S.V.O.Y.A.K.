@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FEED_KEPT, type FeedEntry, mergeFeed } from './feed.ts';
+import type { FeedDetail, FeedEntry } from './feed.ts';
+import { FEED_KEPT, mergeFeed, trimFeed } from './feedKept.ts';
 
 function line(id: string, text = id): FeedEntry {
   return { id, at: 0, kind: 'chat', who: 'Оксана', text };
@@ -44,5 +45,38 @@ describe('mergeFeed', () => {
     const feed = [line('a')];
 
     expect(mergeFeed(feed, [])).toBe(feed);
+  });
+});
+
+describe('trimFeed', () => {
+  const detail: FeedDetail = {
+    kind: 'score',
+    subject: 'Оксана',
+    seat: 1,
+    round: 0,
+    from: 0,
+    to: 9,
+  };
+  const events = Array.from(
+    { length: FEED_KEPT + 5 },
+    (_, index): FeedEntry => ({ ...line(`event-${index}`), kind: 'event' }),
+  );
+
+  it('keeps every score line of the game, however long ago it was', () => {
+    const score: FeedEntry = { ...line('score'), kind: 'event', detail };
+
+    const kept = trimFeed([score, ...events]);
+
+    expect(kept).toHaveLength(FEED_KEPT + 1);
+    expect(kept[0]?.id).toBe('score');
+  });
+
+  it('drops one that can no longer be changed like any event', () => {
+    const closed: FeedEntry = { ...line('closed'), kind: 'event', detail, closed: true };
+
+    const kept = trimFeed([closed, ...events]);
+
+    expect(kept).toHaveLength(FEED_KEPT);
+    expect(kept[0]?.id).toBe('event-5');
   });
 });

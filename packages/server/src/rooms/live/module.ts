@@ -9,6 +9,7 @@ import {
   readFromModule,
 } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
+import { noteQuestion } from '../questionLines.ts';
 import { note, type RoomRecord, seatName, takenSeats } from '../room.ts';
 import { liveModule, moveTimer, toBrain } from './moduleClock.ts';
 import { proposeResult } from './moduleResult.ts';
@@ -110,10 +111,12 @@ export function handleModuleUse(socket: WebSocket, use: ControlChoice): void {
   const judged = module.controls.answering;
   if ((use.control === 'right' || use.control === 'wrong') && judged !== null) {
     const subject = seatName(room, judged) ?? `#${judged}`;
+    const question = noteQuestion(room);
     note(room, {
       kind: 'event',
       who: nameOf(room, sender.presence),
       event: 'moduleJudged',
+      ...(question ? { question } : {}),
       detail: {
         kind: 'moduleJudged',
         subject,

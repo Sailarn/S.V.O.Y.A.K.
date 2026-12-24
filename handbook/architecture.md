@@ -201,8 +201,14 @@ of its own (`packages/e2e/fixtures/`), one of them built to try every way out of
   accept or decline (`rooms/live/moduleResult.ts`), capped by the manifest. The host can end a
   module at any time; it then has three seconds to finish. Accepted, each player's points
   become a line of their own in the feed (`rooms/moduleScores.ts`), counted in the statistics
-  as won or lost, never as an answer right or wrong; the host can change them from that line,
-  as a verdict, and only that score moves. A module cell writes no «nobody scored» line.
+  as won or lost, and as an answer right or wrong only once the host marks the line so. A
+  module cell writes no «nobody scored» line.
+- **Every score change is a line the host can change.** A question that comes up writes its
+  heading in the feed (`rooms/questionLines.ts`); each verdict and each module's points carry
+  that heading's id, and the Events tab gathers them under it. One message, `change_score`,
+  changes any of them, or a total the host typed over (`rooms/scoreLines.ts`): only that seat's
+  score moves, by the difference, and the statistics follow. Score lines are kept all game
+  long, outside the feed's hundred; a removed seat or a restart closes them.
 - **The sandbox.** Each screen runs the module in an `<iframe sandbox="allow-scripts">`: an
   origin of its own, no access to the game's page, storage or cookies. The game writes the
   frame's page itself (`lib/modules/frameDocument.ts`), its own lines first so nothing the

@@ -1,7 +1,8 @@
-import { type GameRules, type VerdictOutcome, verdictDelta } from '@svoyak/protocol';
+import type { VerdictOutcome } from '@svoyak/protocol';
 import type { QuestionKind } from '@svoyak/siq';
+import { noteQuestion } from './questionLines.ts';
 import { note, type RoomRecord, seatName } from './room.ts';
-import { countVerdict, recountVerdict } from './stats.ts';
+import { countVerdict } from './stats.ts';
 
 /** Moves points for a seat. Scores live on the room, not the game (D-38) — the board only
  *  ever needs to know a cell's price, never who holds what. */
@@ -29,6 +30,8 @@ export function correctScore(
     detail: {
       kind: 'score',
       subject,
+      seat: change.seat,
+      round: room.game?.roundIndex ?? 0,
       from,
       to: change.score,
       ...(change.reason ? { reason: change.reason } : {}),
@@ -52,17 +55,23 @@ export function scoreVerdict(
     price: number;
     /** The round the question was played in, when not the one on now. */
     round?: number;
+    /** The heading of the question it is for, when not the one open now. */
+    question?: string;
+    /** The host gave it from that heading, after the question was over. */
+    given?: boolean;
   },
 ): void {
   const before = room.scores[verdict.seat] ?? 0;
   const subject = seatName(room, verdict.seat) ?? '';
   const round = verdict.round ?? room.game?.roundIndex ?? 0;
+  const question = verdict.question ?? noteQuestion(room);
   if (verdict.delta !== 0) addScore(room, verdict.seat, verdict.delta);
   countVerdict(room, { round, seat: verdict.seat, outcome: verdict.outcome, delta: verdict.delta });
   note(room, {
     kind: 'event',
     who: subject,
     event: 'verdict',
+    ...(question ? { question } : {}),
     detail: {
       kind: 'verdict',
       subject,
@@ -75,54 +84,7 @@ export function scoreVerdict(
       multiplier: verdict.multiplier,
       theme: verdict.theme,
       price: verdict.price,
+      ...(verdict.given ? { given: true } : {}),
     },
   });
-}
-
-/** The host changes a verdict already given (D-87), by the feed line that records it: right,
- *  wrong or pass, at a multiplier. Only that seat's score moves — by the difference between
- *  what the verdict did and what it does now; nothing else in the game is taken back. The
- *  line itself shows the verdict as it now stands, and a new line says what changed and who
- *  changed it. Refuses a line that is not a verdict, and a change that changes nothing. */
-export function changeVerdict(
-  room: RoomRecord,
-  change: { entryId: string; outcome: VerdictOutcome; multiplier: number },
-  hostName: string,
-): boolean {
-  const entry = room.feed.find((line) => line.id === change.entryId);
-  const verdict = entry?.detail?.kind === 'verdict' ? entry.detail : null;
-  if (!entry || !verdict) return false;
-  const { outcome, multiplier } = change;
-  if (verdict.outcome === outcome && verdict.multiplier === multiplier) return false;
-
-  const rules: Pick<GameRules, 'penalty'> = room.rules;
-  const delta = verdictDelta(rules, verdict.questionKind, {
-    outcome,
-    price: verdict.price,
-    multiplier,
-  });
-  const difference = delta - verdict.delta;
-  addScore(room, verdict.seat, difference);
-  const { round, seat } = verdict;
-  recountVerdict(room, {
-    from: { round, seat, outcome: verdict.outcome, delta: verdict.delta },
-    to: { round, seat, outcome, delta },
-  });
-  const from = { outcome: verdict.outcome, multiplier: verdict.multiplier };
-  entry.detail = { ...verdict, outcome, multiplier, delta, changed: true };
-  note(room, {
-    kind: 'event',
-    who: hostName,
-    event: 'verdictChanged',
-    detail: {
-      kind: 'verdictChange',
-      subject: verdict.subject,
-      theme: verdict.theme,
-      price: verdict.price,
-      from,
-      to: { outcome, multiplier },
-      delta: difference,
-    },
-  });
-  return true;
 }

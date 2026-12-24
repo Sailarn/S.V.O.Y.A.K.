@@ -101,33 +101,27 @@ export const JudgeAnswer = z.object({
   close: z.boolean().optional(),
 });
 
-/** The host changes a verdict already given (D-87), from the feed line that records it:
- *  right, wrong or pass, at a multiplier. Only that seat's score moves, by the difference;
- *  nothing else in the game is taken back. Host only. */
-export const ChangeVerdict = z.object({
-  t: z.literal('change_verdict'),
+const ScorePoints = z.number().int().min(-1_000_000).max(1_000_000);
+
+/** The host changes a score line (D-231): the answer it counts as, if any, and the points.
+ *  Only that seat's score moves, by the difference; nothing else in the game is taken back.
+ *  Host only. */
+export const ChangeScore = z.object({
+  t: z.literal('change_score'),
   entryId: z.string().min(1).max(64),
-  outcome: VerdictOutcome,
-  multiplier: JudgeMultiplier,
+  outcome: VerdictOutcome.nullable(),
+  delta: ScorePoints,
 });
 
-/** The host changes a seat's points from a module cell, from its line in the feed (D-225):
- *  only that seat's score moves, by the difference. */
-export const ChangeModuleScore = z.object({
-  t: z.literal('change_module_score'),
-  entryId: z.string().min(1).max(64),
-  delta: z.number().int().min(-1_000_000).max(1_000_000),
-});
-
-/** The host gives a question nobody scored on to a player after all, from its line in the
- *  feed: whoever it was, right or wrong, at a multiplier — a real verdict, scored and
- *  counted like any other, that the feed then shows like any other. Host only. */
+/** The host gives points for a question that is over to a player with no line under its
+ *  heading (`entryId`): a real verdict, scored and counted like any other, that the feed then
+ *  shows like any other. Host only. */
 export const AwardQuestion = z.object({
   t: z.literal('award'),
   entryId: z.string().min(1).max(64),
   seat: z.number().int().min(1).max(64),
   outcome: z.enum(['right', 'wrong']),
-  multiplier: JudgeMultiplier,
+  delta: ScorePoints,
 });
 
 /** The seat the buzzer race gave the floor to taps straight off the pack's own lettered
@@ -226,8 +220,7 @@ export type JudgeNumbers = z.infer<typeof JudgeNumbers>;
 export type SubmitAnswer = z.infer<typeof SubmitAnswer>;
 export type StrikeTheme = z.infer<typeof StrikeTheme>;
 export type JudgeSeat = z.infer<typeof JudgeSeat>;
-export type ChangeVerdict = z.infer<typeof ChangeVerdict>;
-export type ChangeModuleScore = z.infer<typeof ChangeModuleScore>;
+export type ChangeScore = z.infer<typeof ChangeScore>;
 export type AwardQuestion = z.infer<typeof AwardQuestion>;
 export type ContinueGame = z.infer<typeof ContinueGame>;
 export type GiveUp = z.infer<typeof GiveUp>;

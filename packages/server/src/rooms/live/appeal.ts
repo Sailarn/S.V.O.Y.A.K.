@@ -3,7 +3,7 @@ import type { WebSocket } from 'ws';
 import { appealTable } from '../appeals.ts';
 import { appealChanges, appealOutcome, startAppeal, voteAppeal } from '../game/appeal.ts';
 import { note, type RoomRecord, seatName } from '../room.ts';
-import { changeVerdict } from '../scores.ts';
+import { overturnVerdict } from '../scoreLines.ts';
 import { forgetWithRoom } from '../store.ts';
 import { commit, nameOf, seatOf, senderOf } from './session.ts';
 
@@ -26,7 +26,7 @@ function settle(room: RoomRecord, accepted: boolean): void {
   const who = seatName(room, appeal.by) ?? '';
   if (accepted) {
     for (const { line, outcome } of appealChanges(open, table.lines)) {
-      changeVerdict(room, { entryId: line.entryId, outcome, multiplier: line.multiplier }, who);
+      overturnVerdict(room, { entryId: line.entryId, outcome, multiplier: line.multiplier }, who);
     }
     if (appeal.kind === 'mine' && !room.game.turnTaking) room.game.pickerSeat = appeal.about;
   }

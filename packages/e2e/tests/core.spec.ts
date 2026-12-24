@@ -112,7 +112,7 @@ test.describe('the core game', () => {
     await expect(cell(table.desktopWatcher.page, 'Content', 100)).toHaveCount(0);
   });
 
-  test('a question skipped by mistake is given to a player from its line in the chat', async ({
+  test('a question skipped by mistake is given to a player from its heading in the chat', async ({
     browser,
   }) => {
     const table = await seatTable(browser);
@@ -126,10 +126,10 @@ test.describe('the core game', () => {
     await next(desktopHost);
 
     await desktopHost.page.getByRole('button', { name: t('chat.title') }).click();
-    await desktopHost.page.getByRole('button', { name: t('feed.unscored.award') }).click();
+    await desktopHost.page.getByRole('button', { name: t('feed.award.open') }).click();
     const card = desktopHost.page.getByRole('dialog');
     await card.getByRole('button', { name: 'PhonePlayer', exact: true }).click();
-    await card.getByRole('button', { name: t('feed.unscored.apply') }).click();
+    await card.getByRole('button', { name: t('feed.award.apply') }).click();
 
     await expectScore(table.desktopWatcher.page, 'PhonePlayer', 100);
   });

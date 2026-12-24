@@ -31,8 +31,9 @@ export function lineTone({ event, detail }: Pick<FeedEntry, 'event' | 'detail'>)
     case 'verdict':
     case 'moduleJudged':
       return OUTCOME_TONES[detail.outcome];
-    case 'verdictChange':
     case 'moduleScore':
+      return detail.outcome ? OUTCOME_TONES[detail.outcome] : pointsTone(detail.delta);
+    case 'verdictChange':
       return pointsTone(detail.delta);
     case 'score':
       return pointsTone(detail.to - detail.from);

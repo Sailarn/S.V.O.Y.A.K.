@@ -1,6 +1,6 @@
 import type { QuestionKind } from '@svoyak/siq';
 import type { VerdictOutcome } from './game.ts';
-import { MAX_SEATS, type Role } from './rooms.ts';
+import type { Role } from './rooms.ts';
 
 /** What happened in the room. The entry carries its pieces, never a finished sentence:
  *  three people in the same room may be reading three different languages (D-37). */
@@ -45,6 +45,8 @@ export type FeedEvent =
   /** A seat's points from a module cell, once the host accepted its result (D-225). */
   | 'moduleScore'
   | 'unscored'
+  /** A question came up: the heading its score lines stand under (D-231). */
+  | 'question'
   | 'nameAccepted'
   | 'preloaded';
 
@@ -72,8 +74,32 @@ export type FeedDetail =
       multiplier: number;
       theme: string;
       price: number;
+      /** The host gave it from the question's heading, after the question was over. */
+      given?: boolean;
     }
-  | { kind: 'score'; subject: string; from: number; to: number; reason?: string }
+  /** A question that came up, and what it is played for: the heading of its score lines. */
+  | {
+      kind: 'question';
+      theme: string;
+      price: number;
+      questionKind: QuestionKind;
+      /** The round it was played in, counted from 0. */
+      round: number;
+      /** It has ended: the host may give points for it to somebody with no line under it. */
+      over?: boolean;
+    }
+  /** A seat's total the host typed over. The seat and the round are what changing the line
+   *  later needs; a line from before there was a way to has neither. */
+  | {
+      kind: 'score';
+      subject: string;
+      seat?: number;
+      round?: number;
+      from: number;
+      to: number;
+      reason?: string;
+      changed?: boolean;
+    }
   /** An appeal (D-151): `subject` is whose answer is disputed; `mine` when they appealed
    *  their own. */
   | { kind: 'appeal'; subject: string; mine: boolean }
@@ -87,20 +113,17 @@ export type FeedDetail =
   | { kind: 'falseStart'; on: boolean; seconds: number }
   /** The host gave the turn to pick to `subject`. */
   | { kind: 'picker'; subject: string }
-  /** The host changed `subject`'s verdict on a question (D-87): what it was, what it is now,
-   *  and what that did to their score (`delta`). */
+  /** A score line of `subject`'s was changed (D-87, D-231): how it was judged before and now,
+   *  if it was, and what that did to their score (`delta`). */
   | {
       kind: 'verdictChange';
       subject: string;
-      theme: string;
-      price: number;
-      from: { outcome: VerdictOutcome; multiplier: number };
-      to: { outcome: VerdictOutcome; multiplier: number };
+      from: { outcome: VerdictOutcome | null };
+      to: { outcome: VerdictOutcome | null };
       delta: number;
     }
   /** A question that ended with nobody scoring on it: which, how, who held the answer at that
-   *  moment (when somebody had buzzed and was never judged), who passed — and, once the host
-   *  has given it to somebody after all, to whom. */
+   *  moment (when somebody had buzzed and was never judged), and who passed. */
   | {
       kind: 'unscored';
       theme: string;
@@ -111,7 +134,6 @@ export type FeedDetail =
       ending: UnscoredEnding;
       holder: string | null;
       passed: string[];
-      awarded?: string;
     }
   /** The host took the name a seat's player goes by now as the seat's own. */
   | { kind: 'renamed'; seat: number; from: string; to: string }
@@ -136,6 +158,9 @@ export type FeedDetail =
       round: number;
       theme: string;
       price: number;
+      questionKind?: QuestionKind;
+      /** The answer the host marked the line as; none until they do (D-231). */
+      outcome?: VerdictOutcome;
       before: number;
       delta: number;
       reason?: string;
@@ -163,37 +188,8 @@ export interface FeedEntry {
   /** The colours of the players the line names, by name, as they were when it was written:
    *  each one of `PLAYER_COLORS`, counted from 0. */
   colors?: Record<string, number>;
-}
-
-/** How many colours there are to tell players apart by: one for each seat a room may have. */
-export const PLAYER_COLORS = MAX_SEATS;
-
-/** How much of the feed the room carries, of what people said and of what happened each.
- *  Enough to see what went on while you were making tea, not a transcript. */
-export const FEED_KEPT = 100;
-
-/** The feed with its oldest lines dropped past `FEED_KEPT` messages and as many events, each
- *  counted apart, so a busy game never pushes out what people said (D-229). */
-export function trimFeed(feed: FeedEntry[]): FeedEntry[] {
-  const messages = feed.filter((entry) => entry.kind === 'chat').length;
-  const extra = { chat: messages - FEED_KEPT, event: feed.length - messages - FEED_KEPT };
-  if (extra.chat <= 0 && extra.event <= 0) return feed;
-  return feed.filter((entry) => {
-    extra[entry.kind] -= 1;
-    return extra[entry.kind] < 0;
-  });
-}
-
-/** The feed a screen holds, brought up to date by the lines a room update carries — each new
- *  or changed since the update before (D-133): a line it has is replaced where it stands,
- *  a new one goes at the end, and the oldest are dropped as on the server (`trimFeed`). */
-export function mergeFeed(feed: FeedEntry[], lines: FeedEntry[]): FeedEntry[] {
-  if (lines.length === 0) return feed;
-  const changed = new Map(lines.map((entry) => [entry.id, entry]));
-  const updated = feed.map((entry) => {
-    const replacement = changed.get(entry.id);
-    changed.delete(entry.id);
-    return replacement ?? entry;
-  });
-  return trimFeed([...updated, ...changed.values()]);
+  /** The heading (`question`) of the question the line belongs to. */
+  question?: string;
+  /** The host can no longer change it: its seat is gone, or the game was started over. */
+  closed?: boolean;
 }

@@ -22,9 +22,7 @@ describe('changing a verdict after the fact', () => {
     const judged = await picker.next('room', (message) => verdictLine(message) !== undefined);
     const entryId = verdictLine(judged)?.id ?? '';
 
-    host.socket.send(
-      JSON.stringify({ t: 'change_verdict', entryId, outcome: 'wrong', multiplier: 1 }),
-    );
+    host.socket.send(JSON.stringify({ t: 'change_score', entryId, outcome: 'wrong', delta: -100 }));
     const changed = await picker.next('room', (message) =>
       message.room.feed.some((entry) => entry.event === 'verdictChanged'),
     );
@@ -38,8 +36,8 @@ describe('changing a verdict after the fact', () => {
     });
     expect(changed.room.feed.at(-1)?.detail).toMatchObject({
       kind: 'verdictChange',
-      from: { outcome: 'right', multiplier: 1 },
-      to: { outcome: 'wrong', multiplier: 1 },
+      from: { outcome: 'right' },
+      to: { outcome: 'wrong' },
       delta: -200,
     });
     host.close();
@@ -47,23 +45,19 @@ describe('changing a verdict after the fact', () => {
     other.close();
   });
 
-  it('can make it a pass, worth nothing either way, or scale it', async () => {
+  it('can make it a pass, worth nothing either way, or worth another number', async () => {
     const { host, picker, other } = await racedWonByOther();
     host.socket.send(JSON.stringify({ t: 'judge', outcome: 'right' }));
     const judged = await picker.next('room', (message) => verdictLine(message) !== undefined);
     const entryId = verdictLine(judged)?.id ?? '';
 
-    host.socket.send(
-      JSON.stringify({ t: 'change_verdict', entryId, outcome: 'pass', multiplier: 1 }),
-    );
+    host.socket.send(JSON.stringify({ t: 'change_score', entryId, outcome: 'pass', delta: 0 }));
     const passed = await picker.next('room', (message) => outcomeOf(message) === 'pass');
-    host.socket.send(
-      JSON.stringify({ t: 'change_verdict', entryId, outcome: 'right', multiplier: 2 }),
-    );
-    const doubled = await picker.next('room', (message) => scoreOf(message, 2) === 200);
+    host.socket.send(JSON.stringify({ t: 'change_score', entryId, outcome: 'right', delta: 170 }));
+    const typed = await picker.next('room', (message) => scoreOf(message, 2) === 170);
 
     expect(verdictLine(passed)?.detail).toMatchObject({ outcome: 'pass', delta: 0 });
-    expect(verdictLine(doubled)?.detail).toMatchObject({ multiplier: 2, delta: 200 });
+    expect(verdictLine(typed)?.detail).toMatchObject({ outcome: 'right', delta: 170 });
     host.close();
     picker.close();
     other.close();
@@ -76,7 +70,7 @@ describe('changing a verdict after the fact', () => {
     const entryId = verdictLine(judged)?.id ?? '';
 
     other.socket.send(
-      JSON.stringify({ t: 'change_verdict', entryId, outcome: 'wrong', multiplier: 1 }),
+      JSON.stringify({ t: 'change_score', entryId, outcome: 'wrong', delta: -100 }),
     );
     other.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
     const view = await picker.next('room', (message) =>

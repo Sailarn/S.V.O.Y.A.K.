@@ -128,7 +128,12 @@ export async function handleModuleSettle(socket: WebSocket, accept: boolean): Pr
   if (!pack || !room.game || liveModule(room) !== module) return;
 
   const { scores, summary } = module.proposal;
-  const cell = { theme: themeOf(room), price: priceOf(room) };
+  const questionKind = room.game.open?.kind;
+  const cell = {
+    theme: themeOf(room),
+    price: priceOf(room),
+    ...(questionKind ? { questionKind } : {}),
+  };
   for (const { seat, delta, note: scoreNote } of accept ? scores : []) {
     const reason = scoreNote ?? summary;
     scoreModule(room, { seat, delta, ...cell, ...(reason ? { reason } : {}) });

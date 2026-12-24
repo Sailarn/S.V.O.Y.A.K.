@@ -16,7 +16,11 @@ export function appealTable(room: RoomRecord): AppealTable | null {
     on: room.rules.appeals ?? true,
     present,
     barred: room.appealBarred ?? [],
-    lines: verdictLinesOf(room.feed, open),
+    // Points the host gives for an earlier question meanwhile are no verdict on this one.
+    lines: verdictLinesOf(
+      room.feed.filter(({ question }) => !question || question === room.questionNoted?.entryId),
+      open,
+    ),
   };
 }
 

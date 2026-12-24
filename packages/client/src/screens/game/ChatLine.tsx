@@ -6,9 +6,9 @@ import { AwardInfo } from '@/screens/game/AwardInfo';
 import { feedLine, unscoredExtras } from '@/screens/game/feedLine';
 import { type LineMark, markedParams, marksIn } from '@/screens/game/feedMarks';
 import { type LineTone, lineTone } from '@/screens/game/feedTone';
-import { ModuleScoreInfo } from '@/screens/game/ModuleScoreInfo';
 import { playerColorClass, speakerClass } from '@/screens/game/playerColor';
-import { type VerdictChanging, VerdictInfo } from '@/screens/game/VerdictInfo';
+import { ScoreLineInfo } from '@/screens/game/ScoreLineInfo';
+import { type ScoreChanging, scoreDetailOf } from '@/screens/game/scoreChange';
 
 /** The room's own lines each carry their kind's glyph; anything about a person is a person. */
 const FEED_ICONS: Partial<Record<FeedEvent, IconName>> = {
@@ -17,6 +17,7 @@ const FEED_ICONS: Partial<Record<FeedEvent, IconName>> = {
   paused: 'pause',
   resumed: 'play',
   scoreChanged: 'coins',
+  verdictChanged: 'coins',
   seatsChanged: 'users',
   seatAdded: 'user-plus',
   seatRemoved: 'users',
@@ -40,7 +41,10 @@ const VERDICT_ICONS: Record<VerdictOutcome, IconName> = {
 };
 
 function lineIcon(entry: FeedEntry): IconName {
-  if (entry.detail?.kind === 'verdict') return VERDICT_ICONS[entry.detail.outcome];
+  const { detail } = entry;
+  if ((detail?.kind === 'verdict' || detail?.kind === 'moduleScore') && detail.outcome) {
+    return VERDICT_ICONS[detail.outcome];
+  }
   return FEED_ICONS[entry.event ?? 'joined'] ?? 'user';
 }
 
@@ -72,7 +76,18 @@ function MarkedText({ marks, colors }: { marks: LineMark[]; colors: FeedEntry['c
 }
 
 /** One line of the chat: what a person said, or what happened in the room. */
-export function ChatLine({ entry, changing }: { entry: FeedEntry; changing?: VerdictChanging }) {
+export function ChatLine({
+  entry,
+  nested = false,
+  changing,
+}: {
+  entry: FeedEntry;
+  /** It stands under its question's heading. */
+  nested?: boolean;
+  /** The host's way to change scores from here; `seats` are those the line can still give
+   *  points to. */
+  changing?: ScoreChanging;
+}) {
   const { t } = useTranslation();
 
   if (entry.kind === 'chat') {
@@ -87,10 +102,9 @@ export function ChatLine({ entry, changing }: { entry: FeedEntry; changing?: Ver
   // The room's own lines are built here, from pieces: the same event reads in three
   // languages at the same table (D-37).
   const { detail } = entry;
-  const verdict = detail?.kind === 'verdict' ? detail : null;
-  const unscored = detail?.kind === 'unscored' ? detail : null;
-  const moduleScored = detail?.kind === 'moduleScore' ? detail : null;
-  const pieces = [feedLine(entry), ...(unscored ? unscoredExtras(unscored) : [])];
+  const scored = scoreDetailOf(detail);
+  const pieces = [feedLine(entry), ...(detail?.kind === 'unscored' ? unscoredExtras(detail) : [])];
+  const mayChange = changing && !entry.closed ? { changing } : {};
   const marks = marksIn(
     pieces.map((piece) => String(t(piece.key, markedParams(piece)))).join(' · '),
   );
@@ -107,23 +121,23 @@ export function ChatLine({ entry, changing }: { entry: FeedEntry; changing?: Ver
       </div>
     );
   }
+  if (detail?.kind === 'question') {
+    return (
+      <p className="flex items-center gap-1.5 pt-1 font-semibold text-fg-secondary text-xs/[1.35]">
+        <span className="min-w-0 flex-1">{words}</span>
+        {mayChange.changing && detail.over && mayChange.changing.seats.length > 0 ? (
+          <AwardInfo entryId={entry.id} question={detail} changing={mayChange.changing} />
+        ) : null}
+      </p>
+    );
+  }
   return (
-    <p className={cn('flex items-center gap-1.5 text-xs/[1.35]', TONES[tone])}>
+    <p
+      className={cn('flex items-center gap-1.5 text-xs/[1.35]', TONES[tone], nested ? 'pl-3' : '')}
+    >
       <Icon name={lineIcon(entry)} size={12} />
       <span className="min-w-0 flex-1">{words}</span>
-      {verdict ? (
-        <VerdictInfo entryId={entry.id} verdict={verdict} {...(changing ? { changing } : {})} />
-      ) : null}
-      {moduleScored ? (
-        <ModuleScoreInfo
-          entryId={entry.id}
-          scored={moduleScored}
-          {...(changing ? { onChange: changing.onModuleScore } : {})}
-        />
-      ) : null}
-      {unscored && changing && unscored.awarded === undefined ? (
-        <AwardInfo entryId={entry.id} unscored={unscored} changing={changing} />
-      ) : null}
+      {scored ? <ScoreLineInfo entryId={entry.id} detail={scored} {...mayChange} /> : null}
     </p>
   );
 }

@@ -1,21 +1,12 @@
-import {
-  type AwardQuestion,
-  answererPrice,
-  type UnscoredEnding,
-  verdictDelta,
-} from '@svoyak/protocol';
+import type { AwardQuestion, UnscoredEnding } from '@svoyak/protocol';
 import { clockNow } from './game/pause.ts';
-import { boardCellOf, type GameRecord } from './game/record.ts';
-import { colorsOf } from './playerColors.ts';
+import type { GameRecord } from './game/record.ts';
+import { headingOf, noteQuestion, questionKey } from './questionLines.ts';
 import { note, type RoomRecord, seatName, takenSeats } from './room.ts';
+import { fitsOutcome } from './scoreLines.ts';
 import { scoreVerdict } from './scores.ts';
 
 type Open = NonNullable<GameRecord['open']>;
-
-/** One question of one game, as a key: round, theme, question. */
-function questionKey(game: GameRecord, open: Open): string {
-  return `${game.roundIndex}:${open.themeIndex}:${open.questionIndex}`;
-}
 
 /** How the question came to its end, read off what is left of it. */
 function endingOf(room: RoomRecord, game: GameRecord, open: Open): UnscoredEnding {
@@ -44,24 +35,26 @@ export function noteUnscored(room: RoomRecord): void {
   const game = room.game;
   const open = game?.open;
   // A module cell scores by its own result, line by line (D-225): no line saying nobody
-  // scored, whose «give it to» would score it twice.
+  // scored.
   if (!game || !open?.reveal || open.module) return;
   const key = questionKey(game, open);
   if (room.unscoredNoted === key) return;
   room.unscoredNoted = key;
   if (Object.values(open.verdicts).some((verdict) => verdict.outcome === 'right')) return;
 
-  const cell = boardCellOf(game, open);
+  const { theme, price, questionKind, round } = headingOf(game, open);
+  const question = noteQuestion(room);
   note(room, {
     kind: 'event',
     who: '',
     event: 'unscored',
+    ...(question ? { question } : {}),
     detail: {
       kind: 'unscored',
-      theme: game.rounds[game.roundIndex]?.themes[open.themeIndex]?.name ?? '',
-      price: answererPrice(open, cell?.price ?? 0),
-      questionKind: open.kind,
-      round: game.roundIndex,
+      theme,
+      price,
+      questionKind,
+      round,
       ending: endingOf(room, game, open),
       holder: holderOf(room, open),
       passed: [...open.passed, ...(open.awayPassed ?? [])]
@@ -71,22 +64,31 @@ export function noteUnscored(room: RoomRecord): void {
   });
 }
 
-/** The host gives a question nobody scored on to a player after all, from its line: right
- *  or wrong, at a multiplier. It lands as a real verdict — score, statistics, its own line
- *  that can be changed later like any other (D-87) — and the question's line names who it
- *  went to. Nothing else in the game moves: the turn to pick stays where it is. Refuses a
- *  line that is not such a question, one already given away, and a seat nobody has held. */
-export function awardQuestion(room: RoomRecord, award: Omit<AwardQuestion, 't'>): boolean {
-  const entry = room.feed.find((line) => line.id === award.entryId);
-  const detail = entry?.detail?.kind === 'unscored' ? entry.detail : null;
-  const subject = seatName(room, award.seat);
-  if (!entry || !detail || detail.awarded !== undefined || subject === null) return false;
+/** Whether the seat already has a line of its own under a question's heading. */
+function hasLine(room: RoomRecord, heading: string, seat: number): boolean {
+  return room.feed.some(
+    ({ question, closed, detail }) =>
+      question === heading &&
+      !closed &&
+      (detail?.kind === 'verdict' || detail?.kind === 'moduleScore') &&
+      detail.seat === seat,
+  );
+}
 
-  const { outcome, multiplier, seat } = award;
+/** The host gives points for a question that is over to a player with no line under its
+ *  heading (D-231). It lands as a real verdict: score, statistics, a line of its own that can
+ *  be changed later like any other. Nothing else in the game moves: the turn to pick stays
+ *  where it is. Refuses a line that is no such heading, points that do not fit the answer, a
+ *  seat that has a line there, and one nobody has held. */
+export function awardQuestion(room: RoomRecord, award: Omit<AwardQuestion, 't'>): boolean {
+  const { entryId, outcome, seat, delta } = award;
+  const entry = room.feed.find((line) => line.id === entryId);
+  const detail = entry?.detail?.kind === 'question' ? entry.detail : null;
+  if (!entry || entry.closed || !detail?.over || !fitsOutcome(outcome, delta)) return false;
+  if (seatName(room, seat) === null || hasLine(room, entryId, seat)) return false;
+
   const { price, questionKind, theme, round } = detail;
-  const delta = verdictDelta(room.rules, questionKind, { outcome, price, multiplier });
-  scoreVerdict(room, { seat, outcome, questionKind, delta, multiplier, theme, price, round });
-  entry.detail = { ...detail, awarded: subject };
-  entry.colors = { ...entry.colors, ...colorsOf(room, { who: subject }).colors };
+  const verdict = { seat, outcome, questionKind, delta, multiplier: 1, theme, price, round };
+  scoreVerdict(room, { ...verdict, question: entryId, given: true });
   return true;
 }

@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { t } from '../support/i18n.ts';
 import { type CellModule, modulePack } from '../support/modulePack.ts';
+import { changeLine } from '../support/scoreLines.ts';
 import { cell, expectScore, next, seatTable } from '../support/table.ts';
 import { expect, test } from '../support/test.ts';
 
@@ -68,6 +69,15 @@ test.describe('an official module', () => {
 
     // The module's result is a proposal; the points move once the host accepts it.
     await desktopHost.page.getByRole('button', { name: t('module.accept') }).click();
+    await expectScore(desktopWatcher.page, 'DesktopPlayer', 100);
+
+    // Its points change like any answer's: wrong, right for another number, and back.
+    await desktopHost.page.getByRole('button', { name: t('chat.title') }).click();
+    await changeLine(desktopHost.page, 'reject');
+    await expectScore(desktopWatcher.page, 'DesktopPlayer', -100);
+    await changeLine(desktopHost.page, 'accept', 70);
+    await expectScore(desktopWatcher.page, 'DesktopPlayer', 70);
+    await changeLine(desktopHost.page, 'accept');
     await expectScore(desktopWatcher.page, 'DesktopPlayer', 100);
   });
 

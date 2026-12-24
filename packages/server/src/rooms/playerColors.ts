@@ -17,7 +17,7 @@ export function colorOf(room: Pick<RoomRecord, 'members'>, player: Member): numb
 /** Everybody an event's detail names. */
 function namedIn(detail: FeedDetail | undefined): (string | null | undefined)[] {
   if (!detail) return [];
-  if (detail.kind === 'unscored') return [detail.holder, ...detail.passed, detail.awarded];
+  if (detail.kind === 'unscored') return [detail.holder, ...detail.passed];
   if (detail.kind === 'renamed') return [detail.to];
   if (detail.kind === 'seats') return [detail.subject, detail.other];
   return 'subject' in detail ? [detail.subject] : [];

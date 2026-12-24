@@ -9,21 +9,13 @@ export interface LinePiece {
   params: LineParams;
 }
 
-/** What follows a question nobody scored on: who held the answer, who passed, who the host
- *  gave it to after all — each its own short piece, read after the line itself. */
-export function unscoredExtras(detail: {
-  holder: string | null;
-  passed: string[];
-  awarded?: string;
-}): LinePiece[] {
+/** What follows a question nobody scored on: who held the answer, who passed — each its own short piece, read after the line itself. */
+export function unscoredExtras(detail: { holder: string | null; passed: string[] }): LinePiece[] {
   const extras: LinePiece[] = [];
   if (detail.holder !== null)
     extras.push({ key: 'feed.unscored.holder', params: { name: detail.holder } });
   if (detail.passed.length > 0) {
     extras.push({ key: 'feed.unscored.passes', params: { names: detail.passed.join(', ') } });
-  }
-  if (detail.awarded !== undefined) {
-    extras.push({ key: 'feed.unscored.awarded', params: { name: detail.awarded } });
   }
   return extras;
 }
@@ -119,8 +111,14 @@ export function feedLine(entry: FeedEntry): LinePiece {
       };
     case 'verdictChange':
       return {
-        key: 'feed.verdictChanged',
+        key:
+          detail.from.outcome === detail.to.outcome ? 'feed.pointsChanged' : 'feed.verdictChanged',
         params: { ...params, subject: detail.subject, change: signed(detail.delta) },
+      };
+    case 'question':
+      return {
+        key: detail.price === 0 ? 'feed.questionUnpriced' : 'feed.question',
+        params: { theme: detail.theme, price: detail.price },
       };
     case 'unscored':
       return {

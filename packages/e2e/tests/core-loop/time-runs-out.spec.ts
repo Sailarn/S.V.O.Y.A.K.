@@ -53,7 +53,7 @@ test.describe('the core game loop', () => {
     await expect(
       feed.getByText(t('feed.unscored.timeUp', { theme: 'Content', price: 100 })),
     ).toBeVisible();
-    await expect(feed.getByRole('button', { name: t('feed.unscored.award') })).toBeVisible();
+    await expect(feed.getByRole('button', { name: t('feed.award.open') })).toBeVisible();
 
     // 5. DesktopHost clicks "Next".
     await next(desktopHost);

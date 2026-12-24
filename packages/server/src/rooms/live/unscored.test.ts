@@ -104,32 +104,39 @@ describe('a question nobody scored on', () => {
   });
 });
 
-describe('awarding a question nobody scored on', () => {
-  it('scores it as the host says, and the line names who it went to', async () => {
-    const { host, picker, other } = await racedWonByOther();
-    host.socket.send(JSON.stringify({ t: 'give_up' }));
-    const skipped = await nextUnscored(host);
-    const line = unscoredLine(skipped);
-    const seat = skipped.room.seats[0];
-    if (!line || !seat) throw new Error('no line or seat');
+describe('giving points for a question that is over', () => {
+  /** A question skipped, its heading, and the first seat, who has no line under it. */
+  async function skippedQuestion() {
+    const table = await racedWonByOther();
+    table.host.socket.send(JSON.stringify({ t: 'give_up' }));
+    const { room } = await nextUnscored(table.host);
+    const heading = room.feed.find((entry) => entry.detail?.kind === 'question');
+    const seat = room.seats[0];
+    if (!heading || !seat) throw new Error('no heading or seat');
+    const award = {
+      t: 'award',
+      entryId: heading.id,
+      seat: seat.seat,
+      outcome: 'right',
+      delta: 250,
+    };
+    return { ...table, heading, seat, award };
+  }
 
-    host.socket.send(
-      JSON.stringify({
-        t: 'award',
-        entryId: line.id,
-        seat: seat.seat,
-        outcome: 'right',
-        multiplier: 2,
-      }),
+  it('scores what the host typed, as a line of its own under the heading', async () => {
+    const { host, picker, other, heading, seat, award } = await skippedQuestion();
+
+    host.socket.send(JSON.stringify(award));
+    const { room } = await host.next(
+      'room',
+      (message) => message.room.seats[0]?.score === seat.score + 250,
     );
-    const awarded = await nextUnscored(host, (detail) => detail.awarded !== undefined);
 
-    expect(unscoredLine(awarded)?.detail.awarded).toBe(seat.name);
-    expect(awarded.room.seats[0]?.score).toBe(seat.score + 2 * line.detail.price);
-    expect(awarded.room.feed).toContainEqual(
+    expect(room.feed).toContainEqual(
       expect.objectContaining({
         event: 'verdict',
-        detail: expect.objectContaining({ seat: seat.seat, outcome: 'right', multiplier: 2 }),
+        question: heading.id,
+        detail: expect.objectContaining({ seat: seat.seat, outcome: 'right', given: true }),
       }),
     );
     host.close();
@@ -137,40 +144,42 @@ describe('awarding a question nobody scored on', () => {
     other.close();
   });
 
-  it('gives a question away once, and only by the host', async () => {
-    const { host, picker, other } = await racedWonByOther();
-    host.socket.send(JSON.stringify({ t: 'give_up' }));
-    const skipped = await nextUnscored(host);
-    const line = unscoredLine(skipped);
-    const seat = skipped.room.seats[0];
-    if (!line || !seat) throw new Error('no line or seat');
-    const award = {
-      t: 'award',
-      entryId: line.id,
-      seat: seat.seat,
-      outcome: 'right',
-      multiplier: 1,
-    };
+  it('gives a player points once, and only by the host', async () => {
+    const { host, picker, other, seat, award } = await skippedQuestion();
 
     picker.socket.send(JSON.stringify(award));
     host.socket.send(JSON.stringify(award));
     host.socket.send(JSON.stringify(award));
-    await nextUnscored(host, (detail) => detail.awarded !== undefined);
     host.socket.send(JSON.stringify({ t: 'chat', text: 'потім' }));
     const after = await host.next('room', (message) =>
       message.room.feed.some((entry) => entry.text === 'потім'),
     );
 
-    expect(after.room.seats[0]?.score).toBe(seat.score + line.detail.price);
-    expect(
-      after.room.feed.filter(
-        (entry) =>
-          entry.event === 'verdict' &&
-          entry.detail?.kind === 'verdict' &&
-          entry.detail.seat === seat.seat &&
-          entry.at >= line.at,
-      ),
-    ).toHaveLength(1);
+    expect(after.room.seats[0]?.score).toBe(seat.score + 250);
+    expect(after.room.feed.filter((entry) => entry.detail?.kind === 'verdict')).toHaveLength(1);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('refuses while the question is still played', async () => {
+    const { host, picker, other } = await racedWonByOther();
+    host.socket.send(JSON.stringify({ t: 'chat', text: 'зараз' }));
+    const { room } = await host.next('room', (message) =>
+      message.room.feed.some((entry) => entry.text === 'зараз'),
+    );
+    const heading = room.feed.find((entry) => entry.detail?.kind === 'question');
+
+    host.socket.send(
+      JSON.stringify({ t: 'award', entryId: heading?.id, seat: 1, outcome: 'right', delta: 100 }),
+    );
+    host.socket.send(JSON.stringify({ t: 'chat', text: 'потім' }));
+    const after = await host.next('room', (message) =>
+      message.room.feed.some((entry) => entry.text === 'потім'),
+    );
+
+    expect(heading?.detail).toMatchObject({ price: expect.any(Number) });
+    expect(after.room.feed.some((entry) => entry.detail?.kind === 'verdict')).toBe(false);
     host.close();
     picker.close();
     other.close();
