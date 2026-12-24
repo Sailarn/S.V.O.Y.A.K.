@@ -126,15 +126,16 @@ export function strikeTheme(
   strike: { striker: number | 'host'; themeIndex: number },
 ): boolean {
   const final = game.final;
-  const turn = strikersNow(game);
-  if (!final || turn.length !== 1) return false;
-  if (strike.striker !== 'host' && strike.striker !== turn[0]) return false;
+  const [turn, ...tied] = strikersNow(game);
+  if (!final || turn === undefined || tied.length > 0) return false;
+  if (strike.striker !== 'host' && strike.striker !== turn) return false;
   if (!themesInPlay(game).includes(strike.themeIndex)) return false;
 
   for (const cell of game.rounds[game.roundIndex]?.themes[strike.themeIndex]?.questions ?? []) {
     cell.played = true;
   }
   final.struck.push(strike.themeIndex);
+  final.struckBy = { ...final.struckBy, [strike.themeIndex]: turn };
   final.slot = (final.slot + 1) % final.order.length;
   if (themesInPlay(game).length === 1) openFinalQuestion(game, pack);
   return true;
@@ -159,6 +160,7 @@ export function nextFinalTheme(
     for (const cell of themes[themeIndex]?.questions ?? []) cell.played = false;
   }
   final.struck = [];
+  final.struckBy = {};
   final.seats = finalists.map((finalist) => finalist.seat);
   final.order = strikeOrder(finalists, themesInPlay(game).length);
   final.slot = 0;

@@ -76,6 +76,9 @@ On a phone it can be added to the home screen and opens like an app.
   marks them, and they are revealed together.
 - **Appeals:** a player who thinks the host judged wrongly can appeal; the table votes,
   and a won appeal redoes the scores. The host can switch appeals off.
+- **Whose turn it is:** one line at the top of the stage says who picks a question, bids,
+  gives a cat away, names its price or strikes a theme in the final, and marks their seat.
+  When it is yours, it says «Your turn».
 - **Turn-taking:** instead of the right answer taking the turn, the turn passes around the
   table - SIGame's own mode.
 - **Dropped connection?** Come back to the same link: you get your seat, name and score

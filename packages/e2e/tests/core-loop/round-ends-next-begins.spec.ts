@@ -106,9 +106,9 @@ test.describe('the core game loop', () => {
     }
     // Nobody picks on the round-end screen, so no seat carries the pick mark there: the
     // regression check for bug #4, where PhonePlayer, who answered last, kept it.
-    await expect(desktopWatcher.page.getByRole('button', { name: t('seat.picking') })).toHaveCount(
-      0,
-    );
+    await expect(
+      desktopWatcher.page.getByRole('button', { name: t('seat.turns.pick') }),
+    ).toHaveCount(0);
     // The host's panel counts the same two players as the stage, not the room's four seats:
     // the regression check for a panel that once read "Ready 0 of 4".
     await expect(
@@ -168,10 +168,10 @@ test.describe('the core game loop', () => {
       await expectScore(page, 'DesktopPlayer', 0);
       await expect(page.getByRole('button', { name: t('seat.ready') })).toHaveCount(0);
       await expect(
-        seat(page, 'DesktopPlayer').getByRole('button', { name: t('seat.picking') }),
+        seat(page, 'DesktopPlayer').getByRole('button', { name: t('seat.turns.pick') }),
       ).toBeVisible();
       await expect(
-        seat(page, 'PhonePlayer').getByRole('button', { name: t('seat.picking') }),
+        seat(page, 'PhonePlayer').getByRole('button', { name: t('seat.turns.pick') }),
       ).toHaveCount(0);
     }
   });

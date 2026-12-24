@@ -215,7 +215,9 @@ test.describe('the core game', () => {
     await table.phonePlayer.page.reload();
 
     const phonePlayerOnHost = seat(table.desktopHost.page, 'PhonePlayer');
-    await expect(phonePlayerOnHost.getByRole('button', { name: t('seat.picking') })).toBeVisible();
+    await expect(
+      phonePlayerOnHost.getByRole('button', { name: t('seat.turns.pick') }),
+    ).toBeVisible();
     await expect(phonePlayerOnHost.getByRole('button', { name: t('seat.away') })).toHaveCount(0);
     await expectScore(table.desktopWatcher.page, 'PhonePlayer', 100);
     await cell(table.phonePlayer.page, 'Content', 200).click();

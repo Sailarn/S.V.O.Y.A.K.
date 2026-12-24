@@ -5,9 +5,9 @@ import { Button } from '@/components/core/Button';
 import { Input } from '@/components/forms/Input';
 import { pickTimer } from '@/screens/game/activeTimer';
 import { PlayersStrip } from '@/screens/game/PlayersStrip';
-import { pickingSeat } from '@/screens/game/pickingSeat';
 import type { SeatHostActions } from '@/screens/game/SeatCard';
 import { answeringSeat, seatAnswers } from '@/screens/game/seatAnswers';
+import { markedTurn } from '@/screens/game/turnNow';
 import { useHostEditing } from '@/state/hostEditing';
 import { useRoom } from '@/state/room';
 
@@ -71,7 +71,7 @@ export function TableSeats({ room }: { room: RoomView }) {
         seats={room.seats}
         seatCount={room.seatCount}
         mySeat={mySeat}
-        pickerSeat={pickingSeat(room.game)}
+        turn={markedTurn(room)}
         pickClock={pickTimer(room.game)}
         answers={seatAnswers(room.game?.open)}
         finalists={room.game?.final?.seats ?? null}

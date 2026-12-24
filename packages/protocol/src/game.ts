@@ -15,6 +15,8 @@ export * from './questionStates.ts';
 export interface FinalView {
   seats: number[];
   strikers: number[];
+  /** Whose strike took each theme off, by the theme's index. */
+  struckBy?: Record<number, number>;
 }
 
 /** The show's opening, SIGame's way (D-74): the pack, every theme of the game, the round,

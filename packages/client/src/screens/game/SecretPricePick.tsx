@@ -12,12 +12,10 @@ import { endsOnly } from '@/screens/game/priceChoice';
  *  buttons; a real range is a typed amount and one confirm. */
 export function SecretPricePick({
   price,
-  answererName,
   canChoose,
   onChoose,
 }: {
   price: SecretPriceState;
-  answererName: string;
   /** True for the answerer and for the host — whoever may act. */
   canChoose: boolean;
   onChoose: (amount: number) => void;
@@ -29,14 +27,9 @@ export function SecretPricePick({
   return (
     <div className="flex h-full min-h-0 w-full flex-col items-center justify-center gap-4 overflow-y-auto p-3 text-center">
       <Icon name="package" size={48} />
-      <div className="flex flex-col gap-1">
-        <span className="font-display font-bold text-xl tracking-display">
-          {t('board.secret.priceTitle')}
-        </span>
-        <span className="text-fg-muted text-sm">
-          {t('board.secret.priceChoosing', { name: answererName })}
-        </span>
-      </div>
+      <span className="font-display font-bold text-xl tracking-display">
+        {t('board.secret.priceTitle')}
+      </span>
       {canChoose && ends ? (
         <div className="flex flex-wrap justify-center gap-2">
           {ends.map((end) => (

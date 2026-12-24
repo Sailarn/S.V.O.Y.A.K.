@@ -91,7 +91,7 @@ test.describe('the core game loop', () => {
     for (const page of desktopPages) {
       await expect(cell(page, 'Content', 100)).toHaveCount(0);
       await expect(
-        seat(page, 'DesktopPlayer').getByRole('button', { name: t('seat.picking') }),
+        seat(page, 'DesktopPlayer').getByRole('button', { name: t('seat.turns.pick') }),
       ).toBeVisible();
     }
   });

@@ -99,8 +99,11 @@ test('a whole game is played through to the final and its results', { tag: '@smo
   }
 
   // The final: the higher score strikes the last theme but one, here the only strike.
-  for (const page of everyPage) {
-    await expect(page.getByText(t('board.final.strikes', { name: 'DesktopPlayer' }))).toBeVisible();
+  await expect(desktopPlayer.page.getByText(t('board.turn.yours.strike'))).toBeVisible();
+  for (const page of [desktopHost.page, phonePlayer.page, desktopWatcher.page]) {
+    await expect(
+      page.getByText(`DesktopPlayer ${t('board.turn.theirs.strike')}`, { exact: false }),
+    ).toBeVisible();
   }
   await desktopPlayer.page.getByRole('button', { name: 'Rivers', exact: true }).click();
   for (const page of everyPage) {

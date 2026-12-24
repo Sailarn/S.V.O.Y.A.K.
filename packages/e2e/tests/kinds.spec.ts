@@ -1,5 +1,5 @@
 import { t } from '../support/i18n.ts';
-import { cell, expectScore, goToRound, nextUntil, seatTable } from '../support/table.ts';
+import { cell, expectScore, goToRound, nextUntil, seat, seatTable } from '../support/table.ts';
 import { expect, test } from '../support/test.ts';
 
 // The question kinds beyond a plain buzz-and-say, each played through by the table.
@@ -117,7 +117,18 @@ test.describe('in the second round, a question', () => {
     });
     await nextUntil(desktopHost, bid);
 
+    await expect(desktopPlayer.page.getByText(t('board.turn.yours.bid'))).toBeVisible();
+
     await bid.click();
+    // The turn is the next bidder's on every screen: the line says so, the seat is marked.
+    await expect(phonePlayer.page.getByText(t('board.turn.yours.bid'))).toBeVisible();
+    await expect(
+      desktopWatcher.page.getByText(`PhonePlayer ${t('board.turn.theirs.bid')}`),
+    ).toBeVisible();
+    await expect(
+      seat(desktopWatcher.page, 'PhonePlayer').getByRole('button', { name: t('seat.turns.bid') }),
+    ).toBeVisible();
+    await expect(desktopHost.page.getByText(t('board.turn.hostToo'))).toBeVisible();
     await phonePlayer.page.getByRole('button', { name: t('board.stake.pass') }).click();
     const accept = desktopHost.page.getByRole('button', {
       name: new RegExp(`^${t('board.judge.accept')}`),

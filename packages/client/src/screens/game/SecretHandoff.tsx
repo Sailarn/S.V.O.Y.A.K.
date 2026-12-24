@@ -45,7 +45,6 @@ export function SecretHandoff({
   onChoose: (seat: number) => void;
 }) {
   const { t } = useTranslation();
-  const pickerName = seats.find((seat) => seat.seat === pickerSeat)?.name ?? '';
   // A cat the pack lets its picker keep lists them too (D-105).
   const choices = open.secretKeepable ? seats : seats.filter((seat) => seat.seat !== pickerSeat);
 
@@ -57,11 +56,6 @@ export function SecretHandoff({
           {t(`board.secret.titles.${open.kind}`)}
         </span>
         {open.kind === 'secretPublicPrice' ? <PublicPrice open={open} /> : null}
-        <span className="text-fg-muted text-sm">
-          {t(open.secretKeepable ? 'board.secret.handsOverOrKeeps' : 'board.secret.handsOver', {
-            name: pickerName,
-          })}
-        </span>
       </div>
       {canChoose ? (
         <div className="flex w-full flex-col items-center gap-2">

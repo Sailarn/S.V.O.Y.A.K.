@@ -61,7 +61,6 @@ export function StakeAuction({
 }) {
   const { t } = useTranslation();
   const turnSeat = stake.turn[0] ?? null;
-  const turnName = seats.find((seat) => seat.seat === turnSeat)?.name ?? '';
   const holderName = seats.find((seat) => seat.seat === stake.highBidder)?.name ?? '';
   const turnScore = seats.find((seat) => seat.seat === turnSeat)?.score ?? 0;
   const canAct = turnSeat !== null && (isHost || mySeat === turnSeat);
@@ -82,7 +81,6 @@ export function StakeAuction({
             ? t('board.stake.noBidYet')
             : t('board.stake.highBid', { name: holderName, amount: stake.highBid })}
         </span>
-        <span className="sv-label">{t('board.stake.turn', { name: turnName })}</span>
       </div>
       {canAct ? (
         <div className="flex w-full max-w-sm flex-col gap-3">

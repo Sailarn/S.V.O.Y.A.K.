@@ -48,6 +48,9 @@ export interface FinalState {
   /** The themes struck since the last theme was played — back on the board for the next
    *  turn of striking when the room plays every final theme (D-145). */
   struck: number[];
+  /** Whose turn each of them was struck on, by the theme's index; missing in a game saved
+   *  before it was kept. */
+  struckBy?: Record<number, number>;
 }
 
 /** A cell by its place on the current round's board. */
@@ -126,7 +129,11 @@ export function gameViewOf(game: GameRecord): GameView {
     pausedFor: game.pausedFor ?? null,
     final:
       game.final && game.final.roundIndex === game.roundIndex
-        ? { seats: game.final.seats, strikers: game.final.order[game.final.slot] ?? [] }
+        ? {
+            seats: game.final.seats,
+            strikers: game.final.order[game.final.slot] ?? [],
+            struckBy: game.final.struckBy ?? {},
+          }
         : null,
     show: game.show ?? null,
     intro: game.intro,

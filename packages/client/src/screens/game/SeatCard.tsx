@@ -12,6 +12,7 @@ import { ScoreInput } from '@/screens/game/ScoreInput';
 import { type SeatMark, SeatMarks } from '@/screens/game/SeatMarks';
 import type { SeatAnswer } from '@/screens/game/seatAnswers';
 import { Name, Score, Tile } from '@/screens/game/seatTile';
+import type { TurnAction } from '@/screens/game/turnNow';
 
 /** What only the host can do from the strip: send somebody out, take a player's new name as
  *  their seat's own, and — while correcting scores — type a seat's score over. */
@@ -24,7 +25,7 @@ export interface SeatHostActions {
 export function SeatCard({
   seat,
   mine,
-  picking,
+  turn,
   pickClock,
   host,
   answer,
@@ -36,8 +37,8 @@ export function SeatCard({
 }: {
   seat: SeatView;
   mine: boolean;
-  /** Whose turn it is to choose the next question. */
-  picking: boolean;
+  /** What the table waits on this seat to do, when it is their turn. */
+  turn?: TurnAction;
   /** The picker's clock, on the picker's seat while the board waits on them. */
   pickClock?: StageClock;
   host?: SeatHostActions;
@@ -56,7 +57,7 @@ export function SeatCard({
 }) {
   const { t } = useTranslation();
   const marks: SeatMark[] = [
-    ...(picking ? [{ icon: 'hand', tone: 'picking', label: t('seat.picking') } as const] : []),
+    ...(turn ? [{ icon: 'hand', tone: 'turn', label: t(`seat.turns.${turn}`) } as const] : []),
     ...(seat.ready ? [{ icon: 'check', tone: 'ready', label: t('seat.ready') } as const] : []),
     ...(seat.away ? [{ icon: 'wifi-off', tone: 'away', label: t('seat.away') } as const] : []),
     ...(seat.hidden ? [{ icon: 'eye', tone: 'away', label: t('seat.hidden') } as const] : []),

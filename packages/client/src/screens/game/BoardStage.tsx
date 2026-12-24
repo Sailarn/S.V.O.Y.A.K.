@@ -36,8 +36,8 @@ export type CellAction =
  *
  *  Nothing here has a fixed size. The board is measured and its rows and type scaled to
  *  the space it is actually given, the way SIGame's own board shrinks rather than scrolls
- *  when a round carries more themes or prices than usual. Who is about to pick is a mark
- *  on their own seat in the strip below, and which round this is lives in the screen's own
+ *  when a round carries more themes or prices than usual. Who is about to pick is said
+ *  in the line above and marked on their seat below, and which round this is lives in the screen's own
  *  bar — neither is repeated here.
  *
  *  A cell can be clicked open by the picker, or by the host acting for them — the server

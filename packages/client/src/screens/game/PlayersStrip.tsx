@@ -2,6 +2,7 @@ import type { SeatView } from '@svoyak/protocol';
 import type { StageClock } from '@/screens/game/activeTimer';
 import { EmptySeatCard, SeatCard, type SeatHostActions } from '@/screens/game/SeatCard';
 import type { SeatAnswer } from '@/screens/game/seatAnswers';
+import type { Turn } from '@/screens/game/turnNow';
 
 /** Everyone at the table, always in a row: a phone shows the same seats as a big screen,
  *  only smaller, and scrolls sideways rather than dropping anybody. */
@@ -9,7 +10,7 @@ export function PlayersStrip({
   seats,
   seatCount,
   mySeat,
-  pickerSeat = null,
+  turn = null,
   pickClock,
   host,
   answers = {},
@@ -22,9 +23,9 @@ export function PlayersStrip({
   seats: SeatView[];
   seatCount: number;
   mySeat: number | null;
-  /** Whose turn it is to choose the next question: their seat carries a mark, and the
-   *  pick clock while the board waits on them. */
-  pickerSeat?: number | null;
+  /** Whose turn it is, and to do what: their seats carry the mark, and the pick clock while
+   *  the board waits on them. */
+  turn?: Turn | null;
   /** The picker's clock while the board waits on them (D-75). */
   pickClock?: StageClock;
   /** Present on the host's own screen only. */
@@ -49,6 +50,7 @@ export function PlayersStrip({
     <div className="flex min-h-33 min-w-0 shrink-0 items-stretch gap-2 phone:overflow-x-auto phone:pb-0.5">
       {all.map((number) => {
         const seat = taken.get(number);
+        const onTurn = turn?.seats.includes(number) ? turn.action : undefined;
         return (
           <div
             key={number}
@@ -58,8 +60,8 @@ export function PlayersStrip({
               <SeatCard
                 seat={seat}
                 mine={seat.seat === mySeat}
-                picking={seat.seat === pickerSeat}
-                {...(pickClock && seat.seat === pickerSeat ? { pickClock } : {})}
+                {...(onTurn ? { turn: onTurn } : {})}
+                {...(pickClock && onTurn === 'pick' ? { pickClock } : {})}
                 {...(host ? { host } : {})}
                 {...(answers[seat.seat] ? { answer: answers[seat.seat] } : {})}
                 sittingOut={finalists !== null && !finalists.includes(seat.seat)}

@@ -9,7 +9,7 @@ import {
   strikeTheme,
 } from './final.ts';
 import { pack } from './fixture.ts';
-import { type GameRecord, startGameRecord } from './record.ts';
+import { type GameRecord, gameViewOf, startGameRecord } from './record.ts';
 
 /** The sample pack with a final of `count` one-question themes. */
 function packWithFinal(count: number): Pack {
@@ -128,6 +128,17 @@ describe('strikeTheme', () => {
     expect(strikeTheme(game, finalPack, { striker: 1, themeIndex: 0 })).toBe(false);
   });
 
+  it('keeps whose turn each theme was struck on, the host’s strike for a player too', () => {
+    const finalPack = packWithFinal(5);
+    const game = inFinal(finalPack);
+    startFinal(game, finalPack, finalists);
+
+    strikeTheme(game, finalPack, { striker: 2, themeIndex: 0 });
+    strikeTheme(game, finalPack, { striker: 'host', themeIndex: 3 });
+
+    expect(gameViewOf(game).final?.struckBy).toEqual({ 0: 2, 3: 1 });
+  });
+
   it('lets the host strike on whoever has the turn', () => {
     const finalPack = packWithFinal(5);
     const game = inFinal(finalPack);
@@ -205,6 +216,7 @@ describe('nextFinalTheme', () => {
       true,
       false,
     ]);
+    expect(gameViewOf(game).final?.struckBy).toEqual({});
     expect(strikersNow(game)).toHaveLength(1);
   });
 

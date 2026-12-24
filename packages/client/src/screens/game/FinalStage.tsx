@@ -4,8 +4,8 @@ import { Icon } from '@/components/core/Icon';
 import { cn } from '@/lib/cn';
 import { PlayerPick } from '@/screens/game/PlayerPick';
 
-/** SIGame's final on the board (D-73): its themes, the struck ones crossed out, and whose turn
- *  it is to strike the next. Whoever has the turn — or the host, for them — taps a theme to
+/** SIGame's final on the board (D-73): its themes, the struck ones crossed out with who struck
+ *  each. Whoever has the turn — or the host, for them — taps a theme to
  *  strike it; a turn shared by players tied on score waits for the host to say who takes it.
  *  The last theme left opens by itself. */
 export function FinalStage({
@@ -27,7 +27,10 @@ export function FinalStage({
   const { t } = useTranslation();
   const round = game.rounds[game.roundIndex];
   const final = game.final;
-  const nameOf = (seat: number) => seats.find((entry) => entry.seat === seat)?.name ?? '';
+  const strikerOf = (themeIndex: number) => {
+    const seat = final?.struckBy?.[themeIndex];
+    return seats.find((entry) => entry.seat === seat)?.name;
+  };
 
   if (!round) return null;
   if (!final) {
@@ -49,16 +52,9 @@ export function FinalStage({
   return (
     // Themes are tapped to strike, never selected as text.
     <div className="flex h-full min-h-0 w-full select-none flex-col items-center gap-3 overflow-y-auto p-3 [-webkit-touch-callout:none]">
-      <div className="flex flex-col items-center gap-1 text-center">
-        <span className="font-bold font-display text-xl tracking-display">
-          {t('board.final.title')}
-        </span>
-        <span className="text-fg-muted text-sm">
-          {tied
-            ? t('board.final.tied', { names: final.strikers.map(nameOf).join(', ') })
-            : t('board.final.strikes', { name: striker === undefined ? '' : nameOf(striker) })}
-        </span>
-      </div>
+      <span className="font-bold font-display text-xl tracking-display">
+        {t('board.final.title')}
+      </span>
       {tied && isHost ? (
         <PlayerPick
           players={seats.filter((entry) => final.strikers.includes(entry.seat))}
@@ -68,6 +64,7 @@ export function FinalStage({
       <ul className="grid w-full max-w-2xl grid-cols-1 gap-2 desk:grid-cols-2">
         {round.themes.map((theme, themeIndex) => {
           const struck = theme.questions.every((cell) => cell.played);
+          const struckBy = strikerOf(themeIndex);
           return (
             // The pack's own fixed list of themes; two may share a name.
             // biome-ignore lint/suspicious/noArrayIndexKey: see above.
@@ -77,16 +74,21 @@ export function FinalStage({
                 disabled={struck || !mayStrike}
                 onClick={() => onStrike(themeIndex)}
                 className={cn(
-                  'flex min-h-11 w-full items-center justify-center rounded-md border px-3 py-2 text-center font-semibold',
+                  'flex h-full min-h-11 w-full flex-col items-center justify-center rounded-md border px-3 py-2 text-center font-semibold',
                   struck
-                    ? 'border-transparent text-fg-muted line-through'
+                    ? 'border-transparent text-fg-muted'
                     : 'border-(--cell-border) bg-(--cell-bg) text-fg',
                   !struck &&
                     mayStrike &&
                     'cursor-pointer hover:border-(--cell-border-hover) hover:bg-(--cell-bg-hover)',
                 )}
               >
-                {theme.name}
+                <span className={cn(struck && 'line-through')}>{theme.name}</span>
+                {struck && struckBy ? (
+                  <span className="font-normal text-fg-secondary text-sm">
+                    {t('board.final.struckBy', { name: struckBy })}
+                  </span>
+                ) : null}
               </button>
             </li>
           );

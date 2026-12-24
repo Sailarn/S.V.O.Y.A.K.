@@ -20,6 +20,7 @@ import { PickRing } from '@/screens/game/PickRing';
 import { RolePanel } from '@/screens/game/RolePanel';
 import { ShareOverlay } from '@/screens/game/ShareOverlay';
 import { TableSeats } from '@/screens/game/TableSeats';
+import { TurnLine } from '@/screens/game/TurnLine';
 import { UnreadBadge } from '@/screens/game/UnreadBadge';
 import { usePanelFold } from '@/screens/game/usePanelFold';
 import { useRoom } from '@/state/room';
@@ -101,7 +102,12 @@ export function GameScreen({
                 className="sv-timer-ring pointer-events-none absolute inset-0 rounded-md"
               />
             ) : null}
-            <GameStage room={room} />
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+              <TurnLine room={room} isHost={role === 'host'} mySeat={mySeat} />
+              <div className="flex min-h-0 min-w-0 flex-1">
+                <GameStage room={room} />
+              </div>
+            </div>
             {room.shareShown ? (
               <ShareOverlay
                 roomId={room.roomId}

@@ -133,7 +133,6 @@ export function OpenQuestionStage({
       <CellBanner cell={cell}>
         <SecretPricePick
           price={open.secretPrice}
-          answererName={room.seats.find((seat) => seat.seat === answerer)?.name ?? ''}
           canChoose={isHost || (actingSeat !== null && actingSeat === answerer)}
           onChoose={choosePrice}
         />

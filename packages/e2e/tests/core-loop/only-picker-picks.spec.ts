@@ -29,7 +29,7 @@ test.describe('the core game loop', () => {
     }
     await expect(
       seat(table.desktopHost.page, 'DesktopPlayer').getByRole('button', {
-        name: t('seat.picking'),
+        name: t('seat.turns.pick'),
       }),
     ).toBeVisible();
   });
