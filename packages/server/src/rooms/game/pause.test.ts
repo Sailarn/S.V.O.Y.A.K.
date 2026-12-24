@@ -74,6 +74,30 @@ describe('resumeGame', () => {
     expect(game.open?.shownAt).toBe(8_000);
   });
 
+  it('holds a false start’s lock still, and one that had already run out stays out', () => {
+    const game = armedAt(1_000);
+    if (!game.open) throw new Error('no question open');
+    game.open.falseStartUntil = { 1: 6_000, 2: 4_000 };
+    pauseGame(game, 5_000);
+
+    resumeGame(game, 12_000);
+
+    expect(game.open.falseStartUntil).toEqual({ 1: 13_000, 2: 4_000 });
+  });
+
+  it('keeps the lock of a player who came back a return’s lock, moved on as one', () => {
+    const game = armedAt(1_000);
+    if (!game.open) throw new Error('no question open');
+    game.open.falseStartUntil = { 1: 6_000 };
+    game.open.backUntil = { 1: 6_000 };
+    pauseGame(game, 5_000);
+
+    resumeGame(game, 12_000);
+
+    expect(game.open.falseStartUntil).toEqual({ 1: 13_000 });
+    expect(game.open.backUntil).toEqual({ 1: 13_000 });
+  });
+
   it('leaves the board alone when no question is open', () => {
     const game = startGameRecord(pack, [1, 2]);
     pauseGame(game, 5_000);

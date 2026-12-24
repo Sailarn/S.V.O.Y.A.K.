@@ -60,4 +60,27 @@ test.describe('the core game loop', () => {
     await expectScore(desktopHost.page, 'DesktopPlayer', 0);
     await expectScore(desktopHost.page, 'PhonePlayer', 0);
   });
+
+  test('@phone a pause holds a false start’s lock still, and it runs on after', async ({
+    browser,
+  }) => {
+    const { desktopHost, desktopPlayer, phonePlayer } = await seatTable(browser);
+    const penalty = phonePlayer.page.getByRole('button', { name: t('board.buzz.penalty') });
+    const early = phonePlayer.page.getByRole('button', { name: t('board.buzz.early') });
+    await cell(desktopPlayer.page, 'Content', 100).click();
+    await next(desktopHost);
+    await early.click();
+    await expect(penalty).toBeDisabled();
+
+    await desktopHost.page.getByRole('button', { name: t('hostPause.pause'), exact: true }).click();
+    await expect(phonePlayer.page.getByText(t('pauseScreen.byHost'))).toBeVisible();
+    // Longer than the whole 3-second lock: without the pause it would be over.
+    await phonePlayer.page.waitForTimeout(3_500);
+    await expect(penalty).toBeVisible();
+
+    await desktopHost.page
+      .getByRole('button', { name: t('hostPause.resume'), exact: true })
+      .click();
+    await expect(early).toBeEnabled({ timeout: 5_000 });
+  });
 });

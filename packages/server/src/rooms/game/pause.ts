@@ -27,15 +27,26 @@ export function pauseGame(
   return true;
 }
 
+/** Locks still running when the pause began, moved on by it; one already run out stays so. */
+function shiftLocks(
+  until: Record<number, number>,
+  pause: { since: number; ms: number },
+): Record<number, number> {
+  return Object.fromEntries(
+    Object.entries(until).map(([seat, at]) => [seat, at > pause.since ? at + pause.ms : at]),
+  );
+}
+
 /** The game runs again, every clock exactly where the pause stopped it: whichever clock
  *  was actually running — the table's think clock (unless the race had already paused it,
- *  `pausedAt`) and the answerer's own — moves on by the length of the pause, and so does
- *  the moment media syncs against, so a clip picks up where it stopped rather than jumping
+ *  `pausedAt`) and the answerer's own — moves on by the length of the pause, and so do a
+ *  held buzzer's lock (a false start's, a return's) and the moment media syncs against, so a clip picks up where it stopped rather than jumping
  *  ahead. Refuses when the game is not paused. */
 export function resumeGame(game: GameRecord, now = Date.now()): boolean {
   if (game.pausedSince == null) return false;
 
-  const pauseMs = now - game.pausedSince;
+  const pause = { since: game.pausedSince, ms: now - game.pausedSince };
+  const pauseMs = pause.ms;
   addEndedPause(game, now);
   game.pausedSince = null;
   game.pausedFor = null;
@@ -46,6 +57,8 @@ export function resumeGame(game: GameRecord, now = Date.now()): boolean {
   if (!open) return true;
   if (open.thinkDeadline !== null && open.pausedAt === null) open.thinkDeadline += pauseMs;
   if (open.answerDeadline !== null) open.answerDeadline += pauseMs;
+  open.falseStartUntil = shiftLocks(open.falseStartUntil, pause);
+  if (open.backUntil) open.backUntil = shiftLocks(open.backUntil, pause);
   open.shownAt += pauseMs;
   if (open.stepStartedAt !== null) open.stepStartedAt += pauseMs;
   if (open.stepUntil !== null) open.stepUntil += pauseMs;

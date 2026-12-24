@@ -29,14 +29,15 @@ const HELD: ReadonlySet<BuzzState> = new Set(['penalty', 'back']);
 export function MyBuzzer({
   open,
   seat,
-  paused,
+  pausedSince,
   falseStart,
   onBuzz,
   onPass,
 }: {
   open: OpenQuestion;
   seat: number;
-  paused: boolean;
+  /** When the host paused the game: a running lock stands still with it. */
+  pausedSince: number | null;
   /** The room's false-start rule: whether early presses count, and the whole lock, for
    *  drawing how much of it is left. */
   falseStart: { on: boolean; ms: number };
@@ -44,17 +45,25 @@ export function MyBuzzer({
   onPass: () => void;
 }) {
   const { t } = useTranslation();
+  const paused = pausedSince !== null;
   const lockUntil = open.falseStartUntil[seat] ?? null;
   const online = useConnection((connection) => connection.status === 'online');
   // Re-renders when the lock runs out; the state itself is read from the clock right now.
-  useServerTimeReached(lockUntil);
+  useServerTimeReached(paused ? null : lockUntil);
   // This phone's own press, shown at once — remembered for this question's race only.
   const race = `${open.themeIndex}:${open.questionIndex}:${open.race?.openedAt ?? 'early'}`;
   const [press, setPress] = useState<{ race: string; at: number } | null>(null);
   const pressedAt = press?.race === race ? press.at : null;
   useServerTimeReached(pressedAt === null ? null : pressedAt + PRESS_SHOWN_MS);
   const state = buzzStateFor(
-    { ...open, paused, falseStart: falseStart.on, now: serverNow(), pressedAt, online },
+    {
+      ...open,
+      paused,
+      falseStart: falseStart.on,
+      now: pausedSince ?? serverNow(),
+      pressedAt,
+      online,
+    },
     seat,
   );
   const buzz = () => {
@@ -100,7 +109,7 @@ export function MyBuzzer({
           onPress={buzz}
           onAttempt={() => noteAttempt('buzz')}
           {...(HELD.has(state) && lockUntil !== null
-            ? { lock: { until: lockUntil, totalMs: falseStart.ms } }
+            ? { lock: { until: lockUntil, totalMs: falseStart.ms, frozenAt: pausedSince } }
             : {})}
         />
       </div>

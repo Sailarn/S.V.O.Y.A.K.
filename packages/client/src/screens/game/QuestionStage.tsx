@@ -202,7 +202,7 @@ export function QuestionStage({
         <MyBuzzer
           open={open}
           seat={mySeat}
-          paused={paused}
+          pausedSince={pausedSince}
           falseStart={falseStart}
           onBuzz={onBuzz}
           onPass={onPass}

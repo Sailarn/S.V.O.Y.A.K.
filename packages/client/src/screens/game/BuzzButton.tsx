@@ -71,10 +71,19 @@ const ICON: Record<BuzzState, IconName> = {
   connecting: 'wifi-off',
 };
 
+/** A held button's lock: until when, out of how long, and — while the game is paused — the
+ *  moment it stands still at. */
+interface BuzzLock {
+  until: number;
+  totalMs: number;
+  frozenAt: number | null;
+}
+
 /** The red cover over a false-started button, drawn from the real deadline every frame
  *  (the same way the stage's ring is, D-56): full width when the lock starts, shrinking from
  *  both edges to nothing as it runs out, uncovering the yellow underneath. */
-function LockCover({ until, totalMs, tone }: { until: number; totalMs: number; tone: string }) {
+function LockCover({ lock, tone }: { lock: BuzzLock; tone: string }) {
+  const { until, totalMs, frozenAt } = lock;
   const cover = useRef<HTMLSpanElement>(null);
 
   useLayoutEffect(() => {
@@ -82,14 +91,14 @@ function LockCover({ until, totalMs, tone }: { until: number; totalMs: number; t
     if (!element) return;
     let frame = 0;
     const tick = () => {
-      const remainingMs = Math.max(0, until - serverNow());
+      const remainingMs = Math.max(0, until - (frozenAt ?? serverNow()));
       const fraction = totalMs > 0 ? Math.min(1, remainingMs / totalMs) : 0;
       element.style.transform = `scaleX(${fraction})`;
-      if (remainingMs > 0) frame = requestAnimationFrame(tick);
+      if (remainingMs > 0 && frozenAt === null) frame = requestAnimationFrame(tick);
     };
     tick();
     return () => cancelAnimationFrame(frame);
-  }, [until, totalMs]);
+  }, [until, totalMs, frozenAt]);
 
   return (
     <span
@@ -116,7 +125,7 @@ export function BuzzButton({
   onPress: () => void;
   /** Every press, whether or not the button takes it: for the diagnostics log. */
   onAttempt?: () => void;
-  lock?: { until: number; totalMs: number };
+  lock?: BuzzLock;
 }) {
   const { t } = useTranslation();
   // Before the signal the button says what it says after it (see `early`); only a screen
@@ -150,9 +159,7 @@ export function BuzzButton({
         TONE[state],
       )}
     >
-      {lock ? (
-        <LockCover until={lock.until} totalMs={lock.totalMs} tone={COVER[state] ?? 'bg-red-500'} />
-      ) : null}
+      {lock ? <LockCover lock={lock} tone={COVER[state] ?? 'bg-red-500'} /> : null}
       <span className="relative flex min-w-0 items-center gap-2">
         <Icon name={ICON[state]} size={20} />
         <span className="truncate">{label}</span>
