@@ -37,6 +37,8 @@ export interface TableCopy {
 export interface TableScreen {
   controls: ModuleControls;
   race: number[] | null;
+  /** Seats that passed the whole question. */
+  passedAll: number[];
   /** What each seat last typed in the game's answer field — for the host's verdict. */
   answers: Record<number, string>;
   /** The module's proposed result, once it has finished, for the host to accept or decline. */

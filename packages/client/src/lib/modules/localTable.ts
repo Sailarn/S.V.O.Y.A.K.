@@ -97,8 +97,11 @@ export class LocalTable {
     if (control === 'answer' && from.seat !== null && typeof value === 'string') {
       this.setScreen({ answers: { ...this.screen.answers, [from.seat]: value } });
     }
+    if (control === 'passAll' && from.seat !== null) {
+      this.setScreen({ passedAll: [...this.screen.passedAll, from.seat] });
+    }
     // A judged or passed answer is done with: the next question starts with nothing typed.
-    if (control === 'right' || control === 'wrong' || control === 'pass') {
+    if (['right', 'wrong', 'pass', 'passAll'].includes(control)) {
       this.setScreen({ answers: {} });
     }
     this.toBrain(controlMessage(this.screen.controls, from, choice));

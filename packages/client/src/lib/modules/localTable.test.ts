@@ -229,6 +229,15 @@ describe("the game's controls", () => {
     ]);
   });
 
+  it('remembers who passed the whole question', () => {
+    const { local } = table();
+    local.receive('host', { t: 'controls', controls: { all: ['pass', 'passAll'] } });
+
+    local.use({ role: 'player', seat: 1 }, { control: 'passAll' });
+
+    expect(local.currentScreen().passedAll).toEqual([1]);
+  });
+
   it('refuses controls from anyone but the brain', () => {
     const { local, events } = table();
 

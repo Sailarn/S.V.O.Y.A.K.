@@ -89,6 +89,10 @@ test.describe('an official module', () => {
     await expect(
       phonePlayer.page.getByRole('button', { name: t('module.passAll'), exact: true }),
     ).toBeDisabled();
+    const passed = phonePlayer.page.getByRole('button', { name: t('board.buzz.passed') });
+    await expect(passed).toBeVisible();
+    await phonePlayer.page.reload();
+    await expect(passed).toBeVisible();
     await desktopPlayer.page
       .getByRole('button', { name: t('module.passAll'), exact: true })
       .click();

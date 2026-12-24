@@ -5,7 +5,7 @@ import { Button } from '@/components/core/Button';
 import { Input } from '@/components/forms/Input';
 import { cn } from '@/lib/cn';
 import type { TablePlayer, TableScreen } from '@/lib/modules/tableTypes';
-import { BuzzButton } from '@/screens/game/BuzzButton';
+import { BuzzButton, type BuzzState } from '@/screens/game/BuzzButton';
 
 const MAX_ANSWER = 200;
 
@@ -44,7 +44,8 @@ function AnswerField({ onUse }: { onUse: ControlUser }) {
 
 /** What the buzzer row offers this seat now. */
 interface BuzzOffer {
-  racing: boolean;
+  /** How the buzzer stands: open, waiting for the module, or passed for the whole question. */
+  buzzer: Extract<BuzzState, 'armed' | 'locked' | 'passed'>;
   mayPass: boolean;
   mayPassAll: boolean;
   /** The module offers «Pass the whole question» in this cell: the buzzer takes a row of its
@@ -81,7 +82,7 @@ function BuzzRow({
       {t('board.buzz.pass')}
     </Button>
   );
-  const buzzer = <BuzzButton state={offer.racing ? 'armed' : 'locked'} onPress={onPress} />;
+  const buzzer = <BuzzButton state={offer.buzzer} onPress={onPress} />;
   if (!offer.wholePass) {
     return (
       <div className="flex h-16 shrink-0 gap-2">
@@ -131,13 +132,16 @@ export function PlayerModuleControls({
   const racing = screen.race?.includes(seat) ?? false;
   const mayPass = on.includes('pass');
   const mayPassAll = on.includes('passAll');
+  // Out for the rest of the cell, not waiting — until the module lets the seat in again.
+  const out = screen.passedAll.includes(seat) && !mayPass && !mayPassAll;
+  const buzzer = racing ? 'armed' : out ? 'passed' : 'locked';
   // Once the module has used the buzzer row, or offered the whole pass, the row stays as it is
   // for the rest of the cell: a row that came and went with each clip would push everything
   // around it.
   const [buzzRow, setBuzzRow] = useState(false);
   const [wholePass, setWholePass] = useState(false);
-  if ((racing || mayPass || mayPassAll) && !buzzRow) setBuzzRow(true);
-  if (mayPassAll && !wholePass) setWholePass(true);
+  if ((racing || mayPass || mayPassAll || out) && !buzzRow) setBuzzRow(true);
+  if ((mayPassAll || out) && !wholePass) setWholePass(true);
   if (!buzzRow && on.length === 0) return null;
 
   return (
@@ -160,7 +164,7 @@ export function PlayerModuleControls({
       {on.includes('answer') ? <AnswerField onUse={onUse} /> : null}
       {buzzRow ? (
         <BuzzRow
-          offer={{ racing, mayPass, mayPassAll, wholePass }}
+          offer={{ buzzer, mayPass, mayPassAll, wholePass }}
           onUse={onUse}
           onPress={onPress}
         />

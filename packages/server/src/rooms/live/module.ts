@@ -58,6 +58,8 @@ export function handleModuleOut(socket: WebSocket, raw: unknown): void {
       break;
     case 'race':
       module.race = message.action === 'open' ? (message.seats ?? [...takenSeats(room)]) : null;
+      // A seat the module races again after its whole pass is back in the cell.
+      module.passedAll = module.passedAll?.filter((seat) => !module.race?.includes(seat)) ?? [];
       break;
     case 'media': {
       const media = mediaPlayed(message, Date.now());
@@ -94,6 +96,9 @@ export function handleModuleUse(socket: WebSocket, use: ControlChoice): void {
 
   if (use.control === 'answer' && from.seat !== null && typeof use.value === 'string') {
     module.answers = { ...module.answers, [from.seat]: use.value };
+  }
+  if (use.control === 'passAll' && from.seat !== null) {
+    module.passedAll = [...new Set([...(module.passedAll ?? []), from.seat])];
   }
   // A judged or passed answer is done with: the next one starts with nothing typed.
   const done = ['right', 'wrong', 'pass', 'passAll'];

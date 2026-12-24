@@ -82,6 +82,7 @@ test('a module that offers «Pass the whole question» gets the buzzer on top an
 
   // Out of the question, losing nothing; the other player passes on the step, and nobody is left.
   await expect(buzzer).toHaveCount(0);
+  await expect(page.getByRole('button', { name: t('board.buzz.passed') })).toBeVisible();
   await lookAs(page, PLAYER_2);
   await buzzer.click();
   await pass.click();

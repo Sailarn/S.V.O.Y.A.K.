@@ -12,7 +12,7 @@ export const ENDED_SCREEN = {
 /** What the game draws around the module's stage, for React to subscribe to: the same object
  *  until it changes. */
 export class ScreenStore {
-  private screen: TableScreen = { ...ENDED_SCREEN, answers: {}, proposal: null };
+  private screen: TableScreen = { ...ENDED_SCREEN, passedAll: [], answers: {}, proposal: null };
   private readonly listeners = new Set<() => void>();
 
   /** Hears every change; returns how to stop. */

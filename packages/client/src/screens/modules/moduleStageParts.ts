@@ -20,6 +20,7 @@ export function moduleScreen(module: OpenModule): TableScreen {
   return {
     controls: module.controls,
     race: module.race,
+    passedAll: module.passedAll ?? [],
     answers: module.answers ?? {},
     proposal: module.proposal,
     media: module.media ?? null,

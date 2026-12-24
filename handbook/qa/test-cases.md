@@ -24,7 +24,7 @@ One plain question from the board to the scores, and the end of a round.
 | TC-03 | A wrong answer | −100, the question stays; after "Next" the other player buzzes and scores | `core-loop/wrong-answer-lets-other-in.spec.ts` |
 | TC-04 | Both players wrong | The question closes by itself with the answer, −100 each, an "Appeal" for both, the turn to pick stays | `core-loop/both-wrong-nobody-wins.spec.ts` |
 | TC-05 | "Wrong - show the answer" | −100 and the answer at once; nobody else is let in | `core.spec.ts` |
-| TC-06 | A press before the signal | The button's name starts with its label, "Buzz in!" (`board.buzz.armed`) (bug #3); the press is a false start: the button locks for 3 seconds and costs nothing; then the player may buzz | `core-loop/false-start.spec.ts` |
+| TC-06 | A press before the signal | The button's name starts with its label, "Buzz in!" (`board.buzz.armed`) (bug #3); the press is a false start: the button locks for 3 seconds and costs nothing; then the player may buzz. A pause holds the lock still | `core-loop/false-start.spec.ts` |
 | TC-07 | Two presses at once | Exactly one winner, the same on every screen; the loser can still buzz after a wrong answer | `core-loop/simultaneous-presses.spec.ts` |
 | TC-08 | Nobody presses | Nothing ends by itself in a host-driven game; the host's "Next" shows the answer and the feed says time's up | `core-loop/time-runs-out.spec.ts` |
 | TC-09 | The host ends a question early, then gives it to a player | The feed's "Give it to…" scores it for the chosen player; the turn to pick stays | `core.spec.ts` (in part) |
@@ -94,8 +94,8 @@ One plain question from the board to the scores, and the end of a round.
 | TC-58 | A song added from a module cell's own form | It goes into the pack and fills the fields about it | `moduleCell.spec.ts` |
 | TC-59 | The official template module in a real game | The picker answers, the host's verdict becomes the module's proposal, accepted it scores | `officialModules.spec.ts` (when the module repos are checked out beside this one) |
 | TC-60 | The official "Guess the Song" with no song named | The demo tune plays; a buzz on the first clip wins the whole price | `officialModules.spec.ts` (as above) |
-| TC-104 | A module offers «Pass the whole question» (`module.passAll`) | The buzzer sits on top, «Pass» and the whole pass under it; the whole pass takes that player out of the question | `moduleTest.spec.ts` |
-| TC-105 | In the official "Guess the Song", on a phone, a player passes on the whole song, then the other | The stage lists who passed the song; with nobody left, nobody got it and nobody loses points | `officialModules.spec.ts` (as above) |
+| TC-104 | A module offers «Pass the whole question» (`module.passAll`) | The buzzer sits on top, «Pass» and the whole pass under it; the whole pass takes that player out of the question, and their buzzer says «Passed» (`board.buzz.passed`) | `moduleTest.spec.ts` |
+| TC-105 | In the official "Guess the Song", on a phone, a player passes on the whole song, then the other | The stage lists who passed the song, and their buzzer says «Passed» (`board.buzz.passed`), after a reload too; with nobody left, nobody got it and nobody loses points | `officialModules.spec.ts` (as above) |
 | TC-61 | The official "The Smartest" | Its stage opens on every screen, the show's name on it | `officialModules.spec.ts` (as above) |
 | TC-97 | Sound turned on in a module's clip, outside a game (the pack editor's preview, the test bench) | It stays on for the next clip | `moduleTest.spec.ts` |
 

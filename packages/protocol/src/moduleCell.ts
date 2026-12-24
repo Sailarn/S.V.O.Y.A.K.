@@ -125,6 +125,9 @@ export interface OpenModule {
   controls: ModuleControls;
   /** The seats the buzzer is open for, while a race is open. */
   race: number[] | null;
+  /** Seats that passed the whole question (D-227): their buzzer says so, for as long as the
+   *  module leaves them out of its races. */
+  passedAll?: number[];
   /** What each seat last typed in the game's answer field — the host's only. */
   answers?: Record<number, string>;
   timers: Record<string, ModuleTimer>;
