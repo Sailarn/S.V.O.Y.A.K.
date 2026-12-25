@@ -135,57 +135,50 @@ almost all of it media every screen downloads. The admin projects the month and 
 
 ## How much it carries
 
-Measured on the earlier Azure machine (2 Arm cores, **1 GB RAM**), not on today's Oracle
-one, with `packages/server/src/testing/loadGame.ts`: bots play whole games - a host who reacts to every state, 8 players who buzz, stake and answer, 3 watchers -
-against a second server on the same machine, over its own loopback (no traffic billed).
-Bots move far faster than people do: a game that takes people ~45 minutes takes them ~2.5,
-so these figures are a stress well beyond a real evening.
+**In short:** about 200 games at once with room to spare, ~400 at the very most - far past
+today's cap of 1,000 screens (~80 games).
 
-**Measured on 2026-10-21** (12 screens a game; the bots on the same 2 cores as the server):
+Measured on 2026-12-25 on today's machine (2 Arm cores, 12 GB) with v2.6.0 and
+`packages/server/src/testing/loadGame.ts`: bots play whole games of a 159-question pack - a host
+who reacts to every state, 8 players who buzz, stake and answer, 3 watchers - against a second
+server on the same machine, on a closed network (nothing goes out, nothing is billed). The live
+server beside it kept answering within 25 ms.
 
 | Games at once | Screens | Media | Server CPU (one core) | Server memory | Server delay, 99% | Round trip, 95% | Buzz settled, 95% |
 |---|---|---|---|---|---|---|---|
-| 10 | 120 | no | 19% | 201 MB | 2-4 ms | 5 ms | 258 ms |
-| 25 | 300 | no | 45% | 263 MB | 3-5 ms | 18 ms | 271 ms |
-| 50 | 600 | no | 81% | 334 MB | 7 ms | 89 ms | 316 ms |
-| 10 | 120 | yes - 1.6 GB in 160 s | 29% | 229 MB | 7-8 ms | 125 ms | 291 ms |
+| 1 | 12 | no | 8% | 250 MB | 6-10 ms | 4 ms | 266 ms |
+| 10 | 120 | no | 52% | 436 MB | 11-17 ms | 28 ms | 287 ms |
+| 25 | 300 | no | 99% - full | 607 MB | 19-38 ms | 159 ms | 404 ms |
+| 50 | 600 | no | full | 809 MB | 24-50 ms | 439 ms | 665 ms |
+| 80 | 960 | no | full | 976 MB | 19-49 ms | 836 ms | 909 ms |
+| 10 | 120 | yes - 3.1 GB in 330 s | 52% | 468 MB | 12-21 ms | 165 ms | 320 ms |
+| 25 | 300 | yes - 7.7 GB in 458 s | 95% | 658 MB | 24-45 ms | 770 ms | 556 ms |
 
-**v2.0, on 2026-10-29** (the same machine, the test server held to 300 MB and the bots to 250 MB
-beside the live game; a smaller pack, so a game took the bots ~55 s):
+Up to 50 games every game played to its end and every file arrived. The 80 were cut off by the
+test's own 14-minute limit, still playing; nothing had failed. A buzz is settled over a 250 ms
+window, so ~255 ms is the floor.
 
-| Games at once | Screens | Media | Test server CPU (one core) | Test server memory | Round trip, 95% | Buzz settled, 95% |
-|---|---|---|---|---|---|---|
-| 5 | 60 | no | ~52% at the start, then ~12% | ~100 MB | 3 ms | 257 ms |
-| 10 | 120 | no | ~50% at the start, then ~20% | ~115 MB | 6 ms | 262 ms |
-| 5 | 60 | yes - 900 files, 23 MB | ~16% | ~100 MB | 3 ms | 255 ms |
+**What that means at people's pace.** A bots' game plays ~30 questions a minute, people play
+~1.5 (about 70 in 45 minutes): one bots' game is ~20 real ones. The server's one core gave out
+at ~640 questions a minute, the pace of ~400 real games; half of that keeps buzzes quick. Memory
+is no limit: ~0.9 MB a screen over a resting ~150 MB.
 
-Every game played to its end, every file arrived, and the live server beside it stayed at
-~0.3% CPU and ~120-150 MB, with ≥ 290 MB of the machine still free. Module cells aren't in the
-bots' game - a module's brain runs in the host's browser, and the server only carries its
-messages - so these are the server's own figures under v2.
-
-A buzz is settled over a 250 ms window, so ~255 ms is the floor; the server added a few
-milliseconds at 10 and 25 games, ~60 at 50 - where the bots and the server were fighting
-for the same two cores. Nothing failed at any step: every game played to its end, every
-file arrived.
-
-**What that means at people's pace.** The bots picked ~20 questions a minute in every game;
-people pick ~1.5 (≈70 questions in ~45 minutes) - about 13 times fewer moves, and the CPU a
-game costs scales with its moves. Memory scales with screens: ~0.32 MB each over a resting
-~150 MB.
-
-**What that means for today's machine** (2 Arm cores, 12 GB) - worked out from the figures
-above, not measured on it yet:
-
-| | Today's machine (2 cores, 12 GB) |
+| | Today's machine, at people's pace |
 |---|---|
-| Screens at once | 1,000 - the `SVOYAK_MAX_CONNECTIONS` cap, not the machine (~470 MB of memory) |
-| Games at once (12 screens) | **~80**, set by that cap; `SVOYAK_MAX_ROOMS` allows 200 rooms |
-| CPU at people's pace | ~10% of a core at 80 games; one core would carry ~600 |
-| What runs out first | the caps, which can be raised; then the one Node process's core, near ~600 games |
+| Games at once now | **~80** of 12 screens: the `SVOYAK_MAX_CONNECTIONS` cap of 1,000, at ~20% of a core |
+| With the caps raised | **~200** games, ~2,400 screens: about half a core, ~2.5 GB |
+| What runs out first | the one Node process's core, near ~400 games |
 
-Memory is no longer the limit it was on 1 GB. Until a load test on this machine confirms
-them, these are estimates.
+People do not spread out as evenly as bots, so the figures past 80 games are worked out from the
+runs above, not played.
+
+**Where the core goes:** most of it works out what changed for each screen, so that only that is
+sent (since v2.5): more CPU than sending the whole room, and far less traffic. The same runs on
+v2.5.2 took 45% of the core at 10 games and 91% at 25, so v2.6.0 costs about 15% more.
+
+**Earlier runs**, on the Azure machine (2 Arm cores, 1 GB): 50 games of bots at 81% of a core on
+2026-10-21, 10 games on 2026-10-29 with the test server held to 300 MB. Module cells aren't in the
+bots' game: a module's brain runs in the host's browser, and the server only carries its messages.
 
 **Traffic is the real limit on a metered host.** A 12-screen game on a 33 MB pack sends
 ~375 MB, so Oracle's free 10 TB is ~27,000 such games a month; one busy evening of 80 games
@@ -201,19 +194,19 @@ limits.
 **Against SIGame:** about 7,000 games a day, ~220 at once on average and several hundred at
 an evening peak - past one process (see «Growing»).
 
-**How to measure again** (on the server, nothing billed): start a second container from
-`svoyak:live` on the compose network with its own data volume and the limits set to `0`, copy
-a pack to the machine, and run `node --import tsx src/testing/loadGame.ts
-http://<that container>:7777 <pack.siq> 8 3 <games> [media|no-media]` from a third. Its own
-minute history (`<data>/metrics/history.sqlite`) records the CPU, memory and delay. Watch the
-machine's free memory: the live server shares it.
+**How to measure again** (on the server, with nobody playing; nothing billed): make a closed
+network (`docker network create --internal`), start a second container from `svoyak:live` on it
+with its own data volume and the limits set to `0`, copy a pack to the machine, and run `node
+--import tsx src/testing/loadGame.ts http://<that container>:7777 <pack.siq> 8 3 <games>
+[media|no-media]` from a third. Its own minute history (`<data>/metrics/history.sqlite`) records
+the CPU, memory and delay. Give both a low `--cpu-shares`, so the live server goes first.
 
 ## Growing
 
-- **On Oracle, for free:** the Always Free allowance is 4 Arm cores and 24 GB in all; this
-  machine uses half. Its shape can be raised in the console (the machine restarts; Arm
-  capacity in a region is sometimes «out of host capacity», then try again later). More
-  cores help ffmpeg and the proxy, not the games: those run on one Node process, one core.
+- **A bigger machine is not free:** the Always Free allowance is 1,500 core-hours and 9,000
+  GB-hours a month, which is this machine - 2 Arm cores and 12 GB - running all month. More would be
+  billed, and would help ffmpeg and the proxy, not the games: those run on one Node process, one
+  core.
 - **Past one core** (several hundred games at once) the rooms would be split across
   several processes or machines by room. A room is self-contained, so the design allows it,
   but nothing here does it yet.
