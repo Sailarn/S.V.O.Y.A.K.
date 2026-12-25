@@ -38,6 +38,31 @@ test('a module cell plays in a real game: named on its card, its stage on every 
   await expect(cell(desktopWatcher.page, 'Numbers', 100)).toHaveCount(0);
 });
 
+/** Makes the page slow to do what React leaves for just after drawing, as a busy machine is: a
+ *  module's frame is then up and talking before that work is done. */
+function slowAfterDrawing(): void {
+  const post = MessagePort.prototype.postMessage;
+  MessagePort.prototype.postMessage = function (this: MessagePort, message: unknown) {
+    const send = () => post.call(this, message);
+    if (document.querySelector('iframe')) setTimeout(send, 500);
+    else send();
+  };
+}
+
+test('@phone a module starts on a busy machine too, its first word heard', async ({ browser }) => {
+  const { desktopHost, desktopPlayer, desktopWatcher } = await seatTable(
+    browser,
+    modulePack(CLOSEST_NUMBER),
+  );
+  await cell(desktopPlayer.page, 'Numbers', 100).click();
+  await desktopHost.page.evaluate(slowAfterDrawing);
+
+  await next(desktopHost);
+
+  const stage = desktopWatcher.page.frameLocator(`iframe[title="${REF}"]`);
+  await expect(stage.getByText('The height of Hoverla, m?')).toBeVisible();
+});
+
 test('@phone a module’s points are lines of their own, which the host changes like a verdict', async ({
   browser,
 }) => {

@@ -87,6 +87,7 @@ One plain question from the board to the scores, and the end of a round.
 | TC-53 | A module whose code throws | The author is told which file and line | `moduleTest.spec.ts` |
 | TC-54 | A hostile module tries to get out of its frame | Every way it tries fails | `moduleSecurity.spec.ts` |
 | TC-55 | A module cell in a real game | Named on its card, its stage on every screen, the points the host accepts | `moduleGame.spec.ts` |
+| TC-116 | A module opens while the host's machine is busy | It starts all the same, its stage on every screen | `moduleGame.spec.ts` |
 | TC-102 | A player triple-clicks the question, then right-clicks it; on a phone, holds a finger on it | Nothing is selected, the chat's field still selects; «Copy» (`board.copy`) puts the question on the clipboard | `copyText.spec.ts` |
 | TC-103 | The answer to a question whose pack has a note on it | The note is not on screen; the «i» in the answer's corner opens it, Escape closes it | `answerNote.spec.ts` |
 | TC-101 | The host accepts a module's result, then changes one player's line in the chat: another number, wrong, right | Each player's points are a line of their own and only that score moves; the other player, with no line, can still be given points | `moduleGame.spec.ts` |

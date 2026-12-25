@@ -1,5 +1,5 @@
 import type { ModuleViewer } from '@svoyak/protocol';
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { cn } from '@/lib/cn';
 import type { LocalTable } from '@/lib/modules/localTable';
 
@@ -26,7 +26,8 @@ export function ModuleFrame({
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
 
-  useEffect(() => {
+  // Before the frame can say anything: it says it is ready only once.
+  useLayoutEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.source === frame.current?.contentWindow) table.receive(id, event.data);
     };

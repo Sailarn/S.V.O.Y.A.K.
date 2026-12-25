@@ -12,7 +12,7 @@ import {
   readFromModule,
   type ToModule,
 } from '@svoyak/protocol';
-import { type RefObject, useEffect, useRef } from 'react';
+import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { detectLanguage } from '@/i18n';
 import type { BundleRead } from '@/lib/modules/bundle';
@@ -58,7 +58,9 @@ export function useModuleBridge(
   latest.current = side;
   const ranOut = useRef(new RanOutTimers());
 
-  useEffect(() => {
+  // Listening from the moment the frame is on the page: the module says it is ready once, and
+  // on a busy machine it may say so before an ordinary effect has run.
+  useLayoutEffect(() => {
     if (!read?.ok) return;
     const assets = read.bundle.assets;
     const post = (message: ToModule) => postTo(frame.current, message);
