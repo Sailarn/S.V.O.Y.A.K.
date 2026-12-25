@@ -85,6 +85,8 @@ export type FeedDetail =
       questionKind: QuestionKind;
       /** The round it was played in, counted from 0. */
       round: number;
+      /** Where it stands on that round's board; missing in a line from before it was kept. */
+      cell?: { themeIndex: number; questionIndex: number };
       /** It has ended: the host may give points for it to somebody with no line under it. */
       over?: boolean;
     }
@@ -169,6 +171,8 @@ export type FeedDetail =
     }
   /** A seat the host added or removed; `subject` is who sat in a removed one, if anybody. */
   | { kind: 'seat'; seat: number; subject: string | null }
+  /** Somebody who dropped is back (`back`), after this long. */
+  | { kind: 'absence'; seconds: number }
   /** Somebody's screen has loaded a round's media (D-134): the round, counted from 1, and
    *  how many of its files would not load. */
   | { kind: 'preload'; round: number; failed: number };

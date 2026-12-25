@@ -129,7 +129,7 @@ export const BRIDGE_SCRIPT = `(() => {
     },
     onPause: (listener) => { listeners.pause.push(listener); },
     onEndRequested: (listener) => { listeners.endRequested.push(listener); },
-    finish: (result) => send({ t: 'finish', scores: result.scores ?? [], summary: result.summary ?? '' }),
+    finish: (result) => send({ t: 'finish', scores: result.scores ?? [], summary: result.summary ?? '', ...(result.recap ? { recap: result.recap } : {}) }),
   };
 
   // What each message from the game does, by its \`t\`.

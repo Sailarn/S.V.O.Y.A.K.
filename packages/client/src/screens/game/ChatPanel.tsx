@@ -6,8 +6,9 @@ import { IconButton } from '@/components/core/IconButton';
 import { TabStrip } from '@/components/core/TabStrip';
 import { ChatField } from '@/screens/game/ChatField';
 import { ChatLine } from '@/screens/game/ChatLine';
-import { CHAT_TABS, type ChatTab, linesFor } from '@/screens/game/chatTab';
+import { CHAT_TABS, type ChatTab, isTalkTab, linesFor } from '@/screens/game/chatTab';
 import { byQuestion, inOrder, seatsWithoutLine } from '@/screens/game/feedGroups';
+import { headingOf } from '@/screens/game/finishedLines';
 import type { ScoreChanging } from '@/screens/game/scoreChange';
 import { UnreadBadge } from '@/screens/game/UnreadBadge';
 import { useFollowNewest } from '@/screens/game/useFollowNewest';
@@ -16,6 +17,7 @@ import { useFollowNewest } from '@/screens/game/useFollowNewest';
  *  collapsed it leaves a labelled launcher with its unread count in the same place. */
 export function ChatPanel({
   feed,
+  finished,
   changing,
   open,
   tab,
@@ -26,6 +28,8 @@ export function ChatPanel({
   fullScreen = false,
 }: {
   feed: FeedEntry[];
+  /** The questions that can be looked at again, by their headings (D-240), and the way to. */
+  finished: { headings: ReadonlySet<string>; onOpen: (heading: string) => void };
   /** The host's way to change scores from their lines (D-231); absent for everyone else. */
   changing?: ScoreChanging;
   open: boolean;
@@ -43,12 +47,17 @@ export function ChatPanel({
   const { t } = useTranslation();
   const list = useRef<HTMLDivElement>(null);
   const lines = linesFor(feed, tab);
-  const placed = tab === 'events' ? byQuestion(lines) : inOrder(lines);
+  const placed = tab === 'scores' ? byQuestion(lines) : inOrder(lines);
   const changingAt = ({ id, detail }: FeedEntry) => {
     if (!changing) return {};
     if (detail?.kind !== 'question') return { changing };
     const seats = seatsWithoutLine(changing.seats, { feed, heading: id });
     return { changing: { ...changing, seats } };
+  };
+  const openingOf = (entry: FeedEntry) => {
+    const heading = headingOf(entry);
+    if (heading === undefined || !finished.headings.has(heading)) return {};
+    return { onOpenQuestion: () => finished.onOpen(heading) };
   };
   const { onScroll, follow } = useFollowNewest(list, {
     view: open ? tab : '',
@@ -103,18 +112,25 @@ export function ChatPanel({
           </p>
         ) : null}
         {placed.map(({ entry, nested }) => (
-          <ChatLine key={entry.id} entry={entry} nested={nested} {...changingAt(entry)} />
+          <ChatLine
+            key={entry.id}
+            entry={entry}
+            nested={nested}
+            timed={tab === 'game'}
+            {...changingAt(entry)}
+            {...openingOf(entry)}
+          />
         ))}
       </div>
 
-      {tab === 'events' ? null : (
+      {isTalkTab(tab) ? (
         <ChatField
           onSay={(text) => {
             follow();
             onSay(text);
           }}
         />
-      )}
+      ) : null}
     </section>
   );
 

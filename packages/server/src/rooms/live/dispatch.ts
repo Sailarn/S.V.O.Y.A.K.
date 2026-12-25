@@ -19,12 +19,14 @@ import {
   handleJudgeSeat,
 } from './everyoneAnswers.ts';
 import { handleChooseStriker, handleStrikeTheme } from './final.ts';
+import { handleOpenFinished } from './finished.ts';
 import {
   handleBid,
   handleChooseAnswerer,
   handleChoosePrice,
   handlePassBid,
   handleSetStake,
+  handleSkipWaiting,
 } from './handover.ts';
 import { handleJoin } from './join.ts';
 import {
@@ -58,7 +60,12 @@ import {
 } from './play.ts';
 import { handlePreloadProgress } from './preload.ts';
 import { handleSetLiveRules } from './rules.ts';
-import { handleAwardQuestion, handleChangeScore, handleSetScore } from './scores.ts';
+import {
+  handleAwardQuestion,
+  handleChangeScore,
+  handleExplainScores,
+  handleSetScore,
+} from './scores.ts';
 import {
   handleAcceptName,
   handleAddSeat,
@@ -123,6 +130,8 @@ const HANDLERS: { [Type in ClientMessage['t']]: Handler<Type> } = {
   judge_seat: (socket, message) => void handleJudgeSeat(socket, message),
   finish_answers: (socket) => void handleFinishAnswers(socket),
   end_writing: (socket) => handleEndWriting(socket),
+  open_finished: (socket, message) => handleOpenFinished(socket, message.heading),
+  skip_waiting: (socket, message) => handleSkipWaiting(socket, message.seat),
   advance_show: (socket) => handleAdvanceShow(socket),
   choose_first: (socket, message) => handleChooseFirst(socket, message.seat),
   show_question: (socket) => handleShowQuestion(socket),
@@ -137,6 +146,7 @@ const HANDLERS: { [Type in ClientMessage['t']]: Handler<Type> } = {
   pause: (socket, message) => handlePause(socket, message.paused),
   jump_to_round: (socket, message) => handleJumpToRound(socket, message.roundIndex),
   set_score: (socket, message) => handleSetScore(socket, message),
+  explain_scores: (socket, message) => handleExplainScores(socket, message),
   change_score: (socket, message) => handleChangeScore(socket, message),
   award: (socket, message) => handleAwardQuestion(socket, message),
   profile: (socket, message) => handleUpdateProfile(socket, message),

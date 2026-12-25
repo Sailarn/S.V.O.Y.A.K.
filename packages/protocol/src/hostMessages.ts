@@ -62,6 +62,14 @@ export const SetScore = z.object({
   reason: z.string().trim().max(SCORE_REASON_MAX).optional(),
 });
 
+/** Why the totals typed over were changed, when the host says it after the numbers: for the
+ *  latest line of each of the seats that gives no reason yet. */
+export const ExplainScores = z.object({
+  t: z.literal('explain_scores'),
+  seats: z.array(z.number().int()).min(1),
+  reason: z.string().trim().min(1).max(SCORE_REASON_MAX),
+});
+
 /** The host moves whoever sits in seat `from` to seat `to`; whoever sat there, if
  *  anybody, moves the other way. Seats keep their scores. Host only. */
 export const MoveSeat = z.object({
@@ -147,6 +155,7 @@ export type RestartGame = z.infer<typeof RestartGame>;
 export type JumpToRound = z.infer<typeof JumpToRound>;
 export type SetCell = z.infer<typeof SetCell>;
 export type SetScore = z.infer<typeof SetScore>;
+export type ExplainScores = z.infer<typeof ExplainScores>;
 export type MoveSeat = z.infer<typeof MoveSeat>;
 export type AcceptName = z.infer<typeof AcceptName>;
 export type AddSeat = z.infer<typeof AddSeat>;

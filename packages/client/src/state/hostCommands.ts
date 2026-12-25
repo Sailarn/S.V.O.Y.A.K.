@@ -43,6 +43,8 @@ export interface HostCommands {
   setCell: (themeIndex: number, questionIndex: number, played: boolean) => void;
   /** The host types a seat's score over, saying why if they want the feed to show it. */
   setScore: (seat: number, score: number, reason?: string) => void;
+  /** Why the totals of these seats were typed over, said after the numbers. */
+  explainScores: (seats: number[], reason: string) => void;
   /** The host moves whoever sits in one seat to another; whoever sat there moves back. */
   moveSeat: (from: number, to: number) => void;
   /** The host adds an empty seat at the end of the table. */
@@ -58,6 +60,8 @@ export interface HostCommands {
   judgeSeat: (seat: number, outcome: VerdictOutcome, multiplier: number) => void;
   /** Ends an everyone-answers question's writing before its clock (D-132). */
   endWriting: () => void;
+  /** Stops waiting for a stake or a bid: one seat's, or everybody's still to come (D-236). */
+  skipWaiting: (seat?: number) => void;
   /** Sums up an everyone-answers question, a seat without a mark wrong (D-132). */
   finishAnswers: () => void;
   /** Changes a verdict already given, by its line in the feed (D-87). */
@@ -112,6 +116,7 @@ export function hostCommands(isHost: () => boolean): HostCommands {
       send({ t: 'set_cell', themeIndex, questionIndex, played }),
     setScore: (seat, score, reason) =>
       send({ t: 'set_score', seat, score, ...(reason?.trim() ? { reason: reason.trim() } : {}) }),
+    explainScores: (seats, reason) => send({ t: 'explain_scores', seats, reason }),
     moveSeat: (from, to) => send({ t: 'move_seat', from, to }),
     addSeat: () => send({ t: 'add_seat' }),
     removeSeat: (seat) => send({ t: 'remove_seat', seat }),
@@ -120,6 +125,7 @@ export function hostCommands(isHost: () => boolean): HostCommands {
       send({ t: 'judge', outcome, multiplier, ...(close ? { close } : {}) }),
     judgeSeat: (seat, outcome, multiplier) => send({ t: 'judge_seat', seat, outcome, multiplier }),
     endWriting: () => send({ t: 'end_writing' }),
+    skipWaiting: (seat) => send({ t: 'skip_waiting', ...(seat === undefined ? {} : { seat }) }),
     finishAnswers: () => send({ t: 'finish_answers' }),
     changeScore: (change) => send({ t: 'change_score', ...change }),
     awardQuestion: (award) => send({ t: 'award', ...award }),

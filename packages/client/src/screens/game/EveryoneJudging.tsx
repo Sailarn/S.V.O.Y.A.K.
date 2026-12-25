@@ -8,6 +8,7 @@ import type {
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
+import { HoldButton } from '@/components/core/HoldButton';
 import { cn } from '@/lib/cn';
 import type { HostActions } from '@/screens/game/HostControls';
 import { JudgePad } from '@/screens/game/JudgePad';
@@ -137,9 +138,9 @@ export function EveryoneJudging({
       ) : null}
       <span className="text-fg-muted text-sm">{t('board.everyone.silent')}</span>
       {writing ? (
-        <Button variant="ghost" size="sm" block disabled={held} onClick={actions.onEndWriting}>
+        <HoldButton size="sm" block disabled={held} onHeld={actions.onEndWriting}>
           {t('board.everyone.endWriting')}
-        </Button>
+        </HoldButton>
       ) : (
         <>
           <Button variant="secondary" size="md" block onClick={actions.onFinishAnswers}>

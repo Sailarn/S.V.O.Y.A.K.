@@ -1,7 +1,8 @@
 import { RoomGone } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
-import { forget, markAway, say, setReady } from '../members.ts';
+import { clearLeftSeat, forget, markAway, say, setReady } from '../members.ts';
 import { removeRoom, roomById } from '../store.ts';
+import { noteAbsence } from './absence.ts';
 import { pauseForMissing, pauseIfStillAway } from './pause.ts';
 import { broadcast, commit, present, senderOf } from './session.ts';
 
@@ -82,18 +83,23 @@ export function handleDisconnect(socket: WebSocket): void {
   if (!room) return;
 
   markAway(room, presence.token);
+  noteAbsence(room, presence.token);
   pauseIfStillAway(room, presence.token);
   commit(room);
 }
 
-/** The host sends somebody out. Not a ban — they can walk back in. */
+/** The host sends somebody out, or takes away the card of somebody already gone. Not a ban —
+ *  they can walk back in. */
 export function handleKick(socket: WebSocket, seat: number): void {
   const sender = senderOf(socket, 'host');
   if (!sender) return;
 
   const { room } = sender;
   const member = room.members.find((entry) => entry.seat === seat);
-  if (!member) return;
+  if (!member) {
+    if (clearLeftSeat(room, seat)) broadcast(room);
+    return;
+  }
 
   for (const [client, who] of present) {
     if (who.token !== member.token) continue;

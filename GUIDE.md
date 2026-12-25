@@ -31,7 +31,8 @@ On a phone it can be added to the home screen and opens like an app.
 ## What you can play
 
 - **Every SIGame question type:** plain questions; the cat in the bag (the question goes to
-  someone else, sometimes at a price they choose); auctions; no-risk questions; questions
+  someone else, sometimes at a price they choose); auctions (pick one with fewer points than its
+  price and the price is bid for you; whoever cannot outbid the highest bid passes by themselves); no-risk questions; questions
   for everyone and for everyone's stake; lettered choices, shown one at a time; picture
   questions answered by tapping a spot (hold your finger down for a magnifier to aim
   with; the host sees the right spot on a small copy of the picture; with the answer, a
@@ -48,6 +49,7 @@ On a phone it can be added to the home screen and opens like an app.
 - **Modules**, small games inside a cell, use the game's own buttons. One may offer «Pass the
   whole question» (`module.passAll`) under the buzzer: you sit out the rest of it and lose
   nothing; «Pass» (`board.buzz.pass`) beside it skips only the current step.
+  Its «Pass the whole question» is held down for a second, so nobody does it by accident.
 - **Older packs** (from earlier SIGame versions) open too.
 
 ## For the table
@@ -76,19 +78,26 @@ On a phone it can be added to the home screen and opens like an app.
   marks them, and they are revealed together.
 - **Appeals:** a player who thinks the host judged wrongly can appeal; the table votes,
   and a won appeal redoes the scores. The host can switch appeals off.
-- **Whose turn it is:** one line at the top of the stage says who picks a question, bids,
-  gives a cat away, names its price or strikes a theme in the final, and marks their seat.
-  When it is yours, it says «Your turn».
+- **Whose turn it is:** the player's seat is marked, and one line at the top of the stage says
+  who bids, gives a cat away, names its price or strikes a theme in the final - on a phone, who
+  picks a question too. When it is yours, it says «Your turn».
 - **Turn-taking:** instead of the right answer taking the turn, the turn passes around the
   table - SIGame's own mode.
 - **Dropped connection?** Come back to the same link: you get your seat, name and score
-  back. Lost the link? «My games» (`myGames.title`) in the menu lists every game this browser was in that the
-  server still keeps. If a player drops mid-game, the game can pause until they return.
+  back. A seat keeps its score for whoever sits in it: come back from another device under the
+  same name and it is yours again. Somebody new gets a seat nobody has had, if there is one, or
+  the one left longest ago. When a player leaves, their card stays in its place, greyed. Lost the link? «My games» (`myGames.title`) in the menu lists every game this browser was in that the
+  server still keeps. If a player drops mid-game, the game can pause after 30 seconds, until
+  the host resumes it.
 - **No stray selection:** fast taps never select words on the game screen. To copy a question
   or an answer, right-click it, or hold a finger on it, and choose «Copy» (`board.copy`).
-- **Chat and events:** three tabs: «All» (`chat.tabs.all`), «Chat» (`chat.tabs.chat`) for what
-  people say and «Events» (`chat.tabs.events`) for what happened; your browser remembers which
-  one you chose. Every player's name has a colour of its own, points won are green and lost red.
+- **Chat and events:** four tabs: «All» (`chat.tabs.all`), «Chat» (`chat.tabs.chat`) for what
+  people say, «Scores» (`chat.tabs.scores`) for every question and who scored on it, and «Game»
+  (`chat.tabs.game`) for the rest, with the time of each line: who came, dropped, was away and
+  for how long, and whose media has loaded. Your browser remembers which one you chose. Every player's name has a colour of its own, points won are green and lost red.
+- **See a question again:** once a question is over, the eye beside it in the chat, or «Show the
+  question» (`finished.open`) in a score's details, opens it on your screen alone: the question,
+  its answer and who scored. A module shows what was played in it.
 - **A voice chat link** (Discord, Meet, Telegram…) can be shown to everyone.
 - **Private by default:** a game is reached by its link or PIN only; the host can list it
   among the open games, and give it a password.
@@ -96,10 +105,19 @@ On a phone it can be added to the home screen and opens like an app.
 ## For the host
 
 - **You're in charge of every step:** nothing moves on by itself unless you choose the
-  automatic game. Pause at any time, or start over.
+  automatic game. «Next» (`board.next`) goes one step on. When that step shows the answer while
+  somebody can still give it, the button turns into a gold outline and is held down for a second,
+  filling as you hold; once the time is up it is a plain click. «Skip waiting»
+  (`board.skipWaiting`), while stakes or bids are still to come, is held the same way. Pause at
+  any time, or start over.
+- **Somebody slow?** With stakes for everyone, skip them one by one, or everybody still
+  thinking: they stake 1 and still answer. Players with no points are not asked: they stake
+  nothing, and answer too. In an auction, whoever is skipped passes, or makes the lowest
+  opening bid.
 - **Fix anything:** every change of a score is a line in the chat with a pencil. Mark it right,
   wrong or a pass, or type the points yourself, whether it was a question, a module or a score
-  you typed over. The pencil on a question's heading gives points to somebody who has no line
+  you typed over. Typing a score over in the seats, you can add a reason, before or after the
+  number: it stands in the chat. The pencil on a question's heading gives points to somebody who has no line
   there. You can also choose who picks next, move players between seats, add or remove seats
   mid-game, and jump to another round.
 - **Earlier slides:** on a question of several slides, let everyone go back to the earlier
@@ -130,8 +148,8 @@ left as it was.
 - **Your games:** the home screen remembers the games you were in, so you can get back to
   one in a tap.
 - **Languages:** English, Ukrainian and Russian, switched in the settings.
-- **Keys on a computer:** Space to buzz in, / to pass. The host: → for «Next» (`board.next`), = for right,
-  − for wrong, P to pause. Change them in Settings → Keys.
+- **Keys on a computer:** Space to buzz in, / to pass. The host: → for «Next» (`board.next`), held down where the
+  button is held, = for right, - for wrong, P to pause. Change them in Settings → Keys.
 - **Privacy:** no account needed, no ads. A finished game and its pack are deleted a day after
   everyone has left.
 - **Where it comes from:** the format and its rules are SIGame's, by Vladimir Khil; this is

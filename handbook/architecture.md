@@ -46,10 +46,16 @@ a map in memory (`rooms/store.ts`) and is the only state a game has.
   while their screen reconnects, and the host resumes.
 - **People are members, not connections.** A member has a token kept by their browser; a
   screen that drops and comes back with it gets its own seat, name and score back. A dropped
-  player stays on their seat for a while (`SVOYAK_SEAT_HOLD_SECONDS`), but a seat nobody is
-  connected to is anyone's: a newcomer takes it at once, playing on with its score (an
-  empty seat under their own name first), and a game with the automatic pause on pauses for
-  a dropped player after a grace period (`SVOYAK_AWAY_GRACE_SECONDS`).
+  player stays on their seat for a while (`SVOYAK_SEAT_HOLD_SECONDS`), and a game with the
+  automatic pause on pauses for them after a grace period (`SVOYAK_AWAY_GRACE_SECONDS`) -
+  counted from the resume when they dropped during a pause, and once per absence.
+- **The seat keeps the score and the statistics, not the person** (`rooms/seatChoice.ts`).
+  Somebody joining gets the seat this device sat in last, then the one under their name, then
+  one nobody has had, then the one left longest ago, and only then one whose player is merely
+  away. A seat somebody left keeps their card, greyed, until it is taken; only the host sending
+  a player out empties it.
+- **An absence is one line** (`rooms/live/absence.ts`): nothing under five seconds, then a
+  line that turns into "was away 2:41" when they are back.
 - **Away during a question** (`rooms/live/autoPass.ts`, `rooms/game/awayRule.ts`): a seated
   player dropped or in another app for longer than `SVOYAK_PASS_GRACE_SECONDS` is passed
   for good once halfway through the question's time to buzz (`thinkDeadline`, which moves
@@ -205,10 +211,22 @@ of its own (`packages/e2e/fixtures/`), one of them built to try every way out of
   module cell writes no «nobody scored» line.
 - **Every score change is a line the host can change.** A question that comes up writes its
   heading in the feed (`rooms/questionLines.ts`); each verdict and each module's points carry
-  that heading's id, and the Events tab gathers them under it. One message, `change_score`,
+  that heading's id, and the Scores tab gathers them under it. One message, `change_score`,
   changes any of them, or a total the host typed over (`rooms/scoreLines.ts`): only that seat's
   score moves, by the difference, and the statistics follow. Score lines are kept all game
   long, outside the feed's hundred; a removed seat or a restart closes them.
+- **A question that is over can be looked at again.** A heading remembers its cell. Anyone may
+  ask for it (`open_finished`), and the server answers that screen alone with the question, its
+  answer and media, read from the pack (`rooms/finishedQuestion.ts`). It refuses while the
+  question is open, and once its cell is back on the board or the game has started over. For a
+  module's cell the answer is the module's own recap, handed in with its result (`finish`'s
+  `recap`: lines of text, each with an answer, a picture or a sound if it likes) and kept with
+  the game; one that hands in none shows its points only.
+- **Cutting somebody off is held.** The client's `HoldButton` asks for one second
+  (`useHold.ts`) wherever a press ends something for a player still in it, the host's «Next»
+  included (`HeldNext.tsx`); the server treats it as any other message. Skipping a slow stake or
+  bid is `rooms/game/skipWaiting.ts`. A bid or a stake with a single amount to choose is
+  made for the player (`rooms/game/forcedMoves.ts`).
 - **The sandbox.** Each screen runs the module in an `<iframe sandbox="allow-scripts">`: an
   origin of its own, no access to the game's page, storage or cookies. The game writes the
   frame's page itself (`lib/modules/frameDocument.ts`), its own lines first so nothing the

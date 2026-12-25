@@ -3,16 +3,16 @@ import {
   chooseAnswerer,
   chooseSecretPrice,
   passBid,
+  passWhoCannotOutbid,
   placeBid,
   setStake,
 } from '../game/handover.ts';
 import { clockNow } from '../game/pause.ts';
+import { skipWaiting } from '../game/skipWaiting.ts';
 import type { RoomRecord } from '../room.ts';
 import { commit, isPickerOrHost, type Presence, seatOf, senderOf } from './session.ts';
 import { acceptIfNoQuestion } from './verdict.ts';
 
-/** The time to answer a question one seat plays alone: the room's, unless the question
- *  sets its own (D-80). */
 /** The picker, or the host acting for them, hands a `secret` question to another seated
  *  player — the same authorization `handlePick` uses for opening a cell. */
 export function handleChooseAnswerer(socket: WebSocket, seat: number): void {
@@ -66,6 +66,7 @@ export function handleBid(socket: WebSocket, amount: number): void {
 
   const seatScore = room.scores[turnSeat] ?? 0;
   if (!placeBid(game, { seat: turnSeat, amount, seatScore, now: clockNow(game) })) return;
+  passWhoCannotOutbid(game, room.scores, clockNow(game));
   commit(room);
 }
 
@@ -96,5 +97,16 @@ export function handleSetStake(socket: WebSocket, amount: number): void {
 
   const seatScore = room.scores[seat] ?? 0;
   if (!setStake(game, { seat, amount, seatScore })) return;
+  commit(room);
+}
+
+/** The host stops waiting for a stake or a bid (D-236): one player's, or everybody's. */
+export function handleSkipWaiting(socket: WebSocket, seat: number | undefined): void {
+  const sender = senderOf(socket, 'host');
+  const game = sender?.room.game;
+  if (!sender || !game) return;
+
+  const { room } = sender;
+  if (!skipWaiting(game, { seat, scores: room.scores }, clockNow(game))) return;
   commit(room);
 }

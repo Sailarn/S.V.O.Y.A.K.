@@ -60,6 +60,7 @@ export function OpenQuestionStage({
   const placeBid = useRoom((state) => state.placeBid);
   const passBid = useRoom((state) => state.passBid);
   const setStake = useRoom((state) => state.setStake);
+  const skipWaiting = useRoom((state) => state.skipWaiting);
   const armBuzzers = useRoom((state) => state.armBuzzers);
   const nextStep = useRoom((state) => state.nextStep);
   const controlMedia = useRoom((state) => state.controlMedia);
@@ -159,10 +160,12 @@ export function OpenQuestionStage({
     return (
       <CellBanner cell={cell}>
         <StakeAllStaking
-          seats={room.seats}
+          // Somebody who left while it waited for their stake is still waited for.
+          seats={[...room.seats, ...room.leftSeats]}
           stakeAll={open.stakeAll}
           mySeat={actingSeat}
           onStake={setStake}
+          onSkip={isHost && pausedSince === null ? skipWaiting : undefined}
         />
       </CellBanner>
     );

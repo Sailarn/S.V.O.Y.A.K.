@@ -18,3 +18,9 @@ export function bidRange(
   const highest = onStep(ceiling, Math.floor);
   return highest >= lowest ? { lowest, highest } : null;
 }
+
+/** Whether the bidder may put up everything they have (D-241): more than the high bid, and
+ *  never less than the auction opens at. */
+export function mayGoAllIn(stake: Pick<StakeState, 'minimum' | 'highBid'>, score: number): boolean {
+  return stake.highBid === null ? score >= stake.minimum : score > stake.highBid;
+}

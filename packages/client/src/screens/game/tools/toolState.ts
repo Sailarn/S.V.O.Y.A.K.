@@ -18,6 +18,10 @@ function gameToolBlocker(id: ToolId, room: ToolRoom): string | undefined {
   if (room.phase === 'ended') return 'tools.unavailable.ended';
   // A score can be corrected, and the turn to pick given away, at any moment.
   if (id === 'scores' || id === 'picker') return undefined;
+  // A final's themes are struck, by the players or the host for them, never edited.
+  if (id === 'board' && room.game.rounds[room.game.roundIndex]?.kind === 'final') {
+    return 'tools.unavailable.final';
+  }
   // Only from the board: a question half-played is finished first, with «Далі».
   if (room.game.open !== null) return 'tools.unavailable.questionOpen';
   return undefined;

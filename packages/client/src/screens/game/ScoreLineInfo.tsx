@@ -1,4 +1,7 @@
+import type { FeedEntry } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/core/Button';
+import { lineTime } from '@/screens/game/feedTime';
 import { InfoCard } from '@/screens/game/InfoCard';
 import { ScoreEditor, type Worth } from '@/screens/game/ScoreEditor';
 import { type ScoreChanging, type ScoreDetail, standingOf } from '@/screens/game/scoreChange';
@@ -30,15 +33,18 @@ function useOrigin(detail: ScoreDetail): string {
 /** The «i» behind any line that moved a score (`InfoCard`): the question, where the points came
  *  from, the score before and after, and for the host the one way to change them (D-231). */
 export function ScoreLineInfo({
-  entryId,
+  entry,
   detail,
   changing,
+  onOpenQuestion,
 }: {
-  entryId: string;
+  entry: FeedEntry;
   detail: ScoreDetail;
   changing?: ScoreChanging;
+  /** Looks at the line's question again (D-240), once it is over. */
+  onOpenQuestion?: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const origin = useOrigin(detail);
   const standing = standingOf(detail);
   const before = detail.kind === 'score' ? detail.from : detail.before;
@@ -55,9 +61,28 @@ export function ScoreLineInfo({
             {detail.kind === 'score' ? null : ` · ${detail.theme} · ${detail.price}`}
           </span>
           <span>{origin}</span>
+          {detail.kind === 'score' && detail.reason ? (
+            <span className="break-words text-fg">{detail.reason}</span>
+          ) : null}
           <span className="font-mono tabular-nums">
             {scoreText(before)} → {scoreText(before + standing.delta)} ({signed(standing.delta)})
           </span>
+          <span className="text-fg-muted text-xs tabular-nums">
+            {lineTime(entry.at, i18n.language)}
+          </span>
+          {onOpenQuestion ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              icon="eye"
+              onClick={() => {
+                close();
+                onOpenQuestion();
+              }}
+            >
+              {t('finished.open')}
+            </Button>
+          ) : null}
           {editable ? (
             <ScoreEditor
               // A fresh start whenever the line itself has changed under it.
@@ -70,7 +95,7 @@ export function ScoreLineInfo({
                 outcome !== standing.outcome || delta !== standing.delta
               }
               onApply={(changed) => {
-                changing.onChange({ entryId, ...changed });
+                changing.onChange({ entryId: entry.id, ...changed });
                 close();
               }}
             />

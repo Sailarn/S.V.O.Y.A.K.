@@ -4,6 +4,7 @@ import type {
   GameView,
   OpenQuestion,
   PackIntro,
+  RecapLine,
   ShowState,
 } from '@svoyak/protocol';
 import type { Pack, Question } from '@svoyak/siq';
@@ -34,6 +35,8 @@ export interface GameRecord {
   intro: PackIntro;
   /** When the picker's turn runs out, while the board waits on them (D-75). */
   pickDeadline: number | null;
+  /** What each module cell's module says was played in it (D-240), by the cell's key. */
+  recaps?: Record<string, RecapLine[]>;
   /** SIGame's turn-taking (D-152): the turn passes along the seats after every question. */
   turnTaking?: true;
 }

@@ -18,7 +18,7 @@ function ownsTheDrag(target: EventTarget): boolean {
 /** Several things that do not fit on one screen, one at a time (D-98): swiped on a phone,
  *  stepped with ‹ › on a big screen, and dots underneath saying where you are — each a way
  *  to go straight there. Only the slide on screen is drawn, so a clip on another never
- *  plays unseen. */
+ *  plays unseen. One slide alone has neither arrows nor dots. */
 export function Carousel({
   count,
   children,
@@ -30,6 +30,7 @@ export function Carousel({
   const [index, setIndex] = useState(0);
   const pressedAt = useRef<number | null>(null);
   const go = (next: number) => setIndex(Math.max(0, Math.min(count - 1, next)));
+  const single = count === 1;
   const slides = Array.from({ length: count }, (_, slide) => slide);
 
   return (
@@ -47,15 +48,17 @@ export function Carousel({
           if (Math.abs(travelled) >= SWIPE_PX) go(index + (travelled < 0 ? 1 : -1));
         }}
       >
-        <IconButton
-          icon="chevron-left"
-          label={t('carousel.previous')}
-          variant="quiet"
-          size="sm"
-          className={ARROW}
-          disabled={index === 0}
-          onClick={() => go(index - 1)}
-        />
+        {single ? null : (
+          <IconButton
+            icon="chevron-left"
+            label={t('carousel.previous')}
+            variant="quiet"
+            size="sm"
+            className={ARROW}
+            disabled={index === 0}
+            onClick={() => go(index - 1)}
+          />
+        )}
         <div
           key={index}
           // A slide taller than the space scrolls within it, from its top: centred only while
@@ -64,31 +67,35 @@ export function Carousel({
         >
           {children(index)}
         </div>
-        <IconButton
-          icon="chevron-right"
-          label={t('carousel.next')}
-          variant="quiet"
-          size="sm"
-          className={ARROW}
-          disabled={index === count - 1}
-          onClick={() => go(index + 1)}
-        />
-      </div>
-      <div className="flex shrink-0 justify-center gap-1.5">
-        {slides.map((dot) => (
-          <button
-            key={dot}
-            type="button"
-            aria-label={t('carousel.item', { number: dot + 1, total: count })}
-            aria-current={dot === index}
-            onClick={() => go(dot)}
-            className={cn(
-              'h-2 cursor-pointer rounded-full transition-all',
-              dot === index ? 'w-5 bg-accent' : 'w-2 bg-line-strong hover:bg-fg-muted',
-            )}
+        {single ? null : (
+          <IconButton
+            icon="chevron-right"
+            label={t('carousel.next')}
+            variant="quiet"
+            size="sm"
+            className={ARROW}
+            disabled={index === count - 1}
+            onClick={() => go(index + 1)}
           />
-        ))}
+        )}
       </div>
+      {single ? null : (
+        <div className="flex shrink-0 justify-center gap-1.5">
+          {slides.map((dot) => (
+            <button
+              key={dot}
+              type="button"
+              aria-label={t('carousel.item', { number: dot + 1, total: count })}
+              aria-current={dot === index}
+              onClick={() => go(dot)}
+              className={cn(
+                'h-2 cursor-pointer rounded-full transition-all',
+                dot === index ? 'w-5 bg-accent' : 'w-2 bg-line-strong hover:bg-fg-muted',
+              )}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

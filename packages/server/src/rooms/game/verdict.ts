@@ -3,6 +3,7 @@ import {
   type BoardQuestion,
   type OpenQuestion,
   parseRightPoint,
+  type RevealedAnswer,
   type SeatMark,
   type VerdictOutcome,
 } from '@svoyak/protocol';
@@ -23,20 +24,24 @@ function cellsOf(
   return boardQuestion && question ? { boardQuestion, question } : null;
 }
 
+/** The answer as the table sees it: a picture-point question's with its right spot (D-106). */
+export function revealedAnswerOf(question: Question, byPoint: boolean): RevealedAnswer {
+  const { right, answerContent: content, comment } = question;
+  const spot = byPoint ? parseRightPoint(right[0]) : null;
+  return {
+    right,
+    content,
+    ...(comment ? { comment } : {}),
+    ...(spot ? { point: { x: spot.x, y: spot.y } } : {}),
+  };
+}
+
 /** Decides the question for the whole table: the answer is revealed and the cell spent. */
 function revealAndSpend(
   open: OpenQuestion,
   cells: { boardQuestion: BoardQuestion; question: Question },
 ): void {
-  const { right, answerContent: content, comment } = cells.question;
-  const spot = open.point ? parseRightPoint(right[0]) : null;
-  open.reveal = {
-    right,
-    content,
-    ...(comment ? { comment } : {}),
-    // A picture-point question shows its right spot on the picture (D-106).
-    ...(spot ? { point: { x: spot.x, y: spot.y } } : {}),
-  };
+  open.reveal = revealedAnswerOf(cells.question, open.point !== undefined);
   cells.boardQuestion.played = true;
   cells.boardQuestion.opened = true;
 }

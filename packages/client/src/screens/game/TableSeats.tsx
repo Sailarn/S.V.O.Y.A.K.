@@ -1,5 +1,4 @@
 import { type RoomView, SCORE_REASON_MAX } from '@svoyak/protocol';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { Input } from '@/components/forms/Input';
@@ -8,6 +7,7 @@ import { PlayersStrip } from '@/screens/game/PlayersStrip';
 import type { SeatHostActions } from '@/screens/game/SeatCard';
 import { answeringSeat, seatAnswers } from '@/screens/game/seatAnswers';
 import { markedTurn } from '@/screens/game/turnNow';
+import { useScoreReason } from '@/screens/game/useScoreReason';
 import { useHostEditing } from '@/state/hostEditing';
 import { useRoom } from '@/state/room';
 
@@ -25,7 +25,7 @@ export function TableSeats({ room }: { room: RoomView }) {
   const editingScores = useHostEditing((state) => state.editing === 'scores');
   const setEditing = useHostEditing((state) => state.setEditing);
   const preload = useRoom((state) => state.preload);
-  const [reason, setReason] = useState('');
+  const { reason, setReason, scoreSet, explain } = useScoreReason();
 
   const isHost = role === 'host';
   const host: SeatHostActions | undefined = isHost
@@ -33,7 +33,12 @@ export function TableSeats({ room }: { room: RoomView }) {
         onKick: kick,
         onAcceptName: acceptName,
         ...(editingScores
-          ? { onScore: (seat: number, score: number) => setScore(seat, score, reason) }
+          ? {
+              onScore: (seat: number, score: number) => {
+                setScore(seat, score, reason);
+                scoreSet(seat);
+              },
+            }
           : {}),
       }
     : undefined;
@@ -51,6 +56,7 @@ export function TableSeats({ room }: { room: RoomView }) {
               size="sm"
               icon="check"
               onClick={() => {
+                explain();
                 setReason('');
                 setEditing(null);
               }}
@@ -64,11 +70,13 @@ export function TableSeats({ room }: { room: RoomView }) {
             value={reason}
             maxLength={SCORE_REASON_MAX}
             onChange={(event) => setReason(event.target.value)}
+            onBlur={explain}
           />
         </div>
       ) : null}
       <PlayersStrip
         seats={room.seats}
+        leftSeats={room.leftSeats}
         seatCount={room.seatCount}
         mySeat={mySeat}
         turn={markedTurn(room)}

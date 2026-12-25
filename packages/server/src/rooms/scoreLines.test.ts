@@ -5,7 +5,7 @@ import { scoreModule } from './moduleScores.ts';
 import type { RoomRecord } from './room.ts';
 import { member, roomWith } from './roomFixture.ts';
 import { changeScoreLine } from './scoreLines.ts';
-import { correctScore, scoreVerdict } from './scores.ts';
+import { correctScore, explainScores, scoreVerdict } from './scores.ts';
 import { moveSeat, removeSeat } from './seats.ts';
 import { closeRoundStats } from './stats.ts';
 
@@ -124,5 +124,32 @@ describe('changing a score line', () => {
 
     expect(change(room, id, 'wrong').to(-300)).toBe(false);
     expect(room.scores).toEqual({});
+  });
+});
+
+describe('a reason said after the numbers', () => {
+  const scoreLines = (room: RoomRecord) =>
+    room.feed.flatMap(({ detail }) => (detail?.kind === 'score' ? [detail] : []));
+
+  it('goes to the latest line of each seat', () => {
+    const room = table();
+    for (const [seat, score] of [
+      [1, 100],
+      [1, 200],
+      [2, 300],
+    ] as const) {
+      correctScore(room, { seat, score }, 'Ведучий');
+    }
+
+    expect(explainScores(room, [1, 2], 'помилка')).toBe(true);
+    expect(scoreLines(room).map(({ reason }) => reason)).toEqual([undefined, 'помилка', 'помилка']);
+  });
+
+  it('never replaces a reason already given', () => {
+    const room = table();
+    correctScore(room, { seat: 1, score: 100, reason: 'бонус' }, 'Ведучий');
+
+    expect(explainScores(room, [1], 'помилка')).toBe(false);
+    expect(scoreLines(room)[0]?.reason).toBe('бонус');
   });
 });

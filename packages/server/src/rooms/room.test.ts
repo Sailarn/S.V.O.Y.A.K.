@@ -4,7 +4,7 @@ import { SAMPLE_PACK_XML } from '@svoyak/siq/testing';
 import { describe, expect, it } from 'vitest';
 import { boardFrom } from './game/record.ts';
 import { beginPlay, startGame } from './lifecycle.ts';
-import { createRoom, firstFreeSeat, freeRoles, listingOf, note, seatFor } from './room.ts';
+import { createRoom, freeRoles, listingOf, note } from './room.ts';
 import { member, REQUEST, roomWith } from './roomFixture.ts';
 import { viewOf } from './roomView.ts';
 
@@ -47,22 +47,9 @@ describe('free roles', () => {
 });
 
 describe('seats', () => {
-  it('hands out the first free seat, never a chosen one', () => {
-    const room = roomWith([member({ seat: 1 }), member({ seat: 3 })]);
-
-    expect(firstFreeSeat(room)).toBe(2);
-  });
-
-  it('has none left when the room is full', () => {
-    const room = roomWith([1, 2, 3].map((seat) => member({ seat })));
-
-    expect(firstFreeSeat(room)).toBeNull();
-  });
-
-  it('keeps a seat for someone who dropped, and shows them as away', () => {
+  it('shows someone who dropped as away', () => {
     const room = roomWith([member({ seat: 1, connected: false })]);
 
-    expect(firstFreeSeat(room)).toBe(2);
     expect(viewOf(room).seats[0]?.away).toBe(true);
   });
 });
@@ -166,16 +153,6 @@ describe('the feed', () => {
     expect(room.feed.at(-1)).toMatchObject({ who: 'Оксана', text: 'привіт', role: 'player' });
   });
 
-  it('collapses one person going and coming repeatedly into a single line', () => {
-    const room = roomWith([]);
-
-    note(room, { kind: 'event', who: 'Ігор', event: 'back' });
-    note(room, { kind: 'event', who: 'Ігор', event: 'back' });
-    note(room, { kind: 'event', who: 'Ігор', event: 'back' });
-
-    expect(room.feed).toHaveLength(1);
-  });
-
   it('keeps two arrivals apart even when the two people share a name', () => {
     const room = roomWith([]);
 
@@ -206,37 +183,5 @@ describe('the feed', () => {
 
     expect(room.feed).toHaveLength(FEED_KEPT + 1);
     expect(room.feed[0]).toMatchObject({ text: 'привіт' });
-  });
-});
-
-describe('seatFor', () => {
-  it('gives a seat nobody holds before an empty one somebody left', () => {
-    const room = roomWith([member({ seat: 1, connected: false, awaySince: 1 })]);
-
-    expect(seatFor(room, 'Тарас')).toEqual({ seat: 2, away: null });
-  });
-
-  it('gives back the empty seat held under the newcomer’s own name first', () => {
-    const left = member({ seat: 2, name: 'Тарас', connected: false, awaySince: 5 });
-    const room = roomWith([member({ seat: 1 }), left]);
-
-    expect(seatFor(room, 'Тарас')).toEqual({ seat: 2, away: left });
-  });
-
-  it('gives the seat empty longest when every seat is held', () => {
-    const earlier = member({ seat: 3, connected: false, awaySince: 1 });
-    const room = roomWith([
-      member({ seat: 1 }),
-      member({ seat: 2, connected: false, awaySince: 9 }),
-      earlier,
-    ]);
-
-    expect(seatFor(room, 'Тарас')).toEqual({ seat: 3, away: earlier });
-  });
-
-  it('has none when everyone seated is here', () => {
-    const room = roomWith([1, 2, 3].map((seat) => member({ seat })));
-
-    expect(seatFor(room, 'Тарас')).toBeNull();
   });
 });

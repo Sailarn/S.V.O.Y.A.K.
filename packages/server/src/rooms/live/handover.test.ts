@@ -150,14 +150,31 @@ describe('a secret question', () => {
   });
 });
 
+type Joined = Awaited<ReturnType<typeof playingRoom>>;
+
+/** Sets the two seats' scores, then has the picker open Music's first cell (price 100): the
+ *  sample pack's stake question, minimum 100. */
+async function openAuction(
+  { host, picker }: Pick<Joined, 'host' | 'picker'>,
+  scores: Record<number, number>,
+): Promise<void> {
+  for (const [seat, score] of Object.entries(scores)) {
+    if (score === 0) continue;
+    host.socket.send(JSON.stringify({ t: 'set_score', seat: Number(seat), score }));
+    await picker.next('room', ({ room }) =>
+      room.seats.some((entry) => entry.seat === Number(seat) && entry.score === score),
+    );
+  }
+  picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 1, questionIndex: 0 }));
+  await showPicked(host, { themeIndex: 1, questionIndex: 0 });
+  if (scores[1] === 0) return;
+  await picker.next('room', (message) => message.room.game?.open?.kind === 'stake');
+}
+
 describe('a stake question', () => {
   it('runs the auction between the seated players, crediting the winning bid', async () => {
     const { host, picker, other } = await playingRoom();
-    // Music's first cell (price 100) is the sample pack's stake question, minimum 100.
-    picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 1, questionIndex: 0 }));
-    await showPicked(host, { themeIndex: 1, questionIndex: 0 });
-    await picker.next('room', (message) => message.room.game?.open?.kind === 'stake');
-
+    await openAuction({ host, picker }, { 1: 500, 2: 500 });
     picker.socket.send(JSON.stringify({ t: 'bid', amount: 100 }));
     await picker.next('room', (message) => message.room.game?.open?.stake?.highBid === 100);
 
@@ -171,7 +188,7 @@ describe('a stake question', () => {
 
     host.socket.send(JSON.stringify({ t: 'judge', outcome: 'right' }));
     const view = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
-    expect(view.room.seats.find((seat) => seat.seat === 1)?.score).toBe(100);
+    expect(view.room.seats.find((seat) => seat.seat === 1)?.score).toBe(600);
     host.close();
     picker.close();
     other.close();
@@ -179,9 +196,7 @@ describe('a stake question', () => {
 
   it("refuses to pass before the picker's own opening bid", async () => {
     const { host, picker, other } = await playingRoom();
-    picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 1, questionIndex: 0 }));
-    await showPicked(host, { themeIndex: 1, questionIndex: 0 });
-    await picker.next('room', (message) => message.room.game?.open?.kind === 'stake');
+    await openAuction({ host, picker }, { 1: 500, 2: 500 });
 
     picker.socket.send(JSON.stringify({ t: 'pass_bid' }));
     await new Promise((resolve) => setTimeout(resolve, 60));
@@ -211,9 +226,8 @@ describe('a stake question', () => {
         soundMap: DEFAULT_SOUND_MAP,
       },
     });
-    picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 1, questionIndex: 0 }));
-    await showPicked(host, { themeIndex: 1, questionIndex: 0 });
-    await picker.next('room', (message) => message.room.game?.open?.kind === 'stake');
+    await openAuction({ host, picker }, { 1: 500, 2: 500 });
+
     picker.socket.send(JSON.stringify({ t: 'bid', amount: 100 }));
     await picker.next('room', (message) => message.room.game?.open?.stake?.highBid === 100);
     other.socket.send(JSON.stringify({ t: 'pass_bid' }));
@@ -222,7 +236,40 @@ describe('a stake question', () => {
     host.socket.send(JSON.stringify({ t: 'judge', outcome: 'wrong' }));
     const view = await picker.next('room', (message) => message.room.game?.open?.reveal != null);
 
-    expect(view.room.seats.find((seat) => seat.seat === 1)?.score).toBe(-100);
+    expect(view.room.seats.find((seat) => seat.seat === 1)?.score).toBe(400);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('is won at once when nobody can outbid the first bid, the host making it for the picker', async () => {
+    const { host, picker, other } = await playingRoom();
+    await openAuction({ host, picker }, { 1: 500, 2: 0 });
+
+    other.socket.send(JSON.stringify({ t: 'skip_waiting' }));
+    host.socket.send(JSON.stringify({ t: 'skip_waiting' }));
+    const won = await picker.next(
+      'room',
+      (message) => message.room.game?.open?.race?.winnerSeat != null,
+    );
+
+    expect(won.room.game?.open?.race?.winnerSeat).toBe(1);
+    expect(won.room.game?.open?.stake?.highBid).toBe(100);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('makes the opening bid for a picker who could bid nothing else, even at 0 points', async () => {
+    const { host, picker, other } = await playingRoom();
+
+    await openAuction({ host, picker }, { 1: 0, 2: 500 });
+    const opened = await picker.next(
+      'room',
+      (message) => message.room.game?.open?.stake?.highBid === 100,
+    );
+
+    expect(opened.room.game?.open?.stake).toMatchObject({ highBidder: 1, turn: [2, 1] });
     host.close();
     picker.close();
     other.close();
@@ -230,9 +277,7 @@ describe('a stake question', () => {
 
   it('refuses a bid from a seat whose turn it is not', async () => {
     const { host, picker, other } = await playingRoom();
-    picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 1, questionIndex: 0 }));
-    await showPicked(host, { themeIndex: 1, questionIndex: 0 });
-    await picker.next('room', (message) => message.room.game?.open?.kind === 'stake');
+    await openAuction({ host, picker }, { 1: 500, 2: 500 });
 
     other.socket.send(JSON.stringify({ t: 'bid', amount: 100 }));
     await new Promise((resolve) => setTimeout(resolve, 60));
@@ -249,6 +294,7 @@ describe('a stake question', () => {
 describe('a stakeAll question', () => {
   it('starts per-seat judging once both seats have staked, scoring each against its own stake', async () => {
     const { host, picker, other } = await playingRoom();
+    host.socket.send(JSON.stringify({ t: 'set_score', seat: 2, score: 50 }));
     // A seat can only stake up to its own current score, so give the picker one first —
     // Cinema's first cell (price 100), a plain question.
     await playCellCorrectly({ host, picker, other }, 0, { themeIndex: 0, questionIndex: 0 });
@@ -277,7 +323,7 @@ describe('a stakeAll question', () => {
     );
 
     expect(view.room.seats.find((seat) => seat.seat === 1)?.score).toBe(200);
-    expect(view.room.seats.find((seat) => seat.seat === 2)?.score).toBe(0);
+    expect(view.room.seats.find((seat) => seat.seat === 2)?.score).toBe(50);
     host.close();
     picker.close();
     other.close();
@@ -303,7 +349,6 @@ describe('a stakeAll question', () => {
     await showPicked(host, { themeIndex: 1, questionIndex: 1 });
     await picker.next('room', (message) => message.room.game?.open?.kind === 'stakeAll');
     picker.socket.send(JSON.stringify({ t: 'set_stake', amount: 100 }));
-    other.socket.send(JSON.stringify({ t: 'set_stake', amount: 0 }));
     await picker.next('room', (message) => message.room.game?.open?.allAnswer != null);
     await everyoneWrites({ host, picker, other }, isStakeAll);
 
@@ -323,8 +368,25 @@ describe('a stakeAll question', () => {
     other.close();
   });
 
+  it('asks nobody without points for a stake: 0 is put down, and they answer all the same', async () => {
+    const { host, picker, other } = await playingRoom();
+
+    picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 1, questionIndex: 1 }));
+    await showPicked(host, { themeIndex: 1, questionIndex: 1 });
+    const view = await picker.next('room', (message) => message.room.game?.open?.allAnswer != null);
+
+    expect(view.room.game?.open?.stakeAll?.pending).toEqual([]);
+    expect(view.room.game?.open?.allAnswer?.pending).toEqual([1, 2]);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
   it('never lets the host stake on a player behalf', async () => {
     const { host, picker, other } = await playingRoom();
+    for (const seat of [1, 2]) {
+      host.socket.send(JSON.stringify({ t: 'set_score', seat, score: 500 }));
+    }
     picker.socket.send(JSON.stringify({ t: 'pick', themeIndex: 1, questionIndex: 1 }));
     await showPicked(host, { themeIndex: 1, questionIndex: 1 });
     await picker.next('room', (message) => message.room.game?.open?.kind === 'stakeAll');
@@ -345,12 +407,15 @@ describe('a stakeAll question', () => {
 describe('what a player may see of the others', () => {
   it("never sends a player another seat's stake before the host judges it", async () => {
     const { host, picker, other } = await playingRoom();
+    for (const seat of [1, 2]) {
+      host.socket.send(JSON.stringify({ t: 'set_score', seat, score: 500 }));
+    }
     // Music's second cell (price 200) is the sample pack's stakeAll question.
     host.socket.send(JSON.stringify({ t: 'pick', themeIndex: 1, questionIndex: 1 }));
     await showPicked(host, { themeIndex: 1, questionIndex: 1 });
     await other.next('room', (message) => message.room.game?.open?.kind === 'stakeAll');
 
-    picker.socket.send(JSON.stringify({ t: 'set_stake', amount: 0 }));
+    picker.socket.send(JSON.stringify({ t: 'set_stake', amount: 300 }));
     const hostView = await host.next(
       'room',
       (message) => message.room.game?.open?.stakeAll?.stakes[1] !== undefined,
@@ -360,7 +425,7 @@ describe('what a player may see of the others', () => {
       message.room.feed.some((entry) => entry.text === 'settled'),
     );
 
-    expect(hostView.room.game?.open?.stakeAll?.stakes).toEqual({ 1: 0 });
+    expect(hostView.room.game?.open?.stakeAll?.stakes).toEqual({ 1: 300 });
     expect(otherView.room.game?.open?.stakeAll?.stakes).toEqual({});
     host.close();
     picker.close();

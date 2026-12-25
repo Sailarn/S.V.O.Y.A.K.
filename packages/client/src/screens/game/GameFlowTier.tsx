@@ -4,23 +4,11 @@ import { Button } from '@/components/core/Button';
 import { AutoNextTier } from '@/screens/game/AutoNextTier';
 import { racesForAnAnswerer } from '@/screens/game/buzzState';
 import { autoAfterClip, EveryoneTier } from '@/screens/game/EveryoneTier';
+import { ArmedTier, HeldNext, WaitingTier } from '@/screens/game/HeldNext';
 import type { HostActions } from '@/screens/game/HostControls';
 import { JudgePad } from '@/screens/game/JudgePad';
 import { PanelTier } from '@/screens/game/PanelTier';
 import { verdictAmounts } from '@/screens/game/verdictAmounts';
-
-/** The host's way out of a question nobody is going to answer — "Далі", quietly, under
- *  whatever else is happening. */
-function GiveUpTier({ onGiveUp, held }: { onGiveUp: () => void; held: boolean }) {
-  const { t } = useTranslation();
-  return (
-    <PanelTier>
-      <Button variant="ghost" size="sm" block shortcut="next" disabled={held} onClick={onGiveUp}>
-        {t('board.next')}
-      </Button>
-    </PanelTier>
-  );
-}
 
 /** Drives the open question through its stages, one host press at a time (D-30): arm the
  *  buzzers, judge whoever the race gave the floor to, then move on. Sits in the exact spot
@@ -28,11 +16,9 @@ function GiveUpTier({ onGiveUp, held }: { onGiveUp: () => void; held: boolean })
  *  it currently is. Nothing here while the board itself is showing: picking a cell happens
  *  by touching the board, not a button in this panel.
  *
- *  "Далі" is the one label that means "move this question along" everywhere it appears —
- *  arm the buzzers, give up on a question nobody has answered yet, or move on once it is
- *  revealed. Judging is the one moment with an actual choice, so it keeps its own pair of
- *  buttons; giving up stays reachable underneath them instead of replacing them, for the
- *  clock running out or the host simply choosing not to wait any longer. */
+ *  "Далі" is the one way on, a step at a time — the next slide, the buzzers, the answer, back
+ *  to the board. Where that step ends the question for somebody still in it, the same button
+ *  is held (`HeldNext`, D-241). */
 export function GameFlowTier({
   room,
   actions,
@@ -44,6 +30,7 @@ export function GameFlowTier({
     | 'onJudge'
     | 'onJudgeSeat'
     | 'onEndWriting'
+    | 'onSkipWaiting'
     | 'onFinishAnswers'
     | 'onJudgePoints'
     | 'onJudgeNumbers'
@@ -57,8 +44,16 @@ export function GameFlowTier({
   const { t } = useTranslation();
   // A pause means the game stands still: nothing here moves it on until it resumes (D-84).
   const held = room.game?.pausedSince != null;
-  const { onArmBuzzers, onJudge, onContinue, onGiveUp, onAdvanceShow, onShowQuestion, onNextStep } =
-    actions;
+  const {
+    onArmBuzzers,
+    onJudge,
+    onContinue,
+    onGiveUp,
+    onAdvanceShow,
+    onShowQuestion,
+    onNextStep,
+    onSkipWaiting,
+  } = actions;
   const show = room.game?.show;
   // Choosing who picks first happens on the stage.
   if (show) {
@@ -116,20 +111,14 @@ export function GameFlowTier({
   }
 
   // The content still has steps to come (D-80): «Далі» brings the next; nothing is asked
-  // of anyone before the last is up, and giving up stays reachable.
+  // of anyone before the last is up.
   // A step that is not the last has a clock of its own, or waits for its media (D-80).
   if (!open.reveal && contentOnScreen(open) && stepsRemain(open)) {
     const auto =
       open.stepUntil === null
         ? 'media'
         : { until: open.stepUntil, heldAt: room.game?.pausedSince ?? null };
-    return (
-      <AutoNextTier auto={auto} disabled={held} onNext={onNextStep}>
-        <Button variant="ghost" size="sm" block disabled={held} onClick={onGiveUp}>
-          {t('board.giveUp')}
-        </Button>
-      </AutoNextTier>
-    );
+    return <AutoNextTier auto={auto} disabled={held} onNext={onNextStep} />;
   }
 
   if (open.reveal) {
@@ -156,23 +145,22 @@ export function GameFlowTier({
 
   const answerer = open.race?.winnerSeat ?? null;
   // A hand-over, a price, an auction or everyone's stakes: the table itself is acting on
-  // the main stage, so there is nothing to arm or judge here — only giving up stays
-  // reachable, for somebody who never answers.
+  // the main stage, so there is nothing to arm or judge here - only not waiting any longer.
   const tableIsActing =
     (!racesForAnAnswerer(open.kind) && answerer === null) || open.secretPrice?.chosen === null;
-  if (tableIsActing) return <GiveUpTier onGiveUp={onGiveUp} held={held} />;
+  if (tableIsActing) {
+    return <WaitingTier open={open} disabled={held} onSkip={onSkipWaiting} onNext={onGiveUp} />;
+  }
 
   // An `options` question judges itself the instant the seat holding the floor taps one
-  // (`select_answer`) — nothing for the host to accept or reject by hand here, just a
-  // "give up" left reachable underneath, the same escape hatch every other stage keeps.
+  // (`select_answer`) - nothing for the host to accept or reject by hand here, only not to
+  // wait for them any longer.
   if (open.options && answerer !== null) {
     const name = room.seats.find((seat) => seat.seat === answerer)?.name ?? '';
     return (
       <PanelTier>
         <span className="sv-label text-fg-muted">{t('board.options.picking', { name })}</span>
-        <Button variant="ghost" size="sm" block disabled={held} onClick={onGiveUp}>
-          {t('board.next')}
-        </Button>
+        <HeldNext disabled={held} onNext={onGiveUp} />
       </PanelTier>
     );
   }
@@ -193,9 +181,6 @@ export function GameFlowTier({
           onVerdict={onJudge}
           onWrongAndClose={(multiplier) => onJudge('wrong', multiplier, true)}
         />
-        <Button variant="ghost" size="sm" block disabled={held} onClick={onGiveUp}>
-          {t('board.next')}
-        </Button>
       </PanelTier>
     );
   }
@@ -205,5 +190,5 @@ export function GameFlowTier({
   }
 
   // Armed, waiting for a buzz: nothing to judge yet, but the host can still stop waiting.
-  return <GiveUpTier onGiveUp={onGiveUp} held={held} />;
+  return <ArmedTier until={open.thinkDeadline} disabled={held} onNext={onGiveUp} />;
 }

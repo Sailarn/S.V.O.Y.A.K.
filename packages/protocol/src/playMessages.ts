@@ -184,6 +184,13 @@ export const JudgeSeat = z.object({
 /** The host ends an everyone-answers question's writing before its clock does (D-132). */
 export const EndWriting = z.object({ t: z.literal('end_writing') });
 
+/** The host stops waiting for a stake or a bid not made yet (D-236): for `seat`, or for
+ *  everybody still thinking. */
+export const SkipWaiting = z.object({
+  t: z.literal('skip_waiting'),
+  seat: z.number().int().optional(),
+});
+
 /** The host sums up an everyone-answers question (D-132): every mark lands, a seat without
  *  one as wrong, and the answer is revealed. */
 export const FinishAnswers = z.object({ t: z.literal('finish_answers') });
@@ -226,4 +233,5 @@ export type ContinueGame = z.infer<typeof ContinueGame>;
 export type GiveUp = z.infer<typeof GiveUp>;
 export type OpenLookBack = z.infer<typeof OpenLookBack>;
 export type EndWriting = z.infer<typeof EndWriting>;
+export type SkipWaiting = z.infer<typeof SkipWaiting>;
 export type FinishAnswers = z.infer<typeof FinishAnswers>;

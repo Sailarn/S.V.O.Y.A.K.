@@ -197,11 +197,11 @@ describe('placeBid', () => {
     expect(placeBid(game, { seat: 1, amount: 200, seatScore: 50 })).toBe(false);
   });
 
-  it("accepts an all-in even below the pack's own minimum", () => {
+  it("refuses to open with an all-in below the pack's own minimum", () => {
     const game = stakeGame([1, 2, 3]);
 
-    expect(placeBid(game, { seat: 1, amount: 50, seatScore: 50 })).toBe(true);
-    expect(game.open?.stake?.highBid).toBe(50);
+    expect(placeBid(game, { seat: 1, amount: 50, seatScore: 50 })).toBe(false);
+    expect(game.open?.stake?.highBid).toBeNull();
   });
 
   it('sends a raise to the back of the turn, giving the rest another chance', () => {

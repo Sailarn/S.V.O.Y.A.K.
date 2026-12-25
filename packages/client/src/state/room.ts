@@ -86,13 +86,13 @@ export const useRoom = create<RoomState>((set, get) => ({
   },
 
   leave: () => {
-    // Walking out gives the place up: the token goes. Coming back is a new arrival, but the
-    // password this browser got in with is kept, so it is not asked again (D-177).
+    // Walking out gives the place up. The token stays: coming back is a new arrival, but it
+    // finds the seat this browser had if nobody took it (D-233), and the password it got in
+    // with is not asked again (D-177).
     const memory = joinMemory.lastJoin === null ? null : rememberedRoom(joinMemory.lastJoin.roomId);
     joinMemory.lastJoin = null;
     if (memory) {
-      const { token: _flushed, ...rest } = memory;
-      rememberGame({ ...rest, left: true });
+      rememberGame({ ...memory, left: true });
     }
     connection.send({ t: 'leave' });
     set({ status: 'idle', room: null, role: null, seat: null, refusedBecause: null });

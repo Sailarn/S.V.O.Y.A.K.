@@ -7,6 +7,7 @@ import {
   strikersNow,
   strikeTheme,
 } from '../game/final.ts';
+import { placeEmptyStakes } from '../game/forcedMoves.ts';
 import { note, type RoomRecord, seatName } from '../room.ts';
 import { commit, packOf, seatOf, senderOf } from './session.ts';
 
@@ -36,6 +37,7 @@ export async function startFinalIfDue(
   const pack = await packOf(room);
   if (!pack) return 'none';
   const started = startFinal(game, pack, finalistsOf(room));
+  placeEmptyStakes(game, room.scores);
   if (started === 'striking' || started === 'question') commit(room);
   return started;
 }
@@ -46,7 +48,9 @@ export async function startFinalIfDue(
 export async function playNextFinalTheme(room: RoomRecord): Promise<boolean> {
   const pack = await packOf(room);
   if (!pack || !room.game) return false;
-  return nextFinalTheme(room.game, pack, finalistsOf(room)) !== 'over';
+  const next = nextFinalTheme(room.game, pack, finalistsOf(room));
+  placeEmptyStakes(room.game, room.scores);
+  return next !== 'over';
 }
 
 /** A finalist strikes a theme on their own turn, or the host does for whoever has it; the
@@ -64,6 +68,7 @@ export async function handleStrikeTheme(socket: WebSocket, themeIndex: number): 
 
   const striker = presence.role === 'host' ? 'host' : seatOf(room, presence);
   if (striker === null || !strikeTheme(game, pack, { striker, themeIndex })) return;
+  placeEmptyStakes(game, room.scores);
   const subject = seatName(room, turn) ?? '';
   note(room, {
     kind: 'event',

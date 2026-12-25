@@ -32,6 +32,7 @@ export function restartGame(room: RoomRecord): void {
   room.endedAt = null;
   room.bound = {};
   room.scores = {};
+  delete room.left;
   room.game = null;
   room.stats = {};
   delete room.unscoredNoted;

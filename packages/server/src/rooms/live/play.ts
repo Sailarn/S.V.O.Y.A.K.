@@ -1,7 +1,7 @@
 import type { ControlMedia } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
 import { clockNow } from '../game/pause.ts';
-import { pickQuestion, showQuestion } from '../game/pick.ts';
+import { pickQuestion } from '../game/pick.ts';
 import { setPicker } from '../game/pickClock.ts';
 import { controlPlayback } from '../game/playback.ts';
 import { liveQuestion } from '../game/record.ts';
@@ -17,6 +17,7 @@ import { playNextFinalTheme, startFinalIfDue } from './final.ts';
 import { closeRoundIfOver } from './roundOver.ts';
 import { commit, isPickerOrHost, nameOf, packOf, senderOf } from './session.ts';
 import { scheduleShow } from './show.ts';
+import { showQuestionIn } from './showQuestion.ts';
 
 /** Only the host starts the game, whoever else asks, and only once — a second `start`
  *  while the pack is still being read is a no-op rather than a second attempt. Reading the
@@ -152,8 +153,7 @@ export function handleJumpToRound(socket: WebSocket, roundIndex: number): void {
 /** The host moves on from the picked cell's theme and price to the question itself (D-77). */
 export function handleShowQuestion(socket: WebSocket): void {
   const sender = senderOf(socket, 'host');
-  const game = sender?.room.game;
-  if (!sender || !game || !showQuestion(game, clockNow(game))) return;
+  if (!sender || !showQuestionIn(sender.room)) return;
   commit(sender.room);
 }
 

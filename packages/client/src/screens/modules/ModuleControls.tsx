@@ -2,6 +2,7 @@ import { type ControlChoice, seatControls } from '@svoyak/protocol';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
+import { HoldButton } from '@/components/core/HoldButton';
 import { Input } from '@/components/forms/Input';
 import { cn } from '@/lib/cn';
 import type { TablePlayer, TableScreen } from '@/lib/modules/tableTypes';
@@ -98,15 +99,14 @@ function BuzzRow({
       <div className="h-16">{buzzer}</div>
       <div className="flex gap-2">
         {pass}
-        <Button
-          variant="danger"
-          size="lg"
+        <HoldButton
           disabled={!offer.mayPassAll}
+          label={t('module.passAll')}
           className="h-12 min-w-0 flex-1 basis-0 whitespace-normal px-2 text-center leading-tight"
-          onClick={() => onUse({ control: 'passAll' })}
+          onHeld={() => onUse({ control: 'passAll' })}
         >
           {t('module.passAll')}
-        </Button>
+        </HoldButton>
       </div>
     </div>
   );

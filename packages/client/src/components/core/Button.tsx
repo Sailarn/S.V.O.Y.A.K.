@@ -20,6 +20,7 @@ const button = cva(
           'bg-accent text-on-accent shadow-[var(--inner-top),var(--shadow-1)] hover:not-disabled:bg-gold-300',
         secondary:
           'bg-surface-3 text-fg border-line shadow-[var(--inner-top)] hover:not-disabled:bg-ink-700 hover:not-disabled:border-line-strong',
+        outline: 'border-accent text-accent hover:not-disabled:bg-accent/10',
         ghost: 'text-fg-secondary hover:not-disabled:bg-white/6 hover:not-disabled:text-fg',
         accept:
           'bg-green-500 text-[#02170C] shadow-[var(--inner-top),var(--shadow-1)] hover:not-disabled:bg-green-400',

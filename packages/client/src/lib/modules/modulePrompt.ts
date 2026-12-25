@@ -81,7 +81,9 @@ game.media.cue(name, { for })           // a short asset of yours (a ding), once
 game.media.stop()                        // also how the host skips a video: give them "next" while it plays
 game.media.onEnd(() => …)                // brain: what it played, once only, reached its end (or could not play)
 game.onEndRequested(() => …)             // the host pressed «end»: finish within 3 seconds
-game.finish({ scores: [{ seat, delta, note }], summary })  // whole numbers, once
+game.finish({ scores: [{ seat, delta, note }], summary, recap })  // whole numbers, once
+//   recap: what was played, a LIST of { text, answer, picture, sound } (all but text optional; up to 100, texts up to 500 characters):
+//          anyone can open the cell again from the chat and sees these lines. picture / sound: names of files in the pack's own Images / Audio
 // every copy:
 game.onView((view) => …)                 // called with the current view, then each change
 game.input(data)                         // a tap inside your stage; players and host only
@@ -133,7 +135,7 @@ svoyak.ready().then((game) => {
     commit();
     const entries = Object.entries(state.guesses).map(([seat, n]) => [Number(seat), Math.abs(n - game.content.number)]);
     const best = Math.min(...entries.map(([, d]) => d));
-    game.finish({ scores: entries.filter(([, d]) => d === best).map(([seat]) => ({ seat, delta: game.price })), summary: \`Closest: \${best}\` });
+    game.finish({ scores: entries.filter(([, d]) => d === best).map(([seat]) => ({ seat, delta: game.price })), summary: \`Closest: \${best}\`, recap: [{ text: game.content.question, answer: String(game.content.number) }] });
   };
   function draw(view) {
     screen.replaceChildren(el('div', 'sv-card', view.question ?? ''));

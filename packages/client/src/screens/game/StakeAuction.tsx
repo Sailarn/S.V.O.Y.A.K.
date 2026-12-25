@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { Icon } from '@/components/core/Icon';
 import { AmountField } from '@/components/forms/AmountField';
-import { bidRange } from '@/screens/game/bidChoice';
+import { bidRange, mayGoAllIn } from '@/screens/game/bidChoice';
 
 /** «Pass» and «All in» share a row evenly; «Pass» alone takes all of it. */
 const HALF = 'min-w-0 flex-1 basis-0 px-2';
@@ -66,7 +66,7 @@ export function StakeAuction({
   const canAct = turnSeat !== null && (isHost || mySeat === turnSeat);
 
   const range = bidRange(stake, turnScore);
-  const canAllIn = turnScore > (stake.highBid ?? -1);
+  const canAllIn = mayGoAllIn(stake, turnScore);
   const canPass = stake.highBid !== null;
 
   return (
@@ -112,6 +112,9 @@ export function StakeAuction({
             ) : null}
           </div>
         </div>
+      ) : null}
+      {mySeat !== null && !stake.turn.includes(mySeat) ? (
+        <span className="text-fg-muted text-sm">{t('board.stake.out')}</span>
       ) : null}
     </div>
   );

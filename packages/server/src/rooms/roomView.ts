@@ -24,6 +24,32 @@ function seatViews(room: RoomRecord): SeatView[] {
     });
 }
 
+/** A seat with nobody in it, drawn as whoever is gone from it. */
+function goneSeat(
+  room: RoomRecord,
+  seat: number,
+  person: { name: string; pic: string | null },
+): SeatView {
+  return {
+    seat,
+    ...person,
+    score: room.scores[seat] ?? 0,
+    away: true,
+    hidden: false,
+    boundName: null,
+    ready: false,
+  };
+}
+
+/** The cards of seats left during a game (D-233): apart from the seats themselves, since for
+ *  the game nobody is in them. */
+function leftSeats(room: RoomRecord): SeatView[] {
+  if (phaseOf(room) !== 'playing') return [];
+  return Object.entries(room.left ?? {})
+    .filter(([, left]) => !left.sentOut)
+    .map(([seat, { name, pic }]) => goneSeat(room, Number(seat), { name, pic }));
+}
+
 /** A finished game's seats whose players have gone: they keep their place in the standings,
  *  under the name they played with, as an empty seat — the end screen is the game's record. */
 function goneSeats(room: RoomRecord, shown: SeatView[]): SeatView[] {
@@ -32,16 +58,7 @@ function goneSeats(room: RoomRecord, shown: SeatView[]): SeatView[] {
   return Object.entries(room.bound)
     .map(([seat, name]) => ({ seat: Number(seat), name }))
     .filter(({ seat }) => !seated.has(seat))
-    .map(({ seat, name }) => ({
-      seat,
-      name,
-      pic: null,
-      score: room.scores[seat] ?? 0,
-      away: true,
-      hidden: false,
-      boundName: null,
-      ready: false,
-    }));
+    .map(({ seat, name }) => goneSeat(room, seat, { name, pic: room.left?.[seat]?.pic ?? null }));
 }
 
 /** Everyone seated, and in a finished game the seats of those who left. */
@@ -61,6 +78,7 @@ export function viewOf(room: RoomRecord): RoomView {
     rules: room.rules,
     seatCount: room.seats,
     seats: standingSeats(room),
+    leftSeats: leftSeats(room),
     host: host ? { name: host.name, pic: host.pic } : null,
     watchers: room.members.filter((member) => member.role === 'watcher' && member.connected).length,
     phase: phaseOf(room),

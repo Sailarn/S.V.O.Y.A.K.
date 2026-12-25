@@ -1,6 +1,7 @@
 import type { AllAnswerState, OpenQuestion, RoomView } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
+import { HoldButton } from '@/components/core/HoldButton';
 import { useServerTimeReached } from '@/lib/useServerTimeReached';
 import { serverNow } from '@/net/connection';
 import { type AutoNext, AutoNextTier } from '@/screens/game/AutoNextTier';
@@ -64,9 +65,9 @@ export function EveryoneTier({
         <span className="text-fg-secondary text-sm">
           {t('board.write.progress', { sent, total: allAnswer.pending.length })}
         </span>
-        <Button variant="ghost" size="sm" block disabled={held} onClick={actions.onEndWriting}>
+        <HoldButton size="sm" block disabled={held} onHeld={actions.onEndWriting}>
           {t('board.everyone.endWriting')}
-        </Button>
+        </HoldButton>
       </PanelTier>
     );
   }

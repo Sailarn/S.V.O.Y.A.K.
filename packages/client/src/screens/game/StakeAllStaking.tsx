@@ -2,6 +2,7 @@ import type { SeatView, StakeAllState } from '@svoyak/protocol';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
+import { HoldButton } from '@/components/core/HoldButton';
 import { Icon } from '@/components/core/Icon';
 import { AmountField } from '@/components/forms/AmountField';
 import { cn } from '@/lib/cn';
@@ -39,19 +40,22 @@ function OwnStake({ score, onStake }: { score: number; onStake: (amount: number)
 
 /** Drawn where the board was while a `stakeAll` question is being staked on
  *  (`docs/12-question-engine.md`): every seated player picks their own stake before the
- *  question shows. Amounts stay private — the table only sees who has staked and who is
- *  still thinking; judging (one seat at a time, from the host's panel) starts once
- *  everyone has. */
+ *  question shows. Amounts stay private: the table only sees who has staked and who is still
+ *  thinking, whom the host may skip one by one (D-236). Judging, one seat at a time from the
+ *  host's panel, starts once everyone has. */
 export function StakeAllStaking({
   seats,
   stakeAll,
   mySeat,
   onStake,
+  onSkip,
 }: {
   seats: SeatView[];
   stakeAll: StakeAllState;
   mySeat: number | null;
   onStake: (amount: number) => void;
+  /** The host's own: a player still thinking stakes 1 and plays on. */
+  onSkip?: ((seat: number) => void) | undefined;
 }) {
   const { t } = useTranslation();
   const staking = seats.filter((seat) => stakeAll.seats.includes(seat.seat));
@@ -82,6 +86,15 @@ export function StakeAllStaking({
               {pending
                 ? t('board.stakeAll.thinking', { name: seat.name })
                 : t('board.stakeAll.staked', { name: seat.name })}
+              {pending && onSkip ? (
+                <HoldButton
+                  size="sm"
+                  label={t('board.stakeAll.skipPlayer', { name: seat.name })}
+                  onHeld={() => onSkip(seat.seat)}
+                >
+                  {t('board.stakeAll.skip')}
+                </HoldButton>
+              ) : null}
             </li>
           );
         })}

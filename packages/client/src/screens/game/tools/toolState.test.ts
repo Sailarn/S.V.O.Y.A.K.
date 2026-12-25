@@ -89,4 +89,12 @@ describe('toolState', () => {
       'tools.unavailable.ended',
     );
   });
+
+  it('does not edit the board of a final', () => {
+    const round = { kind: 'final' } as GameView['rounds'][number];
+    const final = { ...board, game: { ...game, rounds: [round] } };
+
+    expect(toolState('board', final).unavailableKey).toBe('tools.unavailable.final');
+    expect(toolState('round', final).unavailableKey).toBeUndefined();
+  });
 });

@@ -35,4 +35,11 @@ describe('setCellPlayed', () => {
     expect(setCellPlayed(game, { themeIndex: 9, questionIndex: 0 }, true)).toBe(false);
     expect(setCellPlayed(game, CELL, false)).toBe(false);
   });
+
+  it('leaves a final alone: its themes are struck', () => {
+    const game = startGameRecord(pack, [1, 2]);
+    game.roundIndex = game.rounds.findIndex((round) => round.kind === 'final');
+
+    expect(setCellPlayed(game, { themeIndex: 0, questionIndex: 0 }, true)).toBe(false);
+  });
 });

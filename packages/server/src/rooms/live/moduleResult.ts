@@ -9,6 +9,7 @@ import {
 import { moduleFolder } from '@svoyak/siq';
 import type { WebSocket } from 'ws';
 import { readPackFile } from '../../packs/serve.ts';
+import { keepRecap } from '../finishedQuestion.ts';
 import { giveUpQuestion } from '../game/verdict.ts';
 import { scoreModule } from '../moduleScores.ts';
 import { type RoomRecord, takenSeats } from '../room.ts';
@@ -81,6 +82,7 @@ export async function proposeResult(
         delta,
         ...(note === undefined ? {} : { note }),
       }));
+  if (room.game) keepRecap(room.game, message.recap);
   endModule(room, module, { scores, summary: message.summary });
   clearTimeout(endWatches.get(room.roomId));
   endWatches.delete(room.roomId);
@@ -100,6 +102,7 @@ export function handleModuleEnd(socket: WebSocket): void {
     endWatches.delete(room.roomId);
     const still = liveModule(room);
     if (!still || still.proposal) return;
+    if (room.game) keepRecap(room.game, undefined);
     endModule(room, still, { scores: [], summary: '' });
     commit(room);
   }, END_MS);

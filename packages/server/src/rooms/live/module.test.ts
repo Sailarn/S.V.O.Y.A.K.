@@ -450,3 +450,28 @@ describe('a module cell in a live room', () => {
     expect(settled.room.game?.pickerSeat).toBe(1);
   });
 });
+
+describe('a module cell looked at once it is over', () => {
+  it('is what the module says was played, for whoever asks and nobody else', async () => {
+    const { host, picker, other, out } = await moduleTable();
+    const recap = [{ text: 'Q', answer: 'A' }];
+    out({ t: 'finish', scores: [{ seat: 1, delta: 100 }], summary: '1 / 1', recap });
+    const proposed = await picker.next(
+      'room',
+      (message) => message.room.game?.open?.module?.proposal != null,
+    );
+    const heading = proposed.room.feed.find(({ detail }) => detail?.kind === 'question')?.id ?? '';
+    const ask = () => other.socket.send(JSON.stringify({ t: 'open_finished', heading }));
+
+    ask();
+    const early = await other.next('finished_opened');
+    host.socket.send(JSON.stringify({ t: 'module_settle', accept: true }));
+    await other.next('room', (message) => message.room.game?.open?.reveal != null);
+    ask();
+    const over = await other.next('finished_opened');
+
+    expect(JSON.stringify(proposed.room.game)).not.toContain('recap');
+    expect(early.question).toBeNull();
+    expect(over.question).toMatchObject({ recap });
+  });
+});

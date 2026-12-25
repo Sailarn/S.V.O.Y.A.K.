@@ -39,8 +39,25 @@ export interface Member {
   /** When they dropped, while they are away: the place is held for them only so long
    *  (D-107). */
   awaySince?: number;
+  /** The feed's line saying they dropped, while they are away (D-239). */
+  awayLine?: string;
+  /** The game has already paused for this absence (D-234): once is enough. */
+  pausedForAway?: true;
   /** When their app went to the background, while it is there (D-195). */
   hiddenSince?: number;
+}
+
+/** Who sat in a seat last, once it was freed during a game (D-233): the card it still shows,
+ *  and how they get it back. */
+export interface LeftSeat {
+  /** Known to the device they played on. */
+  token: string;
+  name: string;
+  pic: string | null;
+  color?: number;
+  at: number;
+  /** The host sent them out: the seat shows empty, and is still theirs to come back to. */
+  sentOut?: true;
 }
 
 export interface RoomRecord {
@@ -70,6 +87,8 @@ export interface RoomRecord {
   /** Nickname bound to each seat when the game began (D-28). */
   bound: Record<number, string>;
   scores: Record<number, number>;
+  /** Who was in each seat that somebody has left (D-233); none before the first one. */
+  left?: Record<number, LeftSeat>;
   /** Chat and events, oldest first, trimmed to the last hundred of each. */
   feed: FeedEntry[];
   /** Null until the host starts the game (D-30); one actor holding the board and whose
@@ -127,21 +146,6 @@ export function note(
   // A room read back from an older file has no feed at all.
   room.feed ??= [];
 
-  // A flaky connection — or a server restart — can say "came back" five times in a row.
-  // Coming and going is collapsed when it repeats; arriving and leaving are not, because
-  // two people who share a name really are two arrivals.
-  const last = room.feed.at(-1);
-  if (
-    entry.kind === 'event' &&
-    (entry.event === 'back' || entry.event === 'away') &&
-    last?.kind === 'event' &&
-    last.who === entry.who &&
-    last.event === entry.event
-  ) {
-    room.feed[room.feed.length - 1] = { ...last, at: Date.now() };
-    return last.id;
-  }
-
   const id = randomUUID();
   room.feed.push({ id, at: Date.now(), ...entry, ...colorsOf(room, entry) });
   room.feed = trimFeed(room.feed);
@@ -185,7 +189,9 @@ export function viewFor(room: RoomRecord, viewer: Viewer): RoomView {
  *  leaves, exactly as in SIGame (D-43). */
 export function freeRoles(room: RoomRecord): Role[] {
   const free: Role[] = ['watcher'];
-  if (seatFor(room, '') !== null) free.unshift('player');
+  // A seat nobody is connected to is anyone's (D-176).
+  const seated = room.members.filter((member) => member.seat !== null && member.connected);
+  if (seated.length < room.seats) free.unshift('player');
   if (!holderOf(room, 'host')) free.unshift('host');
   return free;
 }
@@ -194,39 +200,6 @@ export function takenSeats(room: RoomRecord): Set<number> {
   return new Set(
     room.members.map((member) => member.seat).filter((seat): seat is number => seat !== null),
   );
-}
-
-/** Seats are given out, never chosen (D-28): the first free one. */
-export function firstFreeSeat(room: RoomRecord): number | null {
-  const taken = takenSeats(room);
-  for (let seat = 1; seat <= room.seats; seat += 1) {
-    if (!taken.has(seat)) return seat;
-  }
-  return null;
-}
-
-/** A seat somebody holds while nobody is connected to it. */
-function isEmptySeat(member: Member): member is Member & { seat: number } {
-  return member.seat !== null && !member.connected;
-}
-
-/** The seat a newcomer is given (D-176), and who held it while away, if anybody. A seat keeps
- *  its score and name for whoever sits in it, so an empty one — nobody connected — is
- *  anyone's: first one held under the newcomer's own name (most often they are the one who
- *  left), then a seat nobody holds, then the one empty longest. */
-export function seatFor(
-  room: RoomRecord,
-  name: string,
-): { seat: number; away: Member | null } | null {
-  const empty = room.members
-    .filter(isEmptySeat)
-    .sort((one, other) => (one.awaySince ?? 0) - (other.awaySince ?? 0));
-  const theirs = empty.find((member) => member.name === name);
-  if (theirs) return { seat: theirs.seat, away: theirs };
-  const free = firstFreeSeat(room);
-  if (free !== null) return { seat: free, away: null };
-  const longest = empty[0];
-  return longest ? { seat: longest.seat, away: longest } : null;
 }
 
 export function listingOf(room: RoomRecord): RoomListing {
@@ -244,9 +217,9 @@ export function listingOf(room: RoomRecord): RoomListing {
   };
 }
 
-/** Who a seat is, by name: whoever sits in it now, or else the nickname bound to it when
- *  the game began. Null for a seat nobody has ever held. */
+/** Who a seat is, by name: whoever sits in it now or left it last, or else the nickname bound
+ *  to it when the game began. Null for a seat nobody has ever held. */
 export function seatName(room: RoomRecord, seat: number): string | null {
   const occupant = room.members.find((member) => member.seat === seat);
-  return occupant?.name ?? room.bound[seat] ?? null;
+  return occupant?.name ?? room.left?.[seat]?.name ?? room.bound[seat] ?? null;
 }

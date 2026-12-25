@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { Appeal, SetAppealRight, SettleAppeal, VoteAppeal } from './appeals.ts';
 import { DiagnosticReport } from './diagnostics.ts';
+import { FinishedOpened, OpenFinished } from './finishedQuestion.ts';
 import {
   AcceptName,
   AddSeat,
@@ -8,6 +9,7 @@ import {
   ChooseFirst,
   ChooseStriker,
   ControlMedia,
+  ExplainScores,
   JumpToRound,
   MoveSeat,
   NextStep,
@@ -71,6 +73,7 @@ import {
   SetPresence,
   SetReady,
   SetStake,
+  SkipWaiting,
   StartGame,
   StrikeTheme,
   SubmitAnswer,
@@ -123,6 +126,7 @@ export const ServerMessage = z.discriminatedUnion('t', [
   SeatPreload,
   ServiceChanged,
   ModuleIn,
+  FinishedOpened,
 ]);
 export type ServerMessage = z.infer<typeof ServerMessage>;
 
@@ -171,7 +175,9 @@ export const ClientMessage = z.discriminatedUnion('t', [
   ContinueGame,
   GiveUp,
   OpenLookBack,
+  OpenFinished,
   EndWriting,
+  SkipWaiting,
   FinishAnswers,
   SetLiveRules,
   SetAccess,
@@ -181,6 +187,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
   ShowShare,
   SetCell,
   SetScore,
+  ExplainScores,
   MoveSeat,
   AddSeat,
   RemoveSeat,

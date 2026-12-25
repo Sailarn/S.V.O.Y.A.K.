@@ -11,8 +11,10 @@ import { useTimerRing } from '@/lib/useTimerRing';
 import { AppealBanner, AppealVote } from '@/screens/game/Appeal';
 import { activeTimer, pickTimer } from '@/screens/game/activeTimer';
 import { ChatPanel } from '@/screens/game/ChatPanel';
-import { useChatTab } from '@/screens/game/chatTab';
+import { isTalkTab, useChatTab } from '@/screens/game/chatTab';
 import { useChatUnread } from '@/screens/game/chatUnread';
+import { FinishedWindow } from '@/screens/game/FinishedWindow';
+import { finishedHeadings } from '@/screens/game/finishedLines';
 import { GameBar } from '@/screens/game/GameBar';
 import { GameStage } from '@/screens/game/GameStage';
 import { hostActionsOf } from '@/screens/game/hostActions';
@@ -23,7 +25,9 @@ import { ShareOverlay } from '@/screens/game/ShareOverlay';
 import { TableSeats } from '@/screens/game/TableSeats';
 import { TurnLine } from '@/screens/game/TurnLine';
 import { UnreadBadge } from '@/screens/game/UnreadBadge';
+import { useLookEnds } from '@/screens/game/useLookEnds';
 import { usePanelFold } from '@/screens/game/usePanelFold';
+import { useFinishedQuestion } from '@/state/finishedQuestion';
 import { useRoom } from '@/state/room';
 
 /** Under this many seconds left, the stage's own border ring turns the same red the
@@ -54,6 +58,7 @@ export function GameScreen({
   const reportPreload = useRoom((state) => state.reportPreload);
   const changeScore = useRoom((state) => state.changeScore);
   const awardQuestion = useRoom((state) => state.awardQuestion);
+  const openFinished = useFinishedQuestion((state) => state.open);
   const showShare = useRoom((state) => state.showShare);
   // The panel and the chat are optional, not hidden: collapsed, each leaves its own
   // labelled way back in the same place. Open on a desk, out of the way on a phone.
@@ -65,7 +70,11 @@ export function GameScreen({
   // Kept here, not in the chat: it has to keep counting while the chat — or the whole
   // panel — is folded, and show on whichever launcher is on screen.
   const [chatTab, setChatTab] = useChatTab();
-  const unread = useChatUnread(room.feed, panelOpen && chatOpen && chatTab !== 'events');
+  const unread = useChatUnread(room.feed, panelOpen && chatOpen && isTalkTab(chatTab));
+  // On a phone the chat it was opened from fills the screen too.
+  useLookEnds(room.game, () => {
+    if (phone) setChatOpen(false);
+  });
   useIndexable(false);
 
   const ready = room.seats.filter((seat) => seat.ready).length;
@@ -89,6 +98,7 @@ export function GameScreen({
 
   return (
     <Screen className="sv-no-select">
+      <FinishedWindow packId={room.packId} feed={room.feed} />
       <GameBar room={room} soundOff={soundOff} phone={phone} onLeave={onLeave} />
 
       <div className="flex min-h-0 flex-1 gap-2 overflow-hidden p-2 desk:flex-row phone:flex-col">
@@ -164,6 +174,10 @@ export function GameScreen({
               >
                 <ChatPanel
                   feed={room.feed}
+                  finished={{
+                    headings: finishedHeadings(room.feed, room.game?.rounds ?? []),
+                    onOpen: openFinished,
+                  }}
                   {...(role === 'host' && room.phase === 'playing'
                     ? {
                         changing: {

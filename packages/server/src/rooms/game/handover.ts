@@ -110,8 +110,8 @@ export interface StakeOffer {
  *  pack's own step, at most its own maximum, and never more than the greater of the
  *  bidder's own current score or the minimum itself (D-52) — the minimum is always
  *  biddable, even at a score of zero or below, the same as any other question can send a
- *  score negative. Betting a seat's entire current score (an all-in) is always accepted
- *  as a raise regardless of the maximum or step. A bid sends its seat to the back of the
+ *  score negative. Betting a seat's entire current score (an all-in) is accepted as a raise
+ *  regardless of the maximum or step, but never opens below the minimum (D-241). A bid sends its seat to the back of the
  *  turn order for another round. */
 export function placeBid(
   game: GameRecord,
@@ -120,9 +120,9 @@ export function placeBid(
   const open = liveQuestion(game);
   if (!open?.stake || open.stake.turn[0] !== seat) return false;
 
-  const isAllIn = amount === seatScore && seatScore > (open.stake.highBid ?? -1);
+  const { minimum, maximum, step } = open.stake;
+  const isAllIn = amount === seatScore && seatScore > (open.stake.highBid ?? minimum - 1);
   if (!isAllIn) {
-    const { minimum, maximum, step } = open.stake;
     // The minimum is always within reach, whatever a seat's own score already is — bidding
     // it (or the board's own price) can send a score negative, same as a wrong answer
     // anywhere else. Only a bid ABOVE the minimum is capped by what the seat actually has.
@@ -155,20 +155,45 @@ export function passBid(game: GameRecord, seat: number, now = Date.now()): boole
   return true;
 }
 
-/** A seat's own private stake for a `stakeAll` question — any amount from `0` up to the
- *  greater of its own current score or `0` (D-52): the minimum is always `0`, so there is
- *  no floor a broke seat cannot reach the way a `stake` auction's board price sometimes is.
- *  Once every seated seat has staked, judging becomes `AllAnswerState`'s own shape — the
- *  same list `forAll` already uses, just seeded here instead of at pick time. */
-export function setStake(game: GameRecord, { seat, amount, seatScore }: StakeOffer): boolean {
+/** After a bid, whoever has no more than it is out of the auction by themselves, as in SIGame
+ *  (D-236): nothing but passing is left to them. A bid is always possible with more. */
+export function passWhoCannotOutbid(
+  game: GameRecord,
+  scores: Record<number, number>,
+  now = Date.now(),
+): boolean {
   const open = liveQuestion(game);
-  if (!open?.stakeAll?.pending.includes(seat)) return false;
-  if (amount < 0 || amount > Math.max(seatScore, 0)) return false;
+  const stake = open?.stake;
+  if (!open || !stake || stake.highBid === null || open.race !== null) return false;
 
+  const highBid = stake.highBid;
+  stake.turn = stake.turn.filter(
+    (seat) => seat === stake.highBidder || (scores[seat] ?? 0) > highBid,
+  );
+  resolveStakeIfDone(stake, open, now);
+  return true;
+}
+
+/** Puts a stake down for a seat still thinking. Once every seated seat has staked, judging
+ *  becomes `AllAnswerState`'s own shape — the same list `forAll` already uses, just seeded
+ *  here instead of at pick time. */
+export function putStake(open: OpenQuestion, seat: number, amount: number): void {
+  if (!open.stakeAll) return;
   open.stakeAll.stakes[seat] = amount;
   open.stakeAll.pending = open.stakeAll.pending.filter((entry) => entry !== seat);
   if (open.stakeAll.pending.length === 0) {
     open.allAnswer = { pending: [...open.stakeAll.seats] };
   }
+}
+
+/** A seat's own private stake for a `stakeAll` question — any amount from `0` up to the
+ *  greater of its own current score or `0` (D-52): the minimum is always `0`, so there is
+ *  no floor a broke seat cannot reach the way a `stake` auction's board price sometimes is. */
+export function setStake(game: GameRecord, { seat, amount, seatScore }: StakeOffer): boolean {
+  const open = liveQuestion(game);
+  if (!open?.stakeAll?.pending.includes(seat)) return false;
+  if (amount < 0 || amount > Math.max(seatScore, 0)) return false;
+
+  putStake(open, seat, amount);
   return true;
 }

@@ -23,6 +23,8 @@ export function moveSeat(
 
   moving.seat = to;
   if (displaced) displaced.seat = from;
+  // Somebody sits there now; whoever left it is no longer who it shows.
+  delete room.left?.[to];
   note(room, {
     kind: 'event',
     who: hostName,
@@ -78,6 +80,7 @@ export function removeSeat(
   for (const member of moved) member.seat = (member.seat ?? 0) - 1;
   room.scores = closedUp(room.scores, seat);
   room.bound = closedUp(room.bound, seat);
+  if (room.left) room.left = closedUp(room.left, seat);
   for (const round of Object.values(room.stats)) {
     round.tallies = closedUp(round.tallies, seat);
     if (round.scoresAfter) round.scoresAfter = closedUp(round.scoresAfter, seat);

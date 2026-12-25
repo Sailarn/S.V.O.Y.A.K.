@@ -112,6 +112,9 @@ export interface RoomView {
   /** How many seats the room has; `seats` only holds the ones somebody sits in. */
   seatCount: number;
   seats: SeatView[];
+  /** The cards of seats whose players left during the game (D-233): only a picture of who was
+   *  there. For the game those seats are empty, so nothing else counts them. */
+  leftSeats: SeatView[];
   host: { name: string; pic: string | null } | null;
   watchers: number;
   /** `lobby` until the host starts; the engine takes over from there. */

@@ -26,8 +26,8 @@ One plain question from the board to the scores, and the end of a round.
 | TC-05 | "Wrong - show the answer" | −100 and the answer at once; nobody else is let in | `core.spec.ts` |
 | TC-06 | A press before the signal | The button's name starts with its label, "Buzz in!" (`board.buzz.armed`) (bug #3); it is only an outline until the buzzers open, then filled; the press is a false start: the button locks for 3 seconds and costs nothing; then the player may buzz. A pause holds the lock still | `core-loop/false-start.spec.ts` |
 | TC-07 | Two presses at once | Exactly one winner, the same on every screen; the loser can still buzz after a wrong answer | `core-loop/simultaneous-presses.spec.ts` |
-| TC-08 | Nobody presses | Nothing ends by itself in a host-driven game; the host's "Next" shows the answer and the feed says time's up | `core-loop/time-runs-out.spec.ts` |
-| TC-09 | The host ends a question early, then gives it to a player | "Give it to…" on the question's heading in the feed scores it for the chosen player; the turn to pick stays | `core-loop/host-gives-later.spec.ts` |
+| TC-08 | Nobody presses | Nothing ends by itself in a host-driven game; once the time is up, one click on the host's "Next" shows the answer, and the feed says time's up | `core-loop/time-runs-out.spec.ts` |
+| TC-09 | The host ends a question early, holding "Next", then gives it to a player | One click ends nothing and says "Hold it down"; held, the answer shows. "Give it to…" on the question's heading in the feed scores it for the chosen player; the turn to pick stays | `core-loop/host-gives-later.spec.ts` |
 | TC-10 | The host doubles a right answer | "2×" makes the pad ±200 and scores +200; the next question starts at "1×" | `core.spec.ts` |
 | TC-11 | A typed answer | Only the winner gets the field; the host sees the answer, the others see "sent"; the answer clock locks the field, not the question | `core-loop/typed-answer.spec.ts` |
 | TC-12 | The last question of a round | Results and "Ready 0 of 2" on every screen and the host's panel, with no seat marked as picking (bug #4); the host may start before all are ready; round 2's board, scores kept, the lowest score picks first | `core-loop/round-ends-next-begins.spec.ts` |
@@ -59,15 +59,16 @@ One plain question from the board to the scores, and the end of a round.
 | TC-34 | A no-risk question | Only the picker answers; right pays double, wrong costs nothing | `kinds.spec.ts` |
 | TC-35 | A point on a picture | The player taps the spot; the game judges it by the margin; with the answer, the TV and a phone open the picture full screen with the tap on it | `kinds.spec.ts` |
 | TC-36 | A cat in the bag | The picker chooses from the players, each with their picture, name and score; the one chosen answers it alone | `kinds.spec.ts` |
-| TC-37 | An auction | The line at the top of the stage names the bidder on every screen, and their seat is marked; the highest bid answers alone, for the bid | `kinds.spec.ts` |
-| TC-38 | Stakes for everyone | The question shows only once every player has staked | `kinds.spec.ts` |
+| TC-37 | An auction | The line at the top of the stage names the bidder on every screen, and their seat is marked; the highest bid answers alone, for the bid; somebody who cannot outbid it passes by themselves | `kinds.spec.ts` |
+| TC-115 | An auction picked by a player with fewer points than its price | The price is bid for them and the next player is asked at once; a wrong answer takes them below zero; nobody is offered "All in" below the price | `kinds.spec.ts` |
+| TC-38 | Stakes for everyone | The question shows only once every player with points has staked | `kinds.spec.ts` |
 | TC-39 | The host's pause | Every screen says the host paused; resume lifts it | `kinds.spec.ts` |
 
 ## Connections, loading and sound
 
 | ID | Case | Expected | Test |
 |---|---|---|---|
-| TC-40 | A round starts | Every screen says in the chat when it has loaded the round's media | `preload.spec.ts` |
+| TC-40 | A round starts | Every screen says in the chat's "Game" tab when it has loaded the round's media | `preload.spec.ts` |
 | TC-41 | A screen joins mid-game | It gets the whole room once, then only small changes while a question plays | `updates.spec.ts` |
 | TC-42 | A press on a slow connection | It shows at once on the phone, and the button comes back if no verdict comes | `core.spec.ts` |
 | TC-43 | A phone back from the background, its connection dead | It is back in the game by itself; the game paused for it meanwhile | `core.spec.ts` |
@@ -94,13 +95,16 @@ One plain question from the board to the scores, and the end of a round.
 | TC-58 | A song added from a module cell's own form | It goes into the pack and fills the fields about it | `moduleCell.spec.ts` |
 | TC-59 | The official template module in a real game | The picker answers, the host's verdict becomes the module's proposal, accepted it scores | `officialModules.spec.ts` (when the module repos are checked out beside this one) |
 | TC-110 | The official "Guess the Song" with no song named | The demo tune plays; a buzz on the first clip wins the whole price | `officialModules.spec.ts` (as above) |
-| TC-104 | A module offers «Pass the whole question» (`module.passAll`) | The buzzer sits on top, «Pass» and the whole pass under it; the whole pass takes that player out of the question, and their buzzer says «Passed» (`board.buzz.passed`) | `moduleTest.spec.ts` |
+| TC-104 | A module offers «Pass the whole question» (`module.passAll`) | The buzzer sits on top, «Pass» and the whole pass under it; the whole pass is held for a second and takes that player out of the question, and their buzzer says «Passed» (`board.buzz.passed`) | `moduleTest.spec.ts` |
 | TC-105 | In the official "Guess the Song", on a phone, a player passes on the whole song, then the other | The stage lists who passed the song, and their buzzer says «Passed» (`board.buzz.passed`), after a reload too; with nobody left, nobody got it and nobody loses points | `officialModules.spec.ts` (as above) |
-| TC-106 | Players talk in the chat, on a computer and a phone | Each player's name has its own colour, the same after a reload; "Chat" holds only what people say, "Events" only what happened, with no typing field; a message meanwhile is counted on "Chat"; the tab chosen survives a reload | `chat.spec.ts` |
+| TC-106 | Players talk in the chat, on a computer and a phone | Each player's name has its own colour, the same after a reload; "Chat" holds only what people say, "Game" only what happened, with no typing field; a message meanwhile is counted on "Chat"; the tab chosen survives a reload | `chat.spec.ts` |
 | TC-107 | More messages than fit | The chat stays at the newest one, unless its reader has scrolled up | `chat.spec.ts` |
 | TC-108 | The host changes an answer's line: wrong, a pass, another number, and right again | The score follows each time and ends where it was | `scoreLines.spec.ts` |
-| TC-109 | The host gives points from an earlier question's heading | In "Events" the new line stands under that heading, before what happened since | `scoreLines.spec.ts` |
+| TC-109 | The host gives points from an earlier question's heading | In "Scores" the new line stands under that heading, before what came since | `scoreLines.spec.ts` |
 | TC-111 | The official "The Smartest" | Its stage opens on every screen, the show's name on it | `officialModules.spec.ts` (as above) |
+| TC-112 | The host lets go of a player's "Skip" too soon, then holds it, while everyone stakes | Too soon, it only says "Hold it down"; held, that player stakes 1, still writes their answer, and wins 1 point for it; a player with no points is not asked, stakes nothing, and still answers | `kinds.spec.ts` |
+| TC-113 | A finished question is opened from the chat, by a watcher and on a phone | The question, its answer and who scored, on that screen alone; no way to open it while it is played; the next question closes it, and the phone is back at its buzzer | `finishedQuestion.spec.ts` |
+| TC-114 | The host types a score over, then a reason | The reason is on the line in the chat, and behind its "i" | `finishedQuestion.spec.ts` |
 | TC-97 | Sound turned on in a module's clip, outside a game (the pack editor's preview, the test bench) | It stays on for the next clip | `moduleTest.spec.ts` |
 
 ## The pack editor
@@ -150,7 +154,7 @@ What a phone brings that a desk does not, in the browser rather than by hand.
 | TC-90 | The phone's connection drops mid-question and comes back | With no reload, its "Pass" reaches the server: the host sees it passed | `phone.spec.ts` |
 | TC-91 | The phone's clock is five minutes slow | Its press is timed by the server clock it measured: a press 1.5 s in reads about 1.5 s, not 0.0 | `phone.spec.ts` |
 | TC-92 | A finger touches the buzzer and stays down | The buzz is in before the finger lifts; the buzzer does not zoom on a double tap | `phone.spec.ts` |
-| TC-93 | A phone joins on a slow mobile network, nothing in its cache | It still loads the round's media, and the chat says so | `phone.spec.ts` |
+| TC-93 | A phone joins on a slow mobile network, nothing in its cache | It still loads the round's media, and the chat's "Game" tab says so | `phone.spec.ts` |
 | TC-94 | A video question on a phone | The video plays inline, never full screen | `phone.spec.ts` |
 | TC-95 | A sound question on a phone | The sound plays, unmuted, once the player has tapped | `phone.spec.ts` |
 | TC-96 | The room's QR code | It holds the room's link; the join screen's camera reads it and opens the room | `phone.spec.ts` |

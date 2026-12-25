@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ModuleRecap, PackFileName } from './finishedQuestion.ts';
 import { ModuleControls } from './moduleControls.ts';
 
 // The messages between a module's frame and the game (docs/03-modules.md §4, §6): the frame's
@@ -21,13 +22,6 @@ const Json: z.ZodType<unknown> = z.unknown();
 const TimerName = z.string().regex(/^[a-z][a-z0-9-]{0,31}$/);
 const AssetName = z.string().regex(/^[a-z][a-z0-9-]*$/);
 const Audience = z.union([z.literal('all'), z.literal('host'), z.number().int()]);
-/** A file of the pack's own `Audio/`, by its name — one the cell's content or settings name,
- *  the pack author having chosen it in the cell's form. */
-const PackAudio = z
-  .string()
-  .min(1)
-  .max(200)
-  .regex(/^[^/\\]+$/);
 
 /** What a module's frame may send the game. */
 export const FromModule = z.discriminatedUnion('t', [
@@ -66,8 +60,9 @@ export const FromModule = z.discriminatedUnion('t', [
     action: z.enum(['play', 'stop']),
     /** One of the module's own assets… */
     name: AssetName.optional(),
-    /** …or one of the pack's audio files. */
-    file: PackAudio.optional(),
+    /** …or a file of the pack's own `Audio/` — one the cell's content or settings name, the
+     *  pack author having chosen it in the cell's form. */
+    file: PackFileName.optional(),
     fromMs: z.number().int().min(0).optional(),
     toMs: z.number().int().min(0).optional(),
     /** Played over and over until it is stopped: music under a set. */
@@ -89,6 +84,9 @@ export const FromModule = z.discriminatedUnion('t', [
       )
       .max(20),
     summary: z.string().max(200),
+    /** What was played, line by line, for looking at the cell once it is over (D-240). An extra:
+     *  one that cannot be read is dropped, and never costs the result. */
+    recap: ModuleRecap.optional().catch(undefined),
   }),
   z.object({ t: z.literal('controls'), controls: ModuleControls }),
   // Every copy that may send (a seated player, the host): a tap or a drag inside the stage the

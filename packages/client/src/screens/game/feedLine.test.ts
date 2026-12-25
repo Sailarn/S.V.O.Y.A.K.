@@ -11,6 +11,19 @@ describe('feedLine', () => {
     expect(feedLine(entry)).toEqual({ key: 'feed.paused', params: { who: 'Богдан' } });
   });
 
+  it('says how long somebody was away', () => {
+    const entry: FeedEntry = {
+      ...base,
+      event: 'back',
+      detail: { kind: 'absence', seconds: 161 },
+    };
+
+    expect(feedLine(entry)).toEqual({
+      key: 'feed.absence',
+      params: { who: 'Богдан', time: '2:41' },
+    });
+  });
+
   it('carries a score change from and to', () => {
     const entry: FeedEntry = {
       ...base,

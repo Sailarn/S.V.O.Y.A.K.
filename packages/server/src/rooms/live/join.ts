@@ -146,7 +146,9 @@ export function handleJoin(socket: WebSocket, request: JoinRoom): void {
     name: request.name,
     pic: request.pic,
     // The old place is only reclaimed when the role is the same one.
-    ...(returning && request.token !== undefined ? { token: request.token } : {}),
+    ...(request.token === undefined
+      ? {}
+      : { [returning ? 'token' : 'formerToken']: request.token }),
   });
   if (!admission) {
     refuse(socket, request, 'room_full', room);

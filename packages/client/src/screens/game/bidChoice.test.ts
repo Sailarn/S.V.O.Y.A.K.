@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bidRange } from '@/screens/game/bidChoice.ts';
+import { bidRange, mayGoAllIn } from '@/screens/game/bidChoice.ts';
 
 const auction = { minimum: 200, maximum: null, step: 100, highBid: null };
 
@@ -22,5 +22,22 @@ describe('bidRange', () => {
 
   it('is null once the next raise is more than the bidder has', () => {
     expect(bidRange({ ...auction, highBid: 900 }, 950)).toBeNull();
+  });
+});
+
+describe('mayGoAllIn', () => {
+  it('never opens an auction below its minimum', () => {
+    expect([-300, 0, 199, 200].map((score) => mayGoAllIn(auction, score))).toEqual([
+      false,
+      false,
+      false,
+      true,
+    ]);
+  });
+
+  it('takes more than the high bid once there is one', () => {
+    const raised = { ...auction, highBid: 400 };
+
+    expect([400, 401].map((score) => mayGoAllIn(raised, score))).toEqual([false, true]);
   });
 });

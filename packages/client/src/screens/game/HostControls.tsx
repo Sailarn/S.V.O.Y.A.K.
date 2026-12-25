@@ -33,6 +33,8 @@ export interface HostActions {
   onJudgeSeat: (seat: number, outcome: VerdictOutcome, multiplier: number) => void;
   /** Ends everyone's writing before its clock (D-132). */
   onEndWriting: () => void;
+  /** Stops waiting for the stakes and bids still to come (D-236). */
+  onSkipWaiting: () => void;
   /** Sums up an everyone-answers question (D-132). */
   onFinishAnswers: () => void;
   onContinue: () => void;

@@ -1,7 +1,7 @@
-import type { AwardQuestion, ChangeScore, SetScore } from '@svoyak/protocol';
+import type { AwardQuestion, ChangeScore, ExplainScores, SetScore } from '@svoyak/protocol';
 import type { WebSocket } from 'ws';
 import { changeScoreLine } from '../scoreLines.ts';
-import { correctScore } from '../scores.ts';
+import { correctScore, explainScores } from '../scores.ts';
 import { awardQuestion } from '../unscored.ts';
 import { commit, nameOf, senderOf } from './session.ts';
 
@@ -12,6 +12,13 @@ export function handleSetScore(socket: WebSocket, change: SetScore): void {
   if (!sender || sender.room.startedAt === null || sender.room.endedAt !== null) return;
 
   if (!correctScore(sender.room, change, nameOf(sender.room, sender.presence))) return;
+  commit(sender.room);
+}
+
+/** The host says why, after typing the numbers. */
+export function handleExplainScores(socket: WebSocket, { seats, reason }: ExplainScores): void {
+  const sender = senderOf(socket, 'host');
+  if (!sender || !explainScores(sender.room, seats, reason)) return;
   commit(sender.room);
 }
 

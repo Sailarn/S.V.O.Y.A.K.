@@ -48,6 +48,13 @@ export function stakeGame(seats: number[]) {
   return game;
 }
 
+/** The sample pack's everyone-stakes question (Music, 200), just picked. */
+export function stakeAllGame(seats: number[]) {
+  const game = startGameRecord(pack, seats);
+  pickShown(game, pack, { themeIndex: 1, questionIndex: 1 }, seats);
+  return game;
+}
+
 /** The sample pack's secret question (Cinema, 300) sits in a round priced 100–500, and
  *  asks for SIGame's "the round's lowest or highest" price. */
 export const SECRET_CELL = { themeIndex: 0, questionIndex: 2 };

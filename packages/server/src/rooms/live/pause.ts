@@ -17,6 +17,7 @@ export function handlePause(socket: WebSocket, paused: boolean): void {
 
   const changed = paused ? pauseGame(game) : resumeGame(game);
   if (!changed) return;
+  if (!paused) waitForAbsent(sender.room);
 
   const who = nameOf(sender.room, sender.presence);
   note(sender.room, { kind: 'event', who, event: paused ? 'paused' : 'resumed' });
@@ -47,16 +48,17 @@ export function pauseForMissing(room: RoomRecord, member: Member): void {
 
 /** How long a dropped person has to come back before the game pauses for them (D-102):
  *  long enough for a quick look at another app, short enough that a real drop still stops
- *  the clocks. `SVOYAK_AWAY_GRACE_SECONDS` sets it for a server. */
-const DEFAULT_AWAY_GRACE_SECONDS = 60;
+ *  the clocks, the picker's included (D-234). `SVOYAK_AWAY_GRACE_SECONDS` sets it for a
+ *  server. */
+const DEFAULT_AWAY_GRACE_SECONDS = 30;
 
 function awayGraceMs(): number {
   const seconds = Number(process.env.SVOYAK_AWAY_GRACE_SECONDS ?? DEFAULT_AWAY_GRACE_SECONDS);
   return (Number.isFinite(seconds) && seconds >= 0 ? seconds : DEFAULT_AWAY_GRACE_SECONDS) * 1000;
 }
 
-/** One pending pause per dropped person, keyed by room and token. Never persisted: after a
- *  restart everyone reconnects anyway. */
+/** One pending pause per dropped person, keyed by room and token. Never persisted: a restart
+ *  pauses the game, and running it on starts the count for whoever is still gone. */
 const awayTimers = new Map<string, NodeJS.Timeout>();
 onRoomRemoved((roomId) => {
   for (const [key, timer] of awayTimers) {
@@ -78,10 +80,21 @@ export function pauseIfStillAway(room: RoomRecord, token: string): void {
     if (!member || member.connected) return;
     const running = room.game?.pausedSince == null;
     pauseForMissing(room, member);
-    if (running && room.game?.pausedSince != null) commit(room);
+    if (!running || room.game?.pausedSince == null) return;
+    member.pausedForAway = true;
+    commit(room);
   }, awayGraceMs());
   timer.unref();
   awayTimers.set(key, timer);
+}
+
+/** The game runs on with somebody still gone: whoever dropped while it stood still gets the
+ *  same grace from now, and pauses it like anybody else (D-234). Not somebody it has already
+ *  paused for — the host chose to play on without them. */
+function waitForAbsent(room: RoomRecord): void {
+  for (const member of room.members) {
+    if (!member.connected && !member.pausedForAway) pauseIfStillAway(room, member.token);
+  }
 }
 
 /** What a player may do only while the game runs. The host acting for them is never
@@ -110,6 +123,7 @@ const HOST_FLOW_MOVES: ReadonlySet<string> = new Set([
   'arm_buzzers',
   'give_up',
   'end_writing',
+  'skip_waiting',
   'continue',
   'advance_show',
   'control_media',

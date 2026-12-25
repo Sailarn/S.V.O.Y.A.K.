@@ -26,7 +26,11 @@ export function shortcutFor(
   return null;
 }
 
-const handlers = new Map<Shortcut, Set<() => void>>();
+/** What a shortcut's button does when its key goes down; a held one hands back what to do
+ *  once the key is let go. */
+type Press = () => unknown;
+
+const handlers = new Map<Shortcut, Set<Press>>();
 
 function heldCounts(): Map<Shortcut, number> {
   return new Map([...handlers].map(([shortcut, set]) => [shortcut, set.size]));
@@ -51,10 +55,25 @@ function onKeyDown(event: KeyboardEvent): void {
   if (shortcut === null) return;
   // A focused button would take Space or Enter as a click of its own as well.
   event.preventDefault();
-  for (const press of handlers.get(shortcut) ?? []) press();
+  const releases = [...(handlers.get(shortcut) ?? [])].map((press) => press());
+  onceLetGo(event.code, () => {
+    for (const release of releases) if (typeof release === 'function') release();
+  });
 }
 
-function hold(shortcut: Shortcut, press: () => void): () => void {
+/** Calls `release` when the key goes up, or when the window stops hearing of it. */
+function onceLetGo(code: string, release: () => void): void {
+  const up = new AbortController();
+  const done = () => {
+    up.abort();
+    release();
+  };
+  const { signal } = up;
+  document.addEventListener('keyup', (event) => event.code === code && done(), { signal });
+  window.addEventListener('blur', done, { signal });
+}
+
+function hold(shortcut: Shortcut, press: Press): () => void {
   if (handlers.size === 0) document.addEventListener('keydown', onKeyDown);
   const set = handlers.get(shortcut) ?? new Set();
   set.add(press);
@@ -69,7 +88,7 @@ function hold(shortcut: Shortcut, press: () => void): () => void {
 /** Holds `shortcut` for as long as the caller is on screen and `enabled`, pressing `onPress`. */
 export function useShortcut(
   shortcut: Shortcut | undefined,
-  onPress: () => void,
+  onPress: Press,
   enabled: boolean,
 ): void {
   const latest = useRef(onPress);

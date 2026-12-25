@@ -59,7 +59,6 @@ describe("SIGame's final", () => {
     await picker.next('room', isFinalQuestion);
 
     picker.socket.send(JSON.stringify({ t: 'set_stake', amount: 400 }));
-    other.socket.send(JSON.stringify({ t: 'set_stake', amount: 0 }));
     await picker.next(
       'room',
       (message) => isFinalQuestion(message) && message.room.game?.open?.allAnswer != null,
@@ -90,7 +89,6 @@ describe("SIGame's final", () => {
     await picker.next('room', isFinalQuestion);
 
     picker.socket.send(JSON.stringify({ t: 'set_stake', amount: 400 }));
-    other.socket.send(JSON.stringify({ t: 'set_stake', amount: 0 }));
     await picker.next(
       'room',
       (message) => isFinalQuestion(message) && message.room.game?.open?.allAnswer != null,

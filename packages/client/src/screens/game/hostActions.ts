@@ -15,6 +15,7 @@ export function hostActionsOf(room: RoomState, onOpenPack: () => void): HostActi
     onJudge: room.judge,
     onJudgeSeat: room.judgeSeat,
     onEndWriting: room.endWriting,
+    onSkipWaiting: () => room.skipWaiting(),
     onFinishAnswers: room.finishAnswers,
     onContinue: room.continueGame,
     onGiveUp: room.giveUp,

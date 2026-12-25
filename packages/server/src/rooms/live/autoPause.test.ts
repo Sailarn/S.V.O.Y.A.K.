@@ -54,6 +54,31 @@ describe('the automatic pause', () => {
     picker.close();
   });
 
+  it('pauses for a player who dropped during a pause once the game runs again, and only once', async () => {
+    const { host, picker, other } = await playingRoom();
+    const pause = (paused: boolean) => host.socket.send(JSON.stringify({ t: 'pause', paused }));
+    pause(true);
+    await picker.next('room', (message) => message.room.game?.pausedSince != null);
+    other.close();
+    await picker.next('room', (message) => message.room.seats.some((seat) => seat.away));
+
+    pause(false);
+    await picker.next('room', (message) => message.room.game?.pausedSince === null);
+    const paused = await picker.next('room', (message) => message.room.game?.pausedSince != null);
+    pause(false);
+    await picker.next('room', (message) => message.room.game?.pausedSince === null);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    picker.socket.send(JSON.stringify({ t: 'chat', text: 'settled' }));
+    const after = await picker.next('room', (message) =>
+      message.room.feed.some((entry) => entry.text === 'settled'),
+    );
+
+    expect(paused.room.game?.pausedFor).toBe('Оксана');
+    expect(after.room.game?.pausedSince).toBeNull();
+    host.close();
+    picker.close();
+  });
+
   it('pauses the game when a seated player leaves', async () => {
     const { host, picker, other } = await playingRoom();
 

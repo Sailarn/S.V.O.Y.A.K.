@@ -8,6 +8,7 @@ import type { Turn } from '@/screens/game/turnNow';
  *  only smaller, and scrolls sideways rather than dropping anybody. */
 export function PlayersStrip({
   seats,
+  leftSeats = [],
   seatCount,
   mySeat,
   turn = null,
@@ -21,6 +22,8 @@ export function PlayersStrip({
   loading = {},
 }: {
   seats: SeatView[];
+  /** Who was in the seats people have left (D-233): shown like somebody away. */
+  leftSeats?: SeatView[];
   seatCount: number;
   mySeat: number | null;
   /** Whose turn it is, and to do what: their seats carry the mark, and the pick clock while
@@ -43,7 +46,7 @@ export function PlayersStrip({
   /** How far each seat has loaded the round's media, in percent (D-134). */
   loading?: Record<number, number>;
 }) {
-  const taken = new Map(seats.map((seat) => [seat.seat, seat]));
+  const taken = new Map([...leftSeats, ...seats].map((seat) => [seat.seat, seat]));
   const all = Array.from({ length: seatCount }, (_, index) => index + 1);
 
   return (
@@ -60,6 +63,7 @@ export function PlayersStrip({
               <SeatCard
                 seat={seat}
                 mine={seat.seat === mySeat}
+                left={leftSeats.includes(seat)}
                 {...(onTurn ? { turn: onTurn } : {})}
                 {...(pickClock && onTurn === 'pick' ? { pickClock } : {})}
                 {...(host ? { host } : {})}

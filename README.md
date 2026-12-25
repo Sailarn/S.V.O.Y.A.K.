@@ -239,9 +239,9 @@ All optional, as environment variables for the server.
 
 | Variable | Default | What it does |
 |---|---|---|
-| `SVOYAK_AWAY_GRACE_SECONDS` | `60` | How long a dropped player has before the game pauses for them |
+| `SVOYAK_AWAY_GRACE_SECONDS` | `30` | How long a dropped player has before the game pauses for them |
 | `SVOYAK_PASS_GRACE_SECONDS` | `5` | How long a player may be out of the game (dropped, or in another app) during a question before it counts: back before halfway through the time to buzz, their button is locked for the false-start time; still away at halfway, they pass on that question for good |
-| `SVOYAK_SEAT_HOLD_SECONDS` | `180` | How long a dropped player stays on their seat; a newcomer may take it sooner |
+| `SVOYAK_SEAT_HOLD_SECONDS` | `180` | How long a dropped player keeps their seat. After that it is free, with its score; a newcomer takes it, or one whose player is only away, when no unused seat is left |
 | `SVOYAK_LINKS_PRIVATE` | - | `allow` lets a pack's links reach this machine and its local network; off, they reach only the open internet |
 | `SVOYAK_ROOM_TTL_HOURS` | `24` | How long an empty room is kept |
 | `SVOYAK_PACK_TTL_HOURS` | `24` | How long a pack no room uses is kept |

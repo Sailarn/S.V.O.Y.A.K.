@@ -5,6 +5,7 @@ import { cn } from '@/lib/cn';
 import { AwardInfo } from '@/screens/game/AwardInfo';
 import { feedLine, unscoredExtras } from '@/screens/game/feedLine';
 import { type LineMark, markedParams, marksIn } from '@/screens/game/feedMarks';
+import { lineTime } from '@/screens/game/feedTime';
 import { type LineTone, lineTone } from '@/screens/game/feedTone';
 import { playerColorClass, speakerClass } from '@/screens/game/playerColor';
 import { ScoreLineInfo } from '@/screens/game/ScoreLineInfo';
@@ -75,24 +76,35 @@ function MarkedText({ marks, colors }: { marks: LineMark[]; colors: FeedEntry['c
   );
 }
 
+function LineTime({ time }: { time: string }) {
+  return <time className="shrink-0 text-fg-muted tabular-nums">{time}</time>;
+}
+
 /** One line of the chat: what a person said, or what happened in the room. */
 export function ChatLine({
   entry,
   nested = false,
+  timed = false,
   changing,
+  onOpenQuestion,
 }: {
   entry: FeedEntry;
   /** It stands under its question's heading. */
   nested?: boolean;
+  /** It shows when it was written; otherwise only on pointing at it. */
+  timed?: boolean;
   /** The host's way to change scores from here; `seats` are those the line can still give
    *  points to. */
   changing?: ScoreChanging;
+  /** Looks at the line's question again (D-240), once it is over. */
+  onOpenQuestion?: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const time = lineTime(entry.at, i18n.language);
 
   if (entry.kind === 'chat') {
     return (
-      <p className="break-words text-sm/[1.35]">
+      <p title={time} className="break-words text-sm/[1.35]">
         <span className={cn('font-semibold', speakerClass(entry))}>{entry.who}</span>{' '}
         <span className="text-fg">{entry.text}</span>
       </p>
@@ -113,7 +125,8 @@ export function ChatLine({
 
   if (tone === 'divider') {
     return (
-      <div className="flex items-center gap-2 py-1 text-fg text-xs/[1.35]">
+      <div title={time} className="flex items-center gap-2 py-1 text-fg text-xs/[1.35]">
+        {timed ? <LineTime time={time} /> : null}
         <span className="h-px min-w-3 flex-1 bg-fg" />
         <Icon name={lineIcon(entry)} size={12} />
         <p className="max-w-[75%] break-words text-center">{words}</p>
@@ -123,8 +136,22 @@ export function ChatLine({
   }
   if (detail?.kind === 'question') {
     return (
-      <p className="flex items-center gap-1.5 pt-1 font-semibold text-fg-secondary text-xs/[1.35]">
+      <p
+        title={time}
+        className="flex items-center gap-1.5 pt-1 font-semibold text-fg-secondary text-xs/[1.35]"
+      >
         <span className="min-w-0 flex-1">{words}</span>
+        {onOpenQuestion ? (
+          <button
+            type="button"
+            aria-label={t('finished.open')}
+            title={t('finished.open')}
+            onClick={onOpenQuestion}
+            className="flex size-5 cursor-pointer items-center justify-center rounded-full text-fg-muted hover:bg-white/8 hover:text-fg"
+          >
+            <Icon name="eye" size={12} />
+          </button>
+        ) : null}
         {mayChange.changing && detail.over && mayChange.changing.seats.length > 0 ? (
           <AwardInfo entryId={entry.id} question={detail} changing={mayChange.changing} />
         ) : null}
@@ -133,11 +160,20 @@ export function ChatLine({
   }
   return (
     <p
+      title={time}
       className={cn('flex items-center gap-1.5 text-xs/[1.35]', TONES[tone], nested ? 'pl-3' : '')}
     >
+      {timed ? <LineTime time={time} /> : null}
       <Icon name={lineIcon(entry)} size={12} />
       <span className="min-w-0 flex-1">{words}</span>
-      {scored ? <ScoreLineInfo entryId={entry.id} detail={scored} {...mayChange} /> : null}
+      {scored ? (
+        <ScoreLineInfo
+          entry={entry}
+          detail={scored}
+          {...mayChange}
+          {...(onOpenQuestion ? { onOpenQuestion } : {})}
+        />
+      ) : null}
     </p>
   );
 }

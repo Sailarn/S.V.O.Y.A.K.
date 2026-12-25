@@ -397,7 +397,7 @@
     "appeals": "Appeals",
     "appealsHint": "As in SIGame: once the answer is shown, a player can dispute the verdict and the table votes. The host has one vote and can end the vote themselves.",
     "automatic": "Automatic flow",
-    "automaticHint": "As in SIGame: the game runs itself — the cards, the buzzers after the question, the time running out, back to the board after the answer. The host still judges, and keeps «Next».",
+    "automaticHint": "As in SIGame: the game runs itself - the cards, the buzzers after the question, the time running out, back to the board after the answer. The host still judges, and can move things on by hand.",
     "on": "On",
     "off": "Off",
     "cancel": "Cancel",
@@ -448,7 +448,7 @@
     "numberHint": "Number questions: higher or lower",
     "numberHintHint": "a wrong guess tells the table whether the answer is higher or lower; otherwise only the guess shows",
     "autoPause": "Auto-pause when a player drops",
-    "autoPauseHint": "A player disconnects or leaves — the game pauses until the host resumes it",
+    "autoPauseHint": "A player loses connection for 30 seconds, or leaves: the game pauses until the host resumes it",
     "soundMap": "Game sounds",
     "soundMapHint": "Which sound each moment of the game plays, for everyone in the room",
     "defaults": "Back to the default rules",
@@ -555,9 +555,17 @@
     "tabs": {
       "all": "All",
       "chat": "Chat",
-      "events": "Events"
+      "scores": "Scores",
+      "game": "Game"
     },
     "noMessages": "Nobody has said anything yet."
+  },
+  "finished": {
+    "open": "Show the question",
+    "loading": "Opening…",
+    "gone": "This question can't be opened any more: it is back on the board or from an earlier game.",
+    "noRecap": "This module keeps no list of what was played. The points are below and in the chat.",
+    "results": "Points on this question"
   },
   "feed": {
     "joined": "{{who}} joined",
@@ -566,6 +574,7 @@
     "seatTaken": "{{who}} was away - the seat went to whoever sat down",
     "away": "{{who}} dropped - the seat is held",
     "back": "{{who}} is back",
+    "absence": "{{who}} was away {{time}}",
     "kicked": "{{who}} was removed",
     "started": "The game began",
     "restarted": "{{who}} started the game over",
@@ -642,6 +651,11 @@
     "question": "{{theme}} · {{price}}",
     "questionUnpriced": "{{theme}}"
   },
+  "hold": {
+    "hint": "Hold it down",
+    "title": "Hold it down for a second",
+    "toAnswer": "Hold it down for a second: the answer is shown"
+  },
   "board": {
     "next": "Next",
     "buzz": {
@@ -688,6 +702,7 @@
       "keep": "Keep it"
     },
     "stake": {
+      "out": "You're out of this auction",
       "title": "Auction",
       "highBid": "{{name}} bids {{amount}}",
       "noBidYet": "Nobody has bid yet",
@@ -700,6 +715,8 @@
       "magnify": "View image full-size"
     },
     "stakeAll": {
+      "skip": "Skip",
+      "skipPlayer": "Skip {{name}}",
       "title": "All in",
       "staking": "Everyone stakes part of their score — the question shows once everyone has staked",
       "yourStake": "Your stake",
@@ -735,7 +752,7 @@
       "struckBy": "struck by {{name}}"
     },
     "hostNote": "The author's note for the host",
-    "giveUp": "End the question",
+    "skipWaiting": "Skip waiting",
     "showQuestion": "Show the question",
     "showAnswer": "Show the answer",
     "kinds": {
@@ -904,7 +921,7 @@
       },
       "autoPause": {
         "title": "Auto-pause when a player drops",
-        "hint": "The game pauses as soon as a player disconnects or leaves"
+        "hint": "Pauses 30 seconds after a player loses connection, or as soon as they leave"
       },
       "picker": {
         "title": "Who picks the question",
@@ -921,8 +938,9 @@
     },
     "back": "Back",
     "unavailable": {
+      "final": "Not in a final: strike a theme for a player instead",
       "notStarted": "Available once the game starts",
-      "questionOpen": "Close the question first — «Next»",
+      "questionOpen": "Finish the question first - hold «Next»",
       "ended": "The game is over"
     },
     "rounds": {
@@ -942,7 +960,7 @@
       "editing": "Scores: type the new number in a player's seat — Enter keeps it, Esc cancels",
       "field": "Score: {{name}}",
       "reason": "Reason",
-      "reasonHint": "Optional. Shown in the game feed with the change."
+      "reasonHint": "Optional, before or after the number. Stands in the chat with the change."
     },
     "seats": {
       "pickPerson": "Who moves?",
@@ -991,6 +1009,7 @@
     "ready": "Ready to play",
     "acceptName": "Accept the name «{{name}}»",
     "away": "Not connected — the seat is kept",
+    "left": "Gone - anybody may take the seat",
     "loading": "Loading the round's media: {{percent}}%",
     "hidden": "In another app — not in the game",
     "passed": "Passed on this question",
@@ -1191,7 +1210,7 @@
     },
     "play": {
       "title": "What you can play",
-      "kinds": "<b>Every SIGame question kind:</b> plain questions; the cat in the bag; auctions; no-risk questions; questions for everyone and for everyone's stake; lettered choices shown one at a time; picture questions answered by tapping a spot (hold your finger down for a magnifier to aim with; with the answer, a tap opens the picture full screen with the right spot and everyone's taps); questions answered with a number, counted right when close enough, everyone's guess and how far off it was shown with the answer (before it, a wrong guess shows only itself, or whether the answer is higher or lower if the host switches that on); and the final, its themes struck off in turn.",
+      "kinds": "<b>Every SIGame question kind:</b> plain questions; the cat in the bag; auctions (picked with fewer points than the price, it is bid for you); no-risk questions; questions for everyone and for everyone's stake; lettered choices shown one at a time; picture questions answered by tapping a spot (hold your finger down for a magnifier to aim with; with the answer, a tap opens the picture full screen with the right spot and everyone's taps); questions answered with a number, counted right when close enough, everyone's guess and how far off it was shown with the answer (before it, a wrong guess shows only itself, or whether the answer is higher or lower if the host switches that on); and the final, its themes struck off in turn.",
       "media": "<b>Pictures, sound and video</b> play on every screen at once. A round's media loads before it starts, so nothing waits mid-question; the host controls playback, and every device keeps its own volume. A pack's note on an answer, often its authors and sources, waits behind a small «i» in the answer's corner.",
       "modules": "<b>Modules</b>, small games inside a cell, use the game's own buttons. One may offer «Pass the whole question» under the buzzer: you sit out the rest of it and lose nothing.",
       "older": "<b>Older packs</b>, from earlier versions of SIGame, open too."
@@ -1204,16 +1223,17 @@
       "typed": "<b>Typed answers:</b> on questions for everyone each player writes their own; the host marks them, and they are shown together.",
       "appeals": "<b>Appeals:</b> a player who thinks the host judged wrongly can appeal, the table votes, and a won appeal puts the scores right. The host can switch appeals off.",
       "turns": "<b>Turn by turn:</b> instead of the right answer taking the turn, the turn can go around the table. One line at the top of the stage always says whose turn it is: to pick, bid, give a cat away, name its price or strike a theme.",
-      "dropped": "<b>Lost your connection?</b> Come back to the same link: your seat, name and score are waiting. The game can pause until a dropped player returns. Lost the link? <b>My games</b> in the menu lists every game this browser was in that the server still keeps.",
+      "dropped": "<b>Lost your connection?</b> Come back to the same link: your seat, name and score are waiting, and the game can pause until you return. A seat keeps its score for whoever sits in it: come back from another device under the same name and it is yours again; somebody new gets a seat nobody has had, if there is one. Lost the link? <b>My games</b> in the menu lists every game this browser was in that the server still keeps.",
       "copy": "<b>No stray selection:</b> fast taps never select words on the game screen. To copy a question or an answer, right-click it, or hold a finger on it, and choose «Copy».",
-      "chat": "<b>Chat and events</b> sit in three tabs: everything, what people say, and what happened; your browser remembers which one you chose. Every player's name has a colour of its own, points won are green and lost red.",
+      "chat": "<b>Chat and events</b> sit in four tabs: everything; what people say; the scores, question by question; and the rest of the game, with the time of each line. Your browser remembers which one you chose. Every player's name has a colour of its own, points won are green and lost red.",
+      "again": "<b>See a question again:</b> once it is over, the eye beside it in the chat opens it on your screen alone: the question, its answer and who scored. A module shows what was played in it.",
       "voice": "<b>A voice chat link</b> (Discord, Meet, Telegram…) can be shown to everyone.",
       "private": "<b>Private by default:</b> a game is reached only by its link or PIN. The host can list it among the open games and give it a password."
     },
     "host": {
       "title": "For the host",
-      "charge": "<b>Every step is yours:</b> nothing moves on by itself unless you choose the automatic game. Pause at any time.",
-      "fix": "<b>Fix anything:</b> every change of a score is a line in the chat with a pencil: mark it right, wrong or a pass, or type the points yourself, module or not. The pencil on a question's heading gives points to somebody with no line there. You can also choose who picks next, move players between seats, add or remove seats mid-game, jump to another round.",
+      "charge": "<b>Every step is yours:</b> nothing moves on by itself unless you choose the automatic game. «Next» goes one step on. Its gold outline means somebody can still answer, and the next step shows the answer: hold it down for a second. «Skip waiting» is held too, while stakes and bids are made. Whoever you skip stakes 1 and still answers; in an auction they pass. A player with no points is not asked: they stake nothing, and answer too. Pause at any time.",
+      "fix": "<b>Fix anything:</b> every change of a score is a line in the chat with a pencil: mark it right, wrong or a pass, or type the points yourself, module or not. The pencil on a question's heading gives points to somebody with no line there. Change a score in the seats and you can say why: the reason stands in the chat. You can also choose who picks next, move players between seats, add or remove seats mid-game, jump to another round.",
       "lookBack": "<b>Earlier slides:</b> on a question of several slides, let everyone go back to the earlier ones when the last one asks about something shown before.",
       "ready": "<b>Who's ready:</b> before each round you see how far every screen has loaded its media.",
       "sounds": "<b>Your own sounds:</b> add a sound for each moment — a right answer, the timer, a round's start. They stay on your device and can be passed to another host as one file.",
@@ -1227,7 +1247,7 @@
     "good": {
       "title": "Good to know",
       "games": "<b>Your games:</b> the home screen remembers the games you were in, so you can return to one in a tap.",
-      "keys": "<b>Keys on a computer:</b> Space to buzz in, / to pass; the host: → for «Next», = right, − wrong, P to pause. Change them in Settings → Keys.",
+      "keys": "<b>Keys on a computer:</b> Space to buzz in, / to pass; the host: → for «Next» (held down where the button is held), = right, - wrong, P to pause. Change them in Settings → Keys.",
       "languages": "<b>Languages:</b> English, Ukrainian and Russian, switched in the settings.",
       "privacy": "<b>Privacy:</b> no account needed and no ads. A finished game and its pack are deleted a day after everyone has left."
     },

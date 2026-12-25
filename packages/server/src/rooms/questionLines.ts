@@ -1,5 +1,5 @@
 import { answererPrice, type FeedDetail } from '@svoyak/protocol';
-import { boardCellOf, type GameRecord } from './game/record.ts';
+import { boardCellOf, type Cell, type GameRecord } from './game/record.ts';
 import { note, type RoomRecord } from './room.ts';
 
 // The heading a question gets in the feed (D-231): which it is and what it is played for, with
@@ -9,8 +9,8 @@ type Heading = Extract<FeedDetail, { kind: 'question' }>;
 type Open = NonNullable<GameRecord['open']>;
 
 /** One question of one game, as a key: round, theme, question. */
-export function questionKey(game: GameRecord, open: Open): string {
-  return `${game.roundIndex}:${open.themeIndex}:${open.questionIndex}`;
+export function questionKey(game: Pick<GameRecord, 'roundIndex'>, cell: Cell): string {
+  return `${game.roundIndex}:${cell.themeIndex}:${cell.questionIndex}`;
 }
 
 /** The open question, for its heading. What it is played for may still change: a cat's price
@@ -22,6 +22,7 @@ export function headingOf(game: GameRecord, open: Open): Heading {
     price: answererPrice(open, boardCellOf(game, open)?.price ?? 0),
     questionKind: open.kind,
     round: game.roundIndex,
+    cell: { themeIndex: open.themeIndex, questionIndex: open.questionIndex },
     ...(open.reveal ? { over: true } : {}),
   };
 }

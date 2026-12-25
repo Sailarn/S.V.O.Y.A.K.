@@ -40,6 +40,21 @@ export function correctScore(
   return true;
 }
 
+/** The host's reason for totals typed over, given after the numbers: it lands on each seat's
+ *  latest such line that has none. Whether any took it. */
+export function explainScores(room: RoomRecord, seats: number[], reason: string): boolean {
+  let explained = false;
+  for (const seat of seats) {
+    const line = room.feed.findLast(
+      ({ closed, detail }) => !closed && detail?.kind === 'score' && detail.seat === seat,
+    );
+    if (line?.detail?.kind !== 'score' || line.detail.reason) continue;
+    line.detail = { ...line.detail, reason };
+    explained = true;
+  }
+  return explained;
+}
+
 /** A verdict moves the answerer's score, and the feed records it with everything the
  *  table may want to check afterwards: the score before, the change, and which question it
  *  was (D-66). Recorded even when nothing moves — a no-risk miss is still a verdict. */

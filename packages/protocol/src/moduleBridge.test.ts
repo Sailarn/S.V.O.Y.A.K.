@@ -42,6 +42,16 @@ describe('readFromModule', () => {
     expect(readFromModule({ t: 'input', data: 'x'.repeat(MODULE_INPUT_MAX_BYTES + 1) })).toBeNull();
   });
 
+  it('keeps what a module says was played, and drops a list it cannot read, never the result', () => {
+    const result = { t: 'finish', scores: [{ seat: 1, delta: 100 }], summary: '1 / 1' };
+    const recap = [{ text: 'Пісня', answer: 'Океан Ельзи', sound: 'Мелодія 1.mp3' }];
+
+    expect(readFromModule({ ...result, recap })).toEqual({ ...result, recap });
+    expect(readFromModule({ ...result, recap: [{ text: 'x', sound: '../a.mp3' }] })).toMatchObject(
+      result,
+    );
+  });
+
   it('turns away a result that is not whole points, or too long a list', () => {
     expect(
       readFromModule({ t: 'finish', scores: [{ seat: 1, delta: 0.5 }], summary: '' }),

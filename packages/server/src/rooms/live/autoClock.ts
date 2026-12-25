@@ -1,6 +1,4 @@
 import { presentationSteps } from '@svoyak/protocol';
-import { clockNow } from '../game/pause.ts';
-import { showQuestion } from '../game/pick.ts';
 import { stillReading } from '../game/reading.ts';
 import { chooseFirst } from '../game/show.ts';
 import { waitsForItsClip } from '../game/steps.ts';
@@ -10,6 +8,7 @@ import { armFor } from './buzzer.ts';
 import { continueFrom, giveUpIn } from './play.ts';
 import { commit } from './session.ts';
 import { moveShowOn } from './show.ts';
+import { showQuestionIn } from './showQuestion.ts';
 
 /** How long the automatic game (D-30, D-152) leaves each moment the host's «Далі» would
  *  end — SIGame's own feel: a card read, a beat before the buzzers, the answer seen. */
@@ -79,7 +78,7 @@ export function dueMove(room: RoomRecord, now: number): AutoMove | null {
     return {
       key: `announce:${cell}:${open.kindAnnounced}`,
       delayMs: seconds(SECONDS.announcement),
-      run: () => showQuestion(game, clockNow(game)),
+      run: () => showQuestionIn(room),
     };
   }
   const race = open.race;

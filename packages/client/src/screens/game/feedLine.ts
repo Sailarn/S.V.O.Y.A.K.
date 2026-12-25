@@ -1,4 +1,5 @@
 import type { FeedEntry, FeedEvent } from '@svoyak/protocol';
+import { minutesText } from '@/screens/game/feedTime';
 import { signed } from '@/screens/game/scoreText';
 
 type LineParams = Record<string, string | number>;
@@ -141,6 +142,8 @@ export function feedLine(entry: FeedEntry): LinePiece {
             params: { ...params, number: detail.round, failed: detail.failed },
           }
         : { key: 'feed.preloaded', params: { ...params, number: detail.round } };
+    case 'absence':
+      return { key: 'feed.absence', params: { ...params, time: minutesText(detail.seconds) } };
     case 'falseStart':
       return detail.on
         ? { key: 'feed.falseStartOn', params: { ...params, seconds: detail.seconds } }
