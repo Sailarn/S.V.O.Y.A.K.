@@ -93,6 +93,39 @@ export async function next(host: Person): Promise<void> {
   await host.page.getByRole('button', { name: t('board.next'), exact: true }).click();
 }
 
+/** Long enough for a button that is held (a second), with room for a slow machine. */
+const HELD_MS = 1_300;
+
+/** Presses a held button for as long as it asks. */
+export async function hold(button: Locator): Promise<void> {
+  await button.click({ delay: HELD_MS });
+}
+
+/** The host ends the question on screen: «Next», held while somebody may still answer. */
+export async function toAnswer(host: Person): Promise<void> {
+  await hold(host.page.getByRole('button', { name: t('board.next'), exact: true }));
+}
+
+/** The host types a seat's score over with the host's tools, the reason after the number. */
+export async function typeScore(
+  host: Person,
+  change: { name: string; score: number; reason?: string },
+): Promise<void> {
+  const { page } = host;
+  await page.getByRole('button', { name: t('tools.short') }).click();
+  await page.getByRole('button', { name: new RegExp(t('tools.items.scores.title')) }).click();
+  const score = page.getByLabel(t('tools.scores.field', { name: change.name }));
+  await expect(async () => {
+    if (await score.isVisible()) return;
+    await page.keyboard.press('Escape');
+    throw new Error('the tools are still open');
+  }).toPass({ timeout: 5_000 });
+  await score.fill(String(change.score));
+  await score.press('Enter');
+  if (change.reason) await page.getByLabel(t('tools.scores.reason')).fill(change.reason);
+  await page.getByRole('button', { name: t('tools.board.done'), exact: true }).click();
+}
+
 /**
  * The host's two presses that open a picked question: «Next» shows it, then «Next» opens the
  * buzzers. Each is a different button, so the second waits until the host's own screen shows

@@ -3,7 +3,7 @@ import { t } from '../support/i18n.ts';
 import { seatTable } from '../support/table.ts';
 import { expect, test } from '../support/test.ts';
 
-const tab = (page: Page, name: 'all' | 'chat' | 'events') =>
+const tab = (page: Page, name: 'all' | 'chat' | 'game') =>
   page.getByRole('tab', { name: new RegExp(`^${t(`chat.tabs.${name}`)}`) });
 
 async function openChat(page: Page): Promise<void> {
@@ -41,7 +41,7 @@ test('@phone the chat keeps people’s words apart from events, remembers its ta
   await tab(desktopHost.page, 'chat').click();
   await expect(joined).toHaveCount(0);
 
-  await tab(desktopHost.page, 'events').click();
+  await tab(desktopHost.page, 'game').click();
   await expect(joined).toBeVisible();
   await expect(desktopHost.page.getByPlaceholder(t('chat.placeholder'))).toHaveCount(0);
   await say(phonePlayer.page, 'Anybody there?');
@@ -50,7 +50,7 @@ test('@phone the chat keeps people’s words apart from events, remembers its ta
 
   await desktopHost.page.reload();
   await openChat(desktopHost.page);
-  await expect(tab(desktopHost.page, 'events')).toHaveAttribute('aria-selected', 'true');
+  await expect(tab(desktopHost.page, 'game')).toHaveAttribute('aria-selected', 'true');
   await tab(desktopHost.page, 'chat').click();
   await expect(speaker(desktopHost.page, 'PhonePlayer', 'Anybody there?')).toBeVisible();
   expect(await colorOf(desktopHost.page, 'PhonePlayer', 'Anybody there?')).toBe(phone);

@@ -143,4 +143,14 @@ test('a whole game is played through to the final and its results', { tag: '@smo
       /DesktopPlayer[\s\S]*800[\s\S]*PhonePlayer[\s\S]*0/,
     );
   }
+
+  // Every question played, the final's too, can still be opened from the chat.
+  const watcher = desktopWatcher.page;
+  await watcher.getByRole('button', { name: t('chat.title') }).click();
+  const open = watcher.getByRole('button', { name: t('finished.open'), exact: true });
+  await expect(open).toHaveCount(4);
+  await open.last().click();
+  await expect(
+    watcher.getByRole('dialog').getByText('The largest planet', { exact: false }),
+  ).toBeVisible();
 });

@@ -25,18 +25,16 @@ test('@phone an answer’s line is changed to wrong, to a pass, to another numbe
   await expectScore(desktopWatcher.page, 'PhonePlayer', 100);
 });
 
-test('Events gathers a question’s lines under its heading, late ones too', async ({ browser }) => {
+test('Scores gathers a question’s lines under its heading, late ones too', async ({ browser }) => {
   const { desktopHost, desktopPlayer, phonePlayer, desktopWatcher } = await seatTable(browser);
   await cell(desktopPlayer.page, 'Content', 100).click();
   const buzz = phonePlayer.page.getByRole('button', { name: t('board.buzz.armed'), exact: true });
   await nextUntil(desktopHost, buzz);
   await buzz.click();
   await verdictButton(desktopHost.page, 'accept', 100).click();
-  await desktopHost.page.getByRole('button', { name: t('hostPause.pause'), exact: true }).click();
-  await desktopHost.page.getByRole('button', { name: t('hostPause.resume'), exact: true }).click();
 
   await desktopHost.page.getByRole('button', { name: t('chat.title') }).click();
-  await desktopHost.page.getByRole('tab', { name: t('chat.tabs.events') }).click();
+  await desktopHost.page.getByRole('tab', { name: t('chat.tabs.scores') }).click();
   await desktopHost.page.getByRole('button', { name: t('feed.award.open') }).click();
   const card = desktopHost.page.getByRole('dialog');
   await card.getByRole('button', { name: 'DesktopPlayer', exact: true }).click();
@@ -47,10 +45,9 @@ test('Events gathers a question’s lines under its heading, late ones too', asy
   const heading = t('feed.question', { theme: 'Content', price: 100 });
   const events = await desktopHost.page.locator('p').allTextContents();
   const from = events.indexOf(heading);
-  expect(events.slice(from, from + 4)).toEqual([
+  expect(events.slice(from)).toEqual([
     heading,
     t('feed.verdict', { subject: 'PhonePlayer', change: '+100' }),
     t('feed.verdict', { subject: 'DesktopPlayer', change: '+40' }),
-    t('feed.paused', { who: 'DesktopHost' }),
   ]);
 });

@@ -1,5 +1,5 @@
 import { t } from '../support/i18n.ts';
-import { cell, expectScore, goToRound, seatTable } from '../support/table.ts';
+import { cell, expectScore, goToRound, hold, seatTable } from '../support/table.ts';
 import { expect, test } from '../support/test.ts';
 
 test('the host judges everyone’s answers as they come, silently, and sums up at will, as in SIGame', async ({
@@ -38,7 +38,7 @@ test('the host judges everyone’s answers as they come, silently, and sums up a
   await expectScore(desktopWatcher.page, 'DesktopPlayer', 0);
 
   // Ending the writing moves on to judging, never past the question.
-  await desktopHost.page.getByRole('button', { name: t('board.everyone.endWriting') }).click();
+  await hold(desktopHost.page.getByRole('button', { name: t('board.everyone.endWriting') }));
   await expect(answer(phonePlayer.page)).not.toBeEditable();
   await desktopHost.page.getByRole('button', { name: t('board.everyone.finish') }).click();
 

@@ -15,7 +15,7 @@ svoyak.ready().then((game) => {
     commit();
     const entries = Object.entries(state.guesses).map(([seat, n]) => [Number(seat), Math.abs(n - game.content.number)]);
     const best = Math.min(...entries.map(([, d]) => d));
-    game.finish({ scores: entries.filter(([, d]) => d === best).map(([seat]) => ({ seat, delta: game.price })), summary: `Closest: ${best}` });
+    game.finish({ scores: entries.filter(([, d]) => d === best).map(([seat]) => ({ seat, delta: game.price })), summary: `Closest: ${best}`, recap: [{ text: game.content.question, answer: String(game.content.number) }] });
   };
   function draw(view) {
     screen.replaceChildren(el('div', 'sv-card', view.question ?? ''));

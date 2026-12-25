@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { t } from '../support/i18n.ts';
 import { type CellModule, modulePack } from '../support/modulePack.ts';
 import { changeLine } from '../support/scoreLines.ts';
-import { cell, expectScore, next, seatTable } from '../support/table.ts';
+import { cell, expectScore, hold, next, seatTable } from '../support/table.ts';
 import { expect, test } from '../support/test.ts';
 
 // The official modules, each from its own repository, played in a real game. They live beside
@@ -94,7 +94,7 @@ test.describe('an official module', () => {
     const stage = desktopWatcher.page.frameLocator(`iframe[title="${module.ref}"]`);
     await expect(stage.getByText('GUESS THE SONG')).toBeVisible();
 
-    await phonePlayer.page.getByRole('button', { name: t('module.passAll'), exact: true }).click();
+    await hold(phonePlayer.page.getByRole('button', { name: t('module.passAll'), exact: true }));
     await expect(stage.getByText('PASSED THE SONG')).toBeVisible();
     await expect(
       phonePlayer.page.getByRole('button', { name: t('module.passAll'), exact: true }),
@@ -103,9 +103,7 @@ test.describe('an official module', () => {
     await expect(passed).toBeVisible();
     await phonePlayer.page.reload();
     await expect(passed).toBeVisible();
-    await desktopPlayer.page
-      .getByRole('button', { name: t('module.passAll'), exact: true })
-      .click();
+    await hold(desktopPlayer.page.getByRole('button', { name: t('module.passAll'), exact: true }));
 
     await expect(stage.getByText('Nobody got it')).toBeVisible();
     await desktopHost.page.getByRole('button', { name: t('module.accept') }).click();

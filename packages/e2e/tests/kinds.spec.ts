@@ -1,5 +1,15 @@
 import { t } from '../support/i18n.ts';
-import { cell, expectScore, goToRound, nextUntil, seat, seatTable } from '../support/table.ts';
+import {
+  cell,
+  expectScore,
+  goToRound,
+  hold,
+  nextUntil,
+  seat,
+  seatTable,
+  typeScore,
+  verdictButton,
+} from '../support/table.ts';
 import { expect, test } from '../support/test.ts';
 
 // The question kinds beyond a plain buzz-and-say, each played through by the table.
@@ -110,6 +120,8 @@ test.describe('in the second round, a question', () => {
 
   test('at auction goes to the highest bid, and is worth the bid', async ({ browser }) => {
     const { desktopHost, desktopPlayer, phonePlayer, desktopWatcher } = await seatTable(browser);
+    await typeScore(desktopHost, { name: 'DesktopPlayer', score: 300 });
+    await typeScore(desktopHost, { name: 'PhonePlayer', score: 500 });
     await goToRound(desktopHost, 2, 'Specials');
     await cell(desktopPlayer.page, 'Stakes', 100).click();
     const bid = desktopPlayer.page.getByRole('button', {
@@ -136,17 +148,40 @@ test.describe('in the second round, a question', () => {
     // The question is read out by itself; a «Next» now would skip past the answer.
     await accept.click({ timeout: 30_000 });
 
-    await expectScore(desktopWatcher.page, 'DesktopPlayer', 100);
+    await expectScore(desktopWatcher.page, 'DesktopPlayer', 400);
+  });
+
+  test('at auction opens by itself for a picker with fewer points than its price', async ({
+    browser,
+  }) => {
+    const { desktopHost, desktopPlayer, phonePlayer, desktopWatcher } = await seatTable(browser);
+    await typeScore(desktopHost, { name: 'PhonePlayer', score: 500 });
+    await goToRound(desktopHost, 2, 'Specials');
+    await cell(desktopPlayer.page, 'Stakes', 100).click();
+
+    const pass = phonePlayer.page.getByRole('button', { name: t('board.stake.pass') });
+    await nextUntil(desktopHost, pass);
+    await expect(
+      desktopWatcher.page.getByText(
+        t('board.stake.highBid', { name: 'DesktopPlayer', amount: 100 }),
+      ),
+    ).toBeVisible();
+    await pass.click();
+    await verdictButton(desktopHost.page, 'reject', 100).click({ timeout: 30_000 });
+
+    await expectScore(desktopWatcher.page, 'DesktopPlayer', -100);
   });
 
   test('with stakes for everyone shows only once all have staked', async ({ browser }) => {
     const { desktopHost, desktopPlayer, phonePlayer } = await seatTable(browser);
+    for (const name of ['DesktopPlayer', 'PhonePlayer']) {
+      await typeScore(desktopHost, { name, score: 50 });
+    }
     await goToRound(desktopHost, 2, 'Specials');
     await cell(desktopPlayer.page, 'Stakes', 400).click();
     const staking = desktopHost.page.getByText(t('board.stakeAll.staking'));
     await nextUntil(desktopHost, staking);
     const question = desktopHost.page.getByText('How many months are in a year?');
-    // On 0 points each, the only stake is 0.
     const stake = (page: typeof desktopPlayer.page) =>
       page.getByRole('button', { name: t('board.stakeAll.place', { amount: 0 }), exact: true });
 
@@ -162,6 +197,45 @@ test.describe('in the second round, a question', () => {
 
     await nextUntil(desktopHost, question);
   });
+});
+
+test('a player with no points is not asked for a stake, and the host skips a slow one for 1 point', async ({
+  browser,
+}) => {
+  const { desktopHost, desktopPlayer, phonePlayer, desktopWatcher } = await seatTable(browser);
+  await typeScore(desktopHost, { name: 'PhonePlayer', score: 50 });
+  await goToRound(desktopHost, 2, 'Specials');
+  await cell(desktopPlayer.page, 'Stakes', 400).click();
+  await nextUntil(desktopHost, desktopHost.page.getByText(t('board.stakeAll.staking')));
+  // With nothing to stake, DesktopPlayer is not asked.
+  await expect(
+    desktopHost.page.getByText(t('board.stakeAll.staked', { name: 'DesktopPlayer' })),
+  ).toBeVisible();
+  const skip = desktopHost.page.getByRole('button', {
+    name: t('board.stakeAll.skipPlayer', { name: 'PhonePlayer' }),
+  });
+
+  // Let go too soon, it does nothing but say it wants holding.
+  await skip.click();
+  await expect(desktopHost.page.getByText(t('hold.hint'))).toBeVisible();
+  await expect(skip).toBeVisible();
+  await hold(skip);
+
+  // Neither is out: both are judged like everyone, for what was put down for them, and the
+  // last verdict ends the question.
+  const answer = phonePlayer.page.getByLabel(t('board.write.label'), { exact: true });
+  await nextUntil(desktopHost, answer);
+  await answer.fill('Twelve');
+  await phonePlayer.page.getByRole('button', { name: t('board.write.send') }).click();
+  for (const name of [/^PhonePlayer/, /^DesktopPlayer/]) {
+    await desktopHost.page.getByRole('button', { name }).click();
+    await desktopHost.page
+      .getByRole('button', { name: new RegExp(`^${t('board.judge.accept')}`) })
+      .click();
+  }
+
+  await expectScore(desktopWatcher.page, 'PhonePlayer', 51);
+  await expectScore(desktopWatcher.page, 'DesktopPlayer', 0);
 });
 
 test('the host pauses the game for everyone, and resumes it', async ({ browser }) => {

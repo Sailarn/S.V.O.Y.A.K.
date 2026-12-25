@@ -7,6 +7,7 @@ import {
   seat,
   seatTable,
   type Table,
+  toAnswer,
 } from '../support/table.ts';
 import { expect, test } from '../support/test.ts';
 
@@ -119,11 +120,10 @@ test.describe('the core game', () => {
     const { desktopHost } = table;
     await cell(table.desktopPlayer.page, 'Content', 100).click();
     await openBuzzers(desktopHost, 'What is 2 + 2?');
-    // The buzzers are open before the host moves on, or «Next» would only open them.
     await expect(
       table.phonePlayer.page.getByRole('button', { name: t('board.buzz.armed'), exact: true }),
     ).toBeEnabled();
-    await next(desktopHost);
+    await toAnswer(desktopHost);
 
     await desktopHost.page.getByRole('button', { name: t('chat.title') }).click();
     await desktopHost.page.getByRole('button', { name: t('feed.award.open') }).click();

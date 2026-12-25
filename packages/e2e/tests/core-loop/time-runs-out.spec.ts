@@ -14,7 +14,10 @@ test.describe('the core game loop', () => {
     const everyPage = [desktopHost.page, desktopPlayer.page, phonePlayer.page, desktopWatcher.page];
     const desktopPages = [desktopHost.page, desktopPlayer.page, desktopWatcher.page];
     const question = desktopWatcher.page.getByText('What is 2 + 2?', { exact: false });
-    const hostNext = desktopHost.page.getByRole('button', { name: t('board.next'), exact: true });
+    const nextButton = desktopHost.page.getByRole('button', {
+      name: t('board.next'),
+      exact: true,
+    });
 
     // 1. DesktopPlayer clicks Content 100; DesktopHost clicks "Next" twice.
     await cell(desktopPlayer.page, 'Content', 100).click();
@@ -30,14 +33,14 @@ test.describe('the core game loop', () => {
     // 2. Nobody presses. Wait 27 seconds.
     await desktopHost.page.waitForTimeout(PAST_THE_BUZZ_TIME);
     await expect(question).toBeVisible();
-    await expect(hostNext).toBeVisible();
+    await expect(nextButton).toBeVisible();
     for (const page of desktopPages) {
       await expectScore(page, 'DesktopPlayer', 0);
       await expectScore(page, 'PhonePlayer', 0);
     }
 
-    // 3. DesktopHost clicks "Next".
-    await next(desktopHost);
+    // 3. DesktopHost clicks "Next": the time is up, so one click shows the answer.
+    await nextButton.click();
     for (const page of everyPage) {
       await expect(page.getByText(t('board.reveal'), { exact: true })).toBeVisible();
       await expect(page.getByText('4', { exact: true })).toBeVisible();

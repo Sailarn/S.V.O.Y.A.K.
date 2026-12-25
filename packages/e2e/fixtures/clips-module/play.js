@@ -10,7 +10,8 @@ svoyak.ready().then((game) => {
   game.media.onEnd(() => {
     game.media.stop();
     game.show({ all: { clip, gap: true } });
-    if (clip === 1) game.timer.start('gap', 500);
+    // Longer than a test waits between two looks at the screen, so the pause is never missed.
+    if (clip === 1) game.timer.start('gap', 1500);
   });
   game.onTimer(() => {
     clip = 2;

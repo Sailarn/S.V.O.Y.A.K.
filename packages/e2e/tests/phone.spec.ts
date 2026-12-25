@@ -121,6 +121,7 @@ test.describe('a phone', () => {
     test.setTimeout(150_000);
     const { desktopHost } = await seatTable(browser);
     await desktopHost.page.getByRole('button', { name: t('chat.title') }).click();
+    await desktopHost.page.getByRole('tab', { name: t('chat.tabs.game') }).click();
     const slowPhone = await person(browser, 'SlowPhone', 'phone');
     await slowPhone.page.goto(desktopHost.page.url());
     // The app is open; from here on the network is a slow mobile one: a third of a second

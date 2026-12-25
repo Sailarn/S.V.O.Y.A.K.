@@ -1,5 +1,5 @@
 import { t } from '../../support/i18n.ts';
-import { cell, expectScore, next, openBuzzers, seatTable } from '../../support/table.ts';
+import { cell, expectScore, next, openBuzzers, seatTable, toAnswer } from '../../support/table.ts';
 import { expect, test } from '../../support/test.ts';
 
 test.describe('the core game loop', () => {
@@ -18,7 +18,13 @@ test.describe('the core game loop', () => {
     ).toBeEnabled();
     await desktopHost.page.getByRole('button', { name: t('chat.title') }).click();
     await expect(award).toHaveCount(0);
+    // One click on «Next» ends nothing while they can still press: it asks to be held.
     await next(desktopHost);
+    await expect(desktopHost.page.getByText(t('hold.hint'))).toBeVisible();
+    await expect(
+      phonePlayer.page.getByRole('button', { name: t('board.buzz.armed'), exact: true }),
+    ).toBeEnabled();
+    await toAnswer(desktopHost);
     await expect(
       desktopHost.page.getByText(t('feed.unscored.skipped', { theme: 'Content', price: 100 })),
     ).toBeVisible();

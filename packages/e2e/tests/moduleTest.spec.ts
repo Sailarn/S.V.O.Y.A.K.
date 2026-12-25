@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import { t } from '../support/i18n.ts';
-import { person } from '../support/table.ts';
+import { hold, person } from '../support/table.ts';
 import { expect, test } from '../support/test.ts';
 
 /** Looks through another copy's eyes: the test table's role switcher. */
@@ -78,7 +78,7 @@ test('a module that offers «Pass the whole question» gets the buzzer on top an
   const [passBox, passAllBox] = [await pass.boundingBox(), await passAll.boundingBox()];
   expect(passBox?.y).toBe(passAllBox?.y);
   expect(top?.y ?? 0).toBeLessThan(passBox?.y ?? 0);
-  await passAll.click();
+  await hold(passAll);
 
   // Out of the question, losing nothing; the other player passes on the step, and nobody is left.
   await expect(buzzer).toHaveCount(0);
