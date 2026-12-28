@@ -457,6 +457,39 @@ test.describe('moving inside one pack', () => {
   });
 });
 
+test('in the tree, only the row under the pointer is lit and shows its buttons', async ({
+  browser,
+}) => {
+  const author = await person(browser, 'Author', 'desktop');
+  const { page } = author;
+  await withPackOnDisk(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: t('menu.editor') }).click();
+  await page
+    .getByRole('button', { name: t('editor.new'), exact: true })
+    .first()
+    .click();
+  await page.getByRole('button', { name: t('editor.view.tree') }).click();
+  const row = (index: number) =>
+    page.getByTitle(t('editor.tree.details')).nth(index).locator('xpath=..');
+  const background = (index: number) =>
+    row(index).evaluate((element) => getComputedStyle(element).backgroundColor);
+  const buttons = (index: number) =>
+    row(index)
+      .getByRole('button', { name: t('editor.tree.delete') })
+      .locator('xpath=..');
+  const plain = await background(4);
+
+  // Opened, a theme is the selected row; the pointer then goes to another one.
+  await openDetails(page, 2);
+  await row(4).hover();
+
+  await expect(buttons(4)).toHaveCSS('opacity', '1');
+  await expect(buttons(2)).toHaveCSS('opacity', '0');
+  expect(await background(4)).not.toBe(plain);
+  expect(await background(4)).not.toBe(await background(2));
+});
+
 test('a warning jumps to its question', async ({ browser }) => {
   const author = await person(browser, 'Author', 'desktop');
   const { page } = author;

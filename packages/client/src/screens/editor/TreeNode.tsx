@@ -8,8 +8,9 @@ import { useDragPiece } from '@/screens/editor/useDragPiece';
 
 /** One row of SIQuester's tree: a chevron for what is under it, its title (which selects
  *  it and opens its properties), and its actions at the right end, shown on hover or
- *  focus. A row drags onto another pack's tab or to another place in its own pack, and
- *  takes a piece dropped on it (D-121, D-125); a jump to it opens the tree down to it. */
+ *  keyboard focus with the whole row lit. A row drags onto another pack's tab or to another
+ *  place in its own pack, and takes a piece dropped on it (D-121, D-125); a jump to it opens
+ *  the tree down to it. */
 export function TreeNode({
   path,
   title,
@@ -56,8 +57,11 @@ export function TreeNode({
         {...dragHandlers}
         {...handlers}
         className={cn(
-          'group flex min-h-9 items-center gap-1 rounded-sm pr-1 hover:bg-white/4',
-          isSelected && 'bg-white/8',
+          // Lit over the selected row too: the buttons sit at the far end of the line, and
+          // have to read as this row's.
+          'group flex min-h-9 items-center gap-1 rounded-sm pr-1',
+          isSelected && 'bg-surface-2',
+          'hover:bg-surface-3 has-[:focus-visible]:bg-surface-3',
           dropping && 'shadow-[inset_0_-2px_0_var(--accent)]',
         )}
       >
@@ -89,7 +93,7 @@ export function TreeNode({
         >
           {title}
         </button>
-        <div className="flex shrink-0 gap-0.5 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+        <div className="flex shrink-0 gap-0.5 opacity-0 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100">
           {actions}
         </div>
       </div>

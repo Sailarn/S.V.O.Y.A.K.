@@ -134,6 +134,7 @@ machine without `ffmpeg`. The editor is for Chrome on a computer.
 | TC-76 | A pack's tab dragged along the row | It moves to the new place |
 | TC-77 | In tiles, a question dropped on another theme | It moves to the theme's end, one undo away |
 | TC-78 | In the tree, a question dropped on another theme | It moves there |
+| TC-117 | In the tree, the pointer moves to a row while another one is selected | Only the row under the pointer is lit and shows its buttons |
 | TC-79 | In tiles, a round is folded | It stays folded across tabs; the selection's round is marked |
 | TC-80 | A question's tile in the tiles view | It opens the question |
 | TC-81 | A question is opened | It opens at a glance; an empty one opens in full |
