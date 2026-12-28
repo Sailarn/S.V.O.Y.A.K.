@@ -96,6 +96,9 @@ importers:
       '@svoyak/protocol':
         specifier: workspace:^
         version: link:../protocol
+      '@svoyak/server':
+        specifier: workspace:^
+        version: link:../server
       '@svoyak/siq':
         specifier: workspace:^
         version: link:../siq

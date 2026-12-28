@@ -14,6 +14,7 @@ import { ModuleFrame } from '@/screens/modules/ModuleFrame';
 import { ModuleMediaPlayer, mediaKind } from '@/screens/modules/ModuleMediaPlayer';
 import { COPIES, useTestPlayers } from '@/screens/modules/testTablePlayers';
 import { type PackAudio, useTableMediaUrl } from '@/screens/modules/useTableMediaUrl';
+import { LookAs } from '@/screens/parts/LookAs';
 
 /** The seats as the game's strip draws them, with the points the host accepted. */
 function seatViews(players: TablePlayer[], scores: Record<number, number>): SeatView[] {
@@ -76,18 +77,11 @@ export function TestTable({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-fg-secondary text-sm">{t('moduleTest.lookAs')}</span>
-        {COPIES.map((copy) => (
-          <Button
-            key={copy.id}
-            size="sm"
-            variant={copy.id === lookingAs ? 'primary' : 'secondary'}
-            aria-pressed={copy.id === lookingAs}
-            onClick={() => setLookingAs(copy.id)}
-          >
-            {titleOf(copy)}
-          </Button>
-        ))}
+        <LookAs
+          screens={COPIES.map((copy) => ({ id: copy.id, title: titleOf(copy) }))}
+          chosen={lookingAs}
+          onChoose={setLookingAs}
+        />
         <span className="flex-1" />
         <Button
           size="sm"

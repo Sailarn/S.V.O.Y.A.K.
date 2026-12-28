@@ -7,6 +7,8 @@ import { FinalStage } from '@/screens/game/FinalStage';
 import { LobbyStage } from '@/screens/game/LobbyStage';
 import { OpenQuestionStage } from '@/screens/game/OpenQuestionStage';
 import { ShowStage } from '@/screens/game/ShowStage';
+import { afterMedia } from '@/screens/game/stageCommands';
+import { useConnection } from '@/state/connection';
 import { useHostEditing } from '@/state/hostEditing';
 import { useRoom } from '@/state/room';
 
@@ -23,6 +25,9 @@ export function GameStage({ room }: { room: RoomView }) {
   const strikeTheme = useRoom((state) => state.strikeTheme);
   const chooseStriker = useRoom((state) => state.chooseStriker);
   const chooseFirst = useRoom((state) => state.chooseFirst);
+  const nextStep = useRoom((state) => state.nextStep);
+  const armBuzzers = useRoom((state) => state.armBuzzers);
+  const online = useConnection((connection) => connection.status === 'online');
   const setCell = useRoom((state) => state.setCell);
   const editingBoard = useHostEditing((state) => state.editing === 'board');
   const setEditing = useHostEditing((state) => state.setEditing);
@@ -105,13 +110,23 @@ export function GameStage({ room }: { room: RoomView }) {
     return <BoardStage game={game} cellAction={cellAction} />;
   }
 
+  // The host's screen alone listens for the clip's end, and moves the question on.
+  const moveOnAfterMedia = () => {
+    if (game.pausedSince != null) return;
+    const next = afterMedia(open);
+    if (next === 'nextStep') nextStep();
+    if (next === 'armBuzzers') armBuzzers();
+  };
+
   return (
     <OpenQuestionStage
       room={room}
       open={open}
       openTheme={openTheme}
       openQuestion={openQuestion}
-      seat={{ isHost, isPicker, mySeat, actingSeat, frozen }}
+      seat={{ isHost, isPicker, mySeat, actingSeat, frozen, online }}
+      commands={useRoom.getState()}
+      {...(isHost ? { onMediaEnded: moveOnAfterMedia } : {})}
     />
   );
 }

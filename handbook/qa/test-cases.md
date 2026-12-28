@@ -141,7 +141,8 @@ machine without `ffmpeg`. The editor is for Chrome on a computer.
 | TC-82 | The side panel | It lists the pack's pictures and how often each is used |
 | TC-83 | A warning is clicked | It jumps to its question |
 | TC-84 | The typography fix | Dots become an ellipsis and quotes «», one undo away |
-| TC-85 | The preview | It steps through a question as players see it |
+| TC-85 | The preview of a plain question | It is announced, shown step by step, raced for, answered wrong and then right with the scores moving, and revealed; «Start over» (`editor.preview.restart`) begins again |
+| TC-118 | The preview of a cat and of an auction, on two players' screens | The cat is given away and priced, the auction is bid on, by themselves; then the question is played for that price |
 | TC-86 | A question above picture options in the preview | It is never cut off |
 | TC-87 | A theme marked to be played in order | The game opens one question at a time |
 | TC-88 | The menu on a phone | It has no editor |

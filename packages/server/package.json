@@ -2,6 +2,9 @@
   "name": "@svoyak/server",
   "private": true,
   "type": "module",
+  "exports": {
+    "./game/*": "./src/rooms/game/*"
+  },
   "scripts": {
     "dev": "SVOYAK_DIAGNOSTICS=1 tsx watch src/main.ts",
     "typecheck": "tsc -p .",

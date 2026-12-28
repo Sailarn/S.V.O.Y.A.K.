@@ -1,112 +1,64 @@
-import type { ContentItem } from '@svoyak/siq';
-import { type ItemPath, itemAt, questionModel, themeQuestionOf } from '@svoyak/siq/document';
-import { useEffect, useMemo, useState } from 'react';
+import type { ItemPath } from '@svoyak/siq/document';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { IconButton } from '@/components/core/IconButton';
 import { MediaSourceProvider } from '@/lib/media/mediaSource';
 import { useEscapeKey } from '@/lib/useEscapeKey';
-import { packEntryOf } from '@/net/packs';
+import { serverNow } from '@/net/connection';
 import { usePack } from '@/screens/editor/packEditing';
-import { previewPhases, previewReveal } from '@/screens/editor/preview/previewModel';
-import { AnswerOptions } from '@/screens/game/AnswerOptions';
-import { AnswerScreen } from '@/screens/game/AnswerScreen';
-import { PromptList } from '@/screens/game/PromptList';
+import { PreviewStage } from '@/screens/editor/preview/PreviewStage';
+import { PICKER, PREVIEW_SEATS } from '@/screens/editor/preview/previewGame';
+import { type PreviewPack, previewPack } from '@/screens/editor/preview/previewPack';
+import { PreviewTable } from '@/screens/editor/preview/previewTable';
+import { usePreviewMedia } from '@/screens/editor/preview/usePreviewMedia';
+import { LookAs } from '@/screens/parts/LookAs';
 
-/** The preview reads its files from the editor's own pack, not from any server's. */
-const PREVIEW_PACK = 'preview';
-
-/** The question's files as page addresses, for as long as the preview is open. */
-function usePreviewMedia(items: readonly ContentItem[]): ReadonlyMap<string, string> | null {
-  const { media } = usePack();
-  const entries = useMemo(
-    () => [...new Set(items.map(packEntryOf).filter((entry) => entry !== null))],
-    [items],
-  );
-  const [urls, setUrls] = useState<ReadonlyMap<string, string> | null>(null);
+/** The question's table, and a fresh one each time it starts over. The players' moves make
+ *  themselves while it is on the screen. */
+function usePreviewTable(preview: PreviewPack) {
+  const [{ table, run }, setPlayed] = useState(() => ({
+    table: new PreviewTable(preview, serverNow),
+    run: 0,
+  }));
+  const move = useSyncExternalStore(table.subscribe, table.waitingFor);
   useEffect(() => {
-    let current = true;
-    const made: string[] = [];
-    void Promise.all(
-      entries.map(async (entry) => {
-        const file = await media.file(entry);
-        const url = file ? URL.createObjectURL(file) : '';
-        if (url) made.push(url);
-        return [entry, url] as const;
-      }),
-    ).then((pairs) => {
-      if (current) setUrls(new Map(pairs));
-    });
-    return () => {
-      current = false;
-      for (const url of made) URL.revokeObjectURL(url);
-    };
-  }, [entries, media]);
-  return urls;
+    if (move === null || move.afterMs === null) return;
+    const timer = setTimeout(table.next, move.afterMs);
+    return () => clearTimeout(timer);
+  }, [table, move]);
+  const restart = () =>
+    setPlayed((last) => ({ table: new PreviewTable(preview, serverNow), run: last.run + 1 }));
+  return { table, run, over: move === null, restart };
 }
 
-/** D-115: a question as the players' screen shows it — its content step by step, the time
- *  to answer, the answer — moved on with one «Далі». Buttons are drawn and do nothing. */
-export function PreviewDialog({
-  path,
-  theme,
-  onClose,
-}: {
-  path: ItemPath;
-  theme: string;
-  onClose: () => void;
-}) {
+function PreviewPlay({ preview, onClose }: { preview: PreviewPack; onClose: () => void }) {
   const { t } = useTranslation();
-  const { document } = usePack();
-  const element = itemAt(document, path);
-  const themeElement = itemAt(document, path.slice(0, 2));
-  const themeQuestion = themeElement ? themeQuestionOf(themeElement) : '';
-  const question = useMemo(
-    () => (element ? questionModel(element, themeQuestion) : null),
-    [element, themeQuestion],
-  );
-  const phases = useMemo(() => (question ? previewPhases(question) : []), [question]);
-  const [at, setAt] = useState(0);
-  const items = useMemo(
-    () =>
-      question
-        ? [
-            ...question.prompt,
-            ...question.answerContent,
-            ...(question.options ?? []).flatMap((option) => option.content),
-          ]
-        : [],
-    [question],
-  );
-  const urls = usePreviewMedia(items);
-  useEscapeKey(onClose);
-  const phase = phases[at];
-  if (!question || !phase) return null;
-  const { reveal, ring } = previewReveal(question);
-  const picture = question.prompt.find((item) => item.kind === 'image');
-  const pictureEntry = picture ? packEntryOf(picture) : null;
-  const step = phase.kind === 'question' ? phase.step : Math.max(0, phases.length - 3);
+  const { table, run, over, restart } = usePreviewTable(preview);
+  const [seat, setSeat] = useState<number>(PICKER);
+  const urls = usePreviewMedia(preview.question);
+  const nameOf = (each: number) => t('moduleTest.player', { seat: each });
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={t('editor.preview.title')}
-      className="fixed inset-0 z-50 flex flex-col bg-room bg-(image:--bg-glow) text-fg"
-    >
-      <div className="flex shrink-0 items-center gap-3 border-line-subtle border-b px-4 py-2">
+    <>
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-line-subtle border-b px-4 py-2">
         <span className="font-semibold text-fg-secondary text-sm">{t('editor.preview.title')}</span>
-        <span className="font-mono text-fg-muted text-xs">
-          {t('editor.preview.position', { current: at + 1, total: phases.length })}
-        </span>
-        <span className="text-fg-muted text-xs">{t('editor.preview.inert')}</span>
+        <span className="mr-3 text-fg-muted text-xs">{t('editor.preview.how')}</span>
+        <LookAs
+          screens={PREVIEW_SEATS.map((each) => ({ id: each, title: nameOf(each) }))}
+          chosen={seat}
+          onChoose={setSeat}
+        />
         <span className="flex-1" />
+        <Button size="sm" variant="ghost" icon="refresh-cw" onClick={restart}>
+          {t('editor.preview.restart')}
+        </Button>
         <Button
           variant="primary"
           size="sm"
           iconEnd="arrow-right"
-          disabled={at >= phases.length - 1}
-          onClick={() => setAt((was) => Math.min(was + 1, phases.length - 1))}
+          disabled={over || urls === null}
+          onClick={table.next}
         >
           {t('editor.preview.next')}
         </Button>
@@ -122,63 +74,44 @@ export function PreviewDialog({
         <p className="m-auto text-fg-muted">{t('editor.preview.loading')}</p>
       ) : (
         <MediaSourceProvider source={(_pack, entry) => urls.get(entry) ?? ''}>
-          <div className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-3 p-6">
-            <div className="flex shrink-0 items-center gap-3 border-line-subtle border-b pb-2">
-              <span className="flex-1 truncate font-bold font-ui text-fg-secondary text-sm uppercase tracking-wide">
-                {theme}
-              </span>
-              <span className="font-bold font-mono text-2xl text-gold-400 tabular-nums">
-                {question.price}
-              </span>
-            </div>
-            {phase.kind === 'answer' ? (
-              <div className="flex min-h-0 flex-1 overflow-y-auto p-2">
-                <AnswerScreen
-                  packId={PREVIEW_PACK}
-                  reveal={reveal}
-                  options={question.options}
-                  answeredRight={false}
-                  {...(ring && pictureEntry
-                    ? { point: { url: urls.get(pictureEntry) ?? '', markers: [], ring } }
-                    : {})}
-                />
-              </div>
-            ) : (
-              // Centred while it fits; taller, it starts at the top and scrolls, as the game does.
-              <div className="flex min-h-0 flex-1 flex-col items-center justify-center-safe gap-4 overflow-y-auto p-2 text-center">
-                <PromptList
-                  packId={PREVIEW_PACK}
-                  prompt={question.prompt}
-                  step={step}
-                  withOptions={Boolean(question.options)}
-                />
-                {question.options ? (
-                  <AnswerOptions
-                    packId={PREVIEW_PACK}
-                    options={question.options}
-                    correctLabels={[]}
-                    wrongLabels={[]}
-                    interactive={false}
-                    onSelect={() => undefined}
-                  />
-                ) : null}
-              </div>
-            )}
-            {phase.kind === 'timer' ? (
-              <div className="flex shrink-0 flex-col items-center gap-2">
-                <span className="text-fg-secondary text-sm">
-                  {question.answerSeconds
-                    ? t('editor.preview.timer', { seconds: question.answerSeconds })
-                    : t('editor.preview.timerRules')}
-                </span>
-                <Button variant="primary" size="xl" disabled>
-                  {t('board.buzz.armed')}
-                </Button>
-              </div>
-            ) : null}
-          </div>
+          <PreviewStage
+            // Another player's screen, or the question over again, starts as its own.
+            key={`${run}:${seat}`}
+            room={table.viewOf(seat, nameOf)}
+            seat={seat}
+            onMediaEnded={table.mediaEnded}
+          />
         </MediaSourceProvider>
       )}
+    </>
+  );
+}
+
+/** A question played out as a game would (D-242): picked, announced, bid for or given away,
+ *  shown step by step, raced for, answered and revealed, on the players' own screens. */
+export function PreviewDialog({
+  path,
+  theme,
+  onClose,
+}: {
+  path: ItemPath;
+  theme: string;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const { document } = usePack();
+  const preview = useMemo(() => previewPack(document, path, theme), [document, path, theme]);
+  useEscapeKey(onClose);
+  if (!preview) return null;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('editor.preview.title')}
+      className="fixed inset-0 z-50 flex flex-col bg-room bg-(image:--bg-glow) text-fg"
+    >
+      <PreviewPlay preview={preview} onClose={onClose} />
     </div>
   );
 }

@@ -749,7 +749,7 @@ test('the pack’s files list scrolls, keeps its rows whole and stays on screen'
   await expect(page.getByRole('button', { name: /^clip-number-/ })).toHaveCount(0);
 });
 
-test('the preview steps through a question as players see it', async ({ browser }) => {
+test('the preview plays a question out as players see it', async ({ browser }) => {
   const author = await person(browser, 'Author', 'desktop');
   const { page } = author;
   await withPackOnDisk(page);
@@ -780,18 +780,33 @@ test('the preview steps through a question as players see it', async ({ browser 
 
   await page.getByRole('button', { name: t('editor.preview.open') }).click();
   const preview = page.getByRole('dialog', { name: t('editor.preview.title') });
-  const next = preview.getByRole('button', { name: t('editor.preview.next') });
+  const next = preview.getByRole('button', { name: t('editor.preview.next'), exact: true });
 
+  // The theme and the price, then the question's two steps, each with the host's «Next».
+  await expect(preview.getByText('What is in the picture?')).toHaveCount(0);
+  await next.click();
   await expect(preview.getByText('What is in the picture?')).toBeVisible();
   await next.click();
   await expect(preview.getByRole('button', { name: t('board.options.magnify') })).toBeVisible();
   await next.click();
   await expect(
     preview.getByRole('button', { name: t('board.buzz.armed'), exact: true }),
-  ).toBeDisabled();
+  ).toBeVisible();
+
+  // The second player presses by themselves, and is wrong; then the first one is right.
+  await expect(preview.getByText(t('board.buzz.lost'))).toBeVisible();
   await next.click();
-  await expect(preview.getByText('Circle')).toBeVisible();
+  await expect(preview.getByText('−100')).toBeVisible();
+  await next.click();
+  await expect(preview.getByText(t('board.buzz.thinking'))).toBeVisible();
+  await next.click();
+  await expect(preview.getByText('Circle').first()).toBeVisible();
+  await expect(preview.getByText('+100')).toBeVisible();
   await expect(next).toBeDisabled();
+
+  await preview.getByRole('button', { name: t('editor.preview.restart') }).click();
+  await expect(preview.getByText('Circle')).toHaveCount(0);
+  await expect(next).toBeEnabled();
   await preview.getByRole('button', { name: t('editor.preview.close') }).click();
   await expect(preview).toHaveCount(0);
 });
@@ -873,6 +888,60 @@ test('a theme marked to be played in order opens one question at a time in the g
   await next(desktopHost);
 });
 
+/** A pack of a cat with a price to choose, and an auction. */
+function packWithCatAndAuction(): string {
+  const asked = (text: string) =>
+    `<param name="question" type="content"><item>${text}</item></param>`;
+  const cat = `<question price="100" type="secret"><params><param name="price" type="numberSet"><numberSet minimum="200" maximum="400" step="100"/></param>${asked('Who meows?')}</params><right><answer>Cat</answer></right></question>`;
+  const auction = `<question price="200" type="stake"><params>${asked('Who pays most?')}</params><right><answer>Bidder</answer></right></question>`;
+  const xml = `<?xml version="1.0" encoding="utf-8"?><package name="Kinds" version="5"><rounds><round name="R"><themes><theme name="Animals"><questions>${cat}${auction}</questions></theme></themes></round></rounds></package>`;
+  const path = join(mkdtempSync(join(tmpdir(), 'svoyak-kinds-')), 'kinds.siq');
+  writeFileSync(path, zipSync({ 'content.xml': strToU8(xml) }));
+  return path;
+}
+
+test('in the preview a cat is given away and an auction is bid on by themselves, on whichever player’s screen', async ({
+  browser,
+}) => {
+  const { page } = await person(browser, 'Author', 'desktop');
+  await withPackOnDisk(page, packWithCatAndAuction());
+  await page.goto('/');
+  await page.getByRole('button', { name: t('menu.editor') }).click();
+  await page
+    .getByRole('button', { name: t('editor.open') })
+    .first()
+    .click();
+  await page.getByRole('button', { name: t('editor.view.tiles') }).click();
+  await page.getByRole('button', { name: /^100/ }).click();
+  await page.getByRole('button', { name: t('editor.preview.open') }).click();
+  const preview = page.getByRole('dialog', { name: t('editor.preview.title') });
+  const next = preview.getByRole('button', { name: t('editor.preview.next'), exact: true });
+  const lookAs = (seat: number) =>
+    preview.getByRole('button', { name: t('moduleTest.player', { seat }), exact: true });
+
+  await lookAs(2).click();
+  await next.click();
+  await expect(preview.getByText(t('board.secret.titles.secret'))).toBeVisible();
+  await expect(preview.getByText(t('board.secret.priceTitle'))).toBeVisible();
+  await expect(preview.getByText('Who meows?')).toBeVisible();
+  await expect(preview.getByText('400', { exact: true })).toBeVisible();
+  await next.click();
+  await expect(preview.getByText('+400')).toBeVisible();
+  await preview.getByRole('button', { name: t('editor.preview.close') }).click();
+
+  await page.getByRole('button', { name: /^200/ }).click();
+  await page.getByRole('button', { name: t('editor.preview.open') }).click();
+  await next.click();
+  await expect(preview.getByText(t('board.kinds.stake.rule'))).toBeVisible();
+  await next.click();
+  await expect(
+    preview.getByText(
+      t('board.stake.highBid', { name: t('moduleTest.player', { seat: 2 }), amount: 300 }),
+    ),
+  ).toBeVisible();
+  await expect(preview.getByText('Who pays most?')).toBeVisible();
+});
+
 /** A pack of one question: a long line to read above four picture options. */
 function packWithPictureOptions(): string {
   const line =
@@ -913,9 +982,10 @@ test('the question above picture options is never cut off in the preview', async
   await openDetails(page, 3);
   await page.getByRole('button', { name: t('editor.preview.open') }).click();
   const preview = page.getByRole('dialog', { name: t('editor.preview.title') });
-  const next = preview.getByRole('button', { name: t('editor.preview.next') });
+  const next = preview.getByRole('button', { name: t('editor.preview.next'), exact: true });
   const line = preview.getByText(/a bicycle across three countries/);
 
+  await expect(next).toBeEnabled();
   while (await next.isEnabled()) {
     if (await preview.getByRole('button', { name: /^D/ }).isVisible()) break;
     await next.click();
@@ -1041,6 +1111,7 @@ test("a theme's question asks a question that has only a picture", async ({ brow
   await expect(page.locator('aside').getByText(t('editor.summary.fromTheme'))).toBeVisible();
   await page.getByRole('button', { name: t('editor.preview.open') }).click();
   const preview = page.getByRole('dialog', { name: t('editor.preview.title') });
+  await preview.getByRole('button', { name: t('editor.preview.next'), exact: true }).click();
   await expect(preview.getByText('Who is in the photo?')).toBeVisible();
 });
 

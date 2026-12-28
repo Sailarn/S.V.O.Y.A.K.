@@ -8,7 +8,6 @@ import { useServerTimeReached } from '@/lib/useServerTimeReached';
 import { serverNow } from '@/net/connection';
 import { BuzzButton, type BuzzState } from '@/screens/game/BuzzButton';
 import { buzzStateFor, PRESS_SHOWN_MS, racesForAnAnswerer } from '@/screens/game/buzzState';
-import { useConnection } from '@/state/connection';
 
 /** The buzzer's states in which this seat may still pass: before the signal, armed, held
  *  by a false start, or watching another seat answer. */
@@ -29,6 +28,7 @@ const HELD: ReadonlySet<BuzzState> = new Set(['penalty', 'back']);
 export function MyBuzzer({
   open,
   seat,
+  online,
   pausedSince,
   falseStart,
   onBuzz,
@@ -36,6 +36,8 @@ export function MyBuzzer({
 }: {
   open: OpenQuestion;
   seat: number;
+  /** This screen's line is open: a press now would reach the server. */
+  online: boolean;
   /** When the host paused the game: a running lock stands still with it. */
   pausedSince: number | null;
   /** The room's false-start rule: whether early presses count, and the whole lock, for
@@ -47,7 +49,6 @@ export function MyBuzzer({
   const { t } = useTranslation();
   const paused = pausedSince !== null;
   const lockUntil = open.falseStartUntil[seat] ?? null;
-  const online = useConnection((connection) => connection.status === 'online');
   // Re-renders when the lock runs out; the state itself is read from the clock right now.
   useServerTimeReached(paused ? null : lockUntil);
   // This phone's own press, shown at once — remembered for this question's race only.

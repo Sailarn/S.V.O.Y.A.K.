@@ -39,6 +39,7 @@ export function QuestionStage({
   paused,
   falseStart,
   mySeat,
+  online,
   onBuzz,
   onPass,
   onAppeal,
@@ -65,6 +66,8 @@ export function QuestionStage({
   falseStart: { on: boolean; ms: number };
   /** Null for the host and for watchers — neither ever sees a buzzer of their own. */
   mySeat: number | null;
+  /** This screen's line is open: its buzzer may invite a press. */
+  online: boolean;
   onBuzz: () => void;
   /** This player appeals a verdict on the shown answer (D-151). */
   onAppeal: (kind: AppealKind) => void;
@@ -202,6 +205,7 @@ export function QuestionStage({
         <MyBuzzer
           open={open}
           seat={mySeat}
+          online={online}
           pausedSince={pausedSince}
           falseStart={falseStart}
           onBuzz={onBuzz}
