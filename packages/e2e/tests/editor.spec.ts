@@ -1058,6 +1058,12 @@ test('tiles come first: «+» adds, the panel edits and deletes', async ({ brows
     'aria-pressed',
     'true',
   );
+  await expect(
+    page
+      .getByRole('group', { name: t('editor.view.label') })
+      .getByRole('button')
+      .first(),
+  ).toHaveAccessibleName(t('editor.view.tiles'));
 
   await page
     .getByRole('button', { name: t('editor.tree.addQuestion') })

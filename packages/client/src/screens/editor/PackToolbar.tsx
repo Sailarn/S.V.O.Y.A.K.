@@ -90,20 +90,20 @@ export function PackToolbar({
       <span className="min-w-0 flex-1" />
       <fieldset aria-label={t('editor.view.label')} className="m-0 flex gap-0.5 border-0 p-0">
         <IconButton
-          icon="list-tree"
-          size="sm"
-          variant={view === EDITOR_VIEWS.tree ? 'on' : 'quiet'}
-          label={t('editor.view.tree')}
-          aria-pressed={view === EDITOR_VIEWS.tree}
-          onClick={() => onView(EDITOR_VIEWS.tree)}
-        />
-        <IconButton
           icon="layout-grid"
           size="sm"
           variant={view === EDITOR_VIEWS.tiles ? 'on' : 'quiet'}
           label={t('editor.view.tiles')}
           aria-pressed={view === EDITOR_VIEWS.tiles}
           onClick={() => onView(EDITOR_VIEWS.tiles)}
+        />
+        <IconButton
+          icon="list-tree"
+          size="sm"
+          variant={view === EDITOR_VIEWS.tree ? 'on' : 'quiet'}
+          label={t('editor.view.tree')}
+          aria-pressed={view === EDITOR_VIEWS.tree}
+          onClick={() => onView(EDITOR_VIEWS.tree)}
         />
       </fieldset>
       <span title={t('editor.counter')} className="font-mono text-fg-muted text-sm tabular-nums">

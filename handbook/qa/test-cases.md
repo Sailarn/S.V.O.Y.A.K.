@@ -119,7 +119,7 @@ machine without `ffmpeg`. The editor is for Chrome on a computer.
 | TC-61 | The page is gone with unsaved changes | They come back when the editor opens again |
 | TC-62 | A changed pack is closed | A dialog asks, with its three buttons on one line inside it |
 | TC-63 | A new pack is built and saved | The game reads it |
-| TC-64 | In tiles: «+», the panel, new rounds and themes | A question is added, edited and deleted; rounds and themes are added |
+| TC-64 | In tiles, the first of the two views: «+», the panel, new rounds and themes | A question is added, edited and deleted; rounds and themes are added |
 | TC-65 | The prices form | It starts from the round: 200 by 200 in the second |
 | TC-66 | A theme's own question | It asks a question that has only a picture |
 | TC-67 | A question with a picture and options A to D | The game finds every file |
