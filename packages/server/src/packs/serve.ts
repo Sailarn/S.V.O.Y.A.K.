@@ -191,37 +191,48 @@ export function readPack(packId: string): Promise<Pack> {
   return reading;
 }
 
-/** Reads one entry out of the archive without unpacking it. Zip entries are deflated, so
- *  a byte range is served by reading from the start and skipping — which is what a video
- *  seeking in the inspector needs, and the files are small enough for that to be fine. */
+/** Waits for room to send more; false once nobody is left to send it to. A phone gone in the
+ *  middle of a file never makes room, so its going counts too. */
+function roomToSend(res: ServerResponse): Promise<boolean> {
+  if (res.destroyed) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const settle = () => {
+      res.off('drain', settle);
+      res.off('close', settle);
+      resolve(!res.destroyed);
+    };
+    res.once('drain', settle);
+    res.once('close', settle);
+  });
+}
+
+/** Reads one entry out of the archive without unpacking it, and says how many bytes of it
+ *  were sent. Zip entries are deflated, so a byte range is served by reading from the start
+ *  and skipping — which is what a video seeking in the inspector needs, and the files are
+ *  small enough for that to be fine. */
 async function streamEntry(
   entry: Entry,
   res: ServerResponse,
-  range: { start: number; end: number } | null,
-): Promise<void> {
+  { start, end }: { start: number; end: number },
+): Promise<number> {
   const stream = await entry.openReadStream();
   let position = 0;
+  let sent = 0;
 
   for await (const chunk of stream) {
     const buffer = chunk as Buffer;
     const chunkStart = position;
     position += buffer.byteLength;
+    if (position <= start) continue;
+    if (chunkStart > end) break;
 
-    if (range === null) {
-      if (!res.write(buffer)) await new Promise((resolve) => res.once('drain', resolve));
-      continue;
-    }
-    if (position <= range.start) continue;
-    if (chunkStart > range.end) break;
-
-    const from = Math.max(0, range.start - chunkStart);
-    const to = Math.min(buffer.byteLength, range.end - chunkStart + 1);
-    if (!res.write(buffer.subarray(from, to))) {
-      await new Promise((resolve) => res.once('drain', resolve));
-    }
+    const wanted = buffer.subarray(Math.max(0, start - chunkStart), end - chunkStart + 1);
+    sent += wanted.byteLength;
+    if (!res.write(wanted) && !(await roomToSend(res))) return sent;
   }
 
   res.end();
+  return sent;
 }
 
 function parseRange(header: string | undefined, size: number) {
@@ -274,8 +285,8 @@ export async function serveMedia(
       res.writeHead(200, { ...headers, 'content-length': String(size) });
     }
 
-    await streamEntry(entry, res, range);
-    notePackServed(packId, range ? range.end - range.start + 1 : size);
+    const sent = await streamEntry(entry, res, range ?? { start: 0, end: size - 1 });
+    notePackServed(packId, sent);
   } finally {
     pack.readers -= 1;
     closeIfDone(pack);

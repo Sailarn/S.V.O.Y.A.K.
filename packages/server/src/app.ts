@@ -1,6 +1,7 @@
 import { createReadStream, statSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
+import { pipeline } from 'node:stream';
 
 /** What a built file is sent as. */
 const TYPES: Readonly<Record<string, string>> = {
@@ -50,7 +51,8 @@ function send(res: ServerResponse, path: string, cache: string): void {
     'content-type': TYPES[extname(path).toLowerCase()] ?? 'application/octet-stream',
     'cache-control': cache,
   });
-  createReadStream(path).pipe(res);
+  // Whoever asked may be gone half-way: the file is closed with the answer.
+  pipeline(createReadStream(path), res, () => undefined);
 }
 
 /** Serves a built app from `dir`, `path` being the address inside it: a file it has, or —

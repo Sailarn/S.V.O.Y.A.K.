@@ -14,8 +14,8 @@ function json(res: ServerResponse, status: number, body: unknown): void {
 /** The service's own part of every request (D-169): `GET /api/service` says whether the
  *  server takes games, and while it is paused a pack's media is not served. Whether it
  *  answered. */
-export function serviceRoute(req: IncomingMessage, res: ServerResponse): boolean {
-  const path = new URL(req.url ?? '/', 'http://localhost').pathname;
+export function serviceRoute(req: IncomingMessage, res: ServerResponse, url: URL): boolean {
+  const path = url.pathname;
   if (req.method === 'GET' && path === SERVICE_PATH) {
     json(res, 200, serviceState());
     return true;

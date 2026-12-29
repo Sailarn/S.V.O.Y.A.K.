@@ -1,4 +1,8 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { get, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { HEALTH_PATH, HealthResponse, parseServerMessage, SOCKET_PATH } from '@svoyak/protocol';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
@@ -6,7 +10,12 @@ import { pack } from './rooms/game/fixture.ts';
 import { startGameRecord } from './rooms/game/record.ts';
 import { roomWith } from './rooms/roomFixture.ts';
 import { remember, resetRooms, roomById } from './rooms/store.ts';
-import { createSvoyakServer, MAX_MESSAGE_BYTES, type SvoyakServer } from './server.ts';
+import {
+  createSvoyakServer,
+  DOWNLOADS_GRACE_MS,
+  MAX_MESSAGE_BYTES,
+  type SvoyakServer,
+} from './server.ts';
 
 describe('server', () => {
   let server: SvoyakServer;
@@ -128,7 +137,47 @@ describe('server', () => {
   });
 });
 
+describe('an address that is no address', () => {
+  it('is answered as a bad request, never left waiting', async () => {
+    const server = createSvoyakServer();
+    await new Promise<void>((resolve) => server.http.listen(0, '127.0.0.1', resolve));
+    const { port } = server.http.address() as AddressInfo;
+
+    const status = await new Promise<number | undefined>((resolve, reject) => {
+      get({ host: '127.0.0.1', port, path: '//' }, (response) => {
+        response.resume();
+        resolve(response.statusCode);
+      }).once('error', reject);
+    });
+    await server.close();
+
+    expect(status).toBe(400);
+  });
+});
+
 describe('shutting down', () => {
+  it('waits for a slow download only so long', async () => {
+    const page = mkdtempSync(join(tmpdir(), 'svoyak-client-'));
+    // More than the connection itself holds, so the download stops half-way.
+    writeFileSync(join(page, 'big.png'), Buffer.alloc(32 * 1024 * 1024));
+    process.env.SVOYAK_CLIENT_DIR = page;
+    const server = createSvoyakServer();
+    await new Promise<void>((resolve) => server.http.listen(0, '127.0.0.1', resolve));
+    const { port } = server.http.address() as AddressInfo;
+    const download = await new Promise<IncomingMessage>((resolve) =>
+      get({ host: '127.0.0.1', port, path: '/big.png' }, resolve),
+    );
+    download.once('error', () => undefined);
+    const startedAt = Date.now();
+
+    await server.close();
+
+    expect(Date.now() - startedAt).toBeLessThan(DOWNLOADS_GRACE_MS + 1_000);
+    download.destroy();
+    delete process.env.SVOYAK_CLIENT_DIR;
+    rmSync(page, { recursive: true, force: true });
+  });
+
   it('saves every running game paused, for the host to resume after the restart', async () => {
     const room = roomWith([], { game: startGameRecord(pack, [1]), startedAt: 1 });
     remember(room);

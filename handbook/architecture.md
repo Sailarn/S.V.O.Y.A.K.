@@ -111,7 +111,8 @@ through a real server and real sockets (`rooms/live/harness.ts`).
   file uploaded twice is one pack. It is read with `packages/siq` into the board, the
   questions and their content; older formats go through a legacy layer.
 - **Media is served straight out of the `.siq` zip** (`packs/serve.ts`), with the open zip's
-  index and the parsed pack cached for the packs in use. A file over 50 MB is never served:
+  index and the parsed pack cached for the packs in use. A download cut off lets go of the
+  archive like a finished one. A file over 50 MB is never served:
   the game leaves it out, and the host is told when the pack is uploaded.
 - **No screen is given the pack.** Its questions and answers (`GET /api/packs/<id>`) open only
   with the key the server gave the browser that uploaded it (`packs/packKey.ts`), for the

@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { get, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,7 +8,8 @@ import { Readable } from 'node:stream';
 import { PACK_KEY_HEADER } from '@svoyak/protocol';
 import { MAX_MEDIA_FILE_BYTES } from '@svoyak/siq';
 import { SAMPLE_PACK_XML } from '@svoyak/siq/testing';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { Zip } from 'yauzl-promise';
 import { createSvoyakServer, type SvoyakServer } from '../server.ts';
 import { importPack } from './import.ts';
 import { packKeyOf } from './packKey.ts';
@@ -28,6 +30,8 @@ function buildArchive(): Buffer {
   execFileSync('mkdir', ['-p', join(build, 'Video')]);
   // Over the hard cap once unpacked, a few kilobytes zipped.
   writeFileSync(join(build, 'Video', 'film.mp4'), Buffer.alloc(MAX_MEDIA_FILE_BYTES + 1));
+  // More than a connection itself holds: a download that stops being read stops half-way.
+  writeFileSync(join(build, 'Video', 'clip.mp4'), Buffer.alloc(32 * 1024 * 1024));
   execFileSync('zip', ['-q', '-r', join(build, 'pack.siq'), 'content.xml', 'Images', 'Video'], {
     cwd: build,
   });
@@ -172,6 +176,25 @@ describe('GET /api/packs/:id/media/:entry', () => {
     const response = await fetch(`${base}/api/packs/${packId}/media/Images/nope.jpg`);
 
     expect(response.status).toBe(404);
+  });
+
+  it('lets the pack go once everyone reading from it is gone, a download cut off included', async () => {
+    const closed = vi.spyOn(Zip.prototype, 'close');
+    const address = new URL(`${base}/api/packs/${packId}/media/Video/clip.mp4`);
+    const download = await new Promise<IncomingMessage>((resolve) => get(address, resolve));
+    // Stopped half-way, the server waits for room to send more; then the phone is gone.
+    await new Promise((resolve) => download.once('data', resolve));
+    download.pause();
+    await new Promise((resolve) => setTimeout(resolve, 200));
+
+    forgetPack(packId);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const whileReading = closed.mock.calls.length;
+    download.destroy();
+
+    await vi.waitFor(() => expect(closed).toHaveBeenCalledTimes(1));
+    expect(whileReading).toBe(0);
+    closed.mockRestore();
   });
 
   it('survives a client that walks away mid-download', async () => {

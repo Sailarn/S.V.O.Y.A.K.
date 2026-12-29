@@ -36,6 +36,9 @@ const COMPRESS_FROM_BYTES = 1024;
 /** The largest message a browser may send (D-163): a few hundred bytes of JSON, a module's
  *  views a few tens of kilobytes — and the library's own limit is 100 MB. */
 export const MAX_MESSAGE_BYTES = 256 * 1024;
+/** How long a download still on its way may hold up the server's stop: nobody can connect
+ *  meanwhile, and a phone that lost its network would hold it for good. */
+export const DOWNLOADS_GRACE_MS = 2_000;
 const SECOND_MS = 1000;
 /** The one key a connection's own message allowance is counted under. */
 const OWN_MESSAGES = 'messages';
@@ -136,10 +139,10 @@ export function createSvoyakServer(): SvoyakServer {
     },
     () => expireVacantRooms(),
     () => expirePacks(packsInUse()),
+    () => sweepSetAside(),
     () => sweepSounds(roomIds()),
     () => sweepRoomLogs(roomIds()),
     () => pruneHistory(),
-    () => sweepSetAside(),
   ];
   // Each step on its own: a disk that refuses one never skips the rest, nor stops the server
   // starting. What failed waits for the next hour, and shows on the stats page.
@@ -171,7 +174,9 @@ export function createSvoyakServer(): SvoyakServer {
         clearInterval(sweep);
         for (const socket of sockets.clients) socket.terminate();
         sockets.close();
+        const cutOff = setTimeout(() => http.closeAllConnections(), DOWNLOADS_GRACE_MS);
         http.close((error) => {
+          clearTimeout(cutOff);
           if (error) reject(error);
           // The diagnostics log written out before the server is said to be gone.
           else void Promise.resolve(logged).then(() => resolve());

@@ -8,8 +8,9 @@ declare module 'yauzl-promise' {
     openReadStream(): Promise<Readable>;
   }
 
-  export interface Zip extends AsyncIterable<Entry> {
+  export abstract class Zip implements AsyncIterable<Entry> {
     close(): Promise<void>;
+    [Symbol.asyncIterator](): AsyncIterator<Entry>;
   }
 
   export function open(path: string): Promise<Zip>;
