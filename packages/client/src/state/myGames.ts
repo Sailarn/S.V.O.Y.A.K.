@@ -1,55 +1,44 @@
+import type { Role } from '@svoyak/protocol';
 import { useEffect, useState } from 'react';
 import { deviceStorage } from '@/lib/deviceStorage';
 import { fetchRoom } from '@/net/rooms';
 import { type ContinueOffer, continueOffer } from '@/state/continue';
-import { forgetMyGame, type RoomMemory, readLastGame, readMyGames } from '@/state/roomMemory';
+import { forgetMyGame, type RoomMemory, readMyGames } from '@/state/roomMemory';
 
-/** The games in this browser's list that the server still has (D-166), in the server's own
- *  words — the one the Continue card already offers left out. */
-export function myGameOffers(
-  games: RoomMemory[],
-  offers: Array<ContinueOffer | null>,
-  continued: string | null,
-): ContinueOffer[] {
-  return offers.filter(
-    (offer): offer is ContinueOffer =>
-      offer !== null &&
-      !(offer.roomId === continued && offer.stage === 'playing') &&
-      games.some((game) => game.roomId === offer.roomId),
-  );
+/** One game this browser was in, as the server has it now, with who this person was there. */
+export interface MyGame extends ContinueOffer {
+  role: Role;
+  /** When this browser was last let in. */
+  at: number;
 }
 
-export function useMyGames(): { games: ContinueOffer[]; forget: (roomId: string) => void } {
-  const [games, setGames] = useState<ContinueOffer[]>([]);
+/** A remembered game as the server has it. One it no longer has leaves the list for good; one
+ *  it could not tell about is only left out this time. */
+export async function lookUpGame(memory: RoomMemory): Promise<MyGame | null> {
+  try {
+    const listing = await fetchRoom(memory.roomId);
+    if (!listing) forgetMyGame(memory.roomId);
+    const offer = continueOffer(memory, listing);
+    return offer && { ...offer, role: memory.role, at: memory.at };
+  } catch {
+    return null;
+  }
+}
+
+/** Every game this browser was in that the server still has (D-166), the latest first; null
+ *  while it is asked. */
+export function useMyGames(): MyGame[] | null {
+  const [games, setGames] = useState<MyGame[] | null>(null);
 
   useEffect(() => {
-    const remembered = readMyGames(deviceStorage());
-    if (remembered.length === 0) return;
-
     let cancelled = false;
-    void Promise.all(
-      remembered.map(async (memory) => {
-        const listing = await fetchRoom(memory.roomId);
-        // A game the server no longer has leaves the list for good.
-        if (!listing) forgetMyGame(memory.roomId);
-        return continueOffer(memory, listing);
-      }),
-    ).then((offers) => {
-      if (cancelled) return;
-      const last = readLastGame(deviceStorage());
-      setGames(myGameOffers(remembered, offers, last?.roomId ?? null));
+    void Promise.all(readMyGames(deviceStorage()).map(lookUpGame)).then((found) => {
+      if (!cancelled) setGames(found.filter((game) => game !== null));
     });
-
     return () => {
       cancelled = true;
     };
   }, []);
 
-  return {
-    games,
-    forget: (roomId) => {
-      forgetMyGame(roomId);
-      setGames((current) => current.filter((game) => game.roomId !== roomId));
-    },
-  };
+  return games;
 }

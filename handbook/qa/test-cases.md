@@ -44,6 +44,7 @@ One plain question from the board to the scores, and the end of a round.
 | TC-21 | Players and a watcher join by the room's link | Each takes their role and seat | `seed.spec.ts` |
 | TC-22 | The host starts the game | The host chooses who picks first; the board comes up | `seed.spec.ts` |
 | TC-23 | A new public game is made while the join screen is open | It shows up on the list by itself | `join.spec.ts` |
+| TC-120 | «My games» with no game yet, then with a game taken off the menu | The button is grey, then opens a list with that game, and a tap goes back to the same seat | `join.spec.ts` |
 | TC-24 | The host adds a seat and takes one away mid-game | The row of seats gets the new seat, then loses one | `seats.spec.ts` |
 | TC-25 | A player renames themselves mid-game | The host accepts the new name and every screen shows it | `names.spec.ts` |
 

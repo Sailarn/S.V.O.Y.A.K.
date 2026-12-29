@@ -33,9 +33,11 @@ export function JoinScreen({ roomId, onClose }: { roomId?: string; onClose: () =
   // Someone who opened a room's link is asked about that room, not shown the whole list.
   useEffect(() => {
     if (!roomId || chosen) return;
-    void fetchRoom(roomId).then((room) => {
-      if (room) setChosen({ roomId: room.roomId, name: room.name, locked: room.locked });
-    });
+    void fetchRoom(roomId)
+      .catch(() => null)
+      .then((room) => {
+        if (room) setChosen({ roomId: room.roomId, name: room.name, locked: room.locked });
+      });
   }, [roomId, chosen]);
 
   /** Looking up a code shows which game it is; nobody is put in a room until they say
@@ -56,7 +58,7 @@ export function JoinScreen({ roomId, onClose }: { roomId?: string; onClose: () =
   async function openScanned(scanned: string) {
     setScanning(false);
     setNotFound(false);
-    const room = await fetchRoom(scanned);
+    const room = await fetchRoom(scanned).catch(() => null);
     if (room) setChosen({ roomId: room.roomId, name: room.name, locked: room.locked });
     else setNotFound(true);
   }

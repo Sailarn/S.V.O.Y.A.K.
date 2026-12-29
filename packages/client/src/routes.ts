@@ -17,6 +17,8 @@ export const ROUTES = {
   /** The media editor (D-186): a pack's sound or video cut, muted, cropped. */
   mediaEditor: '/editor/media',
   join: '/join',
+  /** Every game this browser was in (D-243). */
+  myGames: '/games',
   /** A room, by its id. The link a host shares. */
   room: '/room/:roomId',
 } as const;

@@ -51,15 +51,18 @@ export function useContinueOffer(): { offer: ContinueOffer | null; forget: () =>
     if (!memory) return;
 
     let cancelled = false;
-    void fetchRoom(memory.roomId).then((listing) => {
-      if (cancelled) return;
-      // A game that has been removed is forgotten here, so the menu stops offering it.
-      if (!listing) {
-        forgetLastGame();
-        return;
-      }
-      setOffer(continueOffer(memory, listing));
-    });
+    void fetchRoom(memory.roomId)
+      .then((listing) => {
+        if (cancelled) return;
+        // A game that has been removed is forgotten here, so the menu stops offering it.
+        if (!listing) {
+          forgetLastGame();
+          return;
+        }
+        setOffer(continueOffer(memory, listing));
+      })
+      // The server could not say: nothing to offer this time, and nothing to forget.
+      .catch(() => undefined);
 
     return () => {
       cancelled = true;

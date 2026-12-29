@@ -148,8 +148,9 @@ left as it was.
 
 ## Good to know
 
-- **Your games:** the home screen remembers the games you were in, so you can get back to
-  one in a tap.
+- **Your games:** «My games» (`myGames.title`) is always in the menu, greyed while there are
+  none. It lists every game this browser was in that the server still has: tap one to go back
+  in. A game nobody has been in for a day is deleted, and leaves the list.
 - **Languages:** English, Ukrainian and Russian, switched in the settings.
 - **Keys on a computer:** Space to buzz in, / to pass. The host: → for «Next» (`board.next`), held down where the
   button is held, = for right, - for wrong, P to pause. Change them in Settings → Keys.

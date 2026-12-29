@@ -9,6 +9,7 @@ import { DocScreen } from '@/screens/about/DocScreen';
 import { ABOUT_PAGE, GUIDE_PAGE } from '@/screens/about/pages';
 import { EntryScreen } from '@/screens/EntryScreen';
 import { JoinScreen } from '@/screens/JoinScreen';
+import { MyGamesScreen } from '@/screens/MyGamesScreen';
 import { NewGameScreen } from '@/screens/NewGameScreen';
 import { ProfileScreen } from '@/screens/ProfileScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
@@ -48,6 +49,11 @@ function FirstProfileRoute() {
 function NewGameRoute() {
   const navigate = useNavigate();
   return <NewGameScreen onClose={() => void navigate(ROUTES.entry)} />;
+}
+
+function MyGamesRoute() {
+  const navigate = useNavigate();
+  return <MyGamesScreen onClose={() => void navigate(ROUTES.entry)} />;
 }
 
 function AboutRoute() {
@@ -197,6 +203,7 @@ export function App() {
         <Route path={ROUTES.moduleTest} element={<ModuleTestRoute />} />
         <Route path={ROUTES.mediaEditor} element={<MediaEditorRoute />} />
         <Route path={ROUTES.join} element={<JoinRoute />} />
+        <Route path={ROUTES.myGames} element={<MyGamesRoute />} />
         <Route path={ROUTES.room} element={<RoomRoute />} />
         <Route path={ROUTES.settings} element={<SettingsRoute />} />
         <Route path={ROUTES.about} element={<AboutRoute />} />

@@ -34,8 +34,7 @@
     "newGame": "New game",
     "joinByPin": "Join with PIN",
     "editor": "Pack editor",
-    "guide": "How to play",
-    "myGames": "My games · {{count}}"
+    "guide": "How to play"
   },
   "editor": {
     "title": "Editor",
@@ -326,7 +325,8 @@
   },
   "myGames": {
     "title": "My games",
-    "forget": "Remove from the list",
+    "hint": "Every game this browser was in. A game nobody has been in for a day is deleted, and leaves the list.",
+    "empty": "No games yet.",
     "stage": {
       "lobby": "gathering",
       "playing": "playing",

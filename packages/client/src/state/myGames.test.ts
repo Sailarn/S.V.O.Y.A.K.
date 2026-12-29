@@ -1,14 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import type { ContinueOffer } from '@/state/continue.ts';
-import { myGameOffers } from '@/state/myGames.ts';
-import { myGamesWith, type RoomMemory } from '@/state/roomMemory.ts';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { lookUpGame } from '@/state/myGames.ts';
+import { MY_GAMES_KEY, myGamesWith, type RoomMemory, readMyGames } from '@/state/roomMemory.ts';
 
 function memory(roomId: string): RoomMemory {
-  return { roomId, name: roomId, pin: '123456', role: 'player', at: 0 };
-}
-
-function offer(roomId: string, stage: ContinueOffer['stage'] = 'playing'): ContinueOffer {
-  return { roomId, name: roomId, packName: 'Пак', players: 2, seats: 4, stage, returning: true };
+  return { roomId, name: roomId, pin: '123456', role: 'player', at: 5 };
 }
 
 describe('myGamesWith', () => {
@@ -27,22 +22,47 @@ describe('myGamesWith', () => {
   });
 });
 
-describe('myGameOffers', () => {
-  it('lists the games the server still has', () => {
-    const offers = myGameOffers([memory('a'), memory('b')], [offer('a'), null], null);
+describe('lookUpGame', () => {
+  const kept = new Map<string, string>();
+  const localStorage = {
+    getItem: (key: string) => kept.get(key) ?? null,
+    setItem: (key: string, value: string) => kept.set(key, value),
+  };
+  const rememberedIds = () => readMyGames(localStorage).map((game) => game.roomId);
 
-    expect(offers.map((each) => each.roomId)).toEqual(['a']);
+  function serverSays(status: number, body: unknown = {}): void {
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response(JSON.stringify(body), { status })));
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal('window', { localStorage });
+    kept.set(MY_GAMES_KEY, JSON.stringify([memory('a'), memory('b')]));
   });
 
-  it('leaves out the game the Continue card already offers', () => {
-    const offers = myGameOffers([memory('a'), memory('b')], [offer('a'), offer('b')], 'a');
+  afterEach(() => vi.unstubAllGlobals());
 
-    expect(offers.map((each) => each.roomId)).toEqual(['b']);
+  it('says how the game stands now, and who this person was in it', async () => {
+    serverSays(200, { roomId: 'a', name: 'Friday', startedAt: 1, endedAt: null });
+
+    expect(await lookUpGame(memory('a'))).toMatchObject({
+      name: 'Friday',
+      stage: 'playing',
+      role: 'player',
+      at: 5,
+    });
   });
 
-  it('still lists the last game when it is over, since Continue only offers one being played', () => {
-    const offers = myGameOffers([memory('a')], [offer('a', 'ended')], 'a');
+  it('forgets a game the server no longer has', async () => {
+    serverSays(404);
 
-    expect(offers).toHaveLength(1);
+    expect(await lookUpGame(memory('a'))).toBeNull();
+    expect(rememberedIds()).toEqual(['b']);
+  });
+
+  it('keeps a game a busy server could not tell about', async () => {
+    serverSays(503);
+
+    expect(await lookUpGame(memory('a'))).toBeNull();
+    expect(rememberedIds()).toEqual(['a', 'b']);
   });
 });

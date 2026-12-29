@@ -1,5 +1,4 @@
 import { ServiceMode } from '@svoyak/protocol';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { Avatar } from '@/components/core/Avatar';
@@ -15,7 +14,6 @@ import { connection } from '@/net/connection';
 import { ROUTES } from '@/routes';
 import { ConnectionBadge } from '@/screens/parts/ConnectionBadge';
 import { ContinueCard } from '@/screens/parts/ContinueCard';
-import { MyGames } from '@/screens/parts/MyGames';
 import { ScreenTools } from '@/screens/parts/ScreenTools';
 import { ServiceNotice } from '@/screens/parts/ServiceNotice';
 import { useAccount } from '@/state/account';
@@ -37,8 +35,6 @@ export function EntryScreen() {
   const closed = offline || service.mode !== ServiceMode.open;
   const desk = useLayout() === 'desktop';
   const myGames = useMyGames();
-  const [gamesOpen, setGamesOpen] = useState(false);
-  const hasGames = !offline && myGames.games.length > 0;
 
   return (
     <Screen>
@@ -96,16 +92,14 @@ export function EntryScreen() {
           <MenuButton icon="book-open" onClick={() => void navigate(ROUTES.guide)}>
             {t('menu.guide')}
           </MenuButton>
-          {/* Only when this browser has a game the server still keeps. */}
-          {hasGames ? (
-            <MenuButton
-              icon="bookmark"
-              aria-expanded={gamesOpen}
-              onClick={() => setGamesOpen((open) => !open)}
-            >
-              {t('menu.myGames', { count: myGames.games.length })}
-            </MenuButton>
-          ) : null}
+          {/* Always in its place, greyed while there is no game to go back to (D-243). */}
+          <MenuButton
+            icon="bookmark"
+            disabled={offline || !myGames?.length}
+            onClick={() => void navigate(ROUTES.myGames)}
+          >
+            {t('myGames.title')}
+          </MenuButton>
           {/* Not held back offline: the editor needs no server (D-109). */}
           {desk ? (
             <MenuButton icon="pencil" onClick={() => void navigate(ROUTES.editor)}>
@@ -113,8 +107,6 @@ export function EntryScreen() {
             </MenuButton>
           ) : null}
         </Menu>
-
-        {hasGames && gamesOpen ? <MyGames games={myGames.games} onForget={myGames.forget} /> : null}
 
         {offline ? (
           <Button icon="refresh-cw" onClick={() => connection.retryNow()}>

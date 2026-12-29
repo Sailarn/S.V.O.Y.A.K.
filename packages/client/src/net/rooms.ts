@@ -17,9 +17,12 @@ export async function createRoom(request: CreateRoom): Promise<CreatedRoom> {
   return (await response.json()) as CreatedRoom;
 }
 
+/** The room as the lobby lists it; null when the server no longer has it. Throws when the
+ *  server could not say, so nobody takes a busy moment for a room that is gone. */
 export async function fetchRoom(roomId: string) {
   const response = await fetch(`${ROOMS_PATH}/${roomId}`);
-  if (!response.ok) return null;
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`${response.status}`);
   return (await response.json()) as RoomListing;
 }
 
