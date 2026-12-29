@@ -490,6 +490,35 @@ test('in the tree, only the row under the pointer is lit and shows its buttons',
   expect(await background(4)).not.toBe(await background(2));
 });
 
+test('in the tree, an opened theme is open whole: its arrow points down, its card is clear of the row', async ({
+  browser,
+}) => {
+  const { page } = await person(browser, 'Author', 'desktop');
+  await withPackOnDisk(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: t('menu.editor') }).click();
+  await page
+    .getByRole('button', { name: t('editor.new'), exact: true })
+    .first()
+    .click();
+  await page.getByRole('button', { name: t('editor.view.tree') }).click();
+  const row = page.getByTitle(t('editor.tree.details')).nth(2).locator('xpath=..');
+  const themeName = page.getByLabel(t('editor.tree.themeName'));
+  await expect(row.getByRole('button', { name: t('editor.tree.expand') })).toBeVisible();
+
+  await openDetails(page, 2);
+
+  const arrow = row.getByRole('button', { name: t('editor.tree.collapse') });
+  await expect(arrow).toBeVisible();
+  const above = await row.boundingBox();
+  const card = await row.locator('xpath=following-sibling::div').boundingBox();
+  expect((card?.y ?? 0) - (above ? above.y + above.height : 0)).toBeGreaterThanOrEqual(8);
+
+  await arrow.click();
+  await expect(themeName).toHaveCount(0);
+  await expect(row.getByRole('button', { name: t('editor.tree.expand') })).toBeVisible();
+});
+
 test('a warning jumps to its question', async ({ browser }) => {
   const author = await person(browser, 'Author', 'desktop');
   const { page } = author;

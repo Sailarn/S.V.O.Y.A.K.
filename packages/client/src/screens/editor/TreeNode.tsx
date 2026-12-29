@@ -7,8 +7,8 @@ import { isWithin, samePath, usePack } from '@/screens/editor/packEditing';
 import { useDragPiece } from '@/screens/editor/useDragPiece';
 
 /** One row of SIQuester's tree: a chevron for what is under it, its title (which selects
- *  it and opens its properties), and its actions at the right end, shown on hover or
- *  keyboard focus with the whole row lit. A row drags onto another pack's tab or to another
+ *  it and opens its properties, with what is under it), and its actions at the right end,
+ *  shown on hover or keyboard focus with the whole row lit. A row drags onto another pack's tab or to another
  *  place in its own pack, and takes a piece dropped on it (D-121, D-125); a jump to it opens
  *  the tree down to it. */
 export function TreeNode({
@@ -74,7 +74,10 @@ export function TreeNode({
             variant="quiet"
             label={open ? t('editor.tree.collapse') : t('editor.tree.expand')}
             aria-expanded={open}
-            onClick={() => setOpen((was) => !was)}
+            onClick={() => {
+              setOpen(!open);
+              if (open) setEditing(false);
+            }}
           />
         )}
         <button
@@ -88,7 +91,9 @@ export function TreeNode({
           )}
           onClick={() => {
             select(path);
-            setEditing((was) => !was);
+            // Opened, the row is open whole, so its chevron points down over the properties too.
+            if (!editing) setOpen(true);
+            setEditing(!editing);
           }}
         >
           {title}
@@ -98,7 +103,7 @@ export function TreeNode({
         </div>
       </div>
       {editing ? (
-        <div className="mb-2 ml-9 flex max-w-2xl flex-col gap-3 rounded-md border border-line-subtle bg-surface-2 p-3">
+        <div className="mt-2 mb-2 ml-9 flex max-w-2xl flex-col gap-3 rounded-md border border-line-subtle bg-surface-2 p-3">
           {details}
         </div>
       ) : null}

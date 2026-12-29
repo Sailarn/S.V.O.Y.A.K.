@@ -137,6 +137,7 @@ machine without `ffmpeg`. The editor is for Chrome on a computer.
 | TC-117 | In the tree, the pointer moves to a row while another one is selected | Only the row under the pointer is lit and shows its buttons |
 | TC-79 | In tiles, a round is folded | It stays folded across tabs; the selection's round is marked |
 | TC-80 | A question's tile in the tiles view | It opens the question |
+| TC-119 | In the tree, a theme is opened by its name | Its arrow points down, its card stands clear of the row; the arrow closes it all |
 | TC-81 | A question is opened | It opens at a glance; an empty one opens in full |
 | TC-82 | The side panel | It lists the pack's pictures and how often each is used |
 | TC-83 | A warning is clicked | It jumps to its question |
