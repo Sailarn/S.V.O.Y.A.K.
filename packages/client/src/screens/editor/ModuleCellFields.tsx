@@ -8,7 +8,7 @@ import {
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
-import { detectLanguage } from '@/i18n';
+import { detectLanguage } from '@/i18n/languages';
 import { detailsOfFileName, readSongDetails } from '@/lib/media/songDetails';
 import { SelectField } from '@/screens/editor/fields';
 import { emptyOf, type FormSchema, localizedSchema } from '@/screens/editor/formSchema';

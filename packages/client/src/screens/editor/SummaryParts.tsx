@@ -10,7 +10,7 @@ import {
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/core/Icon';
-import { detectLanguage } from '@/i18n';
+import { detectLanguage } from '@/i18n/languages';
 import { LinkedMedia, MediaPreview } from '@/screens/editor/media';
 import { usePack } from '@/screens/editor/packEditing';
 import { rightSpot } from '@/screens/editor/rightSpot';

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { IconButton } from '@/components/core/IconButton';
 import { BarSpacer, Screen, ScreenBar, Wordmark } from '@/components/Screen';
-import { detectLanguage } from '@/i18n';
+import { detectLanguage } from '@/i18n/languages';
 import { type ModuleBundle, readBundle } from '@/lib/modules/bundle';
 import { MODULE_PROMPT } from '@/lib/modules/modulePrompt';
 import { useCopy } from '@/lib/useCopy';

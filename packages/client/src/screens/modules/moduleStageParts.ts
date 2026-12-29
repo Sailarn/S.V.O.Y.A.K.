@@ -9,7 +9,7 @@ import {
 import { folderFor } from '@svoyak/siq';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { detectLanguage } from '@/i18n';
+import { detectLanguage } from '@/i18n/languages';
 import type { BundleRead } from '@/lib/modules/bundle';
 import { loadPackModule } from '@/lib/modules/packModule';
 import type { TableScreen } from '@/lib/modules/tableTypes';

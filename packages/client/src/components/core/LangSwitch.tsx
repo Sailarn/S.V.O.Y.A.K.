@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { Icon } from '@/components/core/Icon';
-import { LANGUAGES, type Language } from '@/i18n';
+import { LANGUAGES, type Language } from '@/i18n/languages';
 import { cn } from '@/lib/cn';
 
 /** Language names stay in their own language, whatever the interface is set to. */

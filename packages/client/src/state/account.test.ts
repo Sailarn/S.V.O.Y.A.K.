@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ACCOUNT_KEY, readAccount, writeAccount } from '@/state/account.ts';
+import { setLanguage } from '@/i18n';
+import { createAccountState, readAccount, writeAccount } from '@/state/account';
+import { ACCOUNT_KEY } from '@/state/accountKey';
+
+vi.mock('@/i18n', () => ({ setLanguage: vi.fn(() => Promise.resolve()) }));
 
 function storageWith(value: string | null) {
   return { getItem: vi.fn(() => value) };
@@ -48,5 +52,28 @@ describe('writeAccount', () => {
       throw new Error('quota');
     });
     expect(() => writeAccount({ setItem }, { name: 'Alex', pic: null, lang: 'en' })).not.toThrow();
+  });
+});
+
+describe('choosing a language', () => {
+  const account = { name: 'Alex', pic: null, lang: 'en' } as const;
+
+  it('takes it once its words are here', async () => {
+    const state = createAccountState(account, 'en');
+
+    await state.getState().changeLanguage('uk');
+
+    expect(state.getState().language).toBe('uk');
+    expect(state.getState().account?.lang).toBe('uk');
+  });
+
+  it('keeps the one in use when the words will not load', async () => {
+    vi.mocked(setLanguage).mockRejectedValueOnce(new Error('offline'));
+    const state = createAccountState(account, 'en');
+
+    await state.getState().changeLanguage('uk');
+
+    expect(state.getState().language).toBe('en');
+    expect(state.getState().account).toEqual(account);
   });
 });

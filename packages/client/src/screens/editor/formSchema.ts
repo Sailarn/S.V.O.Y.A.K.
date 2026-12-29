@@ -1,4 +1,4 @@
-import type { Language } from '@/i18n';
+import type { Language } from '@/i18n/languages';
 
 // The part of JSON Schema a module's cell form is drawn from (docs/03-modules.md §8).
 

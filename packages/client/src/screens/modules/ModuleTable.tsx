@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { detectLanguage } from '@/i18n';
+import { detectLanguage } from '@/i18n/languages';
 import type { ModuleBundle } from '@/lib/modules/bundle';
 import { LocalTable } from '@/lib/modules/localTable';
 import { modulePage } from '@/lib/modules/modulePage';

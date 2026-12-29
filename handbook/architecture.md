@@ -156,7 +156,11 @@ through a real server and real sockets (`rooms/live/harness.ts`).
   its root by one width check (`lib/useLayout.ts`); a TV gets the desk layout like any wide
   screen.
 - **Every string goes through i18next**, in Ukrainian, Russian and English at once. A
-  string missing from any of them fails a test. The server never sends sentences: the feed
+  string missing from any of them fails a test. Each language is a file of its own
+  (`i18n/index.ts`): the page waits only for the one in use, and the others load once the app is
+  up, so choosing one is instant. A small script the build puts in the page's head
+  (`build/languagePreload.ts`) starts that file beside the app; without it the words would wait
+  for the app to load first. The server never sends sentences: the feed
   carries events and names, and each screen writes them in its own language.
 - **«About» and «How to play»** are pages laid out as data (`screens/about/pages.ts`) with
   their words in the locales: the game, its origin, the server's terms, the licence (with a link
@@ -178,13 +182,13 @@ through a real server and real sockets (`rooms/live/harness.ts`).
 - **The first screen loads only what it needs:** the game, the pack inspector and the
   editor are separate parts (`lib/lazyScreen.ts`); the first two are preloaded once the app
   is up, the editor when opened. A page left on an old build reloads once onto the new one.
+- **A page that breaks says so** (`components/ErrorBoundary.tsx`, `screens/CrashScreen.tsx`):
+  React takes a broken screen off the page whole, so in its place stand the error, a button that
+  reloads the page - back to the same seat - and one to the menu. The error goes to Sentry.
 - **Sounds are the device's own.** None ship with the game; a host adds sounds for each
   moment, kept in the browser (IndexedDB), and exports or imports them as one zip.
 
 ## The pack editor
-- **A page that breaks says so** (`components/ErrorBoundary.tsx`, `screens/CrashScreen.tsx`):
-  React takes a broken screen off the page whole, so in its place stand the error, a button that
-  reloads the page - back to the same seat - and one to the menu. The error goes to Sentry.
 
 An editor laid out like SIGame's SIQuester, in Chrome on a computer. It opens `.siq` files
 from disk (File System Access API), keeps a working copy in the browser's private file

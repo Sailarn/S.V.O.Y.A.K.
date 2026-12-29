@@ -17,10 +17,7 @@ import '@fontsource-variable/onest';
 import '@fontsource-variable/unbounded';
 import '@/styles/index.css';
 
-const language = useAccount.getState().language;
-document.documentElement.lang = language;
-
-await initI18n(language);
+await initI18n(useAccount.getState().language);
 installMediaUnlock();
 startErrorReports('client');
 registerServiceWorker();

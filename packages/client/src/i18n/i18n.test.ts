@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { detectLanguage, LANGUAGES, resources } from '@/i18n/index.ts';
+import { detectLanguage, LANGUAGES } from '@/i18n/languages';
+import en from '@/i18n/locales/en.json';
+import ru from '@/i18n/locales/ru.json';
+import uk from '@/i18n/locales/uk.json';
+
+const resources = { uk, ru, en };
 
 type Tree = { [key: string]: string | Tree };
 

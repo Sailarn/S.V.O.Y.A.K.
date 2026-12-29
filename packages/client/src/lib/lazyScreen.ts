@@ -1,26 +1,5 @@
 import { type ComponentType, lazy } from 'react';
-
-const RELOADED_AT = 'svoyak.chunkReloadAt';
-/** A reload this recent that still finds no part is not a deploy: the error stands. */
-const RELOAD_WINDOW_MS = 10_000;
-
-function reloadedJustNow(): boolean {
-  try {
-    return Date.now() - Number(sessionStorage.getItem(RELOADED_AT) ?? 0) < RELOAD_WINDOW_MS;
-  } catch {
-    return true;
-  }
-}
-
-/** Whether the reload could be marked; without storage there is no guard against a loop. */
-function markReload(): boolean {
-  try {
-    sessionStorage.setItem(RELOADED_AT, String(Date.now()));
-    return true;
-  } catch {
-    return false;
-  }
-}
+import { reloadOnce } from '@/lib/reloadOnce';
 
 export interface LazyScreen<Props> {
   Screen: ComponentType<Props>;
@@ -47,8 +26,7 @@ export function lazyScreen<Props extends object>(
     fetchPart().then(
       (component) => ({ default: component }),
       (error: unknown) => {
-        if (reloadedJustNow() || !markReload()) throw error;
-        window.location.reload();
+        if (!reloadOnce()) throw error;
         return new Promise<never>(() => undefined);
       },
     );

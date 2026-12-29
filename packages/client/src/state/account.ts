@@ -1,5 +1,7 @@
 import { create } from 'zustand';
-import { detectLanguage, FALLBACK_LANGUAGE, isLanguage, type Language, setLanguage } from '@/i18n';
+import { setLanguage } from '@/i18n';
+import { detectLanguage, FALLBACK_LANGUAGE, isLanguage, type Language } from '@/i18n/languages';
+import { ACCOUNT_KEY } from '@/state/accountKey';
 
 /** No accounts (D-44): a profile is a name, an optional picture and a language, kept
  *  in this browser only. Private mode makes every storage call throw, so every read and
@@ -10,7 +12,6 @@ export interface Account {
   lang: Language;
 }
 
-export const ACCOUNT_KEY = 'svoyak.account';
 export const NAME_MAX_LENGTH = 30;
 
 export function readAccount(storage: Pick<Storage, 'getItem'>): Account | null {
@@ -50,7 +51,8 @@ interface AccountState {
   /** The language in use before a profile exists. */
   language: Language;
   save: (profile: Pick<Account, 'name' | 'pic'>) => void;
-  changeLanguage: (language: Language) => void;
+  /** Resolves once the app speaks it; nothing changes when its words will not load. */
+  changeLanguage: (language: Language) => Promise<void>;
 }
 
 function storage(): Storage | null {
@@ -75,8 +77,12 @@ export function createAccountState(initial: Account | null, fallback: Language) 
       if (store) writeAccount(store, account);
       set({ account });
     },
-    changeLanguage: (language) => {
-      void setLanguage(language);
+    changeLanguage: async (language) => {
+      try {
+        await setLanguage(language);
+      } catch {
+        return;
+      }
       const { account } = get();
       const next = account ? { ...account, lang: language } : null;
       if (next) {

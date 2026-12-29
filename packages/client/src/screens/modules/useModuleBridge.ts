@@ -14,7 +14,7 @@ import {
 } from '@svoyak/protocol';
 import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { detectLanguage } from '@/i18n';
+import { detectLanguage } from '@/i18n/languages';
 import type { BundleRead } from '@/lib/modules/bundle';
 import { RanOutTimers } from '@/lib/modules/ranOutTimers';
 import { connection, serverNow } from '@/net/connection';

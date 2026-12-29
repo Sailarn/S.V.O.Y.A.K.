@@ -1,5 +1,6 @@
 import { Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router';
+import { preloadLanguages } from '@/i18n';
 import { installDiagnostics } from '@/lib/diagnostics';
 import { lazyScreen } from '@/lib/lazyScreen';
 import { useMenuMusic } from '@/lib/sound/useGameSounds';
@@ -180,6 +181,7 @@ export function App() {
   useEffect(() => {
     Game.preload();
     PackInspector.preload();
+    preloadLanguages();
   }, []);
 
   // Someone with no profile yet gets the profile screen first, whatever they opened.
