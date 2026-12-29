@@ -128,7 +128,8 @@ The mode survives restarts. To stop the game itself: `sudo docker compose stop s
   holds, history past 90 days.
 - **Monthly** (`svoyak-geo.timer`, the 3rd at 04:00 UTC): the place table rebuilt from
   DB-IP's newest free file, inside the game's container (~230 MB on disk, ~1.5 minutes on
-  this machine).
+  this machine). `systemctl list-timers svoyak-geo.timer` says when it runs next; to run it
+  now, `sudo systemctl start svoyak-geo.service`.
 - **Unattended upgrades** keep Ubuntu patched.
 
 ## What it costs

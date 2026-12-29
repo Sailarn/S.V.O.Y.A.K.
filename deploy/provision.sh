@@ -94,6 +94,6 @@ say "the monthly place table"
 install -m 644 "$HERE/svoyak-geo.service" /etc/systemd/system/svoyak-geo.service
 install -m 644 "$HERE/svoyak-geo.timer" /etc/systemd/system/svoyak-geo.timer
 systemctl daemon-reload
-systemctl enable svoyak-geo.timer
+systemctl enable --now svoyak-geo.timer
 
 say "done — the next release starts it; then: docker compose --project-directory $HOME_DIR ps"
