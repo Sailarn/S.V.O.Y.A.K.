@@ -64,6 +64,8 @@ export interface GameOptions {
   listed?: boolean;
   /** A switch of the Rules tab to turn on, by its name. */
   rule?: string;
+  /** How long a false start locks the button; the default when left out. */
+  falseStartSeconds?: number;
 }
 
 /** The host makes a game of the test pack (or `pack`), and lands in its room. Hands back
@@ -72,7 +74,7 @@ export async function createGame(
   host: Person,
   name: string,
   pack = TEST_PACK,
-  { listed = false, rule }: GameOptions = {},
+  { listed = false, rule, falseStartSeconds }: GameOptions = {},
 ): Promise<string> {
   const { page } = host;
   await page.goto('/');
@@ -87,6 +89,12 @@ export async function createGame(
   if (rule) {
     await page.getByRole('tab', { name: t('newGame.tabs.rules') }).click();
     await page.getByRole('switch', { name: rule }).check();
+  }
+  if (falseStartSeconds) {
+    await page.getByRole('tab', { name: t('newGame.tabs.time') }).click();
+    await page
+      .getByRole('slider', { name: t('newGame.falseStartSeconds') })
+      .fill(String(falseStartSeconds));
   }
   await page.getByRole('button', { name: t('newGame.create') }).click();
   await page.waitForURL(/\/room\//);
