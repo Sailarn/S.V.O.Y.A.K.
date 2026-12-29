@@ -5,8 +5,8 @@ import { forgetRoomSounds } from '../sounds/store.ts';
 import { roomTtlMs } from '../storage/retention.ts';
 import { pauseGame } from './game/pause.ts';
 import { PauseCause } from './game/pauseTotals.ts';
-import { createRoom, listingOf, type RoomRecord } from './room.ts';
-import { deleteRoomFile, readSavedRooms, roomsDir, saveRoom } from './roomFiles.ts';
+import { createRoom, listingOf, type RoomRecord, viewFor } from './room.ts';
+import { deleteRoomFile, restoreSavedRooms, roomsDir, saveRoom } from './roomFiles.ts';
 
 /** Rooms live in memory — one room is one actor and all its state is right here — and are
  *  written out after every change so a server restart does not lose a game (D-40). */
@@ -35,6 +35,25 @@ function pausedIfRunning(room: RoomRecord, at: number): boolean {
   return pauseGame(room.game, at, PauseCause.auto);
 }
 
+/** A room read back after a restart. Throws when it is no room the server can hold. */
+function restore(room: RoomRecord, savedAt: number, now: number): void {
+  // A game the server went down in the middle of — a crash, so nothing paused it — is
+  // paused as of its last save: the time the server was down is not play (D-130).
+  pausedIfRunning(room, savedAt);
+  // Nobody is connected to a room the server has only just read back — and everyone's
+  // hold on their place starts afresh from now (D-107).
+  for (const member of room.members) {
+    member.connected = false;
+    member.awaySince = now;
+  }
+  trackVacancy(room, now);
+  // Listed and drawn once before it is kept: one that cannot be would break the list of
+  // games for everybody.
+  listingOf(room);
+  viewFor(room, { host: true, seat: null });
+  rooms.set(room.roomId, room);
+}
+
 /** Reads rooms off disk once per data directory, so tests that point somewhere else get
  *  their own world. */
 function load(): void {
@@ -42,21 +61,9 @@ function load(): void {
   if (loadedFrom === directory) return;
 
   rooms.clear();
-  loadedFrom = directory;
   const now = Date.now();
-  for (const { room, savedAt } of readSavedRooms()) {
-    // A game the server went down in the middle of — a crash, so nothing paused it — is
-    // paused as of its last save: the time the server was down is not play (D-130).
-    pausedIfRunning(room, savedAt);
-    // Nobody is connected to a room the server has only just read back — and everyone's
-    // hold on their place starts afresh from now (D-107).
-    for (const member of room.members) {
-      member.connected = false;
-      member.awaySince = now;
-    }
-    trackVacancy(room, now);
-    rooms.set(room.roomId, room);
-  }
+  restoreSavedRooms((room, savedAt) => restore(room, savedAt, now));
+  loadedFrom = directory;
 }
 
 /** The server is going down cleanly: every running game is paused now and saved, for the

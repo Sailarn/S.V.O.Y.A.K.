@@ -21,6 +21,7 @@ import { handleDisconnect } from './rooms/live/membership.ts';
 import { releaseAwayEverywhere } from './rooms/live/release.ts';
 import { holdGamesWhenPaused } from './rooms/live/serviceHold.ts';
 import { send } from './rooms/live/session.ts';
+import { sweepSetAside } from './rooms/roomFiles.ts';
 import { expireVacantRooms, packsInUse, pauseRunningGames, roomIds } from './rooms/store.ts';
 import { sweepSounds } from './sounds/store.ts';
 
@@ -138,6 +139,7 @@ export function createSvoyakServer(): SvoyakServer {
     () => sweepSounds(roomIds()),
     () => sweepRoomLogs(roomIds()),
     () => pruneHistory(),
+    () => sweepSetAside(),
   ];
   // Each step on its own: a disk that refuses one never skips the rest, nor stops the server
   // starting. What failed waits for the next hour, and shows on the stats page.

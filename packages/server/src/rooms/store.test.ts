@@ -15,6 +15,7 @@ import { recentErrors } from '../metrics/errors.ts';
 import { pack } from './game/fixture.ts';
 import { startGameRecord } from './game/record.ts';
 import type { RoomRecord } from './room.ts';
+import { sweepSetAside } from './roomFiles.ts';
 import { member, roomWith } from './roomFixture.ts';
 import {
   expireVacantRooms,
@@ -26,6 +27,7 @@ import {
   removeRoom,
   resetRooms,
   roomById,
+  roomIds,
 } from './store.ts';
 
 const workspace = mkdtempSync(join(tmpdir(), 'svoyak-store-'));
@@ -124,6 +126,59 @@ describe('a restart', () => {
     const read = roomById(room.roomId);
 
     expect(read?.game?.pausedSince).toBe(SAVED_AT + 60_000);
+  });
+});
+
+describe('a saved room that cannot be read back', () => {
+  /** Sorted before any other room's file, so it is met first. */
+  const DAMAGED = '00000000-0000-0000-0000-000000000000';
+
+  function damaged(text: string): void {
+    mkdirSync(roomsDir(), { recursive: true });
+    writeFileSync(join(roomsDir(), `${DAMAGED}.json`), text);
+  }
+
+  it.each([
+    ['a room of another shape', JSON.stringify({ roomId: DAMAGED })],
+    ['no room at all', 'null'],
+    ['half a file', '{"roomId": "half'],
+    ['another room’s', JSON.stringify(roomWith([]))],
+    [
+      'a room whose people are not people',
+      JSON.stringify(roomWith([null as never], { roomId: DAMAGED })),
+    ],
+  ])('loses nobody else’s game: %s', (_what, text) => {
+    const rooms = [running(), running()];
+    damaged(text);
+    for (const room of rooms) onDisk(room);
+
+    const read = roomIds();
+
+    expect(read).toEqual(new Set(rooms.map((room) => room.roomId)));
+  });
+
+  it('is set aside and noted once, not met again at the next start', () => {
+    damaged('null');
+    const errorsBefore = recentErrors().total;
+
+    roomIds();
+    resetRooms();
+    roomIds();
+
+    expect(readdirSync(roomsDir())).toEqual([`${DAMAGED}.json.bad`]);
+    expect(recentErrors().total).toBe(errorsBefore + 1);
+  });
+
+  it('is deleted once a room’s day has passed, as any room is', () => {
+    damaged('null');
+    roomIds();
+
+    sweepSetAside(Date.now() + DAY_MS - 60_000);
+    const inside = readdirSync(roomsDir());
+    sweepSetAside(Date.now() + DAY_MS + 60_000);
+
+    expect(inside).toHaveLength(1);
+    expect(readdirSync(roomsDir())).toEqual([]);
   });
 });
 
