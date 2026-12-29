@@ -338,6 +338,12 @@
     "retrying": "Connecting…",
     "retryNow": "Try now"
   },
+  "crash": {
+    "title": "Something went wrong",
+    "hint": "The page hit an error and stopped. Reload it: if you were in a game, you come back to your place in it.",
+    "reload": "Reload the page",
+    "toMenu": "To the menu"
+  },
   "settings": {
     "title": "Settings",
     "language": "Language",
@@ -1223,7 +1229,7 @@
       "fallingPrice": "<b>Choice questions that get cheaper:</b> if the host turns this rule on, each wrong choice takes its share off the price for whoever answers next, to win and to lose: with four choices 100, then 75, then 50. A cat, an auction, a no-risk question and questions for everyone keep their price.",
       "appeals": "<b>Appeals:</b> a player who thinks the host judged wrongly can appeal, the table votes, and a won appeal puts the scores right. The host can switch appeals off.",
       "turns": "<b>Turn by turn:</b> instead of the right answer taking the turn, the turn can go around the table. One line at the top of the stage always says whose turn it is: to pick, bid, give a cat away, name its price or strike a theme.",
-      "dropped": "<b>Lost your connection?</b> Come back to the same link: your seat, name and score are waiting, and the game can pause until you return. A seat keeps its score for whoever sits in it: come back from another device under the same name and it is yours again; somebody new gets a seat nobody has had, if there is one. Lost the link? <b>My games</b> in the menu lists every game this browser was in that the server still keeps.",
+      "dropped": "<b>Lost your connection?</b> Come back to the same link: your seat, name and score are waiting, and the game can pause until you return. A seat keeps its score for whoever sits in it: come back from another device under the same name and it is yours again; somebody new gets a seat nobody has had, if there is one. Lost the link? <b>My games</b> in the menu lists every game this browser was in that the server still keeps. If the page says <b>Something went wrong</b>, reload it with the button there: you come back to your seat.",
       "copy": "<b>No stray selection:</b> fast taps never select words on the game screen. To copy a question or an answer, right-click it, or hold a finger on it, and choose «Copy».",
       "chat": "<b>Chat and events</b> sit in four tabs: everything; what people say; the scores, question by question; and the rest of the game, with the time of each line. Your browser remembers which one you chose. Every player's name has a colour of its own, points won are green and lost red.",
       "again": "<b>See a question again:</b> once it is over, the eye beside it in the chat opens it on your screen alone: the question, its answer and who scored. A module shows what was played in it.",

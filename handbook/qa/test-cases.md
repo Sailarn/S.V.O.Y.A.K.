@@ -45,6 +45,9 @@ One plain question from the board to the scores, and the end of a round.
 | TC-22 | The host starts the game | The host chooses who picks first; the board comes up | `seed.spec.ts` |
 | TC-23 | A new public game is made while the join screen is open | It shows up on the list by itself | `join.spec.ts` |
 | TC-120 | «My games» with no game yet, then with a game taken off the menu | The button is grey, then opens a list with that game, and a tap goes back to the same seat | `join.spec.ts` |
+| TC-122 | A page breaks while a player is in a game; they press «Reload the page» (`crash.reload`) | It says «Something went wrong» (`crash.title`) and what, never a blank page; the reload brings them back to their seat | `crash.spec.ts` |
+| TC-123 | A page breaks every time it opens; «To the menu» (`crash.toMenu`) | The menu opens | `crash.spec.ts` |
+| TC-124 | Another language is chosen in Settings | The words change at once, and the page opens in it again | `language.spec.ts` |
 | TC-24 | The host adds a seat and takes one away mid-game | The row of seats gets the new seat, then loses one | `seats.spec.ts` |
 | TC-25 | A player renames themselves mid-game | The host accepts the new name and every screen shows it | `names.spec.ts` |
 
@@ -78,10 +81,10 @@ One plain question from the board to the scores, and the end of a round.
 | TC-45 | A screen whose sound the browser blocked | It says so, and one click turns sound on | `sound.spec.ts` |
 | TC-98 | A phone presses the buzzer before the signal, then «Pass» | Both presses are in the room's log with the button's state, the player's own id, browser and name, and the phone's copy of the game matches the server's | `pressLog.spec.ts` |
 | TC-99 | A phone shows another app during a question, past the grace: back before halfway, then away again past it | «Welcome back» (`board.buzz.back`) holds the button, then it opens; past halfway it says «Away - passed» (`board.buzz.away`) and stays so | `awayRule.spec.ts` |
+| TC-125 | Every file of the round falls through once on a player's phone, as between two networks | Each is asked for again; the chat says the round is loaded, with none missing | `preload.spec.ts` |
 
 ## Game modules
 
-| TC-125 | Every file of the round falls through once on a player's phone, as between two networks | Each is asked for again; the chat says the round is loaded, with none missing | `preload.spec.ts` |
 | ID | Case | Expected | Test |
 |---|---|---|---|
 | TC-50 | A module on the test bench | It paints the stage and the game's own controls run it | `moduleTest.spec.ts` |

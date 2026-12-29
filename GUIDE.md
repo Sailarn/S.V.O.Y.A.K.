@@ -94,6 +94,9 @@ On a phone it can be added to the home screen and opens like an app.
   the one left longest ago. When a player leaves, their card stays in its place, greyed. Lost the link? «My games» (`myGames.title`) in the menu lists every game this browser was in that the
   server still keeps. If a player drops mid-game, the game can pause after 30 seconds, until
   the host resumes it.
+- **«Something went wrong»** (`crash.title`)**?** The page itself broke. «Reload the page»
+  (`crash.reload`) brings you back to your seat; if it breaks again, go «To the menu»
+  (`crash.toMenu`).
 - **No stray selection:** fast taps never select words on the game screen. To copy a question
   or an answer, right-click it, or hold a finger on it, and choose «Copy» (`board.copy`).
 - **Chat and events:** four tabs: «All» (`chat.tabs.all`), «Chat» (`chat.tabs.chat`) for what

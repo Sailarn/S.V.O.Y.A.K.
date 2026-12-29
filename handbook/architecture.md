@@ -182,6 +182,9 @@ through a real server and real sockets (`rooms/live/harness.ts`).
   moment, kept in the browser (IndexedDB), and exports or imports them as one zip.
 
 ## The pack editor
+- **A page that breaks says so** (`components/ErrorBoundary.tsx`, `screens/CrashScreen.tsx`):
+  React takes a broken screen off the page whole, so in its place stand the error, a button that
+  reloads the page - back to the same seat - and one to the menu. The error goes to Sentry.
 
 An editor laid out like SIGame's SIQuester, in Chrome on a computer. It opens `.siq` files
 from disk (File System Access API), keeps a working copy in the browser's private file
