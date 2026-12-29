@@ -78,7 +78,9 @@ COPY --from=apps /repo/packages/admin/dist packages/admin/dist
 # Media is converted in /data/tmp, on disk: the machine's memory is small.
 RUN mkdir /data && chown node:node /data
 ARG RELEASE=local
+# A game that hangs is ended after the freeze limit, for Docker to start it again.
 ENV SVOYAK_RELEASE=$RELEASE \
+    SVOYAK_FREEZE_LIMIT_SECONDS=30 \
     PORT=7777 \
     HOST=0.0.0.0 \
     SVOYAK_DATA_DIR=/data \

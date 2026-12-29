@@ -234,6 +234,7 @@ All optional, as environment variables for the server.
 | `SVOYAK_TRUST_PROXY` | - | `1` behind a reverse proxy: the client's address is read from `X-Forwarded-For` |
 | `SVOYAK_DIAGNOSTICS` | - | `1` keeps a per-room log of every screen's connection, round trips and media, every press of the buzzer and «Pass» (`board.buzz.pass`) with the button's state, every resync, each message a phone could not send, whether a phone's copy of the game matches the server's, every move with the clocks at that moment, and each step of a question's life, each line naming the person by a random id kept through reconnects and renames, their browser and their name at that moment, until a minute after the game ends; the admin reads it as a timeline and downloads it |
 | `SVOYAK_RELEASE` | - | The release's name, for Sentry and the admin; the image sets it |
+| `SVOYAK_FREEZE_LIMIT_SECONDS` | - | How long the server may hang before it ends itself, for whatever runs it to start it again. The image sets 30; off elsewhere, where nothing would, and a debugger's pause looks the same |
 
 **The game**
 

@@ -90,6 +90,14 @@ a phone (`pnpm e2e:live`, `SVOYAK_LIVE_URL` for another address). A red run is t
 the deploy broke a game. Its rooms count in the admin's numbers like any game, under that name.
 GitHub stops a schedule after 60 days without a commit; a push or a run by hand starts it again.
 
+**A game that hangs restarts by itself.** Docker restarts a process that has exited, and a hung
+one never does, so a watcher inside the game ends it after 30 silent seconds
+(`SVOYAK_FREEZE_LIMIT_SECONDS`, set by the image). Games come back paused as of their last save.
+Where it hung is in the log and in Sentry («The server hung for…»): each one is a bug to fix.
+
+**A saved game that could not be read back** is an error too («Saved room set aside»). Its file
+stays in `/var/lib/svoyak/rooms` as `<room>.json.bad` for a day; the other games are not touched.
+
 **Errors** go to Sentry (project «svoyak»), tagged `app: server`, `client` or `admin` and with
 the release, browser stacks mapped to the source.
 

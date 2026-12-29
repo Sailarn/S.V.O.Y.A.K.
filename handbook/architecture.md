@@ -43,7 +43,15 @@ a map in memory (`rooms/store.ts`) and is the only state a game has.
   nor told (`store.ts`: `onRoomRemoved`, `isRemoved`).
 - **A restart costs nobody their game.** On a clean shutdown every running game is paused
   and saved; after a crash, a game is paused as of its last save. Everyone's place is held
-  while their screen reconnects, and the host resumes.
+  while their screen reconnects, and the host resumes. A download still on its way holds the
+  shutdown up for two seconds at most (`server.ts`: `DOWNLOADS_GRACE_MS`).
+- **A saved room that cannot be read back costs nobody else theirs.** It is reported and set
+  aside as `<room>.json.bad`, the rest are read, and the file goes after a room's day
+  (`rooms/roomFiles.ts`). A room is drawn once before it is taken back, so one that would break
+  the list of games never gets in.
+- **A server that hangs is ended, and started again** (`monitoring/freeze/`): a thread of its
+  own watches for the main one to go silent for `SVOYAK_FREEZE_LIMIT_SECONDS`, writes down where
+  it hung, and ends the process; Docker starts it again, and the next start reports the note.
 - **People are members, not connections.** A member has a token kept by their browser; a
   screen that drops and comes back with it gets its own seat, name and score back. A dropped
   player stays on their seat for a while (`SVOYAK_SEAT_HOLD_SECONDS`), and a game with the
