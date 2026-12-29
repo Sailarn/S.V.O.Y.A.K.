@@ -1,7 +1,10 @@
 import type { RoomView } from '@svoyak/protocol';
 import { useEffect, useRef } from 'react';
 import { forgetOtherPacks, keepMedia } from '@/lib/offline/mediaCache';
+import { connection } from '@/net/connection';
 import { fetchRoundMedia, mediaUrl } from '@/net/packs';
+import { acceptedOnly } from '@/net/serverRefusal';
+import { createLoader } from '@/net/throughDrops';
 
 /** Lets the preload start its next file, or holds it until opened again. */
 export interface Gate {
@@ -46,8 +49,8 @@ export function percentOf(count: PreloadCount): number {
 
 /** Loads a round's files one after another (D-133): one at a time, so the connection is
  *  never all preload; and through the gate before each, so nothing new starts while a
- *  question is on. A file that fails is left for its question to load the normal way. Says
- *  how far it has got after every file (D-134). */
+ *  question is on. A file `warm` fails to load is left for its question to load the normal
+ *  way. Says how far it has got after every file (D-134). */
 export async function preloadFiles(run: {
   urls: string[];
   warm: (url: string) => Promise<void>;
@@ -77,9 +80,7 @@ export async function preloadFiles(run: {
  *  though a browser's video player does not always look (Safari's never does). */
 async function warm(url: string, signal: AbortSignal): Promise<void> {
   if (await keepMedia(url, signal)) return;
-  const response = await fetch(url, { signal });
-  // A refusal or a missing file is a file not loaded, as much as a dropped connection is.
-  if (!response.ok) throw new Error(String(response.status));
+  const response = acceptedOnly(await fetch(url, { signal }));
   await response.body?.pipeTo(new WritableStream(), { signal });
 }
 
@@ -93,7 +94,8 @@ const REPORT_STEP = 10;
  *  nothing new started while a question is on — then its buzzes and its own media have the
  *  connection. Says how far it has got every tenth, and at the end (D-134). Then the next
  *  round's, the same way and unannounced, so a round starts with its media already here
- *  instead of loading its first questions live. Starts over when the round changes;
+ *  instead of loading its first questions live. A network that drops is waited for, and the
+ *  file it cut off asked again (`createLoader`). Starts over when the round changes;
  *  nothing waits on it, and a file it never reached still loads the normal way when its
  *  question opens. */
 export function usePreloadRound(
@@ -126,12 +128,21 @@ export function usePreloadRound(
       reportRef.current({ roundIndex, percent: step, failed: count.failed });
     };
 
+    const load = createLoader({
+      connection,
+      signal,
+      ready: () => gate.current.passed(signal),
+    });
     const urlsOf = async (round: number) =>
-      (await fetchRoundMedia(roomId, round)).map((entry) => mediaUrl(packId, entry));
+      (await load(() => fetchRoundMedia(roomId, round))).map((entry) => mediaUrl(packId, entry));
     void forgetOtherPacks(packId)
       .catch(() => undefined)
       .then(async () => {
-        const run = { warm: (url: string) => warm(url, signal), gate: gate.current, signal };
+        const run = {
+          warm: (url: string) => load(() => warm(url, signal)),
+          gate: gate.current,
+          signal,
+        };
         await preloadFiles({ ...run, urls: await urlsOf(roundIndex), onProgress: report });
         await preloadFiles({
           ...run,

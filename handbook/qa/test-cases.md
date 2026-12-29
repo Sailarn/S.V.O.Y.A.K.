@@ -81,6 +81,7 @@ One plain question from the board to the scores, and the end of a round.
 
 ## Game modules
 
+| TC-125 | Every file of the round falls through once on a player's phone, as between two networks | Each is asked for again; the chat says the round is loaded, with none missing | `preload.spec.ts` |
 | ID | Case | Expected | Test |
 |---|---|---|---|
 | TC-50 | A module on the test bench | It paints the stage and the game's own controls run it | `moduleTest.spec.ts` |

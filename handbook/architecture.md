@@ -130,7 +130,9 @@ through a real server and real sockets (`rooms/live/harness.ts`).
   not on it: they load when the answer is revealed, so no preloaded file gives an answer away.
 - **Each round's media is preloaded** from that list on every screen as the round starts
   (`client/src/lib/preloadRound.ts`), and every screen reports how far it has got, so the
-  host sees who is ready. A question's clips then play from the browser's cache.
+  host sees who is ready. A question's clips then play from the browser's cache. What a dropped
+  network cut off is waited for and asked again, for as long as the game's own connection is
+  away (`client/src/net/throughDrops.ts`); a file the server does not have is asked for once.
 - **Playback is shared.** The host's screen drives one playback per clip (play, pause, seek);
   every screen follows it and corrects itself when it drifts (`client/src/lib/media/useQuestionMedia.ts`). Each
   device keeps its own volume.

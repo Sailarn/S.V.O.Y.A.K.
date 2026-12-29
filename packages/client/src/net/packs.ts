@@ -1,5 +1,6 @@
 import { PACK_KEY_HEADER, PACKS_PATH, type RoundMedia, roundMediaPath } from '@svoyak/protocol';
 import type { Pack } from '@svoyak/siq';
+import { acceptedOnly } from '@/net/serverRefusal';
 import { packKeyFor } from '@/state/packKeys';
 
 export { packEntryOf } from '@svoyak/siq';
@@ -21,13 +22,11 @@ export async function fetchPack(packId: string): Promise<Pack> {
   const response = await fetch(`${PACKS_PATH}/${packId}`, {
     headers: key ? { [PACK_KEY_HEADER]: key } : {},
   });
-  if (!response.ok) throw new Error(String(response.status));
-  return (await response.json()) as Pack;
+  return (await acceptedOnly(response).json()) as Pack;
 }
 
 /** A round's files still to be shown, in no telling order: what every screen loads ahead. */
 export async function fetchRoundMedia(roomId: string, roundIndex: number): Promise<string[]> {
   const response = await fetch(roundMediaPath(roomId, roundIndex));
-  if (!response.ok) throw new Error(String(response.status));
-  return ((await response.json()) as RoundMedia).entries;
+  return ((await acceptedOnly(response).json()) as RoundMedia).entries;
 }
