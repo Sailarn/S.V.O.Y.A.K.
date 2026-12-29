@@ -1,22 +1,23 @@
-import { questionClocks, type RoomView } from '@svoyak/protocol';
+import type { RoomView } from '@svoyak/protocol';
 import { startFinal } from '@svoyak/server/game/final.ts';
-import { floorClockDue, startFloorClock } from '@svoyak/server/game/handover.ts';
+import { chooseAnswerer, chooseSecretPrice } from '@svoyak/server/game/handover.ts';
 import { numberGuessesFor } from '@svoyak/server/game/numberPrivacy.ts';
 import { pickQuestion } from '@svoyak/server/game/pick.ts';
-import { startAnswerPlayback } from '@svoyak/server/game/playback.ts';
+import { controlPlayback, startAnswerPlayback } from '@svoyak/server/game/playback.ts';
 import { privateTo } from '@svoyak/server/game/privacy.ts';
 import { gameViewOf, startGameRecord } from '@svoyak/server/game/record.ts';
-import { startSteps, waitsForItsClip } from '@svoyak/server/game/steps.ts';
+import { startSteps } from '@svoyak/server/game/steps.ts';
 import {
   PREVIEW_SEATS,
   type PreviewGame,
   type PreviewMove,
   startingScores,
 } from '@/screens/editor/preview/previewGame';
+import { takeAuction } from '@/screens/editor/preview/previewLeadIn';
 import { nextMove } from '@/screens/editor/preview/previewMoves';
 import type { PreviewPack } from '@/screens/editor/preview/previewPack';
-import { judgeAloud } from '@/screens/editor/preview/previewVerdicts';
-import { afterMedia } from '@/screens/game/stageCommands';
+import { judgeAloud } from '@/screens/editor/preview/previewResults';
+import { afterMedia, NO_COMMANDS, type StageCommands } from '@/screens/game/stageCommands';
 import { DEFAULT_RULES } from '@/state/newGame';
 
 /** The preview reads its files from the editor's own pack, not from any server's. */
@@ -32,9 +33,8 @@ function openQuestion({ record, pack, cell, scores }: PreviewGame, now: number):
   pickQuestion(record, pack, cell, [...PREVIEW_SEATS], now);
 }
 
-/** One question played at a table of three made-up players in this browser, by the same rules
- *  the server runs (D-242). It stands where the server's live room does: makes the moves, keeps
- *  the clocks in step after each, and shows every seat its own view. */
+/** One question shown to a table of three made-up players in this browser, by the same rules
+ *  the server runs (D-242): «Next» after «Next», to how they did and the answer. */
 export class PreviewTable {
   private readonly game: PreviewGame;
   private readonly listeners = new Set<() => void>();
@@ -43,12 +43,14 @@ export class PreviewTable {
   constructor(
     preview: PreviewPack,
     private readonly now: () => number,
+    random: () => number = Math.random,
   ) {
     this.game = {
       ...preview,
       record: startGameRecord(preview.pack, [...PREVIEW_SEATS]),
       scores: startingScores(preview),
       rules: DEFAULT_RULES,
+      random,
     };
     openQuestion(this.game, this.now());
     this.settle();
@@ -59,16 +61,26 @@ export class PreviewTable {
     return () => this.listeners.delete(listener);
   };
 
-  /** The move the table is waiting for, a new one after each made; null once the answer is on
-   *  the screen. */
+  /** What «Next» does now, a new move after each made; null once the answer is on the screen. */
   waitingFor = (): PreviewMove | null => this.move;
 
-  /** Makes the next move now, whoever's it is. */
   next = (): void => {
-    if (!this.move) return;
-    this.move.make(this.now());
-    this.settle();
-    for (const listener of this.listeners) listener();
+    if (this.move) this.make(this.move.make);
+  };
+
+  /** What the host's own presses on the stage do; everything else there is only looked at. */
+  readonly hostCommands: StageCommands = {
+    ...NO_COMMANDS,
+    chooseAnswerer: (seat) => this.make((now) => chooseAnswerer(this.game.record, seat, now)),
+    choosePrice: (amount) => this.make(() => chooseSecretPrice(this.game.record, amount)),
+    placeBid: (amount) => this.make((now) => takeAuction(this.game, amount, now)),
+    skipWaiting: () => this.next(),
+    controlMedia: (part, action, position) =>
+      this.make((now) => {
+        const open = this.game.record.open;
+        const playback = part === 'answer' ? open?.answerPlayback : open?.playback;
+        if (playback) controlPlayback(playback, { action, position }, now);
+      }),
   };
 
   /** The clip on screen has played to its end: the question goes on, as it does in a game. */
@@ -77,14 +89,15 @@ export class PreviewTable {
     if (open && !open.reveal && afterMedia(open)) this.next();
   };
 
-  /** The room as `seat` sees it, its own copy: the record goes on changing underneath. */
-  viewOf(seat: number, nameOf: (seat: number) => string): RoomView {
+  /** The room as `seat` sees it - the host, for null - its own copy: the record goes on changing
+   *  underneath. */
+  viewOf(seat: number | null, nameOf: (seat: number) => string): RoomView {
     const { record, rules, scores } = this.game;
     const game = structuredClone(gameViewOf(record));
-    const viewer = { host: false, seat };
+    const viewer = { host: seat === null, seat };
     if (game.open) {
       game.open = numberGuessesFor(privateTo(game.open, viewer), {
-        host: false,
+        host: viewer.host,
         hints: rules.numberHint === true,
       });
     }
@@ -121,17 +134,20 @@ export class PreviewTable {
     };
   }
 
-  /** Brings the question in line after a change, as the server's step clock does: its first
-   *  step starts, a given floor's clock starts, a cat with no question gives its price. */
+  private make(change: PreviewMove['make']): void {
+    change(this.now());
+    this.settle();
+    for (const listener of this.listeners) listener();
+  }
+
+  /** Brings the question in line after a change, as the server does: its first step starts, a
+   *  cat with no question gives its price, the answer's clip plays. */
   private settle(): void {
-    const { record, rules } = this.game;
+    const { record } = this.game;
     const now = this.now();
     startSteps(record, now);
     const open = record.open;
-    if (open && floorClockDue(open) && !waitsForItsClip(open)) {
-      startFloorClock(record, questionClocks(open, rules).answerSeconds, now);
-    }
-    if (open?.kind === 'secretNoQuestion' && !open.reveal) judgeAloud(this.game, true, now);
+    if (open?.kind === 'secretNoQuestion' && !open.reveal) judgeAloud(this.game, 'right', now);
     startAnswerPlayback(record, now);
     this.move = nextMove(this.game, now);
   }

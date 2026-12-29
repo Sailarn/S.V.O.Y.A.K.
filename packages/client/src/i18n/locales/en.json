@@ -280,9 +280,9 @@
       "undoHint": "All of it is one step: Ctrl/Cmd+Z undoes it."
     },
     "preview": {
-      "open": "As players will see it",
+      "open": "Preview",
       "title": "Preview",
-      "how": "Made-up players play it, and “Next” is the host’s",
+      "how": "“Next” moves it on; how the players answer is random",
       "next": "Next",
       "close": "Close",
       "loading": "Loading…",
@@ -1239,7 +1239,7 @@
     },
     "packs": {
       "title": "Making packs",
-      "editor": "On a computer, in Chrome, the <b>pack editor</b> opens .siq files: edit every kind of question, move rounds, themes and questions between packs, check the pack, convert its media into formats every device plays, play a question out as players will see it, with three made-up players, and save a file SIGame still opens. Its <b>media editor</b> takes any sound or video from your disk, no pack needed: it cuts it into parts, mutes it whole or over stretches, takes a video's sound out and crops its picture — each part saved back to your disk."
+      "editor": "On a computer, in Chrome, the <b>pack editor</b> opens .siq files: edit every kind of question, move rounds, themes and questions between packs, check the pack, convert its media into formats every device plays, preview a question as the game will show it, on the host's screen or a player's, and save a file SIGame still opens. Its <b>media editor</b> takes any sound or video from your disk, no pack needed: it cuts it into parts, mutes it whole or over stretches, takes a video's sound out and crops its picture — each part saved back to your disk."
     },
     "good": {
       "title": "Good to know",

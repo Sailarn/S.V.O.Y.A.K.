@@ -778,7 +778,9 @@ test('the pack’s files list scrolls, keeps its rows whole and stays on screen'
   await expect(page.getByRole('button', { name: /^clip-number-/ })).toHaveCount(0);
 });
 
-test('the preview plays a question out as players see it', async ({ browser }) => {
+test('the preview shows a question step by step, on the host’s screen and on a player’s', async ({
+  browser,
+}) => {
   const author = await person(browser, 'Author', 'desktop');
   const { page } = author;
   await withPackOnDisk(page);
@@ -811,26 +813,25 @@ test('the preview plays a question out as players see it', async ({ browser }) =
   const preview = page.getByRole('dialog', { name: t('editor.preview.title') });
   const next = preview.getByRole('button', { name: t('editor.preview.next'), exact: true });
 
-  // The theme and the price, then the question's two steps, each with the host's «Next».
+  // The host's screen first: the answer is beside the stage before anything is asked.
+  await expect(preview.locator('aside').getByText('Circle')).toBeVisible();
   await expect(preview.getByText('What is in the picture?')).toHaveCount(0);
   await next.click();
   await expect(preview.getByText('What is in the picture?')).toBeVisible();
   await next.click();
   await expect(preview.getByRole('button', { name: t('board.options.magnify') })).toBeVisible();
+
+  // A player's screen has the buzzer and no answer; the timer starts with one more «Next».
+  await preview
+    .getByRole('button', { name: t('moduleTest.player', { seat: 1 }), exact: true })
+    .click();
+  await expect(preview.getByText('Circle')).toHaveCount(0);
   await next.click();
   await expect(
     preview.getByRole('button', { name: t('board.buzz.armed'), exact: true }),
   ).toBeVisible();
-
-  // The second player presses by themselves, and is wrong; then the first one is right.
-  await expect(preview.getByText(t('board.buzz.lost'))).toBeVisible();
-  await next.click();
-  await expect(preview.getByText('−100')).toBeVisible();
-  await next.click();
-  await expect(preview.getByText(t('board.buzz.thinking'))).toBeVisible();
   await next.click();
   await expect(preview.getByText('Circle').first()).toBeVisible();
-  await expect(preview.getByText('+100')).toBeVisible();
   await expect(next).toBeDisabled();
 
   await preview.getByRole('button', { name: t('editor.preview.restart') }).click();
@@ -929,7 +930,7 @@ function packWithCatAndAuction(): string {
   return path;
 }
 
-test('in the preview a cat is given away and an auction is bid on by themselves, on whichever player’s screen', async ({
+test('in the preview a cat and an auction show each of their screens once, and the host may act on them', async ({
   browser,
 }) => {
   const { page } = await person(browser, 'Author', 'desktop');
@@ -945,17 +946,17 @@ test('in the preview a cat is given away and an auction is bid on by themselves,
   await page.getByRole('button', { name: t('editor.preview.open') }).click();
   const preview = page.getByRole('dialog', { name: t('editor.preview.title') });
   const next = preview.getByRole('button', { name: t('editor.preview.next'), exact: true });
-  const lookAs = (seat: number) =>
-    preview.getByRole('button', { name: t('moduleTest.player', { seat }), exact: true });
 
-  await lookAs(2).click();
   await next.click();
   await expect(preview.getByText(t('board.secret.titles.secret'))).toBeVisible();
-  await expect(preview.getByText(t('board.secret.priceTitle'))).toBeVisible();
-  await expect(preview.getByText('Who meows?')).toBeVisible();
-  await expect(preview.getByText('400', { exact: true })).toBeVisible();
   await next.click();
-  await expect(preview.getByText('+400')).toBeVisible();
+  await expect(preview.getByText(t('board.secret.priceTitle')).first()).toBeVisible();
+  await preview.getByRole('button', { name: t('board.secret.playFor', { amount: 200 }) }).click();
+  await expect(preview.getByText('Who meows?')).toBeVisible();
+  await expect(preview.getByText('200', { exact: true })).toBeVisible();
+  await next.click();
+  await next.click();
+  await expect(next).toBeDisabled();
   await preview.getByRole('button', { name: t('editor.preview.close') }).click();
 
   await page.getByRole('button', { name: /^200/ }).click();
@@ -963,11 +964,8 @@ test('in the preview a cat is given away and an auction is bid on by themselves,
   await next.click();
   await expect(preview.getByText(t('board.kinds.stake.rule'))).toBeVisible();
   await next.click();
-  await expect(
-    preview.getByText(
-      t('board.stake.highBid', { name: t('moduleTest.player', { seat: 2 }), amount: 300 }),
-    ),
-  ).toBeVisible();
+  await expect(preview.getByText(t('board.stake.noBidYet'))).toBeVisible();
+  await next.click();
   await expect(preview.getByText('Who pays most?')).toBeVisible();
 });
 

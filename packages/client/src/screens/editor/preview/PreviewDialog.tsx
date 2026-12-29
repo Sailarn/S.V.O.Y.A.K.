@@ -8,14 +8,17 @@ import { useEscapeKey } from '@/lib/useEscapeKey';
 import { serverNow } from '@/net/connection';
 import { usePack } from '@/screens/editor/packEditing';
 import { PreviewStage } from '@/screens/editor/preview/PreviewStage';
-import { PICKER, PREVIEW_SEATS } from '@/screens/editor/preview/previewGame';
+import { PREVIEW_SEATS } from '@/screens/editor/preview/previewGame';
 import { type PreviewPack, previewPack } from '@/screens/editor/preview/previewPack';
 import { PreviewTable } from '@/screens/editor/preview/previewTable';
 import { usePreviewMedia } from '@/screens/editor/preview/usePreviewMedia';
 import { LookAs } from '@/screens/parts/LookAs';
 
-/** The question's table, and a fresh one each time it starts over. The players' moves make
- *  themselves while it is on the screen. */
+/** The host's screen in «Look as», where a player's is its seat number. It is shown first. */
+const HOST = 'host';
+
+/** The question's table, and a fresh one each time it starts over. What a game does by the
+ *  clock happens by itself while it is on the screen. */
 function usePreviewTable(preview: PreviewPack) {
   const [{ table, run }, setPlayed] = useState(() => ({
     table: new PreviewTable(preview, serverNow),
@@ -35,7 +38,8 @@ function usePreviewTable(preview: PreviewPack) {
 function PreviewPlay({ preview, onClose }: { preview: PreviewPack; onClose: () => void }) {
   const { t } = useTranslation();
   const { table, run, over, restart } = usePreviewTable(preview);
-  const [seat, setSeat] = useState<number>(PICKER);
+  const [screen, setScreen] = useState<number | typeof HOST>(HOST);
+  const seat = screen === HOST ? null : screen;
   const urls = usePreviewMedia(preview.question);
   const nameOf = (each: number) => t('moduleTest.player', { seat: each });
 
@@ -45,9 +49,12 @@ function PreviewPlay({ preview, onClose }: { preview: PreviewPack; onClose: () =
         <span className="font-semibold text-fg-secondary text-sm">{t('editor.preview.title')}</span>
         <span className="mr-3 text-fg-muted text-xs">{t('editor.preview.how')}</span>
         <LookAs
-          screens={PREVIEW_SEATS.map((each) => ({ id: each, title: nameOf(each) }))}
-          chosen={seat}
-          onChoose={setSeat}
+          screens={[
+            { id: HOST, title: t('join.role.host') },
+            ...PREVIEW_SEATS.map((each) => ({ id: each, title: nameOf(each) })),
+          ]}
+          chosen={screen}
+          onChoose={setScreen}
         />
         <span className="flex-1" />
         <Button size="sm" variant="ghost" icon="refresh-cw" onClick={restart}>
@@ -76,9 +83,10 @@ function PreviewPlay({ preview, onClose }: { preview: PreviewPack; onClose: () =
         <MediaSourceProvider source={(_pack, entry) => urls.get(entry) ?? ''}>
           <PreviewStage
             // Another player's screen, or the question over again, starts as its own.
-            key={`${run}:${seat}`}
+            key={`${run}:${screen}`}
             room={table.viewOf(seat, nameOf)}
             seat={seat}
+            hostCommands={table.hostCommands}
             onMediaEnded={table.mediaEnded}
           />
         </MediaSourceProvider>
@@ -87,8 +95,8 @@ function PreviewPlay({ preview, onClose }: { preview: PreviewPack; onClose: () =
   );
 }
 
-/** A question played out as a game would (D-242): picked, announced, bid for or given away,
- *  shown step by step, raced for, answered and revealed, on the players' own screens. */
+/** A question as a game shows it (D-242), on the host's screen or a player's: announced, given
+ *  away or bid for, shown step by step, timed, and answered at random. */
 export function PreviewDialog({
   path,
   theme,

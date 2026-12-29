@@ -1,7 +1,7 @@
 import type { OpenQuestion } from '@svoyak/protocol';
 import { parseXml } from '@svoyak/siq/document';
 import { describe, expect, it } from 'vitest';
-import { PICKER, RIVAL } from '@/screens/editor/preview/previewGame';
+import { PICKER, RECEIVER } from '@/screens/editor/preview/previewGame';
 import { previewPack } from '@/screens/editor/preview/previewPack';
 import { PreviewTable } from '@/screens/editor/preview/previewTable';
 
@@ -13,84 +13,148 @@ function question({ type = '', params = TEXT, answers = ANSWER } = {}): string {
   return `<question price="100"${kind}><params>${params}</params>${answers}</question>`;
 }
 
+/** How a player does, as the number the table draws it with. */
+const RIGHT = 0;
+const WRONG = 0.4;
+const PASS = 0.9;
+
+/** Draws these in turn, and the last one ever after. */
+function drawing(...numbers: number[]): () => number {
+  let drawn = 0;
+  return () => numbers[Math.min(drawn++, numbers.length - 1)] ?? 0;
+}
+
+/** The players press in the order they sit, and then do as told. */
+function race(...outcomes: number[]): () => number {
+  return drawing(0.1, 0.2, 0.3, ...outcomes);
+}
+
 /** A table for the first question of a round priced 100 and 300, on a clock of its own. */
-function tableFor(xml: string, roundType = ''): PreviewTable {
+function tableFor(xml: string, { roundType = '', random = drawing(RIGHT) } = {}): PreviewTable {
   const document = parseXml(
     `<package name="P" version="5"><rounds><round name="R"${roundType}><themes><theme name="T"><questions>${xml}<question price="300"/></questions></theme></themes></round></rounds></package>`,
   );
   const preview = previewPack(document, [0, 0, 0], 'T');
   if (!preview) throw new Error('No question to preview.');
   let now = 1_000_000;
-  return new PreviewTable(preview, () => {
-    now += 1_000;
-    return now;
-  });
+  return new PreviewTable(
+    preview,
+    () => {
+      now += 1_000;
+      return now;
+    },
+    random,
+  );
 }
 
-function openAt(table: PreviewTable, seat: number): OpenQuestion {
+function openAt(table: PreviewTable, seat: number | null = null): OpenQuestion {
   const open = table.viewOf(seat, String).game?.open;
   if (!open) throw new Error('Nothing is open.');
   return open;
 }
 
-/** Plays until `reached`, or to the answer. */
+/** Presses «Next» until `reached`, or to the answer. */
 function playUntil(table: PreviewTable, reached: (open: OpenQuestion) => boolean): void {
   for (let move = 0; move < 60 && table.waitingFor(); move += 1) {
-    if (reached(openAt(table, PICKER))) return;
+    if (reached(openAt(table))) return;
     table.next();
   }
 }
 
 function playOut(table: PreviewTable): OpenQuestion {
   playUntil(table, () => false);
-  return openAt(table, PICKER);
-}
-
-function scoresOf(table: PreviewTable): number[] {
-  return table.viewOf(PICKER, String).seats.map((seat) => seat.score);
+  return openAt(table);
 }
 
 describe('PreviewTable', () => {
-  it('announces the theme and price first, and waits there for the host', () => {
-    const table = tableFor(question());
+  it('goes from the price to the question, its timer, and the answer, one «Next» each', () => {
+    const table = tableFor(question(), { random: race(RIGHT) });
+    expect(openAt(table)).toMatchObject({ announcing: true });
 
-    expect(openAt(table, PICKER).announcing).toBe(true);
-    expect(table.waitingFor()?.afterMs).toBeNull();
+    table.next();
+    expect(openAt(table)).toMatchObject({ announcing: false, thinkDeadline: null });
+    table.next();
+    expect(openAt(table).thinkDeadline).not.toBeNull();
+    expect(openAt(table).race?.winnerSeat).toBeNull();
+    table.next();
+
+    expect(openAt(table).reveal?.right).toEqual(['Yes']);
+    expect(table.waitingFor()).toBeNull();
   });
 
-  it('plays a plain question through a wrong answer and a right one, both scored', () => {
+  it('waits for «Next» everywhere but on a running timer', () => {
     const table = tableFor(question());
-    const before = scoresOf(table);
+    const waits: (number | null | undefined)[] = [];
+
+    while (table.waitingFor()) {
+      waits.push(table.waitingFor()?.afterMs);
+      table.next();
+    }
+
+    expect(waits).toEqual([null, null, expect.any(Number)]);
+    expect(waits.at(-1)).toBeGreaterThan(20_000);
+  });
+
+  it('has the players do as drawn, up to the first right one, and scores it', () => {
+    const table = tableFor(question(), { random: race(WRONG, PASS, RIGHT) });
+    const before = table.viewOf(null, String).seats.map((seat) => seat.score);
 
     const open = playOut(table);
 
     expect(open.verdicts).toEqual({
-      [RIVAL]: { outcome: 'wrong', delta: -100 },
-      [PICKER]: { outcome: 'right', delta: 100 },
+      1: { outcome: 'wrong', delta: -100 },
+      3: { outcome: 'right', delta: 100 },
     });
-    expect(open.answers).toEqual({ [RIVAL]: 'No', [PICKER]: 'Yes' });
-    expect(open.reveal?.right).toEqual(['Yes']);
-    expect(scoresOf(table).map((score, index) => score - (before[index] ?? 0))).toEqual([
-      100, -100, 0,
-    ]);
-    expect(table.waitingFor()).toBeNull();
+    expect(open.passed).toEqual([2]);
+    expect(open.answers).toEqual({ 1: 'No', 3: 'Yes' });
+    const after = table.viewOf(null, String).seats.map((seat) => seat.score);
+    expect(after.map((score, index) => score - (before[index] ?? 0))).toEqual([-100, 0, 100]);
   });
 
-  it('gives a cat to the second player, who names its price from the pack’s range', () => {
+  it('shows the answer when nobody is right', () => {
+    const passed = playOut(tableFor(question(), { random: race(PASS) }));
+    const wrong = playOut(tableFor(question(), { random: race(WRONG) }));
+
+    expect(passed.reveal).not.toBeNull();
+    expect(passed.verdicts).toEqual({});
+    expect(wrong.reveal).not.toBeNull();
+    expect(Object.keys(wrong.verdicts)).toHaveLength(3);
+  });
+
+  it('shows a cat’s hand-over and its price, one «Next» each, then the question for it', () => {
     const table = tableFor(
       question({
         type: 'secret',
         params: `<param name="theme">Cats</param><param name="price" type="numberSet"><numberSet minimum="200" maximum="400" step="100"/></param>${TEXT}`,
       }),
     );
-    playUntil(table, (open) => !open.announcing);
-    expect(openAt(table, PICKER).race).toBeNull();
-    expect(table.waitingFor()?.afterMs).toBeGreaterThan(0);
+    table.next();
+    expect(openAt(table).race).toBeNull();
+    table.next();
+    expect(openAt(table)).toMatchObject({
+      race: { winnerSeat: RECEIVER },
+      secretPrice: { minimum: 200, maximum: 400, chosen: null },
+    });
 
     const open = playOut(table);
 
     expect(open.secretTheme).toBe('Cats');
-    expect(open.verdicts).toEqual({ [RIVAL]: { outcome: 'right', delta: 400 } });
+    expect(open.verdicts).toEqual({ [RECEIVER]: { outcome: 'right', delta: 400 } });
+  });
+
+  it('lets the host give the cat and name its price on the stage', () => {
+    const table = tableFor(
+      question({
+        type: 'secret',
+        params: `<param name="price" type="numberSet"><numberSet minimum="200" maximum="400" step="100"/></param>${TEXT}`,
+      }),
+    );
+    table.next();
+
+    table.hostCommands.chooseAnswerer(3);
+    table.hostCommands.choosePrice(300);
+
+    expect(playOut(table).verdicts).toEqual({ 3: { outcome: 'right', delta: 300 } });
   });
 
   it('takes a cat’s lowest or highest price from the whole round', () => {
@@ -103,19 +167,19 @@ describe('PreviewTable', () => {
 
     playUntil(table, (open) => !open.announcing);
 
-    expect(openAt(table, PICKER).secretPrice).toMatchObject({ minimum: 100, maximum: 300 });
+    expect(openAt(table).secretPrice).toMatchObject({ minimum: 100, maximum: 300 });
   });
 
-  it('plays an auction bid by bid to the second player, for the bid', () => {
+  it('shows an auction’s card and its first bid, and one bid takes it', () => {
     const table = tableFor(question({ type: 'stake' }));
-    playUntil(table, (open) => open.stake?.highBid === 100);
-    expect(openAt(table, PICKER).kindAnnounced).toBe(true);
-    expect(openAt(table, PICKER).stake?.highBidder).toBe(PICKER);
+    table.next();
+    expect(openAt(table).kindAnnounced).toBe(true);
+    table.next();
+    expect(openAt(table).stake?.turn).toEqual([1, 2, 3]);
+    table.next();
+    expect(openAt(table).race?.winnerSeat).toBe(PICKER);
 
-    const open = playOut(table);
-
-    expect(open.stake).toMatchObject({ highBid: 200, highBidder: RIVAL });
-    expect(open.verdicts).toEqual({ [RIVAL]: { outcome: 'right', delta: 200 } });
+    expect(playOut(table).verdicts).toEqual({ [PICKER]: { outcome: 'right', delta: 100 } });
   });
 
   it('gives a no-risk question to its picker alone, for double', () => {
@@ -124,61 +188,67 @@ describe('PreviewTable', () => {
     expect(open.verdicts).toEqual({ [PICKER]: { outcome: 'right', delta: 200 } });
   });
 
-  it('has everybody write, one after another, hidden from each other until the answer', () => {
-    const table = tableFor(question({ type: 'forAll' }));
-    playUntil(table, (open) => open.answers[RIVAL] !== undefined);
-    expect(openAt(table, PICKER).answers).toEqual({ [PICKER]: 'Yes', [RIVAL]: null });
+  it('judges everybody at once on a question everybody answers', () => {
+    const random = drawing(RIGHT, WRONG, PASS);
 
-    const open = playOut(table);
+    const open = playOut(tableFor(question({ type: 'forAll' }), { random }));
 
-    expect(open.answers).toEqual({ 1: 'Yes', 2: 'No', 3: 'Yes' });
+    expect(open.answers).toEqual({ 1: 'Yes', 2: 'No' });
     expect(open.verdicts).toMatchObject({
-      1: { delta: 100 },
-      2: { delta: -100 },
-      3: { delta: 100 },
+      1: { outcome: 'right', delta: 100 },
+      2: { outcome: 'wrong', delta: -100 },
+      3: { outcome: 'pass', delta: 0 },
     });
   });
 
   it('opens a final’s question with everybody’s stakes', () => {
-    const table = tableFor(question(), ' type="final"');
-    expect(openAt(table, PICKER).stakeAll?.pending).toEqual([1, 2, 3]);
+    const table = tableFor(question(), { roundType: ' type="final"' });
+    expect(openAt(table).stakeAll?.pending).toEqual([1, 2, 3]);
+    table.next();
+    expect(openAt(table).stakeAll?.pending).toEqual([]);
 
     const open = playOut(table);
 
-    const stakes = open.stakeAll?.stakes ?? {};
-    expect(open.verdicts[RIVAL]).toEqual({ outcome: 'wrong', delta: -(stakes[RIVAL] ?? 0) });
-    expect(stakes[RIVAL]).toBeGreaterThan(0);
+    const stake = open.stakeAll?.stakes[PICKER] ?? 0;
+    expect(stake).toBeGreaterThan(0);
+    expect(open.verdicts[PICKER]).toEqual({ outcome: 'right', delta: stake });
   });
 
   it('gives the price at once for a cat with no question', () => {
     const open = playOut(tableFor(question({ type: 'secretNoQuestion', params: '' })));
 
-    expect(open.verdicts).toEqual({ [RIVAL]: { outcome: 'right', delta: 100 } });
+    expect(open.verdicts).toEqual({ [RECEIVER]: { outcome: 'right', delta: 100 } });
     expect(open.answers).toEqual({});
   });
 
-  it('taps a wrong choice, then the right one', () => {
-    const choices =
-      '<param name="answerType">select</param><param name="answerOptions" type="group"><param name="A" type="content"><item>One</item></param><param name="B" type="content"><item>Two</item></param><param name="C" type="content"><item>Three</item></param></param>';
+  it('taps a different wrong choice each time', () => {
+    const choice = (label: string) =>
+      `<param name="${label}" type="content"><item>${label}</item></param>`;
+    const choices = `<param name="answerType">select</param><param name="answerOptions" type="group">${['A', 'B', 'C', 'D'].map(choice).join('')}</param>`;
 
     const open = playOut(
-      tableFor(question({ params: TEXT + choices, answers: '<right><answer>B</answer></right>' })),
+      tableFor(question({ params: TEXT + choices, answers: '<right><answer>B</answer></right>' }), {
+        random: race(WRONG, WRONG, RIGHT),
+      }),
     );
 
-    expect(open.wrongLabels).toEqual(['A']);
-    expect(open.verdicts[PICKER]?.outcome).toBe('right');
+    expect(open.wrongLabels).toEqual(['A', 'C']);
+    expect(open.verdicts[3]?.outcome).toBe('right');
   });
 
   it('guesses a number outside the tolerance, then the number itself', () => {
     const number = '<param name="answerType">number</param><param name="answerDeviation">5</param>';
 
     const open = playOut(
-      tableFor(question({ params: TEXT + number, answers: '<right><answer>100</answer></right>' })),
+      tableFor(
+        question({ params: TEXT + number, answers: '<right><answer>100</answer></right>' }),
+        { random: race(WRONG, RIGHT) },
+      ),
     );
 
     expect(open.number?.guesses).toMatchObject([
-      { seat: RIVAL, right: false },
-      { seat: PICKER, value: 100, right: true },
+      { seat: 1, right: false },
+      { seat: 2, value: 100, right: true },
     ]);
   });
 
@@ -187,12 +257,14 @@ describe('PreviewTable', () => {
       '<param name="question" type="content"><item type="image" isRef="True">p.jpg</item></param><param name="answerType">point</param><param name="answerDeviation">0.1</param>';
 
     const open = playOut(
-      tableFor(question({ params: point, answers: '<right><answer>0.15,0.15</answer></right>' })),
+      tableFor(question({ params: point, answers: '<right><answer>0.15,0.15</answer></right>' }), {
+        random: race(WRONG, RIGHT),
+      }),
     );
 
     expect(open.point?.taps).toMatchObject([
-      { seat: RIVAL, right: false },
-      { seat: PICKER, x: 0.15, y: 0.15, right: true },
+      { seat: 1, right: false },
+      { seat: 2, x: 0.15, y: 0.15, right: true },
     ]);
   });
 
@@ -203,21 +275,23 @@ describe('PreviewTable', () => {
 
     table.next();
 
-    expect(openAt(table, PICKER).step).toBe(0);
+    expect(openAt(table).step).toBe(0);
     expect(table.waitingFor()?.afterMs).toBeGreaterThan(4_000);
     expect(table.waitingFor()?.afterMs).toBeLessThanOrEqual(7_000);
   });
 
-  it('waits for a clip, and opens the buzzers when it ends', () => {
+  it('waits for a clip the host may pause, and starts the timer when it ends', () => {
     const clip =
       '<param name="question" type="content"><item type="audio" isRef="True">a.mp3</item></param>';
     const table = tableFor(question({ params: clip }));
     table.next();
     expect(table.waitingFor()?.afterMs).toBeNull();
 
+    table.hostCommands.controlMedia('question', 'pause', 4);
+    expect(openAt(table).playback).toMatchObject({ playing: false, at: 4 });
     table.mediaEnded();
 
-    expect(openAt(table, PICKER).race).toMatchObject({ winnerSeat: null });
+    expect(openAt(table).race).toMatchObject({ winnerSeat: null });
   });
 
   it('plays a question with nothing in it to its end', () => {
@@ -226,9 +300,10 @@ describe('PreviewTable', () => {
     expect(open.reveal).not.toBeNull();
   });
 
-  it('keeps the host’s note and answer off the players’ screens', () => {
-    const open = openAt(tableFor(question()), PICKER);
+  it('shows the answer beforehand to the host alone', () => {
+    const table = tableFor(question());
 
-    expect(open.hostAnswer).toBeUndefined();
+    expect(openAt(table, null).hostAnswer?.right).toEqual(['Yes']);
+    expect(openAt(table, PICKER).hostAnswer).toBeUndefined();
   });
 });

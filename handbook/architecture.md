@@ -175,11 +175,12 @@ through a real server and real sockets (`rooms/live/harness.ts`).
 An editor laid out like SIGame's SIQuester, in Chrome on a computer. It opens `.siq` files
 from disk (File System Access API), keeps a working copy in the browser's private file
 system while it edits, checks the pack, normalizes its media (links into files, formats
-every device plays - the server's ffmpeg when there is one), plays a question out as the
-players will see it, and saves back a file SIGame still opens. That preview
-(`screens/editor/preview/`) is a table of three made-up players in the browser: it runs the
-server's own rules (`rooms/game`, which the server package exports for it) and draws the
-game's own stage, so it cannot drift from a real game. A module cell has the module test's
+every device plays - the server's ffmpeg when there is one), previews a question as the
+game will show it, and saves back a file SIGame still opens. That preview
+(`screens/editor/preview/`) is a table of three made-up players in the browser, seen as the
+host or as a player: it runs the server's own rules (`rooms/game`, which the server package
+exports for it) and draws the game's own stage, so it cannot drift from a real game. Every
+screen waits for «Next»; only how the players did is drawn at random. A module cell has the module test's
 table instead. Its media editor
 (`screens/mediaEditor/`) takes a sound or a video from the disk, with no pack involved, cuts it
 into parts, mutes it, takes a video's sound out and crops it, and hands each part back as a

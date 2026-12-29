@@ -3,53 +3,40 @@ import {
   chooseAnswerer,
   chooseSecretPrice,
   passBid,
-  passWhoCannotOutbid,
   placeBid,
   setStake,
 } from '@svoyak/server/game/handover.ts';
 import { SECRET_KINDS } from '@svoyak/siq';
-import {
-  byPlayer,
-  type PreviewGame,
-  type PreviewMove,
-  RIVAL,
-} from '@/screens/editor/preview/previewGame';
+import { type PreviewGame, RECEIVER } from '@/screens/editor/preview/previewGame';
 
-/** The bidder at the front of an auction: the first opens at its lowest bid, the second raises
- *  it once, everybody else passes. */
-function bid(game: PreviewGame, seat: number, now: number): void {
-  const { record, scores } = game;
+/** One bid takes the auction: whoever opens it names `amount`, and everybody else passes. */
+export function takeAuction({ record, scores }: PreviewGame, amount: number, now: number): void {
   const stake = record.open?.stake;
-  if (!stake) return;
-
-  const amount = stake.highBid === null ? stake.minimum : stake.highBid + stake.step;
-  const raises = stake.highBid === null || seat === RIVAL;
-  const offer = { seat, amount, seatScore: scores[seat] ?? 0, now };
-  if (!raises || !placeBid(record, offer)) passBid(record, seat, now);
-  passWhoCannotOutbid(record, scores, now);
+  const seat = stake?.turn[0];
+  if (!stake || seat === undefined) return;
+  if (!placeBid(record, { seat, amount, seatScore: scores[seat] ?? 0, now })) return;
+  for (const other of stake.turn.filter((each) => each !== seat)) passBid(record, other, now);
 }
 
-/** Half the score, to a round ten; the third player puts up everything. */
-function stakeOf(seat: number, score: number): number {
-  return seat > RIVAL ? score : Math.round(score / 20) * 10;
+/** Everybody stakes half their score, to a round ten. */
+function stakeAll({ record, scores }: PreviewGame, seats: number[]): void {
+  for (const seat of seats) {
+    const seatScore = scores[seat] ?? 0;
+    setStake(record, { seat, amount: Math.round(seatScore / 20) * 10, seatScore });
+  }
 }
 
-/** The players' own steps before some questions: a cat given away and priced, an auction, the
- *  stakes. Null when nobody has any left to make. */
-export function leadInMove(game: PreviewGame, open: OpenQuestion): PreviewMove | null {
-  const { record, scores } = game;
+/** Settles, all at once, the screen some questions have before they are shown: a cat given
+ *  away, its price, an auction, the stakes. Null when the question has none left. */
+export function leadInMove(game: PreviewGame, open: OpenQuestion): ((now: number) => void) | null {
+  const { record } = game;
+  const { stake } = open;
   if (SECRET_KINDS.includes(open.kind) && open.race === null) {
-    return byPlayer((now) => chooseAnswerer(record, RIVAL, now));
+    return (now) => chooseAnswerer(record, RECEIVER, now);
   }
   const price = open.secretPrice;
-  if (price?.chosen === null) return byPlayer(() => chooseSecretPrice(record, price.maximum));
-
-  const bidder = open.race === null ? open.stake?.turn[0] : undefined;
-  if (bidder !== undefined) return byPlayer((now) => bid(game, bidder, now));
-
-  const staker = open.stakeAll?.pending[0];
-  if (staker === undefined) return null;
-  const seatScore = scores[staker] ?? 0;
-  const amount = stakeOf(staker, seatScore);
-  return byPlayer(() => setStake(record, { seat: staker, amount, seatScore }));
+  if (price?.chosen === null) return () => chooseSecretPrice(record, price.maximum);
+  if (stake && open.race === null) return (now) => takeAuction(game, stake.minimum, now);
+  const staking = open.stakeAll?.pending ?? [];
+  return staking.length > 0 ? () => stakeAll(game, staking) : null;
 }

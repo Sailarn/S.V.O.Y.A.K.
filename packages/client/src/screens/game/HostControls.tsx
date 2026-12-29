@@ -11,6 +11,7 @@ import { Button } from '@/components/core/Button';
 import { connection } from '@/net/connection';
 import { GameFlowTier } from '@/screens/game/GameFlowTier';
 import { HostAnswer } from '@/screens/game/HostAnswer';
+import { HostNotes } from '@/screens/game/HostNotes';
 import { LookBackTier } from '@/screens/game/LookBackTier';
 import { PanelTier } from '@/screens/game/PanelTier';
 import { HostToolsSheet } from '@/screens/game/tools/HostToolsSheet';
@@ -110,24 +111,7 @@ export function HostControls({
 
   return (
     <>
-      {room.game?.open?.pointBroken ? (
-        <PanelTier>
-          <p className="text-amber-300 text-sm">{t('board.point.broken')}</p>
-        </PanelTier>
-      ) : null}
-      {room.game?.open?.unknownType ? (
-        <PanelTier>
-          <p className="text-amber-300 text-sm">
-            {t('board.unknownType', { type: room.game.open.unknownType })}
-          </p>
-        </PanelTier>
-      ) : null}
-      {room.game?.open?.hostNote ? (
-        <PanelTier>
-          <span className="sv-label">{t('board.hostNote')}</span>
-          <p className="whitespace-pre-line text-fg-secondary text-sm">{room.game.open.hostNote}</p>
-        </PanelTier>
-      ) : null}
+      {room.game?.open ? <HostNotes open={room.game.open} /> : null}
       {room.game?.open && moduleUnderway(room.game.open) && room.game.open.module ? (
         <HostModulePanel
           screen={moduleScreen(room.game.open.module)}

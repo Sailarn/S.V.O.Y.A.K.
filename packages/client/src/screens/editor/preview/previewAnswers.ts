@@ -11,9 +11,6 @@ import type { Question } from '@svoyak/siq';
 /** What the preview's players answer: the pack's own right answer, or a wrong one - the pack's
  *  own again when it names any. */
 
-/** What is written when the pack has no answer of that kind to take. */
-const SOMETHING = '…';
-
 /** The corners and the middle: one of them is off any right spot, unless the whole picture
  *  counts as right. */
 const SPOTS: readonly PointSpot[] = [
@@ -29,10 +26,15 @@ export function textAnswer(question: Question, correct: boolean): string | undef
   return (correct ? question.right[0] : question.wrong[0]) || undefined;
 }
 
-/** The choice to tap; undefined when the pack has none of that kind. */
-export function optionAnswer(question: Question, correct: boolean): string | undefined {
-  return question.options?.find((option) => question.right.includes(option.label) === correct)
-    ?.label;
+/** The choice to tap, one nobody has tapped yet; undefined when none of that kind is left. */
+export function optionAnswer(
+  open: OpenQuestion,
+  question: Question,
+  correct: boolean,
+): string | undefined {
+  return question.options?.find(
+    ({ label }) => question.right.includes(label) === correct && !open.wrongLabels.includes(label),
+  )?.label;
 }
 
 export function numberAnswer(open: OpenQuestion, question: Question, correct: boolean): number {
@@ -50,9 +52,14 @@ export function spotAnswer(open: OpenQuestion, question: Question, correct: bool
   return SPOTS.find((spot) => !isPointRight(spot, right, tolerance)) ?? { x: 0.5, y: 0.5 };
 }
 
-/** A player's answer as an everyone-answers question takes it: always as text. */
-export function writtenAnswer(open: OpenQuestion, question: Question, correct: boolean): string {
+/** A player's answer as an everyone-answers question takes it, always as text; undefined when
+ *  the pack has none of that kind. */
+export function writtenAnswer(
+  open: OpenQuestion,
+  question: Question,
+  correct: boolean,
+): string | undefined {
   if (open.point) return spotAsAnswer(spotAnswer(open, question, correct));
   if (open.number) return String(numberAnswer(open, question, correct));
-  return optionAnswer(question, correct) ?? textAnswer(question, correct) ?? SOMETHING;
+  return optionAnswer(open, question, correct) ?? textAnswer(question, correct);
 }

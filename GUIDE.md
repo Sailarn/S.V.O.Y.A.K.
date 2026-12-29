@@ -136,10 +136,11 @@ On a phone it can be added to the home screen and opens like an app.
 
 On a computer, in Chrome, the **pack editor** is laid out like SIGame's SIQuester: open
 `.siq` files, edit every question type, move rounds, themes and questions between packs,
-check the pack, convert its media into formats every device plays, play a question out as
-the players will see it, and save a file SIGame still opens. In that preview three made-up
-players bid, buzz and answer by themselves, «Next» (`editor.preview.next`) is the host's, and
-«Look as» (`moduleTest.lookAs`) switches between the players' screens. Its **media editor** (the
+check the pack, convert its media into formats every device plays, preview a question as
+the game will show it, and save a file SIGame still opens. The preview opens on
+the host's screen, with the answer beside it; «Next» (`editor.preview.next`) takes the question
+from its price through its steps and its timer to the answer, and how the three made-up players
+did is random. «Look as» (`moduleTest.lookAs`) switches to a player's screen. Its **media editor** (the
 «Media editor» (`mediaEditor.title`) button at the top) takes any sound or video from your disk - no pack needs to
 be open - cuts it into parts, mutes it whole or over stretches, takes a video's sound out and
 crops its picture. Each part is saved back to your disk as a file of its own; the original is
