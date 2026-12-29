@@ -1,11 +1,11 @@
-import { answererPrice, type OpenQuestion } from '@svoyak/protocol';
+import { answererPrice, type OpenQuestion, type PricedQuestion } from '@svoyak/protocol';
 
 /** What a right and a wrong verdict move the answerer's score by — the same rule the server
  *  scores with, so the host's buttons never promise one number and apply another. A no-risk
  *  question never costs anything, and pays double (D-81); a stake question always costs the bid (D-52), whatever
  *  the room's own penalty rule says. */
 export function verdictAmounts(
-  open: Pick<OpenQuestion, 'kind' | 'stake' | 'secretPrice'>,
+  open: PricedQuestion,
   boardPrice: number,
   penalty: boolean,
 ): { right: number; wrong: number } {

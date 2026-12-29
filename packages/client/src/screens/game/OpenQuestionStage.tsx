@@ -169,6 +169,7 @@ export function OpenQuestionStage({
       packId={room.packId}
       category={open.secretTheme ?? openTheme.name}
       value={answererPrice(open, openQuestion.price)}
+      {...(open.priceDrops ? { fullValue: openQuestion.price } : {})}
       open={open}
       paused={frozen}
       falseStart={{ on: room.rules.falseStart, ms: room.rules.falseStartSeconds * 1000 }}

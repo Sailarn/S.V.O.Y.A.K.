@@ -47,5 +47,6 @@ export function beginPlay(room: RoomRecord, pack: Pack): void {
   if (room.game !== null) return;
   room.game = startGameRecord(pack, [...takenSeats(room)], {
     turnTaking: room.rules.gameMode === 'turns',
+    fallingPrice: room.rules.fallingPrice === true,
   });
 }

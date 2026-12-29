@@ -66,15 +66,23 @@ export function questionClocks(
 /** SIGame's factor for a no-risk question (`QuestionForYourselfFactor`, D-81). */
 export const NO_RISK_FACTOR = 2;
 
+/** What of an open question its price depends on, beside the board's own. */
+export type PricedQuestion = Pick<
+  OpenQuestion,
+  'kind' | 'stake' | 'secretPrice' | 'options' | 'priceDrops'
+>;
+
 /** What the seat holding the floor plays for — the one rule the server scores by and the
  *  host's buttons show: the bid it won a `stake` auction at, the price it chose for a cat
- *  (D-58), double the board's for a no-risk question (D-81), or otherwise the board's own. */
-export function answererPrice(
-  open: Pick<OpenQuestion, 'kind' | 'stake' | 'secretPrice'>,
-  boardPrice: number,
-): number {
+ *  (D-58), double the board's for a no-risk question (D-81), the board's less an equal share
+ *  for each choice it has fallen for (D-244), or otherwise the board's own. */
+export function answererPrice(open: PricedQuestion, boardPrice: number): number {
   if (open.kind === 'stake' && open.stake?.highBid != null) return open.stake.highBid;
   if (open.kind === 'noRisk') return boardPrice * NO_RISK_FACTOR;
+  const { options, priceDrops } = open;
+  if (options && priceDrops) {
+    return Math.round((boardPrice * (options.length - priceDrops)) / options.length);
+  }
   return open.secretPrice?.chosen ?? boardPrice;
 }
 

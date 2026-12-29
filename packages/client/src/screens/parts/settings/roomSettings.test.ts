@@ -1,6 +1,12 @@
 import { LiveRules } from '@svoyak/protocol';
 import { describe, expect, it } from 'vitest';
-import { liveTabs, ROOM_SETTINGS, voiceLinkProblem } from '@/screens/parts/settings/roomSettings';
+import {
+  liveTabs,
+  ROOM_SETTINGS,
+  settingsShown,
+  voiceLinkProblem,
+} from '@/screens/parts/settings/roomSettings';
+import { DEFAULT_RULES } from '@/state/newGame';
 
 describe('ROOM_SETTINGS', () => {
   it('marks as live exactly the rules the server lets change mid-game, plus the way in', () => {
@@ -15,6 +21,20 @@ describe('ROOM_SETTINGS', () => {
     const ids = ROOM_SETTINGS.map((setting) => setting.id);
 
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe('settingsShown', () => {
+  const shownWith = (rules: Partial<typeof DEFAULT_RULES>) =>
+    settingsShown(
+      { rules: { ...DEFAULT_RULES, ...rules }, password: '', listed: false, voiceLink: '' },
+      'draft',
+    ).map((setting) => setting.id);
+
+  it('offers the falling price, off, but not to a turn-taking game, where nobody plays second', () => {
+    expect(DEFAULT_RULES.fallingPrice).toBe(false);
+    expect(shownWith({})).toContain('fallingPrice');
+    expect(shownWith({ gameMode: 'turns' })).not.toContain('fallingPrice');
   });
 });
 

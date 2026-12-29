@@ -57,6 +57,7 @@ One plain question from the board to the scores, and the end of a round.
 | TC-31 | A question for everyone | Every player writes; the host judges each silently and sums up at will | `everyone.spec.ts` |
 | TC-32 | A player judged wrong appeals | The table votes the answer right and the score turns round | `appeal.spec.ts` |
 | TC-33 | A question with lettered options | The answering player taps a letter; the game judges it | `kinds.spec.ts` |
+| TC-121 | «Choice questions get cheaper» (`newGame.fallingPrice`) is on; a wrong letter, then a right one | The price on every screen goes from 100 to 75, the old one struck through; the first player loses 100, the second wins 75 | `kinds.spec.ts` |
 | TC-34 | A no-risk question | Only the picker answers; right pays double, wrong costs nothing | `kinds.spec.ts` |
 | TC-35 | A point on a picture | The player taps the spot; the game judges it by the margin; with the answer, the TV and a phone open the picture full screen with the tap on it | `kinds.spec.ts` |
 | TC-36 | A cat in the bag | The picker chooses from the players, each with their picture, name and score; the one chosen answers it alone | `kinds.spec.ts` |
@@ -136,9 +137,9 @@ machine without `ffmpeg`. The editor is for Chrome on a computer.
 | TC-77 | In tiles, a question dropped on another theme | It moves to the theme's end, one undo away |
 | TC-78 | In the tree, a question dropped on another theme | It moves there |
 | TC-117 | In the tree, the pointer moves to a row while another one is selected | Only the row under the pointer is lit and shows its buttons |
+| TC-119 | In the tree, a theme is opened by its name | Its arrow points down, its card stands clear of the row; the arrow closes it all |
 | TC-79 | In tiles, a round is folded | It stays folded across tabs; the selection's round is marked |
 | TC-80 | A question's tile in the tiles view | It opens the question |
-| TC-119 | In the tree, a theme is opened by its name | Its arrow points down, its card stands clear of the row; the arrow closes it all |
 | TC-81 | A question is opened | It opens at a glance; an empty one opens in full |
 | TC-82 | The side panel | It lists the pack's pictures and how often each is used |
 | TC-83 | A warning is clicked | It jumps to its question |

@@ -14,12 +14,14 @@ export function questionKey(game: Pick<GameRecord, 'roundIndex'>, cell: Cell): s
 }
 
 /** The open question, for its heading. What it is played for may still change: a cat's price
- *  is chosen and an auction won after it came up. */
+ *  is chosen and an auction won after it came up. A price that falls with every wrong choice
+ *  (D-244) stands on the score lines under it; the heading keeps the cell's own. */
 export function headingOf(game: GameRecord, open: Open): Heading {
+  const { priceDrops: _fallen, ...unfallen } = open;
   return {
     kind: 'question',
     theme: game.rounds[game.roundIndex]?.themes[open.themeIndex]?.name ?? '',
-    price: answererPrice(open, boardCellOf(game, open)?.price ?? 0),
+    price: answererPrice(unfallen, boardCellOf(game, open)?.price ?? 0),
     questionKind: open.kind,
     round: game.roundIndex,
     cell: { themeIndex: open.themeIndex, questionIndex: open.questionIndex },

@@ -59,13 +59,20 @@ export async function signIn(context: BrowserContext, name: string): Promise<voi
   );
 }
 
+/** What a new game is given beside its name and pack. */
+export interface GameOptions {
+  listed?: boolean;
+  /** A switch of the Rules tab to turn on, by its name. */
+  rule?: string;
+}
+
 /** The host makes a game of the test pack (or `pack`), and lands in its room. Hands back
  *  the room's link, for everyone else. */
 export async function createGame(
   host: Person,
   name: string,
   pack = TEST_PACK,
-  { listed = false }: { listed?: boolean } = {},
+  { listed = false, rule }: GameOptions = {},
 ): Promise<string> {
   const { page } = host;
   await page.goto('/');
@@ -76,6 +83,10 @@ export async function createGame(
   if (listed) {
     await page.getByRole('tab', { name: t('newGame.tabs.access') }).click();
     await page.getByRole('switch', { name: t('newGame.listed') }).check();
+  }
+  if (rule) {
+    await page.getByRole('tab', { name: t('newGame.tabs.rules') }).click();
+    await page.getByRole('switch', { name: rule }).check();
   }
   await page.getByRole('button', { name: t('newGame.create') }).click();
   await page.waitForURL(/\/room\//);
@@ -185,13 +196,17 @@ export interface Table {
 /** A host, a player and a watcher at desks and a player on a phone, all in the room and the game
  *  started, presented through to the board with DesktopPlayer to pick first. The test pack, or
  *  `pack`. */
-export async function seatTable(browser: Browser, pack = TEST_PACK): Promise<Table> {
+export async function seatTable(
+  browser: Browser,
+  pack = TEST_PACK,
+  options: GameOptions = {},
+): Promise<Table> {
   const desktopHost = await person(browser, 'DesktopHost', 'desktop');
   const desktopPlayer = await person(browser, 'DesktopPlayer', 'desktop');
   const phonePlayer = await person(browser, 'PhonePlayer', 'phone');
   const desktopWatcher = await person(browser, 'DesktopWatcher', 'desktop');
 
-  const link = await createGame(desktopHost, 'E2E', pack);
+  const link = await createGame(desktopHost, 'E2E', pack, options);
   await join(desktopPlayer, link, 'player');
   await join(phonePlayer, link, 'player');
   await join(desktopWatcher, link, 'watcher');

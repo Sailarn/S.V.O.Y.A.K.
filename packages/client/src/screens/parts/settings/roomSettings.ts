@@ -157,6 +157,11 @@ export const ROOM_SETTINGS: readonly RoomSetting[] = [
     write: (random) => ({ rules: { buzzerMode: random ? 'random' : 'first' } }),
   },
   ruleSwitch('penalty', { tab: 'rules', live: false }),
+  {
+    ...ruleSwitch('fallingPrice', { tab: 'rules', live: false }),
+    // Taking turns, every such question is one player's own: nobody comes after a wrong choice.
+    shownWhen: (settings) => settings.rules.gameMode !== 'turns',
+  },
   ruleSwitch('appeals', { tab: 'rules', live: false, absent: true }),
   ruleSwitch('automatic', { tab: 'rules', live: false }),
   ruleSwitch('finalForEveryone', { tab: 'rules', live: false }),

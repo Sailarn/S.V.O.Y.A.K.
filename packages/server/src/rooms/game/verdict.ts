@@ -83,6 +83,8 @@ export function judgeAnswer(
   const cells = cellsOf(game, pack, open);
   if (!cells) return null;
 
+  // What this seat played for: a wrong choice lowers the price only for those after it.
+  const price = answererPrice(open, cells.boardQuestion.price);
   if (outcome === 'wrong') open.lockedOut.push(winnerSeat);
 
   const answersAlone =
@@ -109,12 +111,13 @@ export function judgeAnswer(
   } else {
     open.race = null;
     open.answerDeadline = null;
+    if (game.fallingPrice && open.wrongLabels.length > 0) open.priceDrops = open.wrongLabels.length;
     // The question goes on for the rest: its clip runs again from where it stopped.
     releasePlayback(open.playback, now);
     if (open.background) releasePlayback(open.background.playback, now);
   }
 
-  return { winnerSeat, price: answererPrice(open, cells.boardQuestion.price) };
+  return { winnerSeat, price };
 }
 
 /** The seat the buzzer race gave the floor to taps straight off the pack's own lettered

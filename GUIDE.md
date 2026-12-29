@@ -76,6 +76,11 @@ On a phone it can be added to the home screen and opens like an app.
   (`board.buzz.connecting`) rather than inviting a press that would be lost. On the seats, a player who passed is grey; one who isn't here is dark red.
 - **Typed answers:** on questions for everyone each player writes their own; the host
   marks them, and they are revealed together.
+- **Choice questions that get cheaper:** a rule of the room, off unless the host turns on
+  «Choice questions get cheaper» (`newGame.fallingPrice`) before the start. Each wrong choice
+  takes its share off the price for whoever answers next, to win and to lose: with four choices
+  100, then 75, then 50. Questions one player answers alone (a cat, an auction, no risk) and
+  questions for everyone keep their price.
 - **Appeals:** a player who thinks the host judged wrongly can appeal; the table votes,
   and a won appeal redoes the scores. The host can switch appeals off.
 - **Whose turn it is:** the player's seat is marked, and one line at the top of the stage says

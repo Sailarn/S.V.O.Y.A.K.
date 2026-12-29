@@ -35,6 +35,7 @@ export function QuestionStage({
   packId,
   category,
   value,
+  fullValue,
   open,
   paused,
   falseStart,
@@ -55,6 +56,8 @@ export function QuestionStage({
   packId: string;
   category: string;
   value: number;
+  /** What it was worth before wrong choices lowered its price (D-244); absent when none did. */
+  fullValue?: number;
   /** The question as the server sent it. `secret` and `stake` reach this stage already
    *  answered — a hand-over or an auction put someone in the winner's spot before the table
    *  saw the question — so the buzzer says nothing to anyone but that seat; `forAll` and
@@ -119,6 +122,9 @@ export function QuestionStage({
         <span className="flex-1 truncate font-ui font-bold text-fg-secondary text-sm uppercase tracking-wide">
           {category}
         </span>
+        {fullValue === undefined ? null : (
+          <s className="font-mono text-fg-muted text-lg tabular-nums">{fullValue}</s>
+        )}
         <span className="font-mono font-bold text-2xl text-gold-400 tabular-nums">{value}</span>
       </div>
       {/* Room under the stage for the earlier slides' button, so it never covers the question. */}

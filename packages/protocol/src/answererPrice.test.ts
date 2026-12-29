@@ -31,6 +31,21 @@ describe('answererPrice', () => {
     expect(answererPrice(secret, 300)).toBe(500);
   });
 
+  it('takes an equal share off for every wrong choice it has fallen for', () => {
+    const options = ['A', 'B', 'C', 'D'].map((label) => ({ label, content: [] }));
+    const prices = [0, 1, 2, 3].map((priceDrops) =>
+      answererPrice({ kind: 'simple', options, priceDrops }, 100),
+    );
+
+    expect(prices).toEqual([100, 75, 50, 25]);
+  });
+
+  it('stays in whole points where the shares do not divide evenly', () => {
+    const options = ['A', 'B', 'C'].map((label) => ({ label, content: [] }));
+
+    expect(answererPrice({ kind: 'simple', options, priceDrops: 1 }, 100)).toBe(67);
+  });
+
   it('falls back to the board price while nothing is chosen yet', () => {
     const secret: Pick<OpenQuestion, 'kind' | 'stake' | 'secretPrice'> = {
       kind: 'secret',

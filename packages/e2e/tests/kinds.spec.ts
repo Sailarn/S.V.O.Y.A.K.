@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test';
+import { TEST_PACK } from '../support/globalSetup.ts';
 import { t } from '../support/i18n.ts';
 import {
   cell,
@@ -30,6 +32,32 @@ test.describe('a question', () => {
     await desktopPlayer.page.getByRole('button', { name: 'A', exact: true }).click();
 
     await expectScore(desktopWatcher.page, 'DesktopPlayer', 100);
+  });
+
+  test('@phone with lettered options and the falling price on is worth less after a wrong one', async ({
+    browser,
+  }) => {
+    const { desktopHost, desktopPlayer, phonePlayer, desktopWatcher } = await seatTable(
+      browser,
+      TEST_PACK,
+      { rule: t('newGame.fallingPrice') },
+    );
+    const buzzerOf = (page: Page) =>
+      page.getByRole('button', { name: t('board.buzz.armed'), exact: true });
+    await cell(desktopPlayer.page, 'Answers', 100).click();
+    await nextUntil(desktopHost, desktopHost.page.getByText('Kyiv').first());
+    await nextUntil(desktopHost, buzzerOf(desktopPlayer.page));
+    await buzzerOf(desktopPlayer.page).click();
+    await desktopPlayer.page.getByRole('button', { name: 'B', exact: true }).click();
+    await expectScore(desktopWatcher.page, 'DesktopPlayer', -100);
+
+    await expect(phonePlayer.page.getByText('75', { exact: true })).toBeVisible();
+    await expect(desktopWatcher.page.getByText('75', { exact: true })).toBeVisible();
+    await nextUntil(desktopHost, buzzerOf(phonePlayer.page));
+    await buzzerOf(phonePlayer.page).click();
+    await phonePlayer.page.getByRole('button', { name: 'A', exact: true }).click();
+
+    await expectScore(desktopWatcher.page, 'PhonePlayer', 75);
   });
 
   test('with no risk is the picker’s alone, and a wrong answer costs nothing', async ({

@@ -6,6 +6,7 @@ import {
   playingRoom,
   racedWonByOther,
   showPicked,
+  TEST_RULES,
   useLiveServer,
 } from './harness.ts';
 
@@ -292,6 +293,36 @@ describe('selecting an answer', () => {
     expect(view.room.game?.open?.wrongLabels).toEqual(['B']);
     expect(view.room.game?.open?.race).toBeNull();
     expect(view.room.game?.open?.reveal).toBeNull();
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('with the falling price on, plays on for less, the feed keeping what each played for', async () => {
+    const { host, picker, other } = await racedOnOptionsQuestion({
+      rules: { ...TEST_RULES, fallingPrice: true },
+    });
+    picker.socket.send(JSON.stringify({ t: 'select_answer', label: 'B' }));
+    await host.next('room', (message) => message.room.game?.open?.priceDrops === 1);
+
+    host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
+    const armed = await other.next(
+      'room',
+      (message) =>
+        message.room.game?.open?.priceDrops === 1 && message.room.game.open.race !== null,
+    );
+    const at = armed.room.game?.open?.race?.openedAt ?? 0;
+    other.socket.send(JSON.stringify({ t: 'buzz', at }));
+    await other.next('room', (message) => message.room.game?.open?.race?.winnerSeat === 2);
+    other.socket.send(JSON.stringify({ t: 'select_answer', label: 'A' }));
+    const { room } = await other.next('room', (message) => message.room.game?.open?.reveal != null);
+
+    // Three choices: one gone takes a third of the 300.
+    expect(room.seats.map((seat) => seat.score)).toEqual([-300, 200]);
+    const played = room.feed.flatMap(({ detail }) =>
+      detail?.kind === 'verdict' || detail?.kind === 'question' ? [detail.price] : [],
+    );
+    expect(played).toEqual([300, 300, 200]);
     host.close();
     picker.close();
     other.close();

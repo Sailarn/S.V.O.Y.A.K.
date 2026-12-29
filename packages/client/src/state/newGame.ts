@@ -17,6 +17,7 @@ export const DEFAULT_RULES: GameRules = {
   finalForEveryone: false,
   finalAllThemes: false,
   numberHint: false,
+  fallingPrice: false,
   buzzerMode: 'first',
   gameMode: 'classic',
   appeals: true,

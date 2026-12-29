@@ -39,6 +39,8 @@ export interface GameRecord {
   recaps?: Record<string, RecapLine[]>;
   /** SIGame's turn-taking (D-152): the turn passes along the seats after every question. */
   turnTaking?: true;
+  /** The room's `fallingPrice` rule (D-244): each wrong choice lowers a question's price. */
+  fallingPrice?: true;
 }
 
 /** A final played SIGame's way (D-73). `order` holds, per turn, the seats that may take it
@@ -105,10 +107,14 @@ function introFrom(pack: Pack): PackIntro {
 export function startGameRecord(
   pack: Pack,
   seatedSeats: number[],
-  { turnTaking = false }: { turnTaking?: boolean } = {},
+  {
+    turnTaking = false,
+    fallingPrice = false,
+  }: { turnTaking?: boolean; fallingPrice?: boolean } = {},
 ): GameRecord {
   return {
     ...(turnTaking ? { turnTaking: true as const } : {}),
+    ...(fallingPrice ? { fallingPrice: true as const } : {}),
     rounds: boardFrom(pack),
     roundIndex: 0,
     pickerSeat: firstPicker(seatedSeats),

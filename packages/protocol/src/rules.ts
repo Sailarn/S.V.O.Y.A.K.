@@ -57,6 +57,9 @@ export const GameRules = z.object({
    *  lower (D-224). Off, absent included: only the guess itself shows. The host may switch it
    *  while the game runs. */
   numberHint: z.boolean().optional(),
+  /** A question with lettered choices is worth less with every wrong one tapped (D-244), as
+   *  fewer are left to guess from. Off, absent included. Set before the start. */
+  fallingPrice: z.boolean().optional(),
   /** A seated player dropping off or leaving mid-game pauses it for everyone (D-76). The
    *  host may switch it while the game runs. */
   autoPause: z.boolean(),

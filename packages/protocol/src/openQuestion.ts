@@ -122,6 +122,9 @@ export interface OpenQuestion {
    *  answers next can see what is already ruled out. Empty for a question with no options
    *  at all, the same as for one nobody has gotten wrong yet. */
   wrongLabels: string[];
+  /** How many of `wrongLabels` its price has fallen for (the room's `fallingPrice`, D-244):
+   *  counted only once the question goes on for the rest. Absent while it is worth all of it. */
+  priceDrops?: number;
   /** Present on a picture-point question (D-106): answered by a spot on its picture, judged
    *  by the tolerance, every judged tap kept for the table to see. */
   point?: PointQuestion;

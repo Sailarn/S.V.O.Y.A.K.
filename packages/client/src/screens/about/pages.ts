@@ -27,6 +27,7 @@ export const GUIDE_PAGE: DocPage = {
         'fair',
         'pass',
         'typed',
+        'fallingPrice',
         'appeals',
         'turns',
         'dropped',
