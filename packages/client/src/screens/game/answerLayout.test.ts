@@ -1,6 +1,6 @@
 import type { ContentItem } from '@svoyak/siq';
 import { describe, expect, it } from 'vitest';
-import { answerTextSize, partAnswer } from '@/screens/game/answerLayout';
+import { answerTextSize, partAnswer, sharesTheStage } from '@/screens/game/answerLayout';
 
 const item = (kind: ContentItem['kind'], value: string): ContentItem => ({
   kind,
@@ -26,5 +26,19 @@ describe('partAnswer', () => {
       words: [content[0], content[2]],
       media: [content[1]],
     });
+  });
+});
+
+describe('sharesTheStage', () => {
+  it('leaves one short answer above its clip', () => {
+    expect(sharesTheStage(['Rotoscoping'])).toBe(false);
+  });
+
+  it('puts a sentence beside it', () => {
+    expect(sharesTheStage(['Tracing the outlines of real footage, frame by frame'])).toBe(true);
+  });
+
+  it('puts several answers beside it, however short', () => {
+    expect(sharesTheStage(['Rotoscoping', 'Rotoscope'])).toBe(true);
   });
 });

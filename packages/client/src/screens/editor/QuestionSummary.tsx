@@ -117,7 +117,9 @@ export function QuestionSummary({ path }: { path: ItemPath }) {
       ) : null}
       {settings.hostComment.trim() ? (
         <Section title={t('editor.question.hostComment')}>
-          <p className="whitespace-pre-wrap text-fg-secondary text-sm">{settings.hostComment}</p>
+          <p className="whitespace-pre-wrap wrap-anywhere text-fg-secondary text-sm">
+            {settings.hostComment}
+          </p>
         </Section>
       ) : null}
     </div>

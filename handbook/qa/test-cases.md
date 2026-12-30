@@ -82,6 +82,8 @@ One plain question from the board to the scores, and the end of a round.
 | TC-98 | A phone presses the buzzer before the signal, then «Pass» | Both presses are in the room's log with the button's state, the player's own id, browser and name, and the phone's copy of the game matches the server's | `pressLog.spec.ts` |
 | TC-99 | A phone shows another app during a question, past the grace: back before halfway, then away again past it | «Welcome back» (`board.buzz.back`) holds the button, then it opens; past halfway it says «Away - passed» (`board.buzz.away`) and stays so | `awayRule.spec.ts` |
 | TC-125 | Every file of the round falls through once on a player's phone, as between two networks | Each is asked for again; the chat says the round is loaded, with none missing | `preload.spec.ts` |
+| TC-126 | The right answer is a sentence and its content a clip; then a paragraph with no clip | On a big screen the words are beside the clip, on a phone above it, the clip with room of its own; the paragraph is on screen from its first word to its last | `longAnswer.spec.ts` |
+| TC-128 | The right answer is a long list written with slashes and no spaces, with a clip | It stays inside the host's box beside the stage, and on the stage it breaks between the names instead of shrinking to the smallest type | `longAnswer.spec.ts` |
 
 ## Game modules
 

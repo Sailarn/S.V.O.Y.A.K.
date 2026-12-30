@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
+import { SlashedText } from '@/components/core/SlashedText';
 import type { TablePlayer, TableScreen } from '@/lib/modules/tableTypes';
 import { PanelTier } from '@/screens/game/PanelTier';
 import type { ControlUser } from '@/screens/modules/ModuleControls';
@@ -121,8 +122,8 @@ export function HostModulePanel({
       {controls.hostAnswer ? (
         <PanelTier>
           <span className="sv-label">{t('board.hostAnswer')}</span>
-          <p className="whitespace-pre-line font-semibold text-gold-400 text-sm">
-            {controls.hostAnswer}
+          <p className="whitespace-pre-line wrap-anywhere font-semibold text-gold-400 text-sm">
+            <SlashedText text={controls.hostAnswer} />
           </p>
         </PanelTier>
       ) : null}

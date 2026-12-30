@@ -1,10 +1,11 @@
 import type { OpenQuestion, PointSpot } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/core/Icon';
-import { CopyableText } from '@/components/feedback/CopyableText';
 import { cn } from '@/lib/cn';
 import type { Followed } from '@/lib/media/useQuestionMedia';
-import { answerTextSize, partAnswer } from '@/screens/game/answerLayout';
+import { AnswerWithMedia } from '@/screens/game/AnswerWithMedia';
+import { AnswerWords } from '@/screens/game/AnswerWords';
+import { answerTextSize, partAnswer, sharesTheStage } from '@/screens/game/answerLayout';
 import { InfoCard } from '@/screens/game/InfoCard';
 import type { MediaBarMode } from '@/screens/game/MediaBar';
 import type { PointMarker } from '@/screens/game/PointPicture';
@@ -19,62 +20,16 @@ type Revealed = NonNullable<OpenQuestion['reveal']>;
 const placed = (content: Revealed['content']): PlacedItem[] =>
   content.map((item, index) => ({ item, index }));
 
-/** A "complicated" answer with words of its own (D-94): those words, sized to their
- *  length, in place of the short right answer that usually says the same. Beside its clip
- *  or picture on a big screen; on a phone, a strip to swipe — the words first, the clip
- *  peeking in from the side. */
-function DetailedAnswer({
-  packId,
-  content,
-  media,
-}: {
-  packId: string;
-  content: Revealed['content'];
-  media: { follows?: Followed; onControl?: MediaBarMode & { kind: 'host' } };
-}) {
-  const { words, media: rest } = partAnswer(content);
-  const size = answerTextSize(words.reduce((total, item) => total + item.value.length, 0));
-  const said = (
-    <div className="flex flex-col items-center justify-center gap-2">
-      {words.map((item, index) => (
-        // The pack's own fixed answer content, in its own order.
-        // biome-ignore lint/suspicious/noArrayIndexKey: see above.
-        <CopyableText key={index} text={item.value}>
-          <p className={cn(ANSWER_WORDS, size)}>{item.value}</p>
-        </CopyableText>
-      ))}
-    </div>
-  );
-  if (rest.length === 0) return said;
-
-  return (
-    // Both columns stretch to the full height — the clip's column needs a height to fit
-    // into; each centres its own content.
-    <div className="flex min-h-0 w-full flex-1 gap-4 phone:snap-x phone:snap-mandatory phone:overflow-x-auto">
-      <div className="flex shrink-0 items-center justify-center desk:w-2/5 phone:w-[85%] phone:snap-center">
-        {said}
-      </div>
-      <div className="flex min-h-0 shrink-0 flex-col items-center justify-center gap-2 desk:flex-1 desk:shrink phone:w-[85%] phone:snap-center">
-        <StepContent
-          entries={placed(rest)}
-          render={({ item, index }) => (
-            <PromptItem key={index} packId={packId} item={item} imageLayout="fill" {...media} />
-          )}
-        />
-      </div>
-    </div>
-  );
-}
-
-const ANSWER_WORDS =
-  'whitespace-pre-line text-balance font-bold font-display text-gold-400 tracking-display';
+/** Under the largest type, so a sentence and its clip each have a fair part of the stage. */
+const SENTENCE_SIZE = 'text-far-md';
 
 /** The answer as its own screen, in place of the question once it is decided (D-83),
  *  SIGame's way: the right answer large; the pack's own answer content — a picture, a clip,
  *  text (a "complicated answer") — under it, playing from its start; for lettered options,
  *  the right option itself rather than just its letter; and the author's note. The seat
  *  that answered it right sees that here too. When the answer content has words of its own,
- *  they stand in for the short answer (`DetailedAnswer`, D-94). */
+ *  they stand in for the short answer, sized to their length (D-94). Those words, or a right
+ *  answer too long for a line, share the stage with the clip or picture (D-248). */
 export function AnswerScreen({
   packId,
   reveal,
@@ -105,9 +60,26 @@ export function AnswerScreen({
   // The answer's clips follow the shared playback, the host driving it (D-88).
   const answerMedia = { ...(follows ? { follows } : {}), ...(onControl ? { onControl } : {}) };
   const rightOptions = (options ?? []).filter((option) => reveal.right.includes(option.label));
+  const parts = partAnswer(reveal.content);
+  const ownWords = parts.words.map((item) => item.value);
   // Lettered options answer with the option itself; otherwise the answer's own words, when
   // it has some, stand in for the short one (D-94).
-  const detailed = rightOptions.length === 0 && partAnswer(reveal.content).words.length > 0;
+  const detailed = rightOptions.length === 0 && ownWords.length > 0;
+  const short = rightOptions.length === 0 && !detailed && !point && reveal.right.length > 0;
+  const sharing = parts.media.length > 0 && (detailed || (short && sharesTheStage(reveal.right)));
+  const words = detailed ? (
+    <AnswerWords texts={ownWords} size={answerTextSize(ownWords.join('').length)} />
+  ) : short ? (
+    <AnswerWords texts={reveal.right} size={sharing ? SENTENCE_SIZE : 'text-far-lg'} />
+  ) : null;
+  const contentOf = (content: Revealed['content']) => (
+    <StepContent
+      entries={placed(content)}
+      render={({ item, index }) => (
+        <PromptItem key={index} {...{ packId, item, ...answerMedia }} imageLayout="fill" />
+      )}
+    />
+  );
 
   return (
     // Exactly the stage's height: its images fill what the text leaves them, never more.
@@ -141,25 +113,17 @@ export function AnswerScreen({
             </div>
           ))
         : null}
-      {detailed ? (
-        <DetailedAnswer packId={packId} content={reveal.content} media={answerMedia} />
-      ) : null}
-      {point ? <RevealedPoint url={point.url} markers={point.markers} ring={point.ring} /> : null}
-      {rightOptions.length === 0 && !detailed && !point
-        ? reveal.right.map((answer) => (
-            <CopyableText key={answer} text={answer}>
-              <p className={cn(ANSWER_WORDS, 'text-far-lg')}>{answer}</p>
-            </CopyableText>
-          ))
-        : null}
-      {detailed ? null : (
-        <StepContent
-          entries={placed(reveal.content)}
-          render={({ item, index }) => (
-            <PromptItem key={index} {...{ packId, item, ...answerMedia }} imageLayout="fill" />
-          )}
+      {sharing ? (
+        <AnswerWithMedia
+          words={words}
+          media={contentOf(parts.media)}
+          onPhone={detailed ? 'strip' : 'stack'}
         />
+      ) : (
+        words
       )}
+      {point ? <RevealedPoint url={point.url} markers={point.markers} ring={point.ring} /> : null}
+      {detailed || sharing ? null : contentOf(reveal.content)}
       {reveal.comment ? (
         // Usually the authors and sources: kept to a corner, for whoever wants them.
         <span className="absolute top-0 right-0">

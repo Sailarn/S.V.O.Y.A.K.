@@ -23,7 +23,9 @@ export function HostNotes({ open }: { open: OpenQuestion }) {
       {open.hostNote ? (
         <PanelTier>
           <span className="sv-label">{t('board.hostNote')}</span>
-          <p className="whitespace-pre-line text-fg-secondary text-sm">{open.hostNote}</p>
+          <p className="whitespace-pre-line wrap-anywhere text-fg-secondary text-sm">
+            {open.hostNote}
+          </p>
         </PanelTier>
       ) : null}
     </>

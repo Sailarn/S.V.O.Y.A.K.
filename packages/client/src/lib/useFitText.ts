@@ -30,9 +30,12 @@ function syncGroup(group: FitGroup): void {
  *  text still fits inside `box`'s box — measured against the real, rendered glyphs rather
  *  than an estimated characters-per-line — so a name shrinks exactly as far as it actually
  *  needs to, in a box exactly as wide as its own screen and column count made it, and no
- *  further. Re-fits whenever the box is resized. Sizing is applied straight to the span's
- *  style rather than through React state: the same result twice in a row is a normal
- *  outcome here, not a no-op to skip.
+ *  further. Re-fits whenever the box or what it stands in is resized, and when a font
+ *  arrives: each alphabet is a file of its own, so the glyphs measured may not be the last.
+ *  Sizing is applied straight to the span's style rather than through React state: the same
+ *  result twice in a row is a normal outcome here, not a no-op to skip.
+ *
+ *  Without `max`, the size the span's own classes give it is the largest.
  *
  *  `group`, when given, makes this share one size with every other member (`useFitGroup`)
  *  — the smallest that fits them all — instead of fitting on its own. */
@@ -41,7 +44,7 @@ export function useFitText({
   span: spanRef,
   text,
   min = 8,
-  max = 60,
+  max,
   group,
 }: {
   box: RefObject<HTMLElement | null>;
@@ -66,13 +69,25 @@ export function useFitText({
     let lastWidth = 0;
     let lastHeight = 0;
 
+    const fitsAt = (size: number, width: number, height: number): boolean => {
+      span.style.fontSize = `${size}px`;
+      return span.scrollWidth <= width + 0.5 && span.scrollHeight <= height + 0.5;
+    };
+
     const refit = () => {
+      // Measured at the classes' own size: a box as tall as its text is then as tall as it
+      // can get, not as short as the last fit left it.
+      const applied = span.style.fontSize;
+      span.style.fontSize = '';
       const width = box.clientWidth;
       const height = box.clientHeight;
-      if (width === 0 || height === 0) return;
       // A fit changes the span's own size, which can change what a content-sized box
       // reports — ignoring a sub-pixel echo of our own edit keeps that from looping.
-      if (Math.abs(width - lastWidth) < 1 && Math.abs(height - lastHeight) < 1) return;
+      const same = Math.abs(width - lastWidth) < 1 && Math.abs(height - lastHeight) < 1;
+      if (width === 0 || height === 0 || same) {
+        span.style.fontSize = applied;
+        return;
+      }
       lastWidth = width;
       lastHeight = height;
 
@@ -80,13 +95,13 @@ export function useFitText({
       // not be split in two. Breaking inside a word stays the span's own last resort, for
       // a name that does not fit even at `min`.
       span.style.overflowWrap = 'normal';
+      const largest = max ?? Number.parseFloat(getComputedStyle(span).fontSize);
       let low = min;
-      let high = max;
-      let best = min;
-      for (let step = 0; step < 14 && low <= high; step += 1) {
+      let high = largest;
+      let best = fitsAt(largest, width, height) ? largest : min;
+      for (let step = 0; step < 14 && best < largest && low <= high; step += 1) {
         const mid = Math.round(((low + high) / 2) * 2) / 2;
-        span.style.fontSize = `${mid}px`;
-        if (span.scrollWidth <= width + 0.5 && span.scrollHeight <= height + 0.5) {
+        if (fitsAt(mid, width, height)) {
           best = mid;
           low = mid + 0.5;
         } else {
@@ -99,11 +114,19 @@ export function useFitText({
       else span.style.fontSize = `${best}px`;
     };
 
+    const refitInNewFont = () => {
+      lastWidth = 0;
+      refit();
+    };
+
     refit();
     const observer = new ResizeObserver(refit);
     observer.observe(box);
+    if (box.parentElement) observer.observe(box.parentElement);
+    document.fonts.addEventListener('loadingdone', refitInNewFont);
     return () => {
       observer.disconnect();
+      document.fonts.removeEventListener('loadingdone', refitInNewFont);
       if (group) {
         group.members.delete(self);
         syncGroup(group);

@@ -1,5 +1,6 @@
 import type { OpenQuestion } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
+import { SlashedText } from '@/components/core/SlashedText';
 import { HostPointSpot } from '@/screens/game/HostPointSpot';
 import { PanelTier } from '@/screens/game/PanelTier';
 
@@ -17,16 +18,19 @@ export function HostAnswer({ packId, open }: { packId: string; open: OpenQuestio
       <span className="sv-label">{t('board.hostAnswer')}</span>
       {spot ? <HostPointSpot packId={packId} open={open} spot={spot} /> : null}
       {right.map((line) => (
-        <p key={line} className="whitespace-pre-line font-semibold text-gold-400 text-sm">
-          {line}
+        <p
+          key={line}
+          className="whitespace-pre-line wrap-anywhere font-semibold text-gold-400 text-sm"
+        >
+          <SlashedText text={line} />
         </p>
       ))}
       {wrong.length > 0 ? (
         <>
           <span className="sv-label">{t('board.hostWrong')}</span>
           {wrong.map((line) => (
-            <p key={line} className="whitespace-pre-line text-red-300 text-sm">
-              {line}
+            <p key={line} className="whitespace-pre-line wrap-anywhere text-red-300 text-sm">
+              <SlashedText text={line} />
             </p>
           ))}
         </>

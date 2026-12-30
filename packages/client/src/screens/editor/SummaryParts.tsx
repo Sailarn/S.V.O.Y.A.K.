@@ -10,7 +10,9 @@ import {
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/core/Icon';
+import { SlashedText } from '@/components/core/SlashedText';
 import { detectLanguage } from '@/i18n/languages';
+import { cn } from '@/lib/cn';
 import { LinkedMedia, MediaPreview } from '@/screens/editor/media';
 import { usePack } from '@/screens/editor/packEditing';
 import { rightSpot } from '@/screens/editor/rightSpot';
@@ -39,7 +41,7 @@ export function ContentView({ question, place }: { question: XmlElement; place: 
           const key = index;
           if (view.kind === 'text') {
             return (
-              <p key={key} className="whitespace-pre-wrap text-fg">
+              <p key={key} className="whitespace-pre-wrap wrap-anywhere text-fg">
                 {view.value}
               </p>
             );
@@ -65,8 +67,8 @@ export function Lines({ lines, className }: { lines: string[]; className: string
     <ul className="flex flex-col gap-1">
       {lines.map((line, index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: two answers may read the same
-        <li key={index} className={className}>
-          {line}
+        <li key={index} className={cn('wrap-anywhere', className)}>
+          <SlashedText text={line} />
         </li>
       ))}
     </ul>
