@@ -108,13 +108,13 @@ export function QuestionEditor({ path }: { path: ItemPath }) {
       <AnsweringFields path={path} settings={settings} change={change} />
       <ContentList path={path} place={['answer']} title={t('editor.question.answerContent')} />
       <CommitArea
-        key={settings.hostComment}
+        key={`comment:${settings.hostComment}`}
         label={t('editor.question.hostComment')}
         value={settings.hostComment}
         onCommit={(comment) => change((each) => withHostComment(each, comment))}
       />
       <CommitField
-        key={answerSeconds}
+        key={`seconds:${answerSeconds}`}
         label={`${t('editor.question.answerSeconds')} · ${t('editor.question.answerSecondsHint')}`}
         value={answerSeconds}
         inputMode="numeric"
