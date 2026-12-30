@@ -183,7 +183,7 @@ export function OpenQuestionStage({
       onSelectAnswer={commands.selectAnswer}
       onPointAnswer={commands.pointAnswer}
       onNumberAnswer={commands.numberAnswer}
-      seatNames={Object.fromEntries(room.seats.map((seat) => [seat.seat, seat.name]))}
+      seats={room.seats}
       onSubmitAnswer={commands.submitAnswer}
       {...(onMediaEnded ? { onMediaEnded } : {})}
     />

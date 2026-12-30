@@ -1,6 +1,11 @@
-import { type OpenQuestion, type PointSpot, spotFromAnswer } from '@svoyak/protocol';
+import {
+  type OpenQuestion,
+  type SeatView,
+  spotFromAnswer,
+  type TappedSpot,
+} from '@svoyak/protocol';
 import type { ContentItem } from '@svoyak/siq';
-import type { PointMarker } from '@/screens/game/PointPicture';
+import type { PointMarker } from '@/screens/game/PointPin';
 
 /** The picture a picture-point question is answered on: its last one (D-106). */
 export function pointPictureOf(prompt: ContentItem[]): ContentItem | undefined {
@@ -18,24 +23,29 @@ export function answersByPoint(open: OpenQuestion, seat: number): boolean {
 }
 
 /** This seat's spot already sent, on an everyone-answers question. */
-export function sentSpot(open: OpenQuestion, seat: number | null): PointSpot | null {
+export function sentSpot(open: OpenQuestion, seat: number | null): TappedSpot | null {
   return seat === null ? null : spotFromAnswer(open.answers[seat]);
 }
 
-/** What the picture shows (D-106): every judged tap — once revealed, each with its player;
- *  before that, the wrong ones only, for whoever answers next — and this seat's own sent
- *  spot on an everyone-answers question. */
+/** What the picture shows (D-106): every judged tap in its player's colour (before the
+ *  reveal the wrong ones only, for whoever answers next) and this seat's own sent spot on an
+ *  everyone-answers question. */
 export function pointMarkers(
   open: OpenQuestion,
-  view: { seat: number | null; names: Record<number, string> },
+  view: { mySeat: number | null; seats: SeatView[] },
 ): PointMarker[] {
   const taps = (open.point?.taps ?? []).filter((tap) => open.reveal || !tap.right);
-  const judged: PointMarker[] = taps.map((tap) => ({
-    x: tap.x,
-    y: tap.y,
-    tone: tap.right ? 'right' : 'wrong',
-    ...(open.reveal ? { label: view.names[tap.seat] ?? '' } : {}),
+  const tappedBy = (tapper: number): Pick<PointMarker, 'player'> => {
+    const player = view.seats.find(({ seat }) => seat === tapper);
+    return player ? { player: { name: player.name, color: player.color } } : {};
+  };
+  const judged: PointMarker[] = taps.map(({ seat, x, y, right }) => ({
+    x,
+    y,
+    tone: right ? 'right' : 'wrong',
+    ...tappedBy(seat),
   }));
-  const mine = open.reveal ? null : sentSpot(open, view.seat);
-  return mine ? [...judged, { ...mine, tone: 'chosen' }] : judged;
+  if (open.reveal || view.mySeat === null) return judged;
+  const mine = sentSpot(open, view.mySeat);
+  return mine ? [...judged, { ...mine, tone: 'chosen', ...tappedBy(view.mySeat) }] : judged;
 }

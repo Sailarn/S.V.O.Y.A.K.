@@ -1,9 +1,10 @@
-import type { PointSpot } from '@svoyak/protocol';
+import type { SeatView, TappedSpot } from '@svoyak/protocol';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { IconButton } from '@/components/core/IconButton';
-import { type PointMarker, PointPicture } from '@/screens/game/PointPicture';
+import { PointPicture } from '@/screens/game/PointPicture';
+import type { PointMarker } from '@/screens/game/PointPin';
 
 /** Choosing a spot, for whoever answers a picture-point question (D-106): the picture
  *  full-screen, a tap places the marker (held, a scope comes up to aim with), «Відповісти» sends it — a slip is never an answer.
@@ -12,22 +13,25 @@ export function PointPicker({
   url,
   wrong,
   sent,
+  me,
   onAnswer,
   onClose,
 }: {
   url: string;
   /** Taps already judged wrong, for whoever answers next to see. */
-  wrong: PointSpot[];
+  wrong: PointMarker[];
   /** This seat's spot already sent, on an everyone-answers question. */
-  sent: PointSpot | null;
-  onAnswer: (spot: PointSpot) => void;
+  sent: TappedSpot | null;
+  /** Whose pin is being placed. */
+  me: SeatView | undefined;
+  onAnswer: (spot: TappedSpot) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const [chosen, setChosen] = useState<PointSpot | null>(sent);
+  const [chosen, setChosen] = useState<TappedSpot | null>(sent);
   const markers: PointMarker[] = [
-    ...wrong.map((spot) => ({ ...spot, tone: 'wrong' as const })),
-    ...(chosen ? [{ ...chosen, tone: 'chosen' as const }] : []),
+    ...wrong,
+    ...(chosen ? [{ ...chosen, tone: 'chosen' as const, ...(me ? { player: me } : {}) }] : []),
   ];
 
   return (

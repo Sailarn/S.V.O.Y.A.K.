@@ -118,7 +118,7 @@ test.describe('a question', () => {
     for (const { page } of [desktopWatcher, phonePlayer]) {
       await page.getByRole('button', { name: t('board.point.fullScreen') }).click();
       const full = page.getByRole('dialog', { name: t('board.point.fullScreen') });
-      await expect(full.getByText('DesktopPlayer', { exact: true })).toBeVisible();
+      await expect(full.getByRole('img', { name: 'DesktopPlayer', exact: true })).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(full).toHaveCount(0);
     }

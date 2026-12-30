@@ -1,5 +1,6 @@
 import type { RoomView, SeatView } from '@svoyak/protocol';
 import { gameViewOf } from './game/record.ts';
+import { colorOf } from './playerColors.ts';
 import { holderOf, type Member, phaseOf, type RoomRecord } from './room.ts';
 
 /** The room as everyone in it sees it; `viewFor` narrows it to one viewer. */
@@ -14,6 +15,7 @@ function seatViews(room: RoomRecord): SeatView[] {
         seat: member.seat,
         name: member.name,
         pic: member.pic,
+        color: colorOf(room, member),
         score: room.scores[member.seat] ?? 0,
         away: !member.connected,
         hidden: member.connected && member.hiddenSince !== undefined,
@@ -28,7 +30,7 @@ function seatViews(room: RoomRecord): SeatView[] {
 function goneSeat(
   room: RoomRecord,
   seat: number,
-  person: { name: string; pic: string | null },
+  person: { name: string; pic: string | null; color?: number },
 ): SeatView {
   return {
     seat,
@@ -47,7 +49,9 @@ function leftSeats(room: RoomRecord): SeatView[] {
   if (phaseOf(room) !== 'playing') return [];
   return Object.entries(room.left ?? {})
     .filter(([, left]) => !left.sentOut)
-    .map(([seat, { name, pic }]) => goneSeat(room, Number(seat), { name, pic }));
+    .map(([seat, { name, pic, color }]) =>
+      goneSeat(room, Number(seat), { name, pic, ...(color === undefined ? {} : { color }) }),
+    );
 }
 
 /** A finished game's seats whose players have gone: they keep their place in the standings,

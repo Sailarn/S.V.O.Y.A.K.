@@ -4,8 +4,8 @@ import { importXmlPack, playingRoom, showPicked, skipSteps, useLiveServer } from
 
 useLiveServer();
 
-// Two picture-point questions, the second for everyone: the right spot in the middle of a
-// square picture, 5% each way.
+// Picture-point questions: the right spot in the middle of a square picture, 5% each way; the
+// same for everyone; and one whose answer does not name the picture's ratio.
 const POINTS_XML = `<?xml version="1.0" encoding="utf-8"?>
 <package name="Points" version="5" xmlns="https://github.com/VladimirKhil/SI/blob/master/assets/siq_5.xsd">
   <rounds>
@@ -15,6 +15,7 @@ const POINTS_XML = `<?xml version="1.0" encoding="utf-8"?>
           <questions>
             <question price="100"><params><param name="question" type="content"><item type="image" isRef="True">map.png</item></param><param name="answerType">point</param><param name="answerDeviation">0.05</param></params><right><answer>0.5,0.5,1</answer></right></question>
             <question price="200" type="forAll"><params><param name="question" type="content"><item type="image" isRef="True">map.png</item></param><param name="answerType">point</param><param name="answerDeviation">0.05</param></params><right><answer>0.5,0.5,1</answer></right></question>
+            <question price="300"><params><param name="question" type="content"><item type="image" isRef="True">map.png</item></param><param name="answerType">point</param><param name="answerDeviation">0.05</param></params><right><answer>0.5,0.5</answer></right></question>
           </questions>
         </theme>
       </themes>
@@ -24,6 +25,7 @@ const POINTS_XML = `<?xml version="1.0" encoding="utf-8"?>
 
 const CELL = { themeIndex: 0, questionIndex: 0 };
 const EVERYONE_CELL = { themeIndex: 0, questionIndex: 1 };
+const NO_RATIO_CELL = { themeIndex: 0, questionIndex: 2 };
 
 let pointsPackId: string;
 beforeAll(async () => {
@@ -36,11 +38,11 @@ const scoreOf = (message: Room, seat: number) =>
   message.room.seats.find((entry) => entry.seat === seat)?.score;
 
 /** The point question open, its race won by seat 1 — the picker. */
-async function pickerHoldsTheFloor() {
+async function pickerHoldsTheFloor(cell = CELL) {
   const players = await playingRoom({ packId: pointsPackId });
   const { host, picker } = players;
-  picker.socket.send(JSON.stringify({ t: 'pick', ...CELL }));
-  await showPicked(host, CELL);
+  picker.socket.send(JSON.stringify({ t: 'pick', ...cell }));
+  await showPicked(host, cell);
   host.socket.send(JSON.stringify({ t: 'arm_buzzers' }));
   const armed = await picker.next('room', (message) => message.room.game?.open?.race != null);
   picker.socket.send(JSON.stringify({ t: 'buzz', at: armed.room.game?.open?.race?.openedAt }));
@@ -74,6 +76,22 @@ describe('a picture-point question', () => {
     expect(revealed.room.game?.open?.point?.taps).toEqual([
       { seat: 1, x: 0.5, y: 0.52, right: true },
     ]);
+    host.close();
+    picker.close();
+    other.close();
+  });
+
+  it('is judged by a true circle on a wide picture whose ratio only the tap names', async () => {
+    const { host, picker, other } = await pickerHoldsTheFloor(NO_RATIO_CELL);
+
+    // 0.08 of the height of a picture twice as wide as high: 0.04 of its width.
+    picker.socket.send(JSON.stringify({ t: 'point_answer', x: 0.5, y: 0.58, ratio: 2 }));
+    const revealed = await picker.next(
+      'room',
+      (message) => message.room.game?.open?.reveal != null,
+    );
+
+    expect(scoreOf(revealed, 1)).toBe(300);
     host.close();
     picker.close();
     other.close();

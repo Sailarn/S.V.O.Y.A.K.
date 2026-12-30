@@ -36,7 +36,8 @@ On a phone it can be added to the home screen and opens like an app.
   for everyone and for everyone's stake; lettered choices, shown one at a time; picture
   questions answered by tapping a spot (hold your finger down for a magnifier to aim
   with; the host sees the right spot on a small copy of the picture; with the answer, a
-  tap opens the picture full screen with the right spot and everyone's taps); questions answered
+  tap opens the picture full screen with the right spot and everyone's taps, each a pin in
+  its player's colour); questions answered
   with a number (a phone brings up its number pad; a guess counts when it is within the
   pack's margin; before the answer a wrong guess shows only itself, or with the host's
   «Number questions: higher or lower» (`newGame.numberHint`) on, whether the answer is
@@ -102,7 +103,7 @@ On a phone it can be added to the home screen and opens like an app.
 - **Chat and events:** four tabs: «All» (`chat.tabs.all`), «Chat» (`chat.tabs.chat`) for what
   people say, «Scores» (`chat.tabs.scores`) for every question and who scored on it, and «Game»
   (`chat.tabs.game`) for the rest, with the time of each line: who came, dropped, was away and
-  for how long, and whose media has loaded. Your browser remembers which one you chose. Every player's name has a colour of its own, points won are green and lost red.
+  for how long, and whose media has loaded. Your browser remembers which one you chose. Every player has a colour of their own: their name here, the border of their picture, and their pin on a picture question. Points won are green and lost red.
 - **See a question again:** once a question is over, the eye beside it in the chat, or «Show the
   question» (`finished.open`) in a score's details, opens it on your screen alone: the question,
   its answer and who scored. A module shows what was played in it.

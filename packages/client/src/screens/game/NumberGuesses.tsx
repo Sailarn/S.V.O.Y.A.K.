@@ -1,4 +1,4 @@
-import type { OpenQuestion } from '@svoyak/protocol';
+import type { OpenQuestion, SeatView } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { offText, visibleGuesses } from '@/screens/game/numberView';
@@ -6,13 +6,7 @@ import { offText, visibleGuesses } from '@/screens/game/numberView';
 /** A number question's guesses so far, each with whose it was: the wrong ones while the
  *  question runs, with whether the answer is higher or lower when the room plays with that
  *  hint; every one with how far off once the answer is shown (the host sees that throughout). */
-export function NumberGuesses({
-  open,
-  seatNames,
-}: {
-  open: OpenQuestion;
-  seatNames: Record<number, string>;
-}) {
+export function NumberGuesses({ open, seats }: { open: OpenQuestion; seats: SeatView[] }) {
   const { t } = useTranslation();
   const guesses = visibleGuesses(open);
   if (guesses.length === 0) return null;
@@ -30,7 +24,9 @@ export function NumberGuesses({
               guess.right ? 'border-green-400 text-green-300' : 'border-line text-fg-secondary',
             )}
           >
-            <span className="truncate">{seatNames[guess.seat] ?? t('board.number.seat')}</span>
+            <span className="truncate">
+              {seats.find(({ seat }) => seat === guess.seat)?.name ?? t('board.number.seat')}
+            </span>
             <span className="font-mono font-bold tabular-nums">{guess.value}</span>
             {guess.off !== undefined ? (
               <span className="font-mono text-fg-muted text-xs tabular-nums">

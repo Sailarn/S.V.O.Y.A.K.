@@ -3,8 +3,9 @@ import {
   type OpenQuestion,
   type PlaybackAction,
   type PlaybackPart,
-  type PointSpot,
+  type SeatView,
   stepsRemain,
+  type TappedSpot,
 } from '@svoyak/protocol';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -48,7 +49,7 @@ export function QuestionStage({
   onSubmitAnswer,
   onPointAnswer,
   onNumberAnswer,
-  seatNames,
+  seats,
   onMediaEnded,
   pausedSince,
   onControlMedia,
@@ -80,11 +81,11 @@ export function QuestionStage({
    *  answering aloud and waiting on the host's own verdict. */
   onSelectAnswer: (label: string) => void;
   /** This seat's spot on a picture-point question (D-106). */
-  onPointAnswer: (spot: PointSpot) => void;
+  onPointAnswer: (spot: TappedSpot) => void;
   /** This seat's number on a number question. */
   onNumberAnswer: (text: string) => void;
-  /** Who sits where, to name every tap at the reveal. */
-  seatNames: Record<number, string>;
+  /** Everybody seated: whose guess and whose pin each one is. */
+  seats: SeatView[];
   /** This seat's own typed answer (D-72). */
   onSubmitAnswer: (text: string) => void;
   /** Every clip the step on screen waits for has played to its end — only the host's
@@ -109,11 +110,11 @@ export function QuestionStage({
   // everyone else sees the same grid, read-only, the same as a tap from them would do
   // nothing on the server either.
   const canSelect = mySeat !== null && race?.winnerSeat === mySeat && !reveal && !paused;
-  const { pictureUrl, pointsHere, picking, setPicking, markers } = usePointPicture(open, {
+  const { pictureUrl, pointsHere, picking, setPicking, markers, me } = usePointPicture(open, {
     packId,
     mySeat,
     paused,
-    seatNames,
+    seats,
   });
 
   return (
@@ -190,7 +191,7 @@ export function QuestionStage({
         <PointAnswering
           open={open}
           mySeat={mySeat}
-          picker={{ url: pictureUrl, markers, open: picking, setOpen: setPicking }}
+          picker={{ url: pictureUrl, markers, me, open: picking, setOpen: setPicking }}
           onAnswer={onPointAnswer}
         />
       ) : !open.point && mySeat !== null && writesHere(open, mySeat) ? (
@@ -201,7 +202,7 @@ export function QuestionStage({
           {...(open.number ? { inputMode: 'decimal' as const } : {})}
         />
       ) : null}
-      {open.number ? <NumberGuesses open={open} seatNames={seatNames} /> : null}
+      {open.number ? <NumberGuesses open={open} seats={seats} /> : null}
       {/* Once the answer is shown the buzzer has nothing left to offer, and its row would only
           push the stage down: the answer says whether this seat got it right. */}
       {mySeat !== null && reveal ? (

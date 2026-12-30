@@ -109,10 +109,11 @@ export class PreviewTable {
       packName: '',
       rules,
       seatCount: PREVIEW_SEATS.length,
-      seats: PREVIEW_SEATS.map((each) => ({
+      seats: PREVIEW_SEATS.map((each, index) => ({
         seat: each,
         name: nameOf(each),
         pic: null,
+        color: index,
         score: scores[each] ?? 0,
         away: false,
         hidden: false,

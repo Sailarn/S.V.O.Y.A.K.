@@ -62,7 +62,7 @@ One plain question from the board to the scores, and the end of a round.
 | TC-33 | A question with lettered options | The answering player taps a letter; the game judges it | `kinds.spec.ts` |
 | TC-121 | «Choice questions get cheaper» (`newGame.fallingPrice`) is on; a wrong letter, then a right one | The price on every screen goes from 100 to 75, the old one struck through; the first player loses 100, the second wins 75 | `kinds.spec.ts` |
 | TC-34 | A no-risk question | Only the picker answers; right pays double, wrong costs nothing | `kinds.spec.ts` |
-| TC-35 | A point on a picture | The player taps the spot; the game judges it by the margin; with the answer, the TV and a phone open the picture full screen with the tap on it | `kinds.spec.ts` |
+| TC-35 | A point on a picture | The player taps the spot; the game judges it by the margin; with the answer, the watcher and a phone open the picture full screen with that player's pin on it | `kinds.spec.ts` |
 | TC-36 | A cat in the bag | The picker chooses from the players, each with their picture, name and score; the one chosen answers it alone | `kinds.spec.ts` |
 | TC-37 | An auction | The line at the top of the stage names the bidder on every screen, and their seat is marked; the highest bid answers alone, for the bid; somebody who cannot outbid it passes by themselves | `kinds.spec.ts` |
 | TC-115 | An auction picked by a player with fewer points than its price | The price is bid for them and the next player is asked at once; a wrong answer takes them below zero; nobody is offered "All in" below the price | `kinds.spec.ts` |

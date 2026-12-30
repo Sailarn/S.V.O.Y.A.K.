@@ -8,6 +8,7 @@ import { AnswerChip } from '@/screens/game/AnswerChip';
 import type { StageClock } from '@/screens/game/activeTimer';
 import { AnsweringRing, AppealRing, PickRing } from '@/screens/game/PickRing';
 import { PressTime } from '@/screens/game/PressTime';
+import { playerBorderClass } from '@/screens/game/playerColor';
 import { ScoreInput } from '@/screens/game/ScoreInput';
 import { type SeatMark, SeatMarks } from '@/screens/game/SeatMarks';
 import type { SeatAnswer } from '@/screens/game/seatAnswers';
@@ -76,7 +77,12 @@ export function SeatCard({
       {answering ? <AnsweringRing /> : null}
       {appealing ? <AppealRing /> : null}
       <span className={cn('w-13 shrink-0', sittingOut && 'opacity-50')}>
-        <Avatar src={seat.pic} alt={seat.name} size="fluid" {...(mine ? { tone: 'you' } : {})} />
+        <Avatar
+          src={seat.pic}
+          alt={seat.name}
+          size="fluid"
+          className={cn('border-2', playerBorderClass(seat.color))}
+        />
       </span>
       <Name mine={mine}>{seat.name}</Name>
       {seat.boundName ? (

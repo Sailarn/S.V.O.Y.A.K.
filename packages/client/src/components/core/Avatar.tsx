@@ -15,7 +15,7 @@ const avatar = cva(
         fluid: 'aspect-square h-auto w-full rounded-md',
       },
       shape: { square: '', circle: 'rounded-full' },
-      tone: { host: 'border-[#3ADCEA59] text-cyan-300', you: 'border-[#FFC53D66] text-gold-300' },
+      tone: { host: 'border-[#3ADCEA59] text-cyan-300' },
     },
     defaultVariants: { size: 'md', shape: 'square' },
   },

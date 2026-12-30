@@ -2,15 +2,17 @@ import { describe, expect, it } from 'vitest';
 import type { RoomRecord } from '../rooms/room.ts';
 import { newTaps } from './taps.ts';
 
-function roomWithTaps(taps: { seat: number; x: number; y: number; right: boolean }[]) {
+type Tap = { seat: number; x: number; y: number; ratio?: number; right: boolean };
+
+function roomWithTaps(taps: Tap[], ratio: number | null = 2) {
   return {
     game: {
       roundIndex: 0,
       open: {
         themeIndex: 2,
         questionIndex: 3,
-        point: { tolerance: 0.05, ratio: 2, taps },
-        hostAnswer: { right: [], wrong: [], spot: { x: 0.5, y: 0.5, ratio: 2 } },
+        point: { tolerance: 0.05, ratio, taps },
+        hostAnswer: { right: [], wrong: [], spot: { x: 0.5, y: 0.5, ratio } },
       },
     },
   } as unknown as RoomRecord;
@@ -35,6 +37,14 @@ describe('newTaps', () => {
         tolerance: 0.05,
       },
     ]);
+  });
+
+  it('measures by the width of the picture tapped when the pack names no ratio', () => {
+    const room = roomWithTaps([{ seat: 1, x: 0.5, y: 0.58, ratio: 2, right: true }], null);
+
+    const [note] = newTaps(room, new Set());
+
+    expect(note?.off).toBe(0.04);
   });
 
   it('notes each tap once', () => {

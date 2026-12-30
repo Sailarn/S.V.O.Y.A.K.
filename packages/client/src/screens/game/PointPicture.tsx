@@ -1,21 +1,10 @@
-import type { PointSpot } from '@svoyak/protocol';
+import type { TappedSpot } from '@svoyak/protocol';
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { Loupe } from '@/screens/game/Loupe';
+import { PointMarks, type PointRing } from '@/screens/game/PointMarks';
+import type { PointMarker } from '@/screens/game/PointPin';
 import { useHoldPick } from '@/screens/game/useHoldPick';
-
-/** A spot drawn on the picture: a judged tap, or the one being chosen. */
-export interface PointMarker extends PointSpot {
-  tone: 'right' | 'wrong' | 'chosen';
-  /** Whose tap it is, shown under it. */
-  label?: string;
-}
-
-const MARKER_TONE: Record<PointMarker['tone'], string> = {
-  right: 'bg-green-400',
-  wrong: 'bg-red-400',
-  chosen: 'bg-accent',
-};
 
 /** The largest box of the picture's own proportions that fits the space — so a tap's place
  *  in the box is its place on the picture, never on the space around it. */
@@ -40,9 +29,8 @@ export function PointPicture({
 }: {
   url: string;
   markers: PointMarker[];
-  /** The right spot and its tolerance, shown at the reveal. */
-  ring?: PointSpot & { tolerance: number; ratio: number };
-  onTap?: (spot: PointSpot) => void;
+  ring?: PointRing;
+  onTap?: (spot: TappedSpot) => void;
   /** What a tap does, for a screen reader. */
   tapLabel?: string;
 }) {
@@ -86,37 +74,7 @@ export function PointPicture({
           }
           className="h-full w-full rounded-md [-webkit-touch-callout:none]"
         />
-        {ring ? (
-          <span
-            aria-hidden="true"
-            className="-translate-x-1/2 -translate-y-1/2 absolute rounded-full border-2 border-green-400"
-            style={{
-              left: `${ring.x * 100}%`,
-              top: `${ring.y * 100}%`,
-              width: `${((2 * ring.tolerance) / ring.ratio) * 100}%`,
-              height: `${2 * ring.tolerance * 100}%`,
-            }}
-          />
-        ) : null}
-        {markers.map((marker) => (
-          <span
-            key={`${marker.tone}:${marker.x}:${marker.y}:${marker.label ?? ''}`}
-            className="-translate-x-1/2 -translate-y-1/2 absolute flex flex-col items-center"
-            style={{ left: `${marker.x * 100}%`, top: `${marker.y * 100}%` }}
-          >
-            <span
-              className={cn(
-                'size-4 rounded-full border-2 border-ink-000 shadow-2',
-                MARKER_TONE[marker.tone],
-              )}
-            />
-            {marker.label ? (
-              <span className="mt-0.5 whitespace-nowrap rounded-sm bg-surface-3 px-1 text-xs">
-                {marker.label}
-              </span>
-            ) : null}
-          </span>
-        ))}
+        <PointMarks markers={markers} {...(ring ? { ring } : {})} />
       </Box>
       {onTap && pick.aim?.held ? (
         <Loupe url={url} aim={pick.aim} naturalWidth={natural.width} />

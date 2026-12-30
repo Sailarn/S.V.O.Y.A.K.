@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/core/IconButton';
 import { useMediaUrl } from '@/lib/media/mediaSource';
 import { packEntryOf } from '@/net/packs';
-import { type PointMarker, PointPicture } from '@/screens/game/PointPicture';
+import { PointPicture } from '@/screens/game/PointPicture';
+import type { PointMarker } from '@/screens/game/PointPin';
 import { pointPictureOf } from '@/screens/game/pointView';
 
 /** Where a picture-point question's right spot is, for the host alone before anyone taps

@@ -1,4 +1,4 @@
-import type { OpenQuestion } from '@svoyak/protocol';
+import type { OpenQuestion, SeatView } from '@svoyak/protocol';
 import { useEffect, useState } from 'react';
 import { useMediaUrl } from '@/lib/media/mediaSource';
 import { packEntryOf } from '@/net/packs';
@@ -12,10 +12,10 @@ export function usePointPicture(
     packId: string;
     mySeat: number | null;
     paused: boolean;
-    seatNames: Record<number, string>;
+    seats: SeatView[];
   },
 ) {
-  const { packId, mySeat, paused, seatNames } = here;
+  const { packId, mySeat, paused, seats } = here;
   const mediaUrl = useMediaUrl();
   const picture = open.point ? pointPictureOf(open.prompt) : undefined;
   const pictureEntry = picture ? packEntryOf(picture) : undefined;
@@ -31,6 +31,7 @@ export function usePointPicture(
   useEffect(() => {
     if (pointsHere) setPicking(true);
   }, [pointsHere]);
-  const markers = pointMarkers(open, { seat: mySeat, names: seatNames });
-  return { pictureUrl, pointsHere, picking, setPicking, markers };
+  const markers = pointMarkers(open, { mySeat, seats });
+  const me = seats.find(({ seat }) => seat === mySeat);
+  return { pictureUrl, pointsHere, picking, setPicking, markers, me };
 }

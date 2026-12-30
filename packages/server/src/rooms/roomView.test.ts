@@ -30,4 +30,22 @@ describe('viewOf', () => {
 
     expect(viewOf(room).seats.map((seat) => seat.seat)).toEqual([1]);
   });
+
+  it('gives every seat its player’s own colour, kept on the seat of one who left', () => {
+    const room = roomWith([
+      member({ seat: 1, name: 'Оксана' }),
+      member({ seat: 2, name: 'Петро' }),
+    ]);
+    room.startedAt = 1;
+    room.left = { 3: { token: 'gone', name: 'Тарас', pic: null, color: 7, at: 1 } };
+
+    const { seats, leftSeats } = viewOf(room);
+    const colors = [...seats, ...leftSeats].map(({ seat, color }) => [seat, color]);
+
+    expect(colors).toEqual([
+      [1, 0],
+      [2, 1],
+      [3, 7],
+    ]);
+  });
 });

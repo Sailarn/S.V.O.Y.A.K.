@@ -1,8 +1,9 @@
-import type { PointSpot } from '@svoyak/protocol';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FullScreenView } from '@/components/feedback/FullScreenView';
-import { type PointMarker, PointPicture } from '@/screens/game/PointPicture';
+import type { PointRing } from '@/screens/game/PointMarks';
+import { PointPicture } from '@/screens/game/PointPicture';
+import type { PointMarker } from '@/screens/game/PointPin';
 
 /** A picture-point question's answer (D-106): the picture with the right spot ringed and
  *  every tap on it, which a tap opens full screen, markers and all — a map is read up close. */
@@ -13,7 +14,7 @@ export function RevealedPoint({
 }: {
   url: string;
   markers: PointMarker[];
-  ring: PointSpot & { tolerance: number; ratio: number };
+  ring: PointRing;
 }) {
   const { t } = useTranslation();
   const [zoomed, setZoomed] = useState(false);

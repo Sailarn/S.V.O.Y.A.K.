@@ -1,7 +1,7 @@
 import {
-  type PointSpot,
   parseNumber,
   spotAsAnswer,
+  type TappedSpot,
   type VerdictOutcome,
   verdictDelta,
 } from '@svoyak/protocol';
@@ -112,7 +112,7 @@ function landJudged(room: RoomRecord, seat: number, result: Judged): void {
 /** A spot on a picture-point question (D-106): the seat holding the floor's is judged at
  *  once, by the tolerance; on an everyone-answers question it is that seat's answer, kept
  *  until the host checks every spot. */
-export async function handlePointAnswer(socket: WebSocket, spot: PointSpot): Promise<void> {
+export async function handlePointAnswer(socket: WebSocket, spot: TappedSpot): Promise<void> {
   const sender = senderOf(socket, 'player');
   const game = sender?.room.game;
   if (!sender || !game?.open?.point) return;

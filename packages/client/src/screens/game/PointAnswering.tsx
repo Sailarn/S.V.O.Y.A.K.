@@ -1,8 +1,8 @@
-import type { OpenQuestion, PointSpot } from '@svoyak/protocol';
+import type { OpenQuestion, SeatView, TappedSpot } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/core/Button';
 import { PointPicker } from '@/screens/game/PointPicker';
-import type { PointMarker } from '@/screens/game/PointPicture';
+import type { PointMarker } from '@/screens/game/PointPin';
 import { sentSpot } from '@/screens/game/pointView';
 
 /** This seat's turn to answer on a picture-point question (D-106): the button that opens
@@ -18,10 +18,12 @@ export function PointAnswering({
   picker: {
     url: string;
     markers: PointMarker[];
+    /** Whose pin is being placed. */
+    me: SeatView | undefined;
     open: boolean;
     setOpen: (open: boolean) => void;
   };
-  onAnswer: (spot: PointSpot) => void;
+  onAnswer: (spot: TappedSpot) => void;
 }) {
   const { t } = useTranslation();
   const sent = sentSpot(open, mySeat);
@@ -38,6 +40,7 @@ export function PointAnswering({
           url={picker.url}
           wrong={picker.markers.filter((marker) => marker.tone === 'wrong')}
           sent={sent}
+          me={picker.me}
           onAnswer={onAnswer}
           onClose={() => picker.setOpen(false)}
         />

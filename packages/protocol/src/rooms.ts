@@ -89,6 +89,8 @@ export interface SeatView {
   seat: number;
   name: string;
   pic: string | null;
+  /** The player's own colour, by its number (D-229); missing when nobody knows it any more. */
+  color?: number;
   score: number;
   /** Away means the seat is theirs but they are not connected (D-28). */
   away: boolean;

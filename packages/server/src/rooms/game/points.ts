@@ -2,10 +2,10 @@ import {
   isPointRight,
   type OpenQuestion,
   type PointQuestion,
-  type PointSpot,
   parseRightPoint,
   type RightPoint,
   spotFromAnswer,
+  type TappedSpot,
   type VerdictOutcome,
 } from '@svoyak/protocol';
 import type { Pack } from '@svoyak/siq';
@@ -30,7 +30,7 @@ export function answerPoint(
   game: GameRecord,
   pack: Pack,
   seatedSeats: number[],
-  tap: { seat: number; spot: PointSpot; now: number },
+  tap: { seat: number; spot: TappedSpot; now: number },
 ): { winnerSeat: number; price: number; correct: boolean } | null {
   const question = pointQuestionOf(game, pack);
   if (!question || question.open.allAnswer || question.open.race?.winnerSeat !== tap.seat) {

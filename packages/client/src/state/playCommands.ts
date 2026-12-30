@@ -1,4 +1,4 @@
-import type { AppealKind, PointSpot, Role, RoomView } from '@svoyak/protocol';
+import type { AppealKind, Role, RoomView, TappedSpot } from '@svoyak/protocol';
 import { connection } from '@/net/connection';
 
 /** Who this screen is in the room, as the moves below need to know. */
@@ -43,7 +43,7 @@ export interface PlayCommands {
    *  arrives, the same verdict `judge` would reach by the host's hand. */
   selectAnswer: (label: string) => void;
   /** This seat's spot on a picture-point question (D-106). */
-  pointAnswer: (spot: PointSpot) => void;
+  pointAnswer: (spot: TappedSpot) => void;
   /** This seat's number on a number question. */
   numberAnswer: (text: string) => void;
   /** This player appeals a verdict on the question just shown (D-151). */

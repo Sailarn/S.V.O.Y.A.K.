@@ -8,9 +8,9 @@ import {
 } from './points.ts';
 
 describe('parseRightPoint', () => {
-  it('reads x,y and x,y,ratio — the ratio 1 when left out', () => {
+  it('reads x,y and x,y,ratio - the ratio unknown when left out', () => {
     expect(parseRightPoint('0.46,0.7,1.33')).toEqual({ x: 0.46, y: 0.7, ratio: 1.33 });
-    expect(parseRightPoint(' 0.5 , 0.5 ')).toEqual({ x: 0.5, y: 0.5, ratio: 1 });
+    expect(parseRightPoint(' 0.5 , 0.5 ')).toEqual({ x: 0.5, y: 0.5, ratio: null });
   });
 
   it('refuses anything else', () => {
@@ -41,11 +41,33 @@ describe('isPointRight', () => {
     expect(isPointRight({ x: 0.5, y: 0.7 }, boat, 0.05)).toBe(false);
     expect(isPointRight({ x: 0.46, y: 0.74 }, boat, 0.05)).toBe(true);
   });
+
+  it('is a circle on the tapped picture when the pack names no ratio, measured by its width', () => {
+    const middle = { x: 0.5, y: 0.5, ratio: null };
+
+    // On a picture twice as wide as high, 0.08 of the height is 0.04 of the width.
+    expect(isPointRight({ x: 0.5, y: 0.58, ratio: 2 }, middle, 0.05)).toBe(true);
+    expect(isPointRight({ x: 0.5, y: 0.62, ratio: 2 }, middle, 0.05)).toBe(false);
+    expect(isPointRight({ x: 0.54, y: 0.5, ratio: 2 }, middle, 0.05)).toBe(true);
+    expect(isPointRight({ x: 0.56, y: 0.5, ratio: 2 }, middle, 0.05)).toBe(false);
+  });
+
+  it('takes the picture for a square one when the tap does not say', () => {
+    const middle = { x: 0.5, y: 0.5, ratio: null };
+
+    expect(isPointRight({ x: 0.5, y: 0.54 }, middle, 0.05)).toBe(true);
+    expect(isPointRight({ x: 0.5, y: 0.58 }, middle, 0.05)).toBe(false);
+  });
 });
 
 describe('spotAsAnswer', () => {
   it('comes back as it went', () => {
     expect(spotFromAnswer(spotAsAnswer({ x: 0.123456, y: 0.9 }))).toEqual({ x: 0.1235, y: 0.9 });
+    expect(spotFromAnswer(spotAsAnswer({ x: 0.1, y: 0.9, ratio: 1.5 }))).toEqual({
+      x: 0.1,
+      y: 0.9,
+      ratio: 1.5,
+    });
     expect(spotFromAnswer('')).toBeNull();
   });
 });

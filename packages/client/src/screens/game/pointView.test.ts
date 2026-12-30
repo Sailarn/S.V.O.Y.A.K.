@@ -1,4 +1,4 @@
-import type { OpenQuestion } from '@svoyak/protocol';
+import type { OpenQuestion, SeatView } from '@svoyak/protocol';
 import type { ContentItem } from '@svoyak/siq';
 import { describe, expect, it } from 'vitest';
 import { answersByPoint, pointMarkers, pointPictureOf } from '@/screens/game/pointView';
@@ -49,7 +49,13 @@ describe('pointMarkers', () => {
     { seat: 1, x: 0.1, y: 0.1, right: false },
     { seat: 2, x: 0.5, y: 0.5, right: true },
   ];
-  const names = { 1: 'Оксана', 2: 'Петро' };
+  const oksana = { name: 'Оксана', color: 4 };
+  const petro = { name: 'Петро', color: 0 };
+  const olena = { name: 'Олена', color: 7 };
+  const seats = [oksana, petro, olena].map((player, index) => ({
+    seat: index + 1,
+    ...player,
+  })) as SeatView[];
 
   it('shows only the wrong taps before the reveal, and this seat’s own sent spot', () => {
     const open = {
@@ -58,9 +64,9 @@ describe('pointMarkers', () => {
       answers: { 3: '0.3,0.3' },
     } as OpenQuestion;
 
-    expect(pointMarkers(open, { seat: 3, names })).toEqual([
-      { x: 0.1, y: 0.1, tone: 'wrong' },
-      { x: 0.3, y: 0.3, tone: 'chosen' },
+    expect(pointMarkers(open, { mySeat: 3, seats })).toEqual([
+      { x: 0.1, y: 0.1, tone: 'wrong', player: oksana },
+      { x: 0.3, y: 0.3, tone: 'chosen', player: olena },
     ]);
   });
 
@@ -71,9 +77,9 @@ describe('pointMarkers', () => {
       reveal: { right: [], content: [], point: { x: 0.5, y: 0.5 } },
     } as OpenQuestion;
 
-    expect(pointMarkers(open, { seat: null, names })).toEqual([
-      { x: 0.1, y: 0.1, tone: 'wrong', label: 'Оксана' },
-      { x: 0.5, y: 0.5, tone: 'right', label: 'Петро' },
+    expect(pointMarkers(open, { mySeat: null, seats })).toEqual([
+      { x: 0.1, y: 0.1, tone: 'wrong', player: oksana },
+      { x: 0.5, y: 0.5, tone: 'right', player: petro },
     ]);
   });
 });

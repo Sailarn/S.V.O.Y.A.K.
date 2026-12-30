@@ -1,8 +1,8 @@
+import { distanceFromRight } from '@svoyak/protocol';
 import type { RoomRecord } from '../rooms/room.ts';
 
 /** A judged tap on a picture-point question, as the log keeps it: where it landed, where the
- *  right spot was, and how far off it was in the tolerance's own measure — a fraction of the
- *  picture's height. */
+ *  right spot was, and how far off it was in the tolerance's own measure. */
 export interface TapNote {
   round: number;
   theme: number;
@@ -36,7 +36,7 @@ export function newTaps(room: RoomRecord, seen: Set<string>): TapNote[] {
       x: rounded(tap.x),
       y: rounded(tap.y),
       right: tap.right,
-      off: spot ? rounded(Math.hypot((tap.x - spot.x) * spot.ratio, tap.y - spot.y)) : null,
+      off: spot ? rounded(distanceFromRight(tap, spot)) : null,
       tolerance: open.point.tolerance,
     });
   }

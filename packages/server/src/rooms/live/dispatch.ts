@@ -123,7 +123,8 @@ const HANDLERS: { [Type in ClientMessage['t']]: Handler<Type> } = {
   choose_striker: (socket, message) => handleChooseStriker(socket, message.seat),
   judge: (socket, message) => void handleJudge(socket, message),
   select_answer: (socket, message) => void handleSelectAnswer(socket, message.label),
-  point_answer: (socket, message) => void handlePointAnswer(socket, { x: message.x, y: message.y }),
+  point_answer: (socket, { x, y, ratio }) =>
+    void handlePointAnswer(socket, ratio === undefined ? { x, y } : { x, y, ratio }),
   judge_points: (socket) => void handleJudgePoints(socket),
   number_answer: (socket, message) => void handleNumberAnswer(socket, message.text),
   judge_numbers: (socket) => void handleJudgeNumbers(socket),

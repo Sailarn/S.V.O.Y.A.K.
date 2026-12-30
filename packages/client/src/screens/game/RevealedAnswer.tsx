@@ -1,7 +1,7 @@
 import type { OpenQuestion } from '@svoyak/protocol';
 import { AnswerScreen } from '@/screens/game/AnswerScreen';
 import type { MediaBarMode } from '@/screens/game/MediaBar';
-import type { PointMarker } from '@/screens/game/PointPicture';
+import type { PointMarker } from '@/screens/game/PointPin';
 
 /** The decided question's answer (D-83), its clips on the shared playback, and — on a
  *  picture-point question — the right spot ringed among every tap (D-106). */

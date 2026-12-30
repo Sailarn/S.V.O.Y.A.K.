@@ -155,6 +155,8 @@ export const PointAnswer = z.object({
   t: z.literal('point_answer'),
   x: z.number().min(0).max(1),
   y: z.number().min(0).max(1),
+  /** The picture's width to its height, for a pack that does not name it. */
+  ratio: z.number().positive().optional(),
 });
 
 /** The host judges every spot of an everyone-answers picture-point question at once, by its

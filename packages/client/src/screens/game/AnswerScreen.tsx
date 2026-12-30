@@ -1,4 +1,4 @@
-import type { OpenQuestion, PointSpot } from '@svoyak/protocol';
+import type { OpenQuestion } from '@svoyak/protocol';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/core/Icon';
 import { cn } from '@/lib/cn';
@@ -8,7 +8,8 @@ import { AnswerWords } from '@/screens/game/AnswerWords';
 import { answerTextSize, partAnswer, sharesTheStage } from '@/screens/game/answerLayout';
 import { InfoCard } from '@/screens/game/InfoCard';
 import type { MediaBarMode } from '@/screens/game/MediaBar';
-import type { PointMarker } from '@/screens/game/PointPicture';
+import type { PointRing } from '@/screens/game/PointMarks';
+import type { PointMarker } from '@/screens/game/PointPin';
 import { PromptItem } from '@/screens/game/PromptItem';
 import type { PlacedItem } from '@/screens/game/promptStep';
 import { RevealedPoint } from '@/screens/game/RevealedPoint';
@@ -53,7 +54,7 @@ export function AnswerScreen({
   point?: {
     url: string;
     markers: PointMarker[];
-    ring: PointSpot & { tolerance: number; ratio: number };
+    ring: PointRing;
   };
 }) {
   const { t } = useTranslation();
