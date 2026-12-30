@@ -149,7 +149,10 @@ check the pack, convert its media into formats every device plays, preview a que
 the game will show it, and save a file SIGame still opens. The preview opens on
 the host's screen, with the answer beside it; «Next» (`editor.preview.next`) takes the question
 from its price through its steps and its timer to the answer, and how the three made-up players
-did is random. «Look as» (`moduleTest.lookAs`) switches to a player's screen. Its **media editor** (the
+did is random. «Look as» (`moduleTest.lookAs`) switches to a player's screen. For a question
+answered by tapping a spot, «Enlarge the picture» (`editor.question.spotEnlarge`) opens the picture
+nearly full screen: click the place, or hold the button down for the magnifier. Drag
+«Size of the circle» (`editor.question.spotSize`) to set how close counts. Its **media editor** (the
 «Media editor» (`mediaEditor.title`) button at the top) takes any sound or video from your disk - no pack needs to
 be open - cuts it into parts, mutes it whole or over stretches, takes a video's sound out and
 crops its picture. Each part is saved back to your disk as a file of its own; the original is

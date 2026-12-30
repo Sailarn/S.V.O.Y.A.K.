@@ -138,8 +138,13 @@ function fraction(value: number): string {
   return String(Number(Math.min(1, Math.max(0, value)).toFixed(4)));
 }
 
+/** The picture's width to its height, when a point question's answer names it as its third
+ *  number; nothing for any other answer, words with commas among them too. */
+const NAMED_RATIO = /^\s*[\d.]+\s*,\s*[\d.]+\s*,\s*([\d.]+)\s*$/;
+
 /** A point question's right spot (fractions of the picture's width and height) and its
- *  tolerance, never tighter than SIGame judges. */
+ *  tolerance, never tighter than SIGame judges. The picture's ratio stays when the pack names
+ *  it: the tolerance is measured by it. */
 export function withPointAnswer(
   question: XmlElement,
   x: number,
@@ -147,8 +152,11 @@ export function withPointAnswer(
   deviation: number,
 ): XmlElement {
   const tolerance = String(Number(Math.max(MIN_DEVIATION, deviation).toFixed(4)));
+  const { right, wrong } = questionSettings(question);
+  const ratio = NAMED_RATIO.exec(right[0] ?? '')?.[1];
+  const spot = [fraction(x), fraction(y), ...(ratio === undefined ? [] : [ratio])].join(',');
   return withParam(
-    withAnswers(question, [`${fraction(x)},${fraction(y)}`], questionSettings(question).wrong),
+    withAnswers(question, [spot], wrong),
     'answerDeviation',
     textParam('answerDeviation', tolerance),
   );

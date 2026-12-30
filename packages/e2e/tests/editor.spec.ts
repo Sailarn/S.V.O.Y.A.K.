@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { strToU8, unzipSync, zipSync } from 'fflate';
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { TEST_PACK } from '../support/globalSetup.ts';
 import { t } from '../support/i18n.ts';
 import { cell, next, PACK_INPUT, person, seatTable } from '../support/table.ts';
@@ -1216,6 +1216,71 @@ test('closing a changed pack asks with three buttons on one line, inside the dia
       true,
     );
   }
+});
+
+/** A spot question on a picture 800 wide and 500 high, its answer not naming that shape, as our
+ *  own editor writes it. */
+function packWithSpot(): string {
+  const xml = `<?xml version="1.0" encoding="utf-8"?><package name="Spot" version="5"><rounds><round name="R"><themes><theme name="T"><questions><question price="100"><params><param name="question" type="content"><item>Tap the square</item><item type="image" isRef="True">point.jpg</item></param><param name="answerType">point</param><param name="answerDeviation">0.05</param></params><right><answer>0.5,0.5</answer></right></question></questions></theme></themes></round></rounds></package>`;
+  const path = join(mkdtempSync(join(tmpdir(), 'svoyak-spot-')), 'spot.siq');
+  const picture = readFileSync(join(PICTURES, 'point.jpg'));
+  writeFileSync(path, zipSync({ 'content.xml': strToU8(xml), 'Images/point.jpg': picture }));
+  return path;
+}
+
+test('a question’s right spot is aimed at in a large window, its circle no bigger than the picture', async ({
+  browser,
+}) => {
+  const { page } = await person(browser, 'Author', 'desktop');
+  await withPackOnDisk(page, packWithSpot());
+  await page.goto('/');
+  await page.getByRole('button', { name: t('menu.editor') }).click();
+  await page
+    .getByRole('button', { name: t('editor.open') })
+    .first()
+    .click();
+  await page.getByRole('button', { name: t('editor.view.tiles') }).click();
+  await page.getByRole('button', { name: '100', exact: true }).click();
+
+  // At a glance the answer is the picture itself, which opens full screen as in a game.
+  await expect(page.getByRole('tab', { name: t('editor.summary.brief') })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.getByRole('button', { name: t('board.point.fullScreen') })).toBeVisible();
+
+  await page.getByRole('tab', { name: t('editor.summary.full') }).click();
+  await page.getByRole('button', { name: t('editor.question.spotEnlarge') }).click();
+  const large = page.getByRole('dialog', { name: t('editor.question.spot') });
+  const picture = large.getByRole('button', { name: t('editor.question.spot'), exact: true });
+  const box = await picture.boundingBox();
+  if (!box) throw new Error('no picture in the window');
+  await picture.click({ position: { x: box.width * 0.75, y: box.height * 0.7 } });
+
+  const across = large.getByLabel(t('editor.question.spotX'), { exact: true });
+  const down = large.getByLabel(t('editor.question.spotY'), { exact: true });
+  await expect.poll(async () => Number(await across.inputValue())).toBeCloseTo(0.75, 2);
+  await expect.poll(async () => Number(await down.inputValue())).toBeCloseTo(0.7, 2);
+
+  // A circle as high as the picture, measured by its width: 500 / 800 / 2.
+  const tolerance = large.getByLabel(t('editor.question.deviation'));
+  for (const typed of ['0.9', '0.4']) {
+    await tolerance.fill(typed);
+    await tolerance.press('Enter');
+    await expect(tolerance).toHaveValue('0.312');
+  }
+  const size = large.getByRole('slider', { name: t('editor.question.spotSize') });
+  await size.press('Home');
+  await expect(tolerance).toHaveValue('0.02');
+
+  await page.keyboard.press('Escape');
+  await expect(large).toHaveCount(0);
+  await page.getByRole('button', { name: t('editor.save'), exact: true }).click();
+  await expect(page.getByRole('img', { name: t('editor.unsavedMark') })).toHaveCount(0);
+  const content = unzipSync(readFileSync(await lastWrittenPack(page)))['content.xml'];
+  const saved = strFromU8(content ?? new Uint8Array());
+  expect(saved).toMatch(/<answer>0\.7[45]\d*,0\.(69|7)\d*<\/answer>/);
+  expect(saved).toMatch(/name="answerDeviation"[^>]*>0\.02</);
 });
 
 test('a phone gets no editor on the menu', async ({ browser }) => {

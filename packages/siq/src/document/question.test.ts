@@ -128,6 +128,22 @@ describe('answering', () => {
     expect(questionModel(point).right).toEqual(['0.25,0.75']);
   });
 
+  it('moves a spot and keeps the picture ratio the pack names', () => {
+    const pack = withAnswers(withAnswerType(newQuestion(100), 'point'), ['0.1,0.2,1.98'], []);
+
+    const moved = withPointAnswer(pack, 0.25, 0.75, 0.05);
+
+    expect(questionModel(moved).right).toEqual(['0.25,0.75,1.98']);
+  });
+
+  it('takes no ratio from an answer in words with commas', () => {
+    const words = withAnswers(withAnswerType(newQuestion(100), 'point'), ['Paris, London, 3'], []);
+
+    const point = withPointAnswer(words, 0.25, 0.75, 0.05);
+
+    expect(questionModel(point).right).toEqual(['0.25,0.75']);
+  });
+
   it('makes a number question with its right number and how far off counts', () => {
     const numbered = withNumberAnswer(withAnswerType(newQuestion(100), 'number'), 1914, 2);
 

@@ -1,29 +1,62 @@
-import {
-  contentItemsAt,
-  DEFAULT_DEVIATION,
-  type ItemPath,
-  itemView,
-  type QuestionSettings,
-  withPointAnswer,
-  type XmlElement,
-} from '@svoyak/siq/document';
+import type { ItemPath, QuestionSettings } from '@svoyak/siq/document';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CommitField, decimalNumber } from '@/screens/editor/fields';
-import { MediaPreview } from '@/screens/editor/media';
+import { IconButton } from '@/components/core/IconButton';
 import { useItem } from '@/screens/editor/packEditing';
+import { pointPicture } from '@/screens/editor/pointSpot';
 import type { QuestionChange } from '@/screens/editor/questionChange';
-import { rightSpot } from '@/screens/editor/rightSpot';
+import { SpotControls } from '@/screens/editor/SpotControls';
+import { SpotWindow } from '@/screens/editor/SpotWindow';
+import { type SpotEditing, useSpotEditing } from '@/screens/editor/useSpotEditing';
+import { WithPicture } from '@/screens/editor/WithPicture';
+import { PointMarks } from '@/screens/game/PointMarks';
 
-/** The question's own picture, which a point question is answered on. */
-function questionPicture(question: XmlElement): string | null {
-  const picture = contentItemsAt(question, ['question'])
-    .map(itemView)
-    .find((view) => view.kind === 'image' && view.inPack);
-  return picture?.value ?? null;
+/** The question's picture in the panel: a click puts the right spot there, and the corner
+ *  button opens it large, to be exact on a detailed one. */
+function SpotPicture({ url, editing }: { url: string; editing: SpotEditing }) {
+  const { t } = useTranslation();
+  const [enlarged, setEnlarged] = useState(false);
+  const { ring, place, onShape } = editing;
+  return (
+    <div className="relative w-fit">
+      <button
+        type="button"
+        aria-label={t('editor.question.spot')}
+        className="relative block cursor-crosshair border-0 bg-transparent p-0"
+        onClick={(event) => {
+          const box = event.currentTarget.getBoundingClientRect();
+          place({
+            x: (event.clientX - box.left) / box.width,
+            y: (event.clientY - box.top) / box.height,
+          });
+        }}
+      >
+        <img
+          src={url}
+          alt=""
+          className="block max-h-56 rounded-md"
+          onLoad={({ currentTarget }) =>
+            onShape(currentTarget.naturalWidth / currentTarget.naturalHeight)
+          }
+        />
+        <PointMarks markers={[{ x: ring.x, y: ring.y, tone: 'right' }]} ring={ring} />
+      </button>
+      <IconButton
+        icon="maximize"
+        size="sm"
+        label={t('editor.question.spotEnlarge')}
+        className="absolute right-2 bottom-2 shadow-2"
+        onClick={() => setEnlarged(true)}
+      />
+      {enlarged ? (
+        <SpotWindow url={url} editing={editing} onClose={() => setEnlarged(false)} />
+      ) : null}
+    </div>
+  );
 }
 
-/** A point question's right spot and tolerance: clicked on the question's picture, or
- *  typed as fractions of it (D-120). */
+/** A point question's right spot and tolerance: clicked on the question's picture, typed as
+ *  fractions of it, or the circle's size dragged (D-120). */
 export function PointFields({
   path,
   settings,
@@ -35,18 +68,8 @@ export function PointFields({
 }) {
   const { t } = useTranslation();
   const question = useItem(path);
-  const picture = question ? questionPicture(question) : null;
-  const { x, y } = rightSpot(settings);
-  const deviation = settings.deviation ?? DEFAULT_DEVIATION;
-  const write = (next: { x?: string; y?: string; deviation?: string }) =>
-    change((question) =>
-      withPointAnswer(
-        question,
-        Number(next.x ?? x),
-        Number(next.y ?? y),
-        Number(next.deviation ?? deviation),
-      ),
-    );
+  const editing = useSpotEditing(settings, change);
+  const picture = question ? pointPicture(question) : null;
   return (
     <fieldset className="flex flex-col gap-2 border-0 p-0">
       <legend className="mb-1 font-semibold font-ui text-fg-secondary text-xs">
@@ -54,48 +77,13 @@ export function PointFields({
         <span className="ml-2 font-normal text-fg-muted">{t('editor.question.spotHint')}</span>
       </legend>
       {picture ? (
-        <MediaPreview
-          kind="image"
-          name={picture}
-          onPictureClick={(clickedX, clickedY) =>
-            write({ x: String(clickedX), y: String(clickedY) })
-          }
-        >
-          <span
-            className="pointer-events-none absolute aspect-square -translate-1/2 rounded-full border-2 border-gold-300 bg-white/10"
-            style={{
-              left: `${Number(x) * 100}%`,
-              top: `${Number(y) * 100}%`,
-              width: `${deviation * 200}%`,
-            }}
-          />
-        </MediaPreview>
+        <WithPicture picture={picture}>
+          {(url) => <SpotPicture url={url} editing={editing} />}
+        </WithPicture>
       ) : (
         <p className="text-fg-muted text-sm">{t('editor.question.noPicture')}</p>
       )}
-      <div className="grid grid-cols-3 gap-3">
-        <CommitField
-          key={`x:${x}`}
-          label={t('editor.question.spotX')}
-          value={x}
-          accept={decimalNumber}
-          onCommit={(value) => write({ x: value })}
-        />
-        <CommitField
-          key={`y:${y}`}
-          label={t('editor.question.spotY')}
-          value={y}
-          accept={decimalNumber}
-          onCommit={(value) => write({ y: value })}
-        />
-        <CommitField
-          key={`d:${deviation}`}
-          label={t('editor.question.deviation')}
-          value={String(deviation)}
-          accept={decimalNumber}
-          onCommit={(value) => write({ deviation: value })}
-        />
-      </div>
+      <SpotControls editing={editing} />
     </fieldset>
   );
 }

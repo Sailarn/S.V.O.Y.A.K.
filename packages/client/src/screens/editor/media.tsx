@@ -1,5 +1,5 @@
 import { type MediaItemKind, mediaPath } from '@svoyak/siq/document';
-import { type ReactNode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Lightbox } from '@/components/feedback/Lightbox';
 import { usePack } from '@/screens/editor/packEditing';
@@ -74,20 +74,15 @@ function MediaElement({
   );
 }
 
-/** A picture, sound or video of the pack, small enough to sit in the editor. `children`
- *  draws over a picture (the point picker's marks). */
+/** A picture, sound or video of the pack, small enough to sit in the editor. */
 export function MediaPreview({
   kind,
   name,
   zoomable = false,
-  onPictureClick,
-  children,
 }: {
   kind: MediaItemKind;
   name: string;
   zoomable?: boolean;
-  onPictureClick?: (x: number, y: number) => void;
-  children?: ReactNode;
 }) {
   const { t } = useTranslation();
   const { url, missing } = usePackFileUrl(mediaPath(kind, name));
@@ -95,25 +90,7 @@ export function MediaPreview({
     return <p className="text-amber-300 text-sm">{t('editor.question.missingFile', { name })}</p>;
   }
   if (!url) return <p className="text-fg-muted text-sm">{name}</p>;
-  if (kind !== 'image' || !onPictureClick) {
-    return <MediaElement kind={kind} url={url} name={name} zoomable={zoomable} />;
-  }
-  return (
-    <button
-      type="button"
-      className="relative inline-block w-fit cursor-crosshair border-0 bg-transparent p-0"
-      onClick={(event) => {
-        const box = event.currentTarget.getBoundingClientRect();
-        onPictureClick(
-          (event.clientX - box.left) / box.width,
-          (event.clientY - box.top) / box.height,
-        );
-      }}
-    >
-      <img src={url} alt={name} className="block max-h-56 rounded-sm" />
-      {children}
-    </button>
-  );
+  return <MediaElement kind={kind} url={url} name={name} zoomable={zoomable} />;
 }
 
 /** A picture, sound or video the pack links to on the internet, played from there: what the

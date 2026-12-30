@@ -27,8 +27,9 @@ export function CommitField({
   const [draft, setDraft] = useState(value);
   const commit = () => {
     const accepted = accept(draft);
-    if (accepted === null) setDraft(value);
-    else if (accepted !== value) onCommit(accepted);
+    // What was typed may come to the value already there: the field shows that, not the typing.
+    setDraft(accepted ?? value);
+    if (accepted !== null && accepted !== value) onCommit(accepted);
   };
   return (
     <Input
@@ -120,6 +121,14 @@ export function CommitLines({
 export function decimalNumber(draft: string): string | null {
   const trimmed = draft.trim().replace(',', '.');
   return /^-?\d+(\.\d+)?$/.test(trimmed) ? String(Number(trimmed)) : null;
+}
+
+/** Takes a number with a fraction, the nearest one allowed when it is past `least` or `most`. */
+export function numberWithin(least: number, most: number): (draft: string) => string | null {
+  return (draft) => {
+    const typed = decimalNumber(draft);
+    return typed === null ? null : String(Math.min(most, Math.max(least, Number(typed))));
+  };
 }
 
 /** A choice from a short list, with the platform's own picker. */

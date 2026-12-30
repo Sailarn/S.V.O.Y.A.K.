@@ -1,7 +1,6 @@
 import {
   type ContentPlace,
   contentItemsAt,
-  DEFAULT_DEVIATION,
   itemView,
   optionLabels,
   type QuestionSettings,
@@ -15,8 +14,10 @@ import { detectLanguage } from '@/i18n/languages';
 import { cn } from '@/lib/cn';
 import { LinkedMedia, MediaPreview } from '@/screens/editor/media';
 import { usePack } from '@/screens/editor/packEditing';
-import { rightSpot } from '@/screens/editor/rightSpot';
+import { pointPicture, rightRing } from '@/screens/editor/pointSpot';
 import { usePackModule } from '@/screens/editor/usePackModule';
+import { WithPicture } from '@/screens/editor/WithPicture';
+import { RevealedPoint } from '@/screens/game/RevealedPoint';
 
 // The pieces a question's summary is read in (D-126).
 
@@ -75,6 +76,31 @@ export function Lines({ lines, className }: { lines: string[]; className: string
   );
 }
 
+/** A point question's answer: its picture with the spot pinned and ringed, as the host sees
+ *  it in a game, and the numbers under it. */
+function RightSpot({ question, settings }: { question: XmlElement; settings: QuestionSettings }) {
+  const { t } = useTranslation();
+  const ring = rightRing(settings);
+  const { x, y, tolerance } = ring;
+  const picture = pointPicture(question);
+  return (
+    <>
+      {picture ? (
+        <WithPicture picture={picture}>
+          {(url) => (
+            <div className="flex h-64 flex-col">
+              <RevealedPoint url={url} markers={[{ x, y, tone: 'right' }]} ring={ring} />
+            </div>
+          )}
+        </WithPicture>
+      ) : null}
+      <p className="text-fg-muted text-sm">
+        {t('editor.summary.spot', { x, y, deviation: tolerance })}
+      </p>
+    </>
+  );
+}
+
 /** The right answer, as the question is answered: in words, by an option, or by a spot. */
 export function RightAnswer({
   question,
@@ -83,7 +109,6 @@ export function RightAnswer({
   question: XmlElement;
   settings: QuestionSettings;
 }) {
-  const { t } = useTranslation();
   if (settings.answerType === 'select') {
     return (
       <ul className="flex flex-col gap-2">
@@ -105,12 +130,7 @@ export function RightAnswer({
     );
   }
   if (settings.answerType === 'point') {
-    const { x, y } = rightSpot(settings);
-    return (
-      <p className="text-fg">
-        {t('editor.summary.spot', { x, y, deviation: settings.deviation ?? DEFAULT_DEVIATION })}
-      </p>
-    );
+    return <RightSpot question={question} settings={settings} />;
   }
   return <Lines lines={settings.right} className="font-semibold text-green-400" />;
 }
